@@ -13,6 +13,8 @@ use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
 
 /** Runs the operation that reads visible file text with metadata and optional OCR inside the actor view. */
 final class ReadFileHandler implements FileTextListing {
@@ -40,7 +42,7 @@ final class ReadFileHandler implements FileTextListing {
 	 * @return array<string,mixed> unchanged tool result
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => $this->read($root, $userId, $arguments['path']));
+		return $this->context->run($userId, fn (Folder $root): array => $this->read($root, $userId, $arguments));
 	}
 
 	/**
@@ -49,17 +51,35 @@ final class ReadFileHandler implements FileTextListing {
 	 * @return array{content:list<array{type:string, text:string}>, structuredContent:array<string,mixed>}
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
-	 * @param string $path user-relative file path
+	 * @param array<string,mixed> $arguments validated path and optional page arguments
 	 */
-	private function read(Folder $root, string $userId, string $path): array {
-		$path = PathGuard::normalize($path);
+	private function read(Folder $root, string $userId, array $arguments): array {
+		$path = PathGuard::normalize($arguments['path']);
 		$file = $this->readable->get($root, $path);
 		$meta = ['path' => $path, 'etag' => (string)$file->getEtag(), 'size' => (int)$file->getSize(),
 			'mime' => (string)$file->getMimetype(), 'access' => $this->accessInfo->describe($file, $userId)];
+		$paged = isset($arguments['offset']) || isset($arguments['limit']) || isset($arguments['expected_etag']);
+		$offset = $arguments['offset'] ?? 0;
+		$expected = $arguments['expected_etag'] ?? null;
+		if ($offset > 0 && $expected === null) {
+			throw new ToolFailure('A continuation requires expected_etag from the preceding page.');
+		}
+		if ($expected !== null && $expected !== $meta['etag']) {
+			throw new ToolFailure(ToolFailure::CONFLICT);
+		}
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
 		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);
 		$text = $extracted['text'];
+		if ($paged) {
+			if ($extracted['extraction_method'] !== 'plain_text' || !$extracted['lossless']) {
+				throw new ToolFailure('Pagination is supported only for valid UTF-8 plain text files.');
+			}
+			if ($meta['etag'] !== (string)$file->getEtag()) {
+				throw new ToolFailure(ToolFailure::CONFLICT);
+			}
+			return $this->texts->renderPage($text, $meta + array_diff_key($extracted, ['text' => true]), $offset, $arguments['limit'] ?? TextExtractor::MAX_CHARS);
+		}
 		$meta += array_diff_key($extracted, ['text' => true]);
 		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {
 			$notice = $this->ocr->noTextNotice();

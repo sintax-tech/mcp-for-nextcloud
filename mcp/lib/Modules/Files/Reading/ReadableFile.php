@@ -32,4 +32,14 @@ final class ReadableFile {
 	public function get(Folder $root, string $path): File {
 		return NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
 	}
+	/**
+	 * Recheck the existing read admission after dropping cached visibility decisions.
+	 * @param Folder $root the user's folder
+	 * @param string $path normalized user-relative path
+	 * @return File the currently admitted file
+	 */
+	public function fresh(Folder $root, string $path): File {
+		$this->visibilityGuard?->clearCache();
+		return $this->get($root, $path);
+	}
 }

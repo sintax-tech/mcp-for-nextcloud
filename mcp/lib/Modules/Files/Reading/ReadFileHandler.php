@@ -15,6 +15,9 @@ use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCP\Files\File;
 
 /** Runs the operation that reads visible file text with metadata and optional OCR inside the actor view. */
 final class ReadFileHandler implements FileTextListing {
@@ -62,10 +65,17 @@ final class ReadFileHandler implements FileTextListing {
 		$offset = $arguments['offset'] ?? 0;
 		$expected = $arguments['expected_etag'] ?? null;
 		if ($offset > 0 && $expected === null) {
-			throw new ToolFailure('A continuation requires expected_etag from the preceding page.');
+			throw new ToolFailure(ReadingMessages::pageNeedsEtag());
+		}
+		if ($paged && $meta['etag'] === '') {
+			throw new ToolFailure(ReadingMessages::pageNeedsRevision());
 		}
 		if ($expected !== null && $expected !== $meta['etag']) {
-			throw new ToolFailure(ToolFailure::CONFLICT);
+			throw new ToolFailure(CommonMessages::conflict());
+		}
+		$before = $paged ? self::state($file) : null;
+		if ($paged && !TextExtractor::isText($file)) {
+			throw new ToolFailure(ReadingMessages::pageNeedsText());
 		}
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
@@ -73,10 +83,10 @@ final class ReadFileHandler implements FileTextListing {
 		$text = $extracted['text'];
 		if ($paged) {
 			if ($extracted['extraction_method'] !== 'plain_text' || !$extracted['lossless']) {
-				throw new ToolFailure('Pagination is supported only for valid UTF-8 plain text files.');
+				throw new ToolFailure(ReadingMessages::pageNeedsText());
 			}
-			if ($meta['etag'] !== (string)$file->getEtag()) {
-				throw new ToolFailure(ToolFailure::CONFLICT);
+			if (self::state($this->readable->fresh($root, $path)) !== $before || $before['etag'] !== $meta['etag'] || $before['size'] !== $meta['size'] || strlen($text) !== $before['size']) {
+				throw new ToolFailure(CommonMessages::conflict());
 			}
 			return $this->texts->renderPage($text, $meta + array_diff_key($extracted, ['text' => true]), $offset, $arguments['limit'] ?? TextExtractor::MAX_CHARS);
 		}
@@ -89,5 +99,12 @@ final class ReadFileHandler implements FileTextListing {
 			$text,
 			$meta,
 		);
+	}
+	/**
+	 * @param File $file admitted native file
+	 * @return array{id:int,etag:string,mtime:int,size:int} observed revision state
+	 */
+	private static function state(File $file): array {
+		return ['id' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'mtime' => (int)$file->getMTime(), 'size' => (int)$file->getSize()];
 	}
 }

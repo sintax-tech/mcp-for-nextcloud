@@ -1,4 +1,6 @@
 { "translations": {
+    "This operation requires native file locking on the destination." : "Dieser Vorgang erfordert die native Dateisperre am Ziel.",
+    "The server could not confirm that the destination was free." : "Der Server konnte nicht bestätigen, dass das Ziel frei war.",
     "File created. The digest was omitted because of download restrictions." : "Die Datei wurde erstellt. Wegen der Downloadbeschränkungen wurde die Prüfsumme weggelassen.",
     "Downloading the contents of this item is not allowed." : "Der Inhalt dieses Elements darf nicht heruntergeladen werden.",
     "Item type" : "Elementtyp",

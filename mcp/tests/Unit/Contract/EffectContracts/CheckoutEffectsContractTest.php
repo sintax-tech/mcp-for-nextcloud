@@ -29,7 +29,7 @@ final class CheckoutEffectsContractTest extends TestCase {
 	/** Its content before any upload. */
 	private const ORIGINAL = "# Ata\nolá";
 	/** Shape of a plain checkout token: prefix, kind initial, 32 random bytes as unpadded base64url. */
-	private const TOKEN_SHAPE = '/^ncmcp_co_(?:d_[A-Za-z0-9_-]{43}|u_[A-Za-z0-9_-]{86})$/';
+	private const TOKEN_SHAPE = '/^ncmcp_co_(?:d_[A-Za-z0-9_-]{43}|u_[A-Za-z0-9_-]{43}[bm][A-Za-z0-9_-]{43})$/';
 	/** Upload limit configured for the routes, small enough to cross. */
 	private const LIMIT = 64;
 

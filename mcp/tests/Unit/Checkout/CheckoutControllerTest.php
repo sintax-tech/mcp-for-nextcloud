@@ -1087,6 +1087,40 @@ final class CheckoutControllerTest extends TestCase {
 		self::assertContains(self::FILE, $this->tree->opened);
 	}
 
+	/** @return array<string, array{int, int}> read ceiling when the link is issued and when it is used, around the 5 bytes of the file */
+	public static function ceilingsThatChange(): array {
+		return ['lowered below the file' => [20, 4], 'raised above the file' => [4, 20]];
+	}
+
+	/**
+	 * @param int $issued read ceiling at the checkout
+	 * @param int $used read ceiling at the upload
+	 * @return void the link keeps the comparison it was issued with, so an untouched file is replaced
+	 */
+	#[DataProvider('ceilingsThatChange')]
+	public function testChangingTheCeilingAfterTheCheckoutKeepsTheLinkValid(int $issued, int $used): void {
+		$this->checkout($issued);
+		$this->config->app['mcp'][FileReadLimit::MAX_BYTES_KEY] = (string)$used;
+		$underLock = 0;
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->opened = $path === self::FILE ? [] : $this->tree->opened;
+		};
+		$this->tree->afterWrite = function (string $path) use (&$underLock): void {
+			$underLock = $path === self::FILE ? count(array_keys($this->tree->opened, self::FILE, true)) : $underLock;
+		};
+		self::assertSame(200, $this->code($this->controller->upload()));
+		self::assertSame($issued > $used ? 1 : 0, $underLock, 'the bytes are read under the lock only for a link that promised it');
+	}
+
+	/** @return void a lowered ceiling does not weaken the comparison: a change that kept ETag, size and time is still told */
+	public function testALoweredCeilingStillComparesTheBytes(): void {
+		$this->checkout(20);
+		$this->config->app['mcp'][FileReadLimit::MAX_BYTES_KEY] = '4';
+		$this->tree->nodes[self::FILE]['content'] = '# Eta';
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame(['# Eta', []], [$this->tree->nodes[self::FILE]['content'], $this->tree->ops]);
+	}
+
 	/** @return void a link altered in its seal finds no row, and one of an older version, without a seal, still works */
 	public function testTheSealIsPartOfTheLinkAndALinkWithoutItStillWorks(): void {
 		$this->checkout();

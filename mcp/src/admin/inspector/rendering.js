@@ -52,7 +52,7 @@
 					activation: context.activationText(pending[0].activationRequired),
 					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
 				}, undefined, { escape: false })
-				const detail = [blocked !== null && !general ? context.gateText(blocked) : '', source, scope, activation].filter(Boolean).join(' — ')
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)
@@ -95,7 +95,7 @@
 				return context.el('tr', {}, [
 					context.el('th', { scope: 'row', textContent: context.moduleName(row.module) + ': ' + context.operationName(row.operation) }),
 					context.el('td', { textContent: context.resultText(row.allowed), className: 'mcp-inspector-' + (row.allowed === true ? 'allowed' : row.allowed === false ? 'blocked' : 'unknown') }),
-					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate) }),
+					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate, row.module) }),
 					context.el('td', { textContent: context.grantText(row) + scope }),
 					context.el('td', { textContent: row.activationRequired?.length ? context.activationText(row.activationRequired) : '—' }),
 				])

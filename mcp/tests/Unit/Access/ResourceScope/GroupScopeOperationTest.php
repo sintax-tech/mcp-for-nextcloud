@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
@@ -67,7 +68,7 @@ final class GroupScopeOperationTest extends TestCase {
 			new MembershipReader($this->manager), new GroupSourceClassifier($this->manager),
 			new GroupGrantsMapper($this->fx->db), $life,
 			new GroupTrustObserver($this->fx->db, $writer, $life, $this->createMock(LoggerInterface::class)),
-			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)), $this->createStub(NewsAvailability::class));
+			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)), $this->createStub(NewsAvailability::class), $this->createStub(ActivityAvailability::class));
 	}
 
 	/**

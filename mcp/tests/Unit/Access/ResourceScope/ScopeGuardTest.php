@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 
@@ -76,7 +77,7 @@ final class ScopeGuardTest extends TestCase {
 			new GroupSourceClassifier($manager), new GroupGrantsMapper($this->fx->db), $this->life,
 			new GroupTrustObserver($this->fx->db, $this->writer, $this->life, $this->createMock(LoggerInterface::class)),
 			$apps, $logs, $scopes,
-			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->fx->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), $this->createStub(NewsAvailability::class));
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->fx->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), $this->createStub(NewsAvailability::class), $this->createStub(ActivityAvailability::class));
 	}
 
 	/** An active Database group of alice granting one operation; alice has no individual value for it. */

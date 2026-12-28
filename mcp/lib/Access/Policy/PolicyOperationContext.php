@@ -25,8 +25,7 @@ final class PolicyOperationContext {
 	 * @param array<string,bool> $apps
 	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
 	 *        of theirs is admitted, while the matrix still shows what is stored
-	 * @param string|null $newsIncompatibility First installed News compatibility gate, if any.
-	 * @param string|null $newsUnsupportedVersion Installed News version when its version gate blocks.
+	 * @param array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}> $capabilityReasons Installation capability failures by module.
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -41,8 +40,7 @@ final class PolicyOperationContext {
 		private ?ScopeGuard $scope,
 		private bool $grantsOnly = false,
 		private array $blocked = [],
-		private ?string $newsIncompatibility = null,
-		private ?string $newsUnsupportedVersion = null,
+		private array $capabilityReasons = [],
 	) {}
 
 	public function close(): void {
@@ -51,10 +49,10 @@ final class PolicyOperationContext {
 		$this->scope = null;
 	}
 
-	/** @return string|null Installed News version when the snapshot reports a version incompatibility. */
-	public function newsUnsupportedVersion(): ?string {
+	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}> Installation capability failures by module. */
+	public function capabilityReasons(): array {
 		$this->check();
-		return $this->newsUnsupportedVersion;
+		return $this->capabilityReasons;
 	}
 
 	/** The resource scope read with this snapshot; consumers ask it about each resource after the grant. */
@@ -189,7 +187,7 @@ final class PolicyOperationContext {
 			$eligibility->allowed === null => 'eligibility_unknown',
 			!$assumeActivation && !$eligibility->allowed => 'eligibility',
 			!$assumeActivation && !$this->connected() => 'connection',
-			$module === 'news' && $this->newsIncompatibility !== null => $this->newsIncompatibility,
+			isset($this->capabilityReasons[$module]) => $this->capabilityReasons[$module]['code'],
 			!$assumeActivation && !$this->apps[$module] => 'app',
 			$this->blocked($module) => 'grant_fold',
 			$module === 'logs' && !$this->logsAvailable => 'logs_available',

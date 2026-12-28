@@ -116,8 +116,20 @@ test('the packaged inspector attributes the unsupported News version to MCP for 
 	const page = emptyPage()
 	page.t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
 	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-admin.js'), page)
-	const context = { shown: { newsUnsupportedVersion: '30.1.2' } }
+	const context = { shown: { capabilityReasons: { news: { code: 'news_version', version: '30.1.2' } } } }
 	page.OCA.Mcp.Admin.modules.inspector.wording(context)
-	assert.equal(context.gateText('news_version'), 'MCP for Cloud does not support News 30.1.2.')
-	assert.equal(context.gateText('news_api'), 'The installed News app does not provide the required article API.')
+	assert.equal(context.gateText('news_version', 'news'), 'MCP for Cloud does not support News 30.1.2.')
+	assert.equal(context.gateText('news_api', 'news'), 'The installed News app does not provide the required article API.')
+})
+
+
+test('the packaged inspector identifies why Activity is unavailable', { skip }, () => {
+	const page = emptyPage()
+	page.t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
+	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-admin.js'), page)
+	const context = { shown: { capabilityReasons: { activity: { code: 'activity_version', version: '9.1.0', minimum: '7.0.0', exclusiveMaximum: '9.0.0' } } } }
+	page.OCA.Mcp.Admin.modules.inspector.wording(context)
+	assert.equal(context.gateText('activity_unavailable', 'activity'), 'The Activity app is not installed or is disabled.')
+	assert.equal(context.gateText('activity_version', 'activity'), 'Activity 9.1.0 is outside the supported range: 7.0.0 or later, below 9.0.0.')
+	assert.equal(context.gateText('activity_api', 'activity'), 'The installed Activity app does not provide the required API.')
 })

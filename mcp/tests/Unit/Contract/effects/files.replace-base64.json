@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*\n\n*To confirm, repeat the call with etag `e102`.*"
                             }
                         ],
                         "structuredContent": {
@@ -26,6 +26,7 @@
                             "tool": "files_replace_base64",
                             "title": "Replace file with content sent in the chat",
                             "action": "files_replace_base64",
+                            "etag": "<etag#1>",
                             "path": "/Docs/report.pdf",
                             "access": {
                                 "scope": "personal",
@@ -117,7 +118,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*\n\n*To confirm, repeat the call with etag `e102`.*"
                             }
                         ],
                         "structuredContent": {
@@ -125,6 +126,7 @@
                             "tool": "files_replace_base64",
                             "title": "Replace file with content sent in the chat",
                             "action": "files_replace_base64",
+                            "etag": "<etag#1>",
                             "path": "/Docs/report.pdf",
                             "access": {
                                 "scope": "personal",
@@ -187,7 +189,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*\n\n*To confirm, repeat the call with etag `e102`.*"
                             }
                         ],
                         "structuredContent": {
@@ -195,6 +197,7 @@
                             "tool": "files_replace_base64",
                             "title": "Replace file with content sent in the chat",
                             "action": "files_replace_base64",
+                            "etag": "<etag#1>",
                             "path": "/Docs/report.pdf",
                             "access": {
                                 "scope": "personal",
@@ -335,7 +338,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 18 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 18 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*\n\n*To confirm, repeat the call with etag `e102+`.*"
                             }
                         ],
                         "structuredContent": {
@@ -343,6 +346,7 @@
                             "tool": "files_replace_base64",
                             "title": "Replace file with content sent in the chat",
                             "action": "files_replace_base64",
+                            "etag": "<etag#2>",
                             "path": "/Docs/report.pdf",
                             "access": {
                                 "scope": "personal",

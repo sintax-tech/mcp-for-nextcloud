@@ -1905,6 +1905,141 @@
             }
         },
         {
+            "name": "files_upload_base64",
+            "title": "Save file sent in the chat",
+            "description": "Create a NEW small file of any type (docx, xlsx, pdf, image, zip) from base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_upload, and for plain text files_create. Without confirm: true it returns the plan with the size and detected type and writes nothing. An occupied name is refused, never overwritten. The folder must exist; outside your personal folder ask the user and retry with confirm_shared.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Full path of the new file, including its name, e.g. /Reports/Report.docx"
+                    },
+                    "content_base64": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Complete file content in standard base64 (RFC 4648, with padding): no spaces, line breaks or data: prefix. The decoded size is limited by the administrator, 512 KiB by default"
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "path",
+                    "content_base64"
+                ]
+            },
+            "annotations": {
+                "title": "Save file sent in the chat",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://mcp/write-plan-v1.html",
+                    "visibility": [
+                        "model"
+                    ]
+                },
+                "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+            }
+        },
+        {
+            "name": "files_replace_base64",
+            "title": "Replace file with content sent in the chat",
+            "description": "Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the current etag, size and detected type and writes nothing; confirming requires that etag. The file keeps its id, a native version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Full path of the existing file to replace, e.g. /Reports/Report.docx"
+                    },
+                    "content_base64": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Complete file content in standard base64 (RFC 4648, with padding): no spaces, line breaks or data: prefix. The decoded size is limited by the administrator, 512 KiB by default"
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "etag shown in the plan, required with confirm: true; a file changed since is refused"
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "path",
+                    "content_base64"
+                ]
+            },
+            "annotations": {
+                "title": "Replace file with content sent in the chat",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://mcp/write-plan-v1.html",
+                    "visibility": [
+                        "model"
+                    ]
+                },
+                "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+            }
+        },
+        {
+            "name": "files_download",
+            "title": "Download file into the chat",
+            "description": "Return the exact bytes of one small file of any type (pdf, docx, xlsx, image, zip) as an embedded resource, base64 in `blob`, with its size, etag, type and sha256. Read-only. To read the text of a document use files_read; for a file over the size limit use files_checkout.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "path"
+                ]
+            },
+            "annotations": {
+                "title": "Download file into the chat",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "visibility": [
+                        "model"
+                    ]
+                }
+            }
+        },
+        {
             "name": "notes_list",
             "title": "List notes",
             "description": "Lists the notes (Notes app) of the user.",

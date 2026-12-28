@@ -83,12 +83,66 @@
                     "configuredBytes": 5242880,
                     "effectiveBytes": 5242880,
                     "phpBytes": 8388608,
-                    "defaultBytes": 52428800
+                    "defaultBytes": 52428800,
+                    "inlineConfiguredBytes": 524288,
+                    "inlineEffectiveBytes": 524288,
+                    "inlineMaxBytes": 4194304
                 }
             },
             "state": {
                 "config": {
                     "checkout_max_bytes": "5242880"
+                },
+                "appConfig": []
+            }
+        },
+        {
+            "step": "a file inside a call above the maximum is refused: 400",
+            "request": {
+                "route": "checkout_limit#update",
+                "user": "root",
+                "body": {
+                    "inlineKib": 4097
+                }
+            },
+            "response": {
+                "status": 400,
+                "json": {
+                    "error": "Invalid request"
+                }
+            },
+            "state": {
+                "config": {
+                    "checkout_max_bytes": "5242880"
+                },
+                "appConfig": []
+            }
+        },
+        {
+            "step": "1 MiB for a file inside a call",
+            "request": {
+                "route": "checkout_limit#update",
+                "user": "root",
+                "body": {
+                    "inlineKib": 1024
+                }
+            },
+            "response": {
+                "status": 200,
+                "json": {
+                    "configuredBytes": 5242880,
+                    "effectiveBytes": 5242880,
+                    "phpBytes": 8388608,
+                    "defaultBytes": 52428800,
+                    "inlineConfiguredBytes": 1048576,
+                    "inlineEffectiveBytes": 1048576,
+                    "inlineMaxBytes": 4194304
+                }
+            },
+            "state": {
+                "config": {
+                    "checkout_max_bytes": "5242880",
+                    "inline_transfer_max_bytes": "1048576"
                 },
                 "appConfig": []
             }

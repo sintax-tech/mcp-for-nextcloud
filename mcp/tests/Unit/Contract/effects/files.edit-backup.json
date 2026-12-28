@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «olá»\n- After: «versão 1»\n- Size: 10 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`.*"
+                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «olá»\n- After: «versão 1»\n- Size: 10 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -32,6 +32,7 @@
                             },
                             "diff": "--- antes\n+++ depois\n@@ -1,2 +1,2 @@\n # Ata\n-olá\n\\ No newline at end of file\n+versão 1\n",
                             "message": "Nothing was changed. After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.",
+                            "plan_state": "<plan_state#1>",
                             "path": "/Documentos/ata.md",
                             "etag": "<etag#1>",
                             "backup": "/MCP backups",
@@ -113,7 +114,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «olá»\n- After: «versão 1»\n- Size: 10 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`.*"
+                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «olá»\n- After: «versão 1»\n- Size: 10 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -127,6 +128,7 @@
                             },
                             "diff": "--- antes\n+++ depois\n@@ -1,2 +1,2 @@\n # Ata\n-olá\n\\ No newline at end of file\n+versão 1\n",
                             "message": "Nothing was changed. After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.",
+                            "plan_state": "<plan_state#1>",
                             "path": "/Documentos/ata.md",
                             "etag": "<etag#1>",
                             "backup": "/MCP backups",
@@ -161,7 +163,7 @@
         },
         {
             "step": "plan-changed",
-            "skipped": "files_edit carries no plan_state: the plan is bound to the ETag the caller sends, and a file changed after the plan is refused as a conflict (see files.edit-refusals), never answered with a new plan"
+            "skipped": "files_edit binds its plan to the ETag and the bytes of the original: a file changed after the plan is refused as a conflict (see files.edit-refusals), never answered with a new plan"
         },
         {
             "step": "preview-before-confirm",
@@ -179,7 +181,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «olá»\n- After: «versão 1»\n- Size: 10 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`.*"
+                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «olá»\n- After: «versão 1»\n- Size: 10 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -193,6 +195,7 @@
                             },
                             "diff": "--- antes\n+++ depois\n@@ -1,2 +1,2 @@\n # Ata\n-olá\n\\ No newline at end of file\n+versão 1\n",
                             "message": "Nothing was changed. After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.",
+                            "plan_state": "<plan_state#1>",
                             "path": "/Documentos/ata.md",
                             "etag": "<etag#1>",
                             "backup": "/MCP backups",
@@ -231,7 +234,8 @@
                 "path": "/Documentos/ata.md",
                 "content": "# Ata\nversão 1\n",
                 "etag": "<etag#1>",
-                "confirm": true
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
             },
             "response": {
                 "status": 200,
@@ -272,7 +276,8 @@
                 "path": "/Documentos/ata.md",
                 "content": "# Ata\nversão 2\n",
                 "etag": "<etag#2>",
-                "confirm": true
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
             },
             "response": {
                 "status": 200,
@@ -323,7 +328,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «versão 1»\n- After: «versão 2»\n- Size: 16 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102+`.*"
+                                "text": "**Edit file**\n\nOverwrite the content of **/Documentos/ata.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «versão 1»\n- After: «versão 2»\n- Size: 16 B → 16 B\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102+`. To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -337,6 +342,7 @@
                             },
                             "diff": "--- antes\n+++ depois\n@@ -1,2 +1,2 @@\n # Ata\n-versão 1\n+versão 2\n",
                             "message": "Nothing was changed. After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.",
+                            "plan_state": "<plan_state#2>",
                             "path": "/Documentos/ata.md",
                             "etag": "<etag#2>",
                             "backup": "/MCP backups",
@@ -384,7 +390,8 @@
                 "path": "/Documentos/ata.md",
                 "content": "# Ata\nversão 2\n",
                 "etag": "<etag#2>",
-                "confirm": true
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
             },
             "response": {
                 "status": 200,
@@ -429,7 +436,8 @@
                 "path": "/Documentos/ata.md",
                 "content": "# Ata\nversão 1\n",
                 "etag": "<etag#3>",
-                "confirm": true
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
             },
             "response": {
                 "status": 200,

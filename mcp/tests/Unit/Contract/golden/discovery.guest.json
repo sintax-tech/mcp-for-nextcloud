@@ -546,6 +546,12 @@
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
                                 },
+                                "plan_state": {
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the file changed since the plan, nothing is written and the answer is a conflict: ask for a new plan.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                },
                                 "confirm": {
                                     "type": "boolean",
                                     "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
@@ -603,6 +609,12 @@
                                 "confirm_shared": {
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the file changed since the plan, nothing is written and the answer is a conflict: ask for a new plan.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
                                 },
                                 "confirm": {
                                     "type": "boolean",
@@ -1835,7 +1847,7 @@
                     {
                         "name": "files_replace_base64",
                         "title": "Replace file with content sent in the chat",
-                        "description": "Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the current etag, size and detected type and writes nothing; confirming requires that etag. The file keeps its id, a native version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.",
+                        "description": "Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the current etag, size and detected type and writes nothing; confirming requires that etag and plan_state. The file keeps its id, a native version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1856,6 +1868,12 @@
                                 "confirm_shared": {
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the file changed since the plan, nothing is written and the answer is a conflict: ask for a new plan.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
                                 },
                                 "confirm": {
                                     "type": "boolean",

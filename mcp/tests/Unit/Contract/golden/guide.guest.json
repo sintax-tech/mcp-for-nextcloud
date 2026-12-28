@@ -48,7 +48,7 @@
                             "The “Full” and “Edit and Move Across Storages” levels in Files grant files.move_across. It is off by default. Upgrading preserves existing access.",
                             "When the client cannot run curl, a small file of any type can travel inside the call as standard base64 (padding required, no spaces, line breaks or data: prefix). The administrator sets the size limit, 512 KiB decoded by default and never above the checkout limit. For anything larger use files_upload for a new file and files_checkout to download or replace one: their links do not pass the content through the model.",
                             "files_upload_base64 creates a new file with files.create and never overwrites an occupied name. The plan shows the decoded size, the detected type and the sha256; send the same content again with confirm: true. The receipt reads the size and hash back.",
-                            "files_replace_base64 writes over an existing file with files.edit, keeping its id, with the Files pre-write copy, native versioning, locks and confirm_shared of files_replace. Confirm with the etag of the plan.",
+                            "files_replace_base64 writes over an existing file with files.edit, keeping its id, with the Files pre-write copy, native versioning, locks and confirm_shared of files_replace. Confirm with the etag and plan_state of the plan.",
                             "files_download returns the exact bytes of a file with files.read, as an embedded resource with `blob` and `mimeType`, after its size, etag and sha256 (the same as files_hash). It refuses a file shared without download permission and a file that changes during the read."
                         ],
                         "tools": [
@@ -383,7 +383,7 @@
                             {
                                 "name": "files_replace_base64",
                                 "title": "Replace file with content sent in the chat",
-                                "description": "Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the current etag, size and detected type and writes nothing; confirming requires that etag. The file keeps its id, a native version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.",
+                                "description": "Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the current etag, size and detected type and writes nothing; confirming requires that etag and plan_state. The file keeps its id, a native version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.",
                                 "read_only": false,
                                 "destructive": true,
                                 "confirmation": [

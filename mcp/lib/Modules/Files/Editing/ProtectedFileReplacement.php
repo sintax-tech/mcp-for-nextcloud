@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\FileReplacement;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -173,6 +174,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 		// Versioning, updateable, backup folders, ETag and locks, then the verified copy or the authorized suspension.
 		$copy = $this->backup->prepare($root, $file, $path, $userId, $etag);
 		try {
+			$original = $copy === '' ? '' : FileDigest::sha256($file);
 			$this->visibility->assertVisible($file);
 			// After the copy and immediately before the write. A refusal here keeps the copy.
 			$this->types->assertCurrentName($file);
@@ -183,7 +185,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
 		}
 		$uncertain = $this->write($file, $userId, $path, $content, $copy);
-		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $uncertain);
+		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $original, $uncertain);
 	}
 
 	/**

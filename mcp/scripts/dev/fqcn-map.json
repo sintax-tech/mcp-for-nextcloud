@@ -2498,6 +2498,7 @@
 		{"path":"lib/Modules/Files/Transfer/ReplaceBase64Preview.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Transfer\\ReplaceBase64Preview","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Transfer/UploadBase64Handler.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Transfer\\UploadBase64Handler","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Transfer/UploadBase64Preview.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Transfer\\UploadBase64Preview","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Platform/FileAccess/FileDigest.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\FileDigest","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Platform/FileAccess/InlineTransferLimit.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\InlineTransferLimit","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentAdmission.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentAdmission","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentImportSettings.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentImportSettings","target":"stays","owner":"Modules\\Files","ticket":null},

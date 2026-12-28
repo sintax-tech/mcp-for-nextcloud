@@ -77,14 +77,14 @@ class FileBackup {
 	}
 
 	/**
-	 * Copies the original next to its mirrored path in the backup folder and checks the copy's size.
+	 * Copies the original next to its mirrored path in the backup folder and checks the copy byte by byte through its SHA-256.
 	 *
 	 * @param Folder $root the user's folder
 	 * @param File $file file about to be overwritten
 	 * @param string $path normalized user-relative path of $file
 	 * @param string $userId authenticated user, whose timezone stamps the copy
 	 * @param bool $asUser whether the write runs as $userId; false on the checkout route without user session
-	 * @throws ToolFailure when the copy cannot be created or its size differs, a {@see LockWriteFailure} when it is locked
+	 * @throws ToolFailure when the copy cannot be created or its bytes differ, a {@see LockWriteFailure} when it is locked
 	 */
 	private function copy(Folder $root, File $file, string $path, string $userId, bool $asUser = true): string {
 		return (new FileBackupCopy($this->visibilityGuard, $this->locks, $this->backupLocation))->copy($root, $file, $path, $this->stamp($userId), $asUser, $userId);

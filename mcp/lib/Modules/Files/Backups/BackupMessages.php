@@ -78,6 +78,11 @@ final class BackupMessages {
 		return Translator::t('The upload replaces the whole file, takes the same backup as an edit and is refused if the file changed since the checkout.');
 	}
 
+	/** @return string what a plan and a receipt say while the administrator suspended the MCP copies */
+	public static function copySuspended(): string {
+		return Translator::t('MCP pre-write copies are suspended by the administrator. Nextcloud versioning follows its own policy and may not retain a version for every file or backend.');
+	}
+
 	/** @return string an edit inside the backup folder */
 	public static function backupPath(): string {
 		return Translator::t('MCP backup folders, including previously configured names, are protected against writes through MCP.');

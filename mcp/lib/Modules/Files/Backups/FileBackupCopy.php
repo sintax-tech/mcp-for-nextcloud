@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Backups;
 
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
+use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\LockMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
@@ -65,7 +66,7 @@ final class FileBackupCopy {
 					fclose($stream);
 				}
 			}
-			$valid = $copy->getSize() === $file->getSize();
+			$valid = $copy->getSize() === $file->getSize() && hash_equals(FileDigest::sha256($file), FileDigest::sha256($copy));
 		} catch (LockWriteFailure $e) {
 			throw $e->withNote(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed());
 		} catch (ManuallyLockedException $e) {

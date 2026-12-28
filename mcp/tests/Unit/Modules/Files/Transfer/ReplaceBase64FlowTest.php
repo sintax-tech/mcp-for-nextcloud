@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 
-use OCA\Mcp\Modules\Files\Presentation\{FilesPlanRenderer, TransferMessages};
+use OCA\Mcp\Modules\Files\Presentation\{FilesMessages, FilesPlanRenderer, TransferMessages};
 use OCA\Mcp\Modules\Files\Transfer\{ReplaceBase64Handler, ReplaceBase64Preview};
 
 /**
@@ -61,6 +61,29 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		$this->assertRefused(null, fn () => $this->replace());
 		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
 		self::assertSame([], $this->copies());
+	}
+
+	/** @return void a copy with the size of the original but other bytes is not a copy: nothing is written */
+	public function testCopyWithOtherBytesStopsTheReplacement(): void {
+		$this->tree->afterWrite = function (string $path): void {
+			if ($path !== self::NODE) {
+				$this->tree->nodes[$path]['content'] = strrev($this->tree->nodes[$path]['content']);
+			}
+		};
+		$this->assertRefused(FilesMessages::backupFailed(), fn () => $this->replace());
+		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/** @return void a copy changed after it was made is reported, never as verified */
+	public function testCopyChangedMeanwhileIsUncertain(): void {
+		$this->tree->beforeWrite = function (string $path): void {
+			if ($path === self::NODE) {
+				$copy = $this->copies()[0];
+				$this->tree->nodes[$copy]['content'] = strrev($this->tree->nodes[$copy]['content']);
+			}
+		};
+		$receipt = $this->replace();
+		self::assertSame([false, false, 'uncertain'], [$receipt['backupVerified'], $receipt['verified'], $receipt['outcome']]);
 	}
 
 	/** @return void a hidden file is refused, and one other people see asks confirm_shared first */

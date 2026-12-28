@@ -35,12 +35,14 @@ final class UidQuality {
 		if (substr_count($characters, '0') >= self::MOSTLY * $length) {
 			return true;
 		}
-		$steps = 0;
+		$rising = 0;
+		$falling = 0;
 		for ($i = 1; $i < $length; $i++) {
 			$step = ord($characters[$i]) - ord($characters[$i - 1]);
-			$steps += $step === 0 || $step === 1 ? 1 : 0;
+			$rising += $step === 0 || $step === 1 ? 1 : 0;
+			$falling += $step === 0 || $step === -1 ? 1 : 0;
 		}
-		return $length === 1 || $steps >= self::MOSTLY * ($length - 1);
+		return $length === 1 || max($rising, $falling) >= self::MOSTLY * ($length - 1);
 	}
 
 	/**

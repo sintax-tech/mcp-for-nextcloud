@@ -110,10 +110,13 @@ final class ContactsImportEffectsContractTest extends TestCase {
 	public function testCreatingAContact(): void {
 		$this->gate->grant('contacts', 'edit', false);
 		// After the import each refusal is asked with another new contact, so it would really create one.
-		$flow = $this->flow('import-contact-create', 'create', fn (): string => self::card(self::UIDS[count($this->contacts->cards[1]) - 1], 'Ana', ';Ana;;;'));
+		$flow = $this->flow('import-contact-create', 'create', fn (): string => self::card(self::UIDS[count($this->contacts->cards[1]) - 1], 'Ana', ';Ana;;;'))
+			->normalizing(fn (): array => $this->createdUris());
 		(new FlowRunner($this, $this->gate, 'contacts'))->run($flow);
 
-		self::assertSame(['put personal/' . self::UIDS[0] . '.vcf'], $this->contacts->log);
+		$created = array_key_last($this->contacts->cards[1]);
+		self::assertSame(['put personal/' . $created], $this->contacts->log);
+		self::assertStringNotContainsString(self::UIDS[0], $created, 'the URI is random');
 		self::assertSame([], $this->backups());
 	}
 
@@ -138,11 +141,11 @@ final class ContactsImportEffectsContractTest extends TestCase {
 	}
 
 	/**
-	 * @return array{cards: array<int, array<string, string>>, dav: list<string>, backups: list<array{path:string, vcard:string}>, files: list<string>}
+	 * @return array{cards: list<array{uri:string, etag:string, data:string}>, dav: list<string>, backups: list<array{path:string, vcard:string}>, files: list<string>}
 	 *     the address books, the CardDAV requests, the backup copies in Files and the Files write log
 	 */
 	private function state(): array {
-		return $this->contacts->state() + ['backups' => $this->backups(), 'files' => $this->files->ops];
+		return ['cards' => array_values($this->contacts->cards[1]), 'dav' => $this->contacts->log, 'backups' => $this->backups(), 'files' => $this->files->ops];
 	}
 
 	/** @return list<array{path:string, vcard:string}> every vCard file in the Files of alice, in creation order */
@@ -154,6 +157,16 @@ final class ContactsImportEffectsContractTest extends TestCase {
 			}
 		}
 		return $out;
+	}
+
+	/** @return array<string, string> random name of each contact created by the import => placeholder, for the transcript */
+	private function createdUris(): array {
+		$map = [];
+		foreach (array_diff(array_keys($this->contacts->cards[1]), ['c1.vcf']) as $uri) {
+			self::assertMatchesRegularExpression('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.vcf$/', $uri);
+			$map[basename($uri, '.vcf')] = '<random-uri#' . (count($map) + 1) . '>';
+		}
+		return $map;
 	}
 
 	/** @return array<string, string> random suffix of each backup file name => placeholder, for the transcript */

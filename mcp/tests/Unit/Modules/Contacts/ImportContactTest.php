@@ -37,7 +37,7 @@ final class ImportContactTest extends TestCase {
 	public function testNeedsTheCreateOrTheEditGrant(): void {
 		require_once __DIR__ . '/../../../Integration/Compat/LegacyCatalogContract.php';
 		$definition = ImportContact::definition();
-		self::assertSame(LegacyCatalogContract::CONTACTS_VCARD_TOOLS_1_8_0, 
+		self::assertSame(LegacyCatalogContract::CONTACTS_VCARD_TOOLS_1_8_0,
 			[$definition->name => $definition->operation, ExportAddressBook::definition()->name => ExportAddressBook::definition()->operation]);
 		self::assertSame(['create', 'edit'], $definition->grantAnyOf);
 	}
@@ -52,8 +52,10 @@ final class ImportContactTest extends TestCase {
 		self::assertStringContainsString('Ana Lima', (string)$this->module->renderPlan('contacts_import_contact', $plan));
 
 		$receipt = $this->confirm($vcard, $plan);
-		self::assertSame(['create', 'imported', self::UID . '.vcf'], [$receipt['import'], $receipt['outcome'], $receipt['uri']]);
-		self::assertSame($vcard, $this->scene->contacts->cards[1][self::UID . '.vcf']['data']);
+		self::assertSame(['create', 'imported'], [$receipt['import'], $receipt['outcome']]);
+		self::assertMatchesRegularExpression('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.vcf$/', $receipt['uri']);
+		self::assertStringNotContainsString(self::UID, $receipt['uri'], 'a URI nobody else can have chosen');
+		self::assertSame($vcard, $this->scene->contacts->cards[1][$receipt['uri']]['data']);
 		self::assertSame([], $this->scene->saves);
 	}
 
@@ -104,7 +106,7 @@ final class ImportContactTest extends TestCase {
 	/** @return void a UID that is not a UUID is kept and said */
 	public function testANonUuidUidIsAWarning(): void {
 		$plan = $this->plan(ContactsScene::card('ana@empresa.example', 'Ana', 'NOTE:x'));
-		self::assertSame('ana@empresa.example.vcf', $plan['uri']);
+		self::assertNull($plan['uri']);
 		self::assertStringContainsString('ana@empresa.example', $plan['warnings'][0]['message']);
 	}
 
@@ -137,11 +139,21 @@ final class ImportContactTest extends TestCase {
 			'lost character' => [$card("NOTE:ol\u{FFFD}"), 'characters'],
 			'quoted-printable' => [$card('NOTE;ENCODING=QUOTED-PRINTABLE:ol=C3=A1'), '3.0 and 4.0'],
 			'vCard 2.1' => [['vcard' => str_replace('3.0', '2.1', $whole)], '3.0 and 4.0'],
+			'U+FFFE' => [$card("NOTE:a\u{FFFE}"), 'characters'],
+			'U+FFFF' => [$card("NOTE:a\u{FFFF}"), 'characters'],
+			'control character' => [$card("NOTE:a\x0Bb"), 'characters'],
+			'lone surrogate' => [$card("NOTE:a\xED\xA0\x80"), 'characters'],
+			'remote photo' => [$card('PHOTO;VALUE=uri:https://example.invalid/a.jpg'), 'line 5 points to a file outside'],
+			'remote photo of another client' => [$card('item1.PHOTO;ENCODING=x;TYPE=JPEG:https\://example.invalid/a.jpg'), 'line 5 points to a file outside'],
+			'remote logo' => [$card('LOGO:http://example.invalid/a.png'), 'line 5 points to a file outside'],
+			'local sound' => [$card('SOUND:file:///etc/passwd'), 'line 5 points to a file outside'],
+			'remote key' => [$card('KEY:https://example.invalid/key.asc'), 'line 5 points to a file outside'],
 			'two names' => [$card('FN:Bia'), 'display name'],
 			'two UIDs' => [$card('UID:outro-uid-qualquer'), 'more than one UID'],
 			'empty UID' => [$card('NOTE:x', ''), 'is empty'],
 			'digits UID' => [$card('NOTE:x', '48151623'), 'is empty'],
 			'sequential UID' => [$card('NOTE:x', 'abcdefgh'), 'is empty'],
+			'falling UID' => [$card('NOTE:x', 'hgfedcba'), 'is empty'],
 			'zeros UID' => [$card('NOTE:x', '00000000-0000-4000-8000-000000000001'), 'is empty'],
 			'id of another contact' => [['id' => 'c2'], '“c2” and the UID of the card “' . self::UID . '”'],
 			'id without a UID' => [['id' => 'c1', 'vcard' => str_replace('UID:' . self::UID . "\r\n", '', $whole)], '“c1”'],
@@ -164,6 +176,31 @@ final class ImportContactTest extends TestCase {
 		$vcard = ContactsScene::card('c1', 'Maria', 'NOTE:y');
 		$this->assertRefused(fn () => $this->plan($vcard), ToolFailure::class);
 		self::assertSame('copia.vcf', $this->plan($vcard, ['id' => 'copia.vcf'])['uri']);
+	}
+
+	/** @return void an id that is the URI of a contact names that contact, even when the UID sent is the same text */
+	public function testAnIdNamesTheUriFirst(): void {
+		$this->scene->contacts->plant(1, 'ana.vcf', ContactsScene::card('uid-da-ana', 'Ana', 'NOTE:x'));
+		$this->scene->contacts->plant(1, 'b.vcf', ContactsScene::card('ana.vcf', 'Bia', 'NOTE:x'));
+		$vcard = ContactsScene::card('ana.vcf', 'Bia Lima', 'NOTE:y');
+		$this->assertRefused(fn () => $this->plan($vcard, ['id' => 'ana.vcf']), ToolFailure::class);
+		self::assertSame('b.vcf', $this->plan($vcard, ['id' => 'b.vcf'])['uri']);
+		self::assertSame('b.vcf', $this->plan($vcard)['uri']);
+	}
+
+	/** @return void files inside the card, and a key as text, are accepted */
+	public function testEmbeddedFilesAreAccepted(): void {
+		foreach (['PHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ', 'PHOTO;VALUE=uri:data:image/jpeg;base64,/9j/4AAQ', 'KEY;TYPE=PGP:texto da chave'] as $line) {
+			self::assertSame('create', $this->plan(ContactsScene::card(self::UID, 'Ana', $line))['import'], $line);
+		}
+	}
+
+	/** @return void a creation the server carried out as an update is never called imported, even with the text sent */
+	public function testACreationAnsweredAsAnUpdateIsUncertain(): void {
+		$vcard = ContactsScene::card(self::UID, 'Ana', 'NOTE:x');
+		$plan = $this->plan($vcard);
+		$this->scene->contacts->afterStore = static fn () => throw new \RuntimeException('Unexpected CardDAV status');
+		self::assertSame('uncertain', $this->confirm($vcard, $plan)['outcome']);
 	}
 
 	/** @return void each kind of write needs its own grant, whatever the other one allows */

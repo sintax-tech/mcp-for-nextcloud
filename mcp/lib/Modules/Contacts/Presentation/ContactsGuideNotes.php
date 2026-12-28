@@ -52,7 +52,10 @@ final class ContactsGuideNotes {
 				. 'book does not have creates a contact (create permission); an existing one replaces that whole contact (edit '
 				. 'permission), so a property missing from the vCard is removed. Repeat the plan_state of the plan and, for an update, '
 				. 'its etag. ' . ucfirst(ContactBackupText::destination()) . 'the update is written. A receipt with outcome stored_differs or '
-				. 'uncertain asks to check the contact; do not repeat the import.',
+				. 'uncertain asks to check the contact; do not repeat the import. '
+				. 'Only the chosen address book is searched for the UID: the same contact in another one is not reported. Photos, logos, '
+				. 'sounds and keys must be embedded. Nextcloud checks the etag before it writes, not in the same step, so an edit another '
+				. 'client saves at that very moment can still be replaced and is not in the backup.',
 			'Contact deletion is PERMANENT in Nextcloud: there is no contact trash. After '
 				. ContactBackupText::destination()
 				. 'native CardDAV DELETE. Backup failure prevents deletion; the result gives the backup '

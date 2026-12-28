@@ -18,6 +18,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * kept as it was sent; only the line breaks are normalized.
  */
 final class VCardText {
+	/** Properties whose content is a file, which has to be inside the card. */
+	private const FILES = ['PHOTO', 'LOGO', 'SOUND', 'KEY'];
 	/** One whole property: optional group, name, parameters and the colon before its value. */
 	private const PROPERTY = '/^(?:[A-Z0-9-]+\.)?(?<name>[A-Z0-9-]+)(?<parameters>(?:;[A-Z0-9-]+(?:=(?:"[^"]+"|[^";:,]*+)(?:,(?:"[^"]+"|[^";:,]*+))*+)?+)*+):(?<value>.*)$/isD';
 
@@ -31,8 +33,9 @@ final class VCardText {
 	 * @throws ToolFailure when it is not exactly one card, or a line or an encoding is damaged
 	 */
 	public function __construct(string $sent) {
-		// U+FFFD is what is left of a character that was already lost before the text arrived here.
-		if (!mb_check_encoding($sent, 'UTF-8') || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]|\x{FFFD}/u', $sent) !== 0) {
+		// The native CardDAV answers are XML 1.0, which cannot carry most control characters nor U+FFFE and U+FFFF; surrogates are
+		// no valid UTF-8. U+FFFD is what is left of a character that was already lost before the text arrived here.
+		if (!mb_check_encoding($sent, 'UTF-8') || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{FFFD}-\x{FFFF}]/u', $sent) !== 0) {
 			throw self::refused(Translator::t('it has characters that were lost or are not allowed in a vCard'));
 		}
 		$text = str_replace(["\r\n", "\r"], "\n", trim(preg_replace('/\A\x{FEFF}/u', '', $sent) ?? $sent));
@@ -123,6 +126,25 @@ final class VCardText {
 		if (base64_decode($base64, true) === false || preg_match('/;CHARSET=(?!"?UTF-8"?(?:;|$))/D', $parameters) === 1) {
 			throw self::refused(Translator::t('the encoding of line %s is broken', [(string)$number]));
 		}
+		if (in_array(strtoupper($parts['name']), self::FILES, true) && self::external(strtoupper($parts['name']), $parameters, $parts['value'])) {
+			throw self::refused(Translator::t('line %s points to a file outside the vCard; photos, logos, sounds and keys must be embedded in it', [(string)$number]));
+		}
 		return ['name' => strtoupper($parts['name']), 'parameters' => $parameters, 'value' => $parts['value']];
+	}
+
+	/**
+	 * Tells an address the server or a client would fetch from content that is in the card.
+	 *
+	 * @param string $name one of {@see self::FILES}
+	 * @param string $parameters its parameters, in capitals
+	 * @param string $value its value as sent
+	 * @return bool whether the content is somewhere else; a key may also be plain text
+	 */
+	private static function external(string $name, string $parameters, string $value): bool {
+		$value = trim(str_replace('\\', '', $value));
+		if ($value === '' || stripos($value, 'data:') === 0 || preg_match('/;ENCODING="?(?:B|BASE64)"?(?=;|$)/D', $parameters) === 1) {
+			return false;
+		}
+		return $name !== 'KEY' || preg_match('/;VALUE="?URI"?(?=;|$)/D', $parameters) === 1 || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value) === 1;
 	}
 }

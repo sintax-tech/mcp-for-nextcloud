@@ -50,8 +50,8 @@ final class ContactImport {
 	 *
 	 * @param string $userId authenticated UID
 	 * @param array<string, mixed> $arguments validated tool arguments
-	 * @return array{book:AddressBook, card:ImportedCard, row:array{uri:string, etag:string, data:string}|null, uri:string, plan:array<string, mixed>}
-	 *     the address book, the card, the contact it replaces, the object URI and the plan
+	 * @return array{book:AddressBook, card:ImportedCard, row:array{uri:string, etag:string, data:string}|null, plan:array<string, mixed>}
+	 *     the address book, the card, the contact it replaces and the plan
 	 * @throws ToolFailure when the book, the grant, the card, its identity or the ETag refuses the import
 	 */
 	public function prepare(string $userId, array $arguments): array {
@@ -67,14 +67,13 @@ final class ContactImport {
 		if (isset($arguments['etag']) && trim($arguments['etag'], '"') !== trim($row['etag'] ?? '', '"')) {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
-		$uri = $row['uri'] ?? $this->targets->newUri($book, $card->uid);
 		$plan = [
 			'requiresConfirmation' => true,
 			'message' => Translator::t('Nothing was changed. Show this plan and ask for explicit confirmation.'),
 			'action' => 'contacts_import_contact',
 			'import' => $row === null ? 'create' : 'update',
 			'addressbook' => VisibleText::fields((array)$book, ['name']),
-			'uri' => $uri,
+			'uri' => $row['uri'] ?? null,
 			'etag' => $row['etag'] ?? null,
 			'before' => null,
 			'after' => $this->cards->displayItem($card->card, $card->text),
@@ -87,8 +86,8 @@ final class ContactImport {
 		}
 		$warnings = self::warnings($card);
 		$plan += ($warnings === [] ? [] : ['warnings' => $warnings])
-			+ [PlanState::ARGUMENT => $this->approval->state($userId, $book, $card, $uri, $row['etag'] ?? null)];
-		return compact('book', 'card', 'row', 'uri', 'plan');
+			+ [PlanState::ARGUMENT => $this->approval->state($userId, $book, $card, $row['uri'] ?? null, $row['etag'] ?? null)];
+		return compact('book', 'card', 'row', 'plan');
 	}
 
 	/**

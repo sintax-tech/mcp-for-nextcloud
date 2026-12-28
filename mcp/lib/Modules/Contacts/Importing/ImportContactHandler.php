@@ -66,10 +66,13 @@ final class ImportContactHandler {
 				throw new ToolFailure(CommonMessages::conflict());
 			}
 		}
-		[$outcome, $stored] = $this->writes->run($userId, $prepared['book'], $prepared['uri'], $prepared['card']->text, $prepared['row']);
+		// The server decides between creating and updating by the URI alone. A new random one can never fall on a contact that
+		// appeared after the plan, which the create grant does not cover and no backup was made of.
+		$uri = $prepared['row']['uri'] ?? UidQuality::generate() . '.vcf';
+		[$outcome, $stored] = $this->writes->run($userId, $prepared['book'], $uri, $prepared['card']->text, $prepared['row']);
 
 		return ToolResult::json(($stored === null ? [] : $this->display($stored['data'])) + [
-			'uri' => $prepared['uri'],
+			'uri' => $uri,
 			'etag' => $stored['etag'] ?? null,
 			'addressbook' => $prepared['book']->path,
 			'import' => $prepared['plan']['import'],

@@ -39,11 +39,11 @@ final class ImportApproval {
 	 * @param string $userId authenticated user
 	 * @param AddressBook $book destination address book
 	 * @param ImportedCard $card card to import
-	 * @param string $uri object URI it is stored under
+	 * @param string|null $uri object URI of the contact it replaces, or null for a new one
 	 * @param string|null $etag ETag of the contact it replaces, or null for a new one
 	 * @return string value of plan_state for that import
 	 */
-	public function state(string $userId, AddressBook $book, ImportedCard $card, string $uri, ?string $etag): string {
+	public function state(string $userId, AddressBook $book, ImportedCard $card, ?string $uri, ?string $etag): string {
 		return ($card->generated ? $card->uid . '.' : '') . $this->states->of('contacts_import_contact', $userId, [
 			'addressbook' => $book->id, 'owner' => $book->ownerPrincipal, 'uri' => $uri, 'etag' => $etag, 'vcard' => $card->text,
 		]);

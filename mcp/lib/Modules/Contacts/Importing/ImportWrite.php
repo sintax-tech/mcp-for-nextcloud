@@ -30,7 +30,7 @@ final class ImportWrite {
 	/**
 	 * @param string $userId authenticated user UID
 	 * @param AddressBook $book destination address book
-	 * @param string $uri object URI of the contact
+	 * @param string $uri object URI of the contact; for a new one, a random one no other contact can have
 	 * @param string $text card to store
 	 * @param array{uri:string, etag:string, data:string}|null $row contact it replaces, or null for a new one
 	 * @return array{0:ImportOutcome, 1:array{uri:string, etag:string, data:string}|null} the outcome and the contact as stored, when it was read
@@ -51,13 +51,15 @@ final class ImportWrite {
 		} catch (Throwable) {
 			return [ImportOutcome::Uncertain, null];
 		}
-		if ($stored !== null && $this->copies->matches($text, $stored['data'])) {
-			return [ImportOutcome::Imported, $stored];
-		}
 		if ($failure === null) {
-			return [$stored === null ? ImportOutcome::Uncertain : ImportOutcome::StoredDiffers, $stored];
+			return [match (true) {
+				$stored === null => ImportOutcome::Uncertain,
+				$this->copies->matches($text, $stored['data']) => ImportOutcome::Imported,
+				default => ImportOutcome::StoredDiffers,
+			}, $stored];
 		}
-		// After an error, the contact as it was, or still absent, proves that nothing was written.
+		// The contact as it was, or still absent, proves that nothing was written. Anything else, even the text sent, does not prove
+		// how it got there: a creation the server answered as an update (204) also ends here.
 		return ($stored['etag'] ?? null) === ($row['etag'] ?? null) ? throw $failure : [ImportOutcome::Uncertain, null];
 	}
 }

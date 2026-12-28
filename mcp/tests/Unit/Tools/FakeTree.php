@@ -553,6 +553,7 @@ final class FakeTree {
 			return $class === \OCP\Files\IHomeStorage::class && $scope === 'personal';
 		});
 		$storage->method('getId')->willReturn($sid);
+		$storage->method('free_space')->willReturnCallback(fn (): int|float => $this->freeSpace);
 		$storage->method('is_dir')->willReturnCallback(fn (string $internal): bool => ($this->nodes['/' . ltrim($internal, '/')]['type'] ?? null) === 'dir');
 		$storage->method('file_exists')->willReturnCallback(fn (string $internal): bool => isset($this->nodes['/' . ltrim($internal, '/')]));
 		$storage->method('fopen')->willReturnCallback(fn (string $internal, string $mode) => FakeTreeStream::open($this, '/' . ltrim($internal, '/')));

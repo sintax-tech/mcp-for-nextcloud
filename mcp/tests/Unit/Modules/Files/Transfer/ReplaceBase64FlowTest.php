@@ -106,6 +106,24 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		self::assertSame([false, false, 'uncertain'], [$receipt['backupVerified'], $receipt['verified'], $receipt['outcome']]);
 	}
 
+	/** @return void no room in the quota, before or after the copy, is a quota refusal and never an uncertain write */
+	public function testQuotaIsRefusedBeforeTheWrite(): void {
+		$this->tree->freeSpace = strlen(self::BYTES);
+		$this->assertRefused(CommonMessages::insufficientQuota(), fn () => $this->replace());
+		self::assertSame([], $this->copies());
+		$this->tree->freeSpace = strlen(self::BYTES) + 1;
+		$this->tree->afterWrite = function (): void {
+			$this->tree->freeSpace = 1;
+		};
+		try {
+			$this->replace();
+			self::fail('The replacement ignored the quota');
+		} catch (ToolFailure $e) {
+			self::assertStringStartsWith(CommonMessages::insufficientQuota() . ' ', $e->getMessage());
+		}
+		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	}
+
 	/** @return void a hidden file is refused, and one other people see asks confirm_shared first */
 	public function testHiddenAndSharedFiles(): void {
 		$this->tree->nodes[self::NODE]['scope'] = 'external';

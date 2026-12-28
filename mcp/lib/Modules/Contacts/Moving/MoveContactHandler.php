@@ -77,7 +77,8 @@ final class MoveContactHandler {
 	}
 
 	/**
-	 * Creates the contact in the destination, byte for byte, and reads it back.
+	 * Creates the contact in the destination, byte for byte, and reads it back. A server error may come after the contact was
+	 * stored, so it is never reported as a refusal: the receipt says what is uncertain and where the backup is.
 	 *
 	 * @param string $userId authenticated user UID
 	 * @param AddressBook $target destination address book
@@ -91,6 +92,9 @@ final class MoveContactHandler {
 		try {
 			$this->dav->put($userId, $target->uri, $row['uri'], $row['data']);
 		} catch (ToolFailure $refused) {
+			if ($refused->getCode() >= 500 || !$this->absent($target, $row['uri'])) {
+				return [MoveOutcome::Uncertain, null];
+			}
 			throw $refused;
 		} catch (Throwable $error) {
 			$failure = $error;
@@ -108,6 +112,19 @@ final class MoveContactHandler {
 			return [MoveOutcome::CopyDiffers, $copy];
 		}
 		return [$failure === null ? null : MoveOutcome::SourceNotRemoved, $copy];
+	}
+
+	/**
+	 * @param AddressBook $target destination address book
+	 * @param string $uri contact object URI
+	 * @return bool whether the destination was read and has no such contact
+	 */
+	private function absent(AddressBook $target, string $uri): bool {
+		try {
+			return $this->store->card($target->id, $uri) === null;
+		} catch (Throwable) {
+			return false;
+		}
 	}
 
 	/**

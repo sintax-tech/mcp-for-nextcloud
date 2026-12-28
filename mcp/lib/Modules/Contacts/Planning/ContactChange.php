@@ -13,6 +13,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
 use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
+use OCA\Mcp\Modules\Contacts\Cards\LegacyFormat;
+use OCA\Mcp\Modules\Contacts\Cards\SharedLabels;
 use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -40,7 +42,7 @@ final class ContactChange {
 	 * @param array<string, mixed> $arguments validated tool arguments
 	 * @param string $userId authenticated UID
 	 * @return array{book:AddressBook, row:?array, card:?VCard, uri:string, plan:array<string, mixed>} the address book, the current row, the patched card, the URI and the plan
-	 * @throws ToolFailure when the book, object or ETag cannot be used safely
+	 * @throws ToolFailure when the book, object, ETag or format of the card cannot be used safely
 	 * @throws InvalidArgumentException when the tool or edit fields are invalid
 	 */
 	public function prepare(string $name, array $arguments, string $userId): array {
@@ -62,6 +64,9 @@ final class ContactChange {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
 		$old = $this->cards->parse($row['data']);
+		if ($name === 'contacts_edit_contact' && ContactFields::sent($arguments) !== []) {
+			LegacyFormat::refuse($old);
+		}
 		$before = ContactFields::touched($this->cards->displayItem($old, $row['data']), $arguments);
 		$card = $name === 'contacts_delete_contact' ? null : $this->cards->patch($old, $arguments);
 		$uri = $row['uri'];
@@ -79,6 +84,10 @@ final class ContactChange {
 				'Contacts have no native trash or edit history; review the changes carefully.'
 			),
 		];
+		$labels = $card === null ? [] : SharedLabels::changed($old, $card, $arguments);
+		if ($labels !== []) {
+			$plan['shared_labels'] = $labels;
+		}
 		if ($name === 'contacts_delete_contact') {
 			$plan['permanent'] = true;
 			$plan['warning'] = Translator::t('PERMANENT DELETION: Nextcloud has no contact trash bin.');

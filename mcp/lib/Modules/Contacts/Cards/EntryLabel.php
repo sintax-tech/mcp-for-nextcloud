@@ -58,17 +58,19 @@ final class EntryLabel {
 	}
 
 	/**
-	 * Removes an entry together with the label and the other extensions that only described it.
+	 * Removes an entry, and its label when nothing else is left in the group. Every other property of the group stays, even
+	 * alone: an unknown extension is data somebody stored.
 	 *
 	 * @param VCard $card card being edited
 	 * @param Property $entry entry of that card
 	 * @return void
 	 */
 	public static function remove(VCard $card, Property $entry): void {
-		foreach (self::shared($card, $entry) ? [] : self::group($card, $entry) as $extension) {
-			$card->remove($extension);
-		}
+		$rest = self::group($card, $entry);
 		$card->remove($entry);
+		if (array_filter($rest, static fn (Property $property): bool => strtoupper((string)$property->name) !== self::LABEL) === []) {
+			array_walk($rest, static fn (Property $label) => $card->remove($label));
+		}
 	}
 
 	/**
@@ -83,20 +85,6 @@ final class EntryLabel {
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * @param VCard $card card that holds the entry
-	 * @param Property $entry entry of that card
-	 * @return bool whether the group names another standard property too
-	 */
-	private static function shared(VCard $card, Property $entry): bool {
-		foreach (self::group($card, $entry) as $property) {
-			if (!str_starts_with(strtoupper((string)$property->name), 'X-')) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**

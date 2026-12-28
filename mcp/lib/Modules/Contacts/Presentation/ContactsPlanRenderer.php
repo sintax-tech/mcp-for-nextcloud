@@ -113,6 +113,7 @@ final class ContactsPlanRenderer {
 			$lines[] = '- ' . $this->label($field) . ': ' . ($from ?? Translator::t('empty'))
 				. ' → ' . ($to ?? Translator::t('empty'));
 		}
+		$lines = [...$lines, ...SharedLabelText::lines($plan['shared_labels'] ?? null)];
 
 		return implode("\n", $lines);
 	}

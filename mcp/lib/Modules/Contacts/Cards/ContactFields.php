@@ -27,12 +27,20 @@ final class ContactFields {
 	 * @return array<string, mixed> the item with only the details the call sent
 	 */
 	public static function touched(array $item, array $arguments): array {
+		return array_diff_key($item, array_diff_key(array_flip(self::DETAILS), self::sent($arguments)));
+	}
+
+	/**
+	 * @param array<string, mixed> $arguments validated tool arguments
+	 * @return array<string, mixed> the details the call is about, by name; a list of plain texts sends none
+	 */
+	public static function sent(array $arguments): array {
 		$sent = array_intersect_key($arguments, array_flip(self::DETAILS));
 		foreach (['emails' => 'email_details', 'phones' => 'phone_details'] as $field => $detail) {
 			if (array_filter((array)($arguments[$field] ?? []), is_array(...)) !== []) {
 				$sent[$detail] = true;
 			}
 		}
-		return array_diff_key($item, array_diff_key(array_flip(self::DETAILS), $sent));
+		return $sent;
 	}
 }

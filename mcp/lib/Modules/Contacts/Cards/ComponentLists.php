@@ -16,7 +16,8 @@ use Sabre\VObject\Property;
  *
  * The parser unescapes a component before it could split it, so the comma between two values and an escaped comma look
  * the same afterwards, and writing the card back would escape both. This reads the stored line again and puts a list
- * where the component had one; the serializer writes a list with plain commas.
+ * where the component had one; the serializer writes a list with plain commas. The serializer of vCard 2.1 cannot write a
+ * list, so a card in an old format ({@see LegacyFormat}) stays as the parser read it.
  */
 final class ComponentLists {
 	/** Properties whose components may hold a list of values. */
@@ -32,6 +33,9 @@ final class ComponentLists {
 	 * @return void
 	 */
 	public static function restore(VCard $card, string $data): void {
+		if (LegacyFormat::in($card)) {
+			return;
+		}
 		$text = preg_replace('/(?:\r\n|\n|\r)[ \t]/', '', $data) ?? '';
 		foreach (self::PROPERTIES as $name) {
 			// The parser keeps the properties of one name in the order of their lines.
@@ -72,9 +76,6 @@ final class ComponentLists {
 	 * @return list<string|list<string>>|null its components, or null when none holds a list or the value cannot be split safely
 	 */
 	private static function stored(Property $property, string $raw): ?array {
-		if (isset($property['ENCODING'])) {
-			return null;
-		}
 		$components = [];
 		$lists = false;
 		foreach (self::split($raw, ';') as $component) {

@@ -18,7 +18,7 @@ enum MoveOutcome: string {
 	/** The verified copy is in the destination and the source still has the contact. */
 	case SourceNotRemoved = 'source_not_removed';
 
-	/** A write may have taken effect, but one of the address books could not be read back. */
+	/** A write may have taken effect, but the server failed or one of the address books could not be read back. */
 	case Uncertain = 'uncertain';
 
 	/** @return bool|null whether both address books have the contact, or null when that was not confirmed */

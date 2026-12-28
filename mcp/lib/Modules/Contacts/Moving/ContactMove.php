@@ -11,6 +11,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\LegacyFormat;
 use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
@@ -42,7 +43,7 @@ final class ContactMove {
 	 * @param array<string, mixed> $arguments validated tool arguments
 	 * @return array{source:AddressBook, target:AddressBook, row:array{uri:string, etag:string, data:string}, uid:string, plan:array<string, mixed>}
 	 *     both address books, the stored contact, its UID and the plan
-	 * @throws ToolFailure when a book is hidden, read-only or the same, the contact changed, or the destination already has it
+	 * @throws ToolFailure when a book is hidden, read-only or the same, the contact changed or is in an old format, or the destination already has it
 	 */
 	public function prepare(string $userId, array $arguments): array {
 		foreach (['addressbook', 'target_addressbook'] as $side) {
@@ -60,6 +61,7 @@ final class ContactMove {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
 		$card = $this->cards->parse($row['data']);
+		LegacyFormat::refuse($card);
 		$uid = (string)$card->UID;
 		$this->assertFree($target, $row['uri'], $uid);
 		$plan = [

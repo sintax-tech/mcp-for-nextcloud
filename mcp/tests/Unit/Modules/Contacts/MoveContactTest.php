@@ -193,7 +193,63 @@ final class MoveContactTest extends TestCase {
 	public function testACopyThatCannotBeReadIsUncertain(): void {
 		$this->scene->contacts->onRead = fn (int $book) => $book === 2 && $this->scene->contacts->log !== []
 			? throw new \RuntimeException('database gone') : null;
-		$this->assertUncertain(['put team/c1.vcf']);
+		$this->assertUncertain(['put team/c1.vcf'], $this->move());
+	}
+
+	/** @return void a server error after the copy was stored gives a receipt with the backup, and nothing is removed */
+	public function testAServerErrorOnTheCreationIsUncertain(): void {
+		$this->scene->contacts->afterStore = static fn () => throw new ToolFailure('Unexpected error', 503);
+		$this->assertUncertain(['put team/c1.vcf'], $this->move());
+		self::assertSame($this->original, $this->scene->contacts->cards[1]['c1.vcf']['data']);
+		self::assertSame($this->original, $this->scene->contacts->cards[2]['c1.vcf']['data']);
+	}
+
+	/** @return void a server error that left nothing behind is uncertain too: the server may still finish */
+	public function testAServerErrorWithoutACopyIsUncertain(): void {
+		$this->scene->contacts->onStore = static fn () => throw new ToolFailure('Unexpected error', 503);
+		$this->assertUncertain(['put team/c1.vcf'], $this->move());
+		self::assertArrayHasKey('c1.vcf', $this->scene->contacts->cards[1]);
+	}
+
+	/** @return void a creation the server refused, with nothing in the destination, stays a refusal */
+	public function testARefusedCreationIsAnError(): void {
+		$this->scene->contacts->onStore = static fn () => throw new ToolFailure(ToolFailure::FORBIDDEN, 403);
+		$this->expectExceptionMessage(ToolFailure::FORBIDDEN);
+		$this->move();
+	}
+
+	/**
+	 * @param string $card contact in an old format
+	 * @return void
+	 */
+	#[DataProvider('oldFormats')]
+	public function testAnOldFormatIsRefusedBeforeAnything(string $card): void {
+		$this->scene->contacts->plant(1, 'c1.vcf', $card);
+		foreach ([fn () => $this->module->preview('contacts_move_contact', self::arguments(), 'alice'), fn () => $this->move()] as $call) {
+			try {
+				$call();
+				self::fail('accepted');
+			} catch (ToolFailure $refusal) {
+				self::assertStringContainsString('old vCard format', $refusal->getMessage());
+			}
+		}
+		self::assertSame([[], []], [$this->scene->contacts->log, $this->scene->saves]);
+	}
+
+	/** @return array<string, array{0:string}> cards that cannot be compared with certainty */
+	public static function oldFormats(): array {
+		return [
+			'vCard 2.1' => [str_replace('VERSION:3.0', 'VERSION:2.1', ContactsScene::card('c1', 'Ana', 'N:Dias;Ana;;;'))],
+			'quoted-printable note' => [ContactsScene::card('c1', 'Ana', 'NOTE;ENCODING=QUOTED-PRINTABLE:ol=C3=A1')],
+			'encoding without its name' => [ContactsScene::card('c1', 'Ana', 'NOTE;QUOTED-PRINTABLE:ol=C3=A1')],
+			'base64 text' => [ContactsScene::card('c1', 'Ana', 'NOTE;ENCODING=b:b2k=')],
+		];
+	}
+
+	/** @return void the base64 of a photo is no old format */
+	public function testAPhotoMoves(): void {
+		$this->scene->contacts->plant(1, 'c1.vcf', ContactsScene::card('c1', 'Ana', 'PHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ'));
+		self::assertTrue($this->move()['moved']);
 	}
 
 	/** @return void a removal that failed without a way to read the source is uncertain too */
@@ -201,15 +257,16 @@ final class MoveContactTest extends TestCase {
 		$this->scene->contacts->onDelete = static fn () => throw new \RuntimeException('Unexpected CardDAV status');
 		$this->scene->contacts->onRead = fn (int $book) => $book === 1 && count($this->scene->contacts->log) === 2
 			? throw new \RuntimeException('database gone') : null;
-		$this->assertUncertain(['put team/c1.vcf', 'delete personal/c1.vcf']);
+		$this->assertUncertain(['put team/c1.vcf', 'delete personal/c1.vcf'], $this->move());
 	}
 
 	/**
 	 * @param list<string> $writes requests the server received
+	 * @param array<string, mixed> $receipt receipt of the confirmed move
 	 * @return void
 	 */
-	private function assertUncertain(array $writes): void {
-		$receipt = $this->move();
+	private function assertUncertain(array $writes, array $receipt): void {
+		self::assertNotEmpty($receipt['backupPath']);
 		self::assertSame(['uncertain', false, null], [$receipt['outcome'], $receipt['moved'], $receipt['in_both_addressbooks']]);
 		self::assertStringContainsString('could not be confirmed', $receipt['message']);
 		self::assertStringNotContainsString('both address books', $receipt['message']);

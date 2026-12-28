@@ -95,7 +95,7 @@ final class ContactEntriesTest extends TestCase {
 		self::assertStringNotContainsStringIgnoringCase("item1.X-ABLabel", self::patched(['phones' => [['value' => '123', 'types' => [], 'preferred' => false, 'label' => '']]]));
 	}
 
-	/** @return void an address edit keeps its parameters, group and the suite the call did not name; clearing drops its label */
+	/** @return void an address edit keeps its parameters, group and the suite the call did not name */
 	public function testAddressEditKeepsTheRest(): void {
 		$text = self::patched(['addresses' => [['types' => ['work']] + self::ADDRESS]]);
 		self::assertStringContainsStringIgnoringCase("item2.ADR;TYPE=WORK;X-KEEP=2:;Sala 4;Rua B\\, 20;São Paulo;SP;01000-000;Brasil\r\n", $text);
@@ -103,7 +103,6 @@ final class ContactEntriesTest extends TestCase {
 		self::assertStringContainsString(';;Rua B', self::patched(['addresses' => [['extended' => ''] + self::ADDRESS]]));
 		$cleared = self::patched(['addresses' => []]);
 		self::assertStringNotContainsStringIgnoringCase('.ADR', $cleared);
-		self::assertStringNotContainsString('Matriz', $cleared);
 		self::assertStringContainsString("X-CUSTOM:intocado\r\n", $cleared);
 	}
 
@@ -121,11 +120,16 @@ final class ContactEntriesTest extends TestCase {
 		self::assertStringContainsStringIgnoringCase('item1.X-ABLabel:Antigo', $without, 'the phone still uses the group');
 	}
 
-	/** @return void removing the only entry of a group leaves none of its extensions behind */
-	public function testRemovingAnEntryRemovesItsExtensions(): void {
+	/** @return void removing an entry never removes an extension, and its label goes only when the group has nothing else */
+	public function testRemovingAnEntryKeepsUnknownExtensions(): void {
 		$text = self::patched(['addresses' => []]);
-		self::assertStringNotContainsStringIgnoringCase('item2.', $text);
-		self::assertStringContainsStringIgnoringCase('item1.X-ABLabel', $text);
+		self::assertStringContainsStringIgnoringCase("item2.X-ABLabel:Matriz\r\nitem2.X-ABADR:br\r\n", $text);
+		self::assertStringNotContainsStringIgnoringCase('item1.', self::patched(['phones' => []]));
+		$cards = new ContactCard();
+		$card = $cards->parse(ContactsScene::card('u1', 'Ana', "item1.TEL:1\nitem1.X-ABLabel:Loja\nitem1.X-CUSTOM;X-KEEP=1:dado"));
+		$without = $cards->patch($card, ['phones' => []])->serialize();
+		self::assertStringContainsStringIgnoringCase("item1.X-CUSTOM;X-KEEP=1:dado\r\n", $without);
+		self::assertStringNotContainsString('TEL', $without);
 	}
 
 	/**

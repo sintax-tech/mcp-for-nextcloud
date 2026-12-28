@@ -24,6 +24,10 @@ use OCP\Lock\ILockingProvider;
  * under the server's lock ({@see PreWriteCheck}). The bytes are compared because Nextcloud keeps the ETag of a file
  * written twice in the same second (Scanner::scanFile() reuses it while the storage mtime is equal). Without the native
  * locking of the server the comparison would protect nothing, so the write is refused.
+ *
+ * Accepted residual risk: a server that writes without emitting its pre-write signal is noticed only afterwards. The
+ * View of Nextcloud 34 and 35 emits it for every regular file. Without it the write is never a success: it ends in
+ * {@see UncheckedWrite}, which the callers answer as unconfirmed, naming the copy of the original.
  */
 final class UnchangedWrite {
 	/**

@@ -7,16 +7,19 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 
+use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Confirmation\{PlanRenderer, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
+use OCA\Mcp\Modules\Files\Editing\ReplacementReceipt;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Files\Presentation\{EditingMessages, FilesMessages, FilesPlanRenderer, TransferMessages};
 use OCA\Mcp\Modules\Files\Transfer\{ReplaceBase64Handler, ReplaceBase64Preview};
-use OCA\Mcp\Modules\Files\Writing\PlannedOriginal;
-use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Modules\Files\Writing\{ExpectedFile, PlannedOriginal};
+use OCA\Mcp\Platform\FileAccess\{CommonMessages, NodeAccessInfo};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
+use OCP\Files\{File, Folder};
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -113,6 +116,53 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		$late ? $this->tree->beforeWrite = $corrupt : $this->tree->afterWrite = $corrupt;
 		$this->assertRefused(FilesMessages::backupFailed(), fn () => $this->replace());
 		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/** @return void a copy that changes after the write, even with the same size, is reported and never as verified */
+	public function testCopyChangedAfterTheWriteIsUncertain(): void {
+		$this->tree->afterWrite = function (string $path): void {
+			if ($path === self::NODE) {
+				$copy = $this->copies()[0];
+				$this->tree->nodes[$copy]['content'] = strrev($this->tree->nodes[$copy]['content']);
+			}
+		};
+		$receipt = $this->replace();
+		self::assertSame([false, false, 'uncertain'], [$receipt['backupVerified'], $receipt['verified'], $receipt['outcome']]);
+	}
+
+	/** @return array<string, array{bool, int}> whether the reported size already tells, and how many bytes are read back */
+	public static function growths(): array {
+		return ['reported size' => [true, 0], 'only the bytes' => [false, 16384]];
+	}
+
+	/**
+	 * @param bool $reported whether the size of the file says it grew
+	 * @param int $bytes most bytes of it that may leave the storage: PHP reads ahead by buffers
+	 * @return void a file that grew after the write is uncertain, and is never read to its end
+	 */
+	#[DataProvider('growths')]
+	public function testAFileThatGrewIsNotReadToItsEnd(bool $reported, int $bytes): void {
+		$root = $this->createMock(Folder::class);
+		$file = $this->createMock(File::class);
+		$copy = $this->createMock(File::class);
+		$stream = fopen('php://memory', 'w+');
+		fwrite($stream, str_repeat('g', 100000));
+		rewind($stream);
+		$read = ReadCounter::on($stream);
+		$file->method('getId')->willReturn(7);
+		$file->method('getEtag')->willReturn('after');
+		$file->method('getSize')->willReturn($reported ? 100000 : strlen(self::BYTES));
+		$file->method('fopen')->willReturn($stream);
+		$copy->method('getSize')->willReturn(3);
+		$copy->method('fopen')->willReturnCallback(static fn () => fopen('data://text/plain,old', 'r'));
+		$root->method('get')->willReturnMap([['a.pdf', $file], ['copy.bak', $copy]]);
+		$visibility = $this->createMock(FilesAccessGuard::class);
+		$visibility->method('isVisible')->willReturn(true);
+		$receipt = (new ReplacementReceipt($visibility, $this->createMock(NodeAccessInfo::class)))->read($root, 'alice', '/a.pdf', strlen(self::BYTES), hash('sha256', self::BYTES),
+			['fileId' => 7, 'size' => 3, 'etag' => 'before'], '/copy.bak', ExpectedFile::holding($copy, 'old'), false);
+		self::assertSame([true, false, 'uncertain'], [$receipt['backupVerified'], $receipt['verified'], $receipt['outcome']]);
+		self::assertArrayNotHasKey('sha256', $receipt);
+		self::assertLessThanOrEqual($bytes, $read->bytes);
 	}
 
 	/** @return void other bytes of the same size with the same ETag, as a second write in one second leaves them, are not the original of the plan */

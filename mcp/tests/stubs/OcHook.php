@@ -31,7 +31,11 @@ if (!class_exists('OC_Hook')) {
 		 */
 		public static function emit($class, $signal, $params = []): void {
 			foreach (self::$slots["$class::$signal"] ?? [] as $slot) {
-				$slot($params);
+				try {
+					$slot($params);
+				} catch (\Throwable) {
+					// The server logs it and goes on.
+				}
 			}
 		}
 

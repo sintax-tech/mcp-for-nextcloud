@@ -144,6 +144,7 @@ final class FileWriteReceiptTest extends TestCase {
 		$file->method('getMTime')->willReturn(2);
 		$file->method('getSize')->willReturnCallback(fn () => strlen($this->bytes));
 		$file->method('isReadable')->willReturn(true);
+		$file->method('fopen')->willReturnCallback(fn () => fopen('data://text/plain,' . rawurlencode($this->bytes), 'r'));
 		$file->expects(self::never())->method('delete');
 		$file->expects($expectWrite ? self::once() : self::never())->method('putContent')->willReturnCallback(function ($content): void {
 			$this->bytes = is_resource($content) ? stream_get_contents($content) : $content;

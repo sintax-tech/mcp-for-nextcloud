@@ -130,7 +130,7 @@ final class ReplaceFileHandler {
 		}
 		$raw = ReplaceSource::read($file, $this->extractor->maxFileBytes());
 		$updated = UniqueSnippet::replace($raw, $old, $new);
-		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $updated, $etag, $this->extractor->read($file)['text']));
+		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $updated, $etag, $this->extractor->read($file)['text'], hash('sha256', $raw)));
 	}
 
 	/**

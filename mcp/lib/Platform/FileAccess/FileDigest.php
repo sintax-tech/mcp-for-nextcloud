@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Platform\FileAccess;
 
 use OCP\Files\File;
-use RuntimeException;
+use OCP\Files\NotPermittedException;
 
 /** SHA-256 of the current bytes of a file, read by stream. */
 final class FileDigest {
@@ -19,12 +19,12 @@ final class FileDigest {
 	/**
 	 * @param File $file file to read
 	 * @return string its SHA-256, in hexadecimal
-	 * @throws RuntimeException when the stream cannot be opened
+	 * @throws NotPermittedException when the stream cannot be opened
 	 */
 	public static function sha256(File $file): string {
 		$stream = $file->fopen('r');
 		if (!is_resource($stream)) {
-			throw new RuntimeException('File stream unavailable');
+			throw new NotPermittedException('File stream unavailable');
 		}
 		try {
 			$hash = hash_init('sha256');

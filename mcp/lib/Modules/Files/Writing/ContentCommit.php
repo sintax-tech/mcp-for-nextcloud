@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Writing;
 use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -56,14 +57,15 @@ final class ContentCommit {
 	 * @param string $content New content.
 	 * @param string|null $etag ETag the caller read before, null to skip the check.
 	 * @param string $before Content as read, for the diff.
+	 * @param string|null $read SHA-256 of the stored bytes the new content was made from, null to take it now.
 	 * @return array{path:string, size:int, etag:string, access:array<string, mixed>, backup:string, diff:string}
 	 * @throws ToolFailure When the preparation or the write fails, or the type policy refuses the name.
 	 * @throws PolicyUnavailable When the Files scope cannot be read after the copy.
 	 */
-	public function commit(\OCA\Mcp\Modules\Files\Backups\FileBackup $backup, Folder $root, string $userId, File $file, string $path, string $content, ?string $etag, string $before): array {
+	public function commit(\OCA\Mcp\Modules\Files\Backups\FileBackup $backup, Folder $root, string $userId, File $file, string $path, string $content, ?string $etag, string $before, ?string $read = null): array {
 		// Before the copy: a refused name must not create a backup.
 		$this->types->assertCurrentName($file);
-		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag()];
+		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => $read ?? FileDigest::sha256($file)];
 		$copy = $backup->prepare($root, $file, $path, $userId, $etag);
 		$written = false;
 		try {

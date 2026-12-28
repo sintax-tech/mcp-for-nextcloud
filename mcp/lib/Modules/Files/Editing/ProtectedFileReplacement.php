@@ -174,11 +174,11 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 */
 	private function replaceFound(Folder $root, string $userId, string $path, File $file, string $etag, mixed $content, int $size, string $sha256): array {
 		$previous = ['fileId' => (int)$file->getId(), 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag()];
+		$original = NodeAccess::run(static fn (): string => FileDigest::sha256($file));
 		// Versioning, updateable, backup folders, ETag and locks, then the verified copy or the authorized suspension.
 		self::assertRoom($file, $content, $size);
 		$copy = $this->backup->prepare($root, $file, $path, $userId, $etag);
 		try {
-			$original = $copy === '' ? '' : FileDigest::sha256($file);
 			$this->visibility->assertVisible($file);
 			// After the copy and immediately before the write. A refusal here keeps the copy.
 			$this->types->assertCurrentName($file);
@@ -190,7 +190,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 		} catch (Throwable $e) {
 			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
 		}
-		$uncertain = $this->write($root, $file, $userId, $path, $content, $previous, $copy);
+		$uncertain = $this->write($root, $file, $userId, $path, $content, $previous + ['sha256' => $original], $copy);
 		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $original, $uncertain);
 	}
 
@@ -224,7 +224,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 * @param string $userId Actor UID.
 	 * @param string $path Normalized actor-relative path.
 	 * @param string|resource $content Unmodified bytes, inline or a rewound stream.
-	 * @param array{fileId:int, size:int, etag:string} $expected The file as found right before the copy.
+	 * @param array{fileId:int, size:int, etag:string, sha256:string} $expected The file as found right before the copy.
 	 * @param string $copy Verified copy path, or empty for the authorized suspension.
 	 * @return bool Whether the write failed unexpectedly, leaving the file in an unknown state.
 	 * @throws ToolFailure When a lock, the quota, a change made meanwhile or a now hidden file refuses the write.

@@ -15,7 +15,7 @@ use OCP\Files\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** A file is overwritten only while its id and ETag are the expected ones, before the write and under the server's lock. */
+/** A file is overwritten only while its id, ETag and bytes are the expected ones, before the write and under the server's lock. */
 final class UnchangedWriteTest extends TestCase {
 	private const NODE = '/alice/files/Doc/a.bin';
 	private FakeTree $tree;
@@ -32,7 +32,7 @@ final class UnchangedWriteTest extends TestCase {
 	public static function changes(): array {
 		$cases = [];
 		foreach (['string' => false, 'stream' => true] as $kind => $stream) {
-			foreach (['etag', 'id', 'gone'] as $what) {
+			foreach (['etag', 'bytes', 'id', 'gone'] as $what) {
 				$cases["$kind, $what before the write"] = [$stream, $what, false];
 				$cases["$kind, $what between the check and the lock"] = [$stream, $what, true];
 			}
@@ -49,10 +49,12 @@ final class UnchangedWriteTest extends TestCase {
 	#[DataProvider('changes')]
 	public function testAChangedFileIsNeverOverwritten(bool $stream, string $what, bool $late): void {
 		$file = $this->file();
-		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag()];
+		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')];
 		$change = function () use ($what): void {
 			match ($what) {
 				'etag' => $this->tree->nodes[self::NODE] = ['etag' => 'theirs', 'content' => 'theirs'] + $this->tree->nodes[self::NODE],
+				// A second write in the same second keeps the ETag in Nextcloud.
+				'bytes' => $this->tree->nodes[self::NODE]['content'] = 'hey',
 				'id' => $this->tree->nodes[self::NODE]['id'] = 9999,
 				'gone' => $this->tree->beforeGet = static fn () => throw new \OCP\Files\NotFoundException(),
 			};
@@ -65,14 +67,30 @@ final class UnchangedWriteTest extends TestCase {
 		} catch (ToolFailure $e) {
 			self::assertSame(CommonMessages::conflict(), $e->getMessage());
 		}
-		self::assertSame($late && $what === 'etag' ? 'theirs' : $before[self::NODE]['content'], $this->tree->nodes[self::NODE]['content']);
+		self::assertSame($late ? ['etag' => 'theirs', 'bytes' => 'hey'][$what] ?? 'old' : $before[self::NODE]['content'], $this->tree->nodes[self::NODE]['content']);
 		self::assertSame([], $this->tree->ops);
+	}
+
+	/** @return void when the check itself fails under the lock, where the server swallows exceptions, nothing is written */
+	public function testAFailedCheckUnderTheLockRefuses(): void {
+		$file = $this->file();
+		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')];
+		$this->tree->beforeWrite = function (): void {
+			$this->tree->beforeGet = static fn () => throw new \RuntimeException('database');
+		};
+		try {
+			$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, 'mine');
+			self::fail('Written without a check');
+		} catch (ToolFailure $e) {
+			self::assertSame(CommonMessages::conflict(), $e->getMessage());
+		}
+		self::assertSame('old', $this->tree->nodes[self::NODE]['content']);
 	}
 
 	/** @return void an unchanged file is written once, and the check does not stay armed for a later write */
 	public function testUnchangedFileIsWritten(): void {
 		$file = $this->file();
-		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag()];
+		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')];
 		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, $this->stream('mine'));
 		self::assertSame(['mine', ['write ' . self::NODE]], [$this->tree->nodes[self::NODE]['content'], $this->tree->ops]);
 		$file->putContent('a later write of someone else');
@@ -92,7 +110,7 @@ final class UnchangedWriteTest extends TestCase {
 		$file = $this->file();
 		$this->tree->writeFailure = new \RuntimeException('disk');
 		$this->expectExceptionMessage('disk');
-		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag()], 'mine');
+		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')], 'mine');
 	}
 
 	/** @return File the file */

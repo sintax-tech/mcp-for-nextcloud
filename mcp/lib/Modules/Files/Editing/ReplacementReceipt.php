@@ -36,7 +36,7 @@ final class ReplacementReceipt {
 	 * @param string $sha256 SHA-256 of those bytes.
 	 * @param array{fileId:int, size:int, etag:string} $previous The file as found right before the copy.
 	 * @param string $copy Verified copy path, or empty for the authorized suspension.
-	 * @param string $original SHA-256 of the original right before the write, or empty with a suspension.
+	 * @param string $original SHA-256 of the original right before the copy.
 	 * @param bool $uncertain Whether the write itself failed unexpectedly.
 	 * @return array<string,mixed> Path, size, etag, fileId, access and SHA-256 as read back, the previous file, the
 	 *         copy and whether all of it matches.
@@ -87,7 +87,7 @@ final class ReplacementReceipt {
 	 *
 	 * @param Folder $root Actor root.
 	 * @param string $copy Copy path, or empty.
-	 * @param string $original SHA-256 of the original right before the write.
+	 * @param string $original SHA-256 of the original right before the copy.
 	 * @return array{0: bool, 1: int|null} Whether the copy matches, and its size as read back.
 	 */
 	private function verifyCopy(Folder $root, string $copy, string $original): array {

@@ -53,8 +53,14 @@ final class PreWriteCheck {
 	 * @return void
 	 */
 	public function beforeWrite(array $signal): void {
-		if ($this->check !== null && trim((string)($signal['path'] ?? ''), '/') === $this->path && !($this->check)()) {
-			$signal['run'] = false;
+		if ($this->check === null || trim((string)($signal['path'] ?? ''), '/') !== $this->path) {
+			return;
+		}
+		// Vetoed until the check answers: the server swallows an exception of a listener and would write anyway.
+		$run = $signal['run'] ?? true;
+		$signal['run'] = false;
+		if (($this->check)()) {
+			$signal['run'] = $run;
 		}
 	}
 }

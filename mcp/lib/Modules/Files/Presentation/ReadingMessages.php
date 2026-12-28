@@ -147,9 +147,20 @@ final class ReadingMessages {
 	public static function textTruncated(): string {
 		return Translator::t('[content truncated]');
 	}
+
 	/** @return string refusal of an unbound continuation */
 	public static function pageNeedsEtag(): string {
 		return Translator::t('A continuation requires expected_etag from the preceding page.');
+	}
+
+	/** @return string retry guidance when the revision has changed */
+	public static function pageRevisionChanged(): string {
+		return Translator::t('The file changed. Start again from the first page (offset 0).');
+	}
+
+	/** @return string fallback guidance when the stored size differs from the readable bytes */
+	public static function pageSizeMismatch(): string {
+		return Translator::t('The file size could not be verified. Try files_read without pagination or use files_checkout.');
 	}
 
 	/** @return string refusal when storage does not provide a usable revision */

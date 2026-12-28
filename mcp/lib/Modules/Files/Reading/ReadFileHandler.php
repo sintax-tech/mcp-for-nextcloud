@@ -13,11 +13,6 @@ use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
-use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
-use OCA\Mcp\Platform\FileAccess\CommonMessages;
-use OCP\Files\File;
 
 /** Runs the operation that reads visible file text with metadata and optional OCR inside the actor view. */
 final class ReadFileHandler implements FileTextListing {
@@ -28,6 +23,7 @@ final class ReadFileHandler implements FileTextListing {
 	 * @param ToolTextContent $extractor document text extractor
 	 * @param OcrSupport $ocr image text extraction support
 	 * @param FileTextResult $texts text and metadata response formatter
+	 * @param PagedFileRead $pages revision-bound plain-text reader
 	 */
 	public function __construct(
 		private FilesCallContext $context,
@@ -36,6 +32,7 @@ final class ReadFileHandler implements FileTextListing {
 		private ToolTextContent $extractor,
 		private OcrSupport $ocr,
 		private FileTextResult $texts,
+		private PagedFileRead $pages,
 	) {
 	}
 
@@ -61,39 +58,13 @@ final class ReadFileHandler implements FileTextListing {
 		$file = $this->readable->get($root, $path);
 		$meta = ['path' => $path, 'etag' => (string)$file->getEtag(), 'size' => (int)$file->getSize(),
 			'mime' => (string)$file->getMimetype(), 'access' => $this->accessInfo->describe($file, $userId)];
-		$paged = isset($arguments['offset']) || isset($arguments['limit']) || isset($arguments['expected_etag']);
-		$offset = $arguments['offset'] ?? 0;
-		$expected = $arguments['expected_etag'] ?? null;
-		if ($offset > 0 && $expected === null) {
-			throw new ToolFailure(ReadingMessages::pageNeedsEtag());
-		}
-		if ($paged && $meta['etag'] === '') {
-			throw new ToolFailure(ReadingMessages::pageNeedsRevision());
-		}
-		if ($expected !== null && $expected !== $meta['etag']) {
-			throw new ToolFailure(CommonMessages::conflict());
-		}
-		$before = $paged ? self::state($file) : null;
-		if ($paged && !TextExtractor::isText($file)) {
-			throw new ToolFailure(ReadingMessages::pageNeedsText());
+		if (isset($arguments['offset']) || isset($arguments['limit']) || isset($arguments['expected_etag'])) {
+			return $this->pages->read($root, $file, $meta, $arguments);
 		}
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
 		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);
 		$text = $extracted['text'];
-		if ($paged) {
-			if (self::state($this->readable->fresh($root, $path)) !== $before
-				|| $before['etag'] !== $meta['etag'] || $before['size'] !== $meta['size']) {
-				throw new ToolFailure(CommonMessages::conflict());
-			}
-			if ($extracted['extraction_method'] !== 'plain_text' || !$extracted['lossless']) {
-				throw new ToolFailure(ReadingMessages::pageNeedsText());
-			}
-			if (strlen($text) !== $before['size']) {
-				throw new ToolFailure(CommonMessages::conflict());
-			}
-			return $this->texts->renderPage($text, $meta + array_diff_key($extracted, ['text' => true]), $offset, $arguments['limit'] ?? TextExtractor::MAX_CHARS);
-		}
 		$meta += array_diff_key($extracted, ['text' => true]);
 		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {
 			$notice = $this->ocr->noTextNotice();
@@ -103,12 +74,5 @@ final class ReadFileHandler implements FileTextListing {
 			$text,
 			$meta,
 		);
-	}
-	/**
-	 * @param File $file admitted native file
-	 * @return array{id:int,etag:string,mtime:int,size:int} observed revision state
-	 */
-	private static function state(File $file): array {
-		return ['id' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'mtime' => (int)$file->getMTime(), 'size' => (int)$file->getSize()];
 	}
 }

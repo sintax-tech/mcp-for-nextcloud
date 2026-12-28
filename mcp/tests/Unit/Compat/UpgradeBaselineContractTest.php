@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Compat;
 use OCA\Mcp\Tests\Integration\Compat\UpgradeBaseline;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\Tools\ListFiles;
 use OCA\Mcp\Modules\Files\Tools\ReadFile;
 use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
@@ -58,6 +59,27 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame(['path', ...LegacyCatalogContract::FILES_READ_1_8_0], array_keys($schema['properties']));
 		self::assertSame(['path'], $schema['required']);
 		self::assertSame(['path' => '/File.txt'], ArgumentValidator::validate($schema, ['path' => '/File.txt']));
+	}
+
+	/** @return void Paging accepts its boundary values and rejects arguments outside the published schema. */
+	public function testFilesReadPaginationArgumentLimits(): void {
+		$schema = ReadFile::definition()->inputSchema;
+		foreach ([['offset' => 0, 'limit' => 1, 'expected_etag' => 'e'],
+			['offset' => 12, 'limit' => 100000, 'expected_etag' => str_repeat('e', 1024)]] as $page) {
+			$args = ['path' => '/File.txt'] + $page;
+			self::assertSame($args, ArgumentValidator::validate($schema, $args));
+		}
+		foreach (['offset' => [-1, 1.5], 'limit' => [0, 100001], 'expected_etag' => ['', str_repeat('e', 1025)]]
+			as $argument => $invalidValues) {
+			foreach ($invalidValues as $value) {
+				try {
+					ArgumentValidator::validate($schema, ['path' => '/File.txt', $argument => $value]);
+					self::fail("Pagination accepted an out-of-range $argument");
+				} catch (ArgumentValidationException $error) {
+					self::assertStringContainsString($argument, $error->getMessage());
+				}
+			}
+		}
 	}
 
 	/** @return void Mail message links are optional and disabled by default under the existing read grant. */

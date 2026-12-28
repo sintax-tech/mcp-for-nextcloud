@@ -147,10 +147,24 @@ final class FilesResourceScopeTest extends FilesToolsTestCase {
 		$this->restrict('/Projects');
 		$this->tagged[$this->id('/Projects/plan.md')] = [self::HIDDEN_TAG];
 		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Projects/plan.md']));
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Projects/plan.md', 'limit' => 1]));
+		$this->assertSame([], $this->tree->opened);
 		$this->assertSame(['/Projects/photo.png'], self::paths($this->json('files_list', ['path' => '/Projects'])));
 		$this->tagged = [$this->id('/Projects') => [self::HIDDEN_TAG]];
 		$this->visibilityGuard->clearCache(); // as the tag assignment event does
 		$this->assertSame([], $this->json('files_list', ['path' => '/']));
+	}
+
+	/** @return void */
+	public function testPagedReadDiscardsBytesIfTheFileBecomesExcludedDuringTheRead(): void {
+		$this->restrict('/Projects');
+		$path = '/Projects/plan.md';
+		$id = $this->id($path);
+		$this->tree->afterOpen = function () use ($id): void {
+			$this->tagged[$id] = [self::HIDDEN_TAG];
+		};
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame(['/alice/files' . $path], $this->tree->opened);
 	}
 
 	/** S5 positives: writes inside a selected folder, simple and nested, work without the ancestors becoming reachable. */

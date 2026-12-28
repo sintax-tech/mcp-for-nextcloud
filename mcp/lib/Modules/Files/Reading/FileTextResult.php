@@ -44,9 +44,7 @@ final class FileTextResult {
 		$count = mb_strlen($body, 'UTF-8');
 		$end = $offset + $count;
 		$partial = $offset > 0 || $end < $total;
-		// A continuation is not the start of the source file. Do not let an internal
-		// BOM acquire the initial-BOM exemption in the display safety filter.
-		$prefix = $offset > 0 ? ' ' : '';
+		$prefix = self::pagePrefix($text, $offset);
 		$data = DocumentDisplay::mark([
 			'text' => $prefix . $body,
 			'offset' => $offset,
@@ -62,5 +60,20 @@ final class FileTextResult {
 		}
 		$data['returned_characters'] = mb_strlen($data['text'], 'UTF-8');
 		return ToolResult::structured($data['text'], $data);
+	}
+
+	/**
+	 * @param string $text complete UTF-8 source
+	 * @param int $offset zero-based source character offset
+	 * @return string display context that does not appear in the page result
+	 */
+	private static function pagePrefix(string $text, int $offset): string {
+		if ($offset === 0) {
+			return '';
+		}
+		// Keep the source base for a leading selector. A space is safe context for
+		// any other preceding character and prevents the initial-BOM exemption.
+		$previous = mb_substr($text, $offset - 1, 1, 'UTF-8');
+		return VisibleText::isVariationBase($previous) ? $previous : ' ';
 	}
 }

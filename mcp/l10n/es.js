@@ -578,6 +578,8 @@ OC.L10N.register(
     "(no title)" : "(sin título)",
     "[content truncated]" : "[contenido truncado]",
     "A continuation requires expected_etag from the preceding page." : "Para continuar se requiere el expected_etag de la página anterior.",
+    "The file changed. Start again from the first page (offset 0)." : "El archivo cambió. Vuelve a empezar por la primera página (offset 0).",
+    "The file size could not be verified. Try files_read without pagination or use files_checkout." : "No se pudo verificar el tamaño del archivo. Intenta usar files_read sin paginación o usa files_checkout.",
     "The file has no usable ETag; pagination is unavailable." : "El archivo no tiene un ETag utilizable; la paginación no está disponible.",
     "Pagination is supported only for valid UTF-8 plain text files." : "La paginación solo se admite para archivos de texto plano UTF-8 válidos.",
     "Invalid text page range." : "Intervalo de texto no válido.",

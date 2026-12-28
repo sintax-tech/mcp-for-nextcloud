@@ -576,6 +576,8 @@
     "(no title)" : "(sem título)",
     "[content truncated]" : "[conteúdo truncado]",
     "A continuation requires expected_etag from the preceding page." : "Uma continuação exige o expected_etag da página anterior.",
+    "The file changed. Start again from the first page (offset 0)." : "O arquivo mudou. Recomece pela primeira página (offset 0).",
+    "The file size could not be verified. Try files_read without pagination or use files_checkout." : "Não foi possível verificar o tamanho do arquivo. Tente usar files_read sem paginação ou use files_checkout.",
     "The file has no usable ETag; pagination is unavailable." : "O arquivo não tem um ETag utilizável; a paginação não está disponível.",
     "Pagination is supported only for valid UTF-8 plain text files." : "A paginação só é compatível com arquivos de texto simples UTF-8 válidos.",
     "Invalid text page range." : "Intervalo de texto inválido.",

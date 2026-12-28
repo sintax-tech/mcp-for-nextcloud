@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
  * and keeps the characters that can be read back.
  */
 final class FilesReadUtf8Test extends FilesToolsTestCase {
+	private const REVISION_CHANGED = 'The file changed. Start again from the first page (offset 0).';
+
 	/**
 	 * A PDF whose ToUnicode map holds a surrogate pair reads with the character, through files_read.
 	 *
@@ -115,7 +117,7 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 	public function testContinuationRejectsMissingOrMismatchedEtag(): void {
 		$path = '/Documentos/ata.md';
 		$this->assertSame('A continuation requires expected_etag from the preceding page.', $this->failure('files_read', ['path' => $path, 'offset' => 1]));
-		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => 'stale-revision']));
+		$this->assertSame(self::REVISION_CHANGED, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => 'stale-revision']));
 	}
 
 	/** @return void */
@@ -124,12 +126,13 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
 		$this->assertSame('Invalid text page range.', $this->failure('files_read', ['path' => $path, 'offset' => 100, 'expected_etag' => $first['structuredContent']['etag']]));
 	}
+
 	/** @return void */
 	public function testPaginationRejectsActuallyChangedRevision(): void {
 		$path = '/Documentos/ata.md';
 		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
 		$this->tree->node('/alice/files' . $path)->putContent('new content');
-		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => $first['structuredContent']['etag']]));
+		$this->assertSame(self::REVISION_CHANGED, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => $first['structuredContent']['etag']]));
 	}
 
 	/** @return void */
@@ -137,8 +140,17 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$path = '/Documentos/changing.txt';
 		$this->tree->addFile('/alice/files' . $path, 'old');
 		$this->tree->afterOpen = fn (string $openedPath) => $this->tree->node($openedPath)->putContent('new');
-		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame(self::REVISION_CHANGED, $this->failure('files_read', ['path' => $path, 'limit' => 1]));
 		$this->assertSame(['/alice/files' . $path], $this->tree->opened);
+	}
+
+	/** @return void */
+	public function testStableSizeMismatchSuggestsAnUnpagedReadOrCheckout(): void {
+		$path = '/Documentos/size-mismatch.txt';
+		$this->tree->addFile('/alice/files' . $path, 'text', 'text/plain', ['size' => 6]);
+		$this->assertSame('The file size could not be verified. Try files_read without pagination or use files_checkout.',
+			$this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame('text', $this->tool('files_read', ['path' => $path])['content'][0]['text']);
 	}
 
 	/** @return void */
@@ -177,6 +189,20 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$this->assertSame(3, $next['structuredContent']['next_offset']);
 		$last = $this->tool('files_read', ['path' => $path, 'offset' => 3, 'expected_etag' => $first['structuredContent']['etag']]);
 		$this->assertSame('b', $last['content'][0]['text']);
+	}
+
+	/** @return void */
+	public function testContinuationPreservesVariationSelectorsAndJoiners(): void {
+		$path = '/Documentos/emoji.txt';
+		foreach (["⚠\u{FE0F}", "1\u{FE0F}\u{20E3}", "👩\u{200D}💻"] as $body) {
+			$this->tree->addFile('/alice/files' . $path, $body);
+			$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
+			$meta = $first['structuredContent'];
+			$last = $this->tool('files_read', ['path' => $path, 'offset' => $meta['next_offset'], 'expected_etag' => $meta['etag']]);
+			$this->assertSame($body, $first['content'][0]['text'] . $last['content'][0]['text']);
+			$this->assertTrue($meta['lossless']);
+			$this->assertTrue($last['structuredContent']['lossless']);
+		}
 	}
 
 	/** @return void */

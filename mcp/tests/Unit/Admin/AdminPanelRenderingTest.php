@@ -91,6 +91,20 @@ final class AdminPanelRenderingTest extends TestCase {
 					            </div>
 					HTML;
 					$before = str_replace($overviewEnd, $attachmentCard . "\n" . $overviewEnd, $before);
+					// BT-85 adds the limit of a file inside a call to the checkout limit card.
+					$checkoutInfo = '                <span class="mcp-hint" id="mcp-checkout-limit-info"></span>' . "\n";
+					$this->assertSame(1, substr_count($before, $checkoutInfo));
+					$inlineLimit = <<<'HTML'
+					                <label class="mcp-card-label" for="mcp-inline-limit">File size limit inside a call</label>
+					                <span>
+					                    <input type="number" id="mcp-inline-limit" class="mcp-checkout-limit" min="1" max="16384" step="1" inputmode="numeric" aria-describedby="mcp-inline-limit-info">
+					                    <span>KiB</span>
+					                    <button type="button" id="mcp-inline-limit-save">Save</button>
+					                    <span class="mcp-status" id="mcp-inline-limit-status" aria-live="polite"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-inline-limit-info"></span>
+					HTML;
+					$before = str_replace($checkoutInfo, $checkoutInfo . $inlineLimit . "\n", $before);
 					$checked = $expected['chatAppsEnabled'] ? 'checked' : '';
 					$anchor = "            <div class=\"mcp-card\">\n" . '                <span class="mcp-card-label">App version';
 					$chatViewsCard = <<<HTML

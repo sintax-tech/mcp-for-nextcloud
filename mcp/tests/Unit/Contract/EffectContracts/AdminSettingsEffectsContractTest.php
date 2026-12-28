@@ -83,13 +83,15 @@ final class AdminSettingsEffectsContractTest extends TestCase {
 			$checkout = new CheckoutService($this->createMock(IURLGenerator::class), $config, $this->createMock(ITimeFactory::class),
 				new TokenHasher($config), $this->createMock(CheckoutTokenStore::class), $this->createMock(IAppManager::class),
 				$this->createMock(IUserManager::class));
-			return new CheckoutLimitController('mcp', $this->request(), $checkout, $config);
+			return new CheckoutLimitController('mcp', $this->request(), $checkout, $config, new \OCA\Mcp\Platform\FileAccess\InlineTransferLimit($config));
 		};
 		$this->freeze('settings.checkout-limit', 'checkout_limit#update', [
 			['zero is refused: 400', ['mib' => 0]],
 			['above the maximum is refused: 400', ['mib' => CheckoutLimitController::MAX_MIB + 1]],
 			['a string is refused: 400', ['mib' => '5']],
 			['5 MiB stored in bytes', ['mib' => 5]],
+			['a file inside a call above the maximum is refused: 400', ['inlineKib' => CheckoutLimitController::MAX_INLINE_KIB + 1]],
+			['1 MiB for a file inside a call', ['inlineKib' => 1024]],
 		// phpBytes/effectiveBytes come from the upload limits of php:8.3-cli, the image every contract runs in.
 		], static fn () => $controller()->update());
 	}

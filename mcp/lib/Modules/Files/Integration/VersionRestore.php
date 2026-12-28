@@ -12,9 +12,11 @@ use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Files\Editing\ReplacementRoom;
+use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
 use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Platform\FileAccess\DownloadPermission;
+use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -89,7 +91,8 @@ final class VersionRestore {
 	 * @param string $revision Version identifier as returned by list().
 	 * @param string $viewerUid Authenticated user.
 	 * @param \OCA\Mcp\Modules\Files\Backups\FileBackup $backup Backup service of the caller. This class does not ask it to read the policy.
-	 * @return array{path:string, size:int, etag:string, access:array<string, mixed>, backup:string, version:string}
+	 * @return array{path:string, size:int, etag:string, access:array<string, mixed>, backup:string, version:string, outcome?:string, verified?:bool, message?:string}
+	 *         What the file holds now; `outcome` is `uncertain` when that is not the version that was written.
 	 * @throws ToolFailure When versioning is off, the version does not exist or cannot be read, the backup fails, a
 	 *         lock refuses the write ({@see LockWriteFailure}), the file changed meanwhile, or the type policy refuses the name.
 	 *         Every failure after the backup says where the original is kept, unless the file is no longer visible
@@ -111,10 +114,12 @@ final class VersionRestore {
 		try {
 			$this->visibilityGuard?->assertVisible($file);
 			$backup->assertWritablePath($path);
-			$this->writeVersion($manager, $version, $root, $file, $path, $viewerUid, $expected, $copy);
+			$restored = $this->writeVersion($manager, $version, $root, $file, $path, $viewerUid, $expected, $copy);
 			$written = true;
 			$node = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
 			$this->visibilityGuard?->assertVisible($node);
+			// A write cut short, by the free space for one, may end without an error: only the same bytes are a success.
+			$holds = self::holds($node, $restored);
 			// Built inside the block: metadata that cannot be read after the write still names the copy.
 			return [
 				'path' => $path,
@@ -123,12 +128,25 @@ final class VersionRestore {
 				'access' => $this->access->describe($node, $viewerUid),
 				'backup' => $copy,
 				'version' => $revision,
-			];
+			] + ($holds ? [] : ['outcome' => 'uncertain', 'verified' => false, 'message' => EditingMessages::writeUnconfirmed($copy)]);
 		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (\Throwable $e) {
 			// The copy exists: nothing is rolled back or deleted, and the answer says where the original is kept.
 			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard, $written);
+		}
+	}
+
+	/**
+	 * @param File $node The file after the write.
+	 * @param array{sha256: string, size: int} $restored The bytes written.
+	 * @return bool Whether it holds exactly those bytes; one that cannot be read is not known to.
+	 */
+	private static function holds(File $node, array $restored): bool {
+		try {
+			return FileDigest::measure($node, $restored['size']) === $restored;
+		} catch (\Throwable) {
+			return false;
 		}
 	}
 
@@ -151,7 +169,9 @@ final class VersionRestore {
 	 * version while the file is written holds the version's file open on the storage; where files_lock is installed
 	 * (the Nextcloud 34 and 35 images ship it), taking the lock the write needs then fails with "locked by another
 	 * operation", as the restore of a team folder file showed. The copy lives in memory up to {@see self::COPY_MEMORY}
-	 * bytes and spills to a temporary file beyond that, so a large version costs no more memory than that.
+	 * bytes and spills to a temporary file beyond that, so a large version costs no more memory than that. It must hold
+	 * exactly the size files_versions announces: a version that ends early or a full temporary disk is refused here,
+	 * before the file is touched.
 	 *
 	 * The type policy is read again after that stream is closed and immediately before the write. Without
 	 * {@see LockAwareWrite} wired, the write runs without the files_lock check.
@@ -164,14 +184,14 @@ final class VersionRestore {
 	 * @param string $viewerUid Authenticated user.
 	 * @param ExpectedFile $expected The file as it was before the copy.
 	 * @param string $copy Path of the copy, or empty for the authorized suspension.
-	 * @return void
-	 * @throws ToolFailure When the version cannot be read or copied (nothing is written then) or a lock refuses the write.
+	 * @return array{sha256: string, size: int} The bytes written, as {@see FileDigest::measure()} would find them.
+	 * @throws ToolFailure When the version cannot be read or copied whole (nothing is written then) or a lock refuses the write.
 	 *         The caller adds where the original is kept.
 	 * @throws \OCP\Files\NotFoundException When a version other than the current one has no stored file.
 	 * @throws FileTypeDenied When the current name is refused after the backup. The caller keeps the backup.
 	 * @throws FileWritePolicyUnavailable When the policy cannot be read after the backup. The caller keeps the backup.
 	 */
-	private function writeVersion(object $manager, object $version, Folder $root, File $file, string $path, string $viewerUid, ExpectedFile $expected, string $copy): void {
+	private function writeVersion(object $manager, object $version, Folder $root, File $file, string $path, string $viewerUid, ExpectedFile $expected, string $copy): array {
 		// The listed current version has no stored file; VersionStream reads it from the file itself.
 		$stream = VersionStream::open($manager, $version, $file);
 		if (!is_resource($stream)) {
@@ -181,8 +201,8 @@ final class VersionRestore {
 		try {
 			try {
 				$content = fopen('php://temp/maxmemory:' . self::COPY_MEMORY, 'w+');
-				$size = $content === false ? false : stream_copy_to_stream($stream, $content);
-				if ($size === false) {
+				$size = (int)$version->getSize();
+				if ($content === false || stream_copy_to_stream($stream, $content, $size + 1) !== $size) {
 					throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\VersionMessages::versionRestoreFailed());
 				}
 			} finally {
@@ -190,6 +210,11 @@ final class VersionRestore {
 				if (is_resource($stream)) {
 					fclose($stream);
 				}
+			}
+			rewind($content);
+			$hash = hash_init('sha256');
+			if (hash_update_stream($hash, $content) !== $size) {
+				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\VersionMessages::versionRestoreFailed());
 			}
 			$this->types->assertCurrentName($file);
 			// Another write may have taken the room meanwhile, and a stream is cut at the free space.
@@ -201,6 +226,7 @@ final class VersionRestore {
 			};
 			NodeAccess::mutate(fn () => $this->locks !== null ? $this->locks->run($write, $file, $viewerUid, $path) : $write(),
 				$this->visibilityGuard);
+			return ['sha256' => hash_final($hash), 'size' => $size];
 		} finally {
 			if (is_resource($content)) {
 				fclose($content);

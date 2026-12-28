@@ -68,9 +68,11 @@ final class FakeVersion {
 	}
 
 	/**
-	 * @param string $content what read() should hand back
+	 * @param string $content what read() should hand back; the announced size follows it
+	 * @param int|null $announced size files_versions announces instead
 	 */
-	public function withContent(string $content): self {
+	public function withContent(string $content, ?int $announced = null): self {
+		$this->size = $announced ?? strlen($content);
 		$this->contents = [$content];
 		return $this;
 	}

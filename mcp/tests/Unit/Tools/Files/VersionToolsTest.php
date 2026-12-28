@@ -200,7 +200,7 @@ final class VersionToolsTest extends TestCase {
 
 	public function testReadOfTheListedCurrentVersionReturnsTheFileAndOtherMissingVersionsStayMissing(): void {
 		$current = (string)$this->file()->getMTime();
-		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 9, 'text/markdown', 'ata.md');
+		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 10, 'text/markdown', 'ata.md');
 		$this->manager->versions[0]->noStoredFile = true;
 		$this->manager->versions[1]->noStoredFile = true;
 		$out = $this->reader->read($this->file(), '/Documentos/ata.md', $current, 'alice');
@@ -490,7 +490,7 @@ final class VersionToolsTest extends TestCase {
 	 */
 	public function testTheListedCurrentVersionIsRestoredWithALockProvider(): void {
 		$current = (string)$this->file()->getMTime();
-		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 9, 'text/markdown', 'ata.md');
+		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 10, 'text/markdown', 'ata.md');
 		$this->manager->versions[0]->noStoredFile = true;
 		$out = $this->lockedTools(new FakeLockManager())->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', $current, 'alice');
 		$this->assertSame($current, $out['version']);
@@ -508,7 +508,7 @@ final class VersionToolsTest extends TestCase {
 		$locks = new FakeLockManager();
 		$locks->available = false;
 		$current = (string)$this->file()->getMTime();
-		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 9, 'text/markdown', 'ata.md');
+		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 10, 'text/markdown', 'ata.md');
 		$this->manager->versions[0]->noStoredFile = true;
 		$out = $this->lockedTools($locks)->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', $current, 'alice');
 		$this->assertSame($current, $out['version']);
@@ -521,7 +521,7 @@ final class VersionToolsTest extends TestCase {
 	/** The same without LockAwareWrite wired at all: the write goes through the file without a lock check. */
 	public function testTheListedCurrentVersionIsWrittenThroughTheFileWithoutLockAwareWrite(): void {
 		$current = (string)$this->file()->getMTime();
-		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 9, 'text/markdown', 'ata.md');
+		$this->manager->versions[0] = new FakeVersion($current, (int)$current, 10, 'text/markdown', 'ata.md');
 		$this->manager->versions[0]->noStoredFile = true;
 		$out = $this->tools->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', $current, 'alice');
 		$this->assertNotContains('rollback', $this->manager->ops);
@@ -719,6 +719,58 @@ final class VersionToolsTest extends TestCase {
 		$this->tree->freeSpace = strlen("# Ata\nolá") + 3;
 		self::assertSame(CommonMessages::insufficientQuota(), $this->refusedRestore($this->tools));
 		self::assertSame([], $this->tree->ops);
+	}
+
+	/** @return array<string, array{string, int}> what the version holds and the size files_versions announces */
+	public static function versionsOfAnotherSize(): array {
+		return ['ends early' => ['ol', 4], 'is empty' => ['', 4], 'is longer' => ['older', 4]];
+	}
+
+	/**
+	 * @param string $content what the version holds
+	 * @param int $announced the size files_versions announces
+	 * @return void a version that is not the size announced is refused before the file is touched
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('versionsOfAnotherSize')]
+	public function testAVersionOfAnotherSizeThanAnnouncedIsNeverWritten(string $content, int $announced): void {
+		$this->manager->versions[1]->withContent($content, $announced);
+		self::assertStringStartsWith(VersionMessages::versionRestoreFailed() . ' The original is kept in ', $this->refusedRestore($this->tools));
+		self::assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);
+		self::assertNotContains('write ' . self::FILE, $this->tree->ops);
+	}
+
+	/** @return array<string, array{string}> what the file holds after a write that ended without an error */
+	public static function filesThatAreNotTheVersion(): array {
+		return ['cut at the free space' => ['versão'], 'emptied' => [''], 'same size, other bytes' => ['VERSÃO antiga']];
+	}
+
+	/**
+	 * @param string $left what the file holds after the write
+	 * @return void a file that does not hold the version is uncertain, never a restore
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('filesThatAreNotTheVersion')]
+	public function testAWriteThatDidNotLeaveTheVersionIsUncertain(string $left): void {
+		$this->manager->versions[1]->withContent('versão antiga');
+		$this->tree->afterWrite = function (string $path) use ($left): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[self::FILE]['content'] = $left;
+			}
+		};
+		$out = $this->tools->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', '1759100000', 'alice');
+		self::assertSame(['uncertain', false, strlen($left)], [$out['outcome'], $out['verified'], $out['size']]);
+		self::assertStringContainsString('could not be confirmed', $out['message']);
+		self::assertStringContainsString($out['backup'], $out['message']);
+		self::assertSame("# Ata\nolá", $this->tree->nodes['/alice/files' . $out['backup']]['content']);
+	}
+
+	/** @return void room taken by someone else while the copy was made refuses the restore before the file is touched */
+	public function testRoomLostDuringTheCopyIsRefusedBeforeTheWrite(): void {
+		$this->manager->versions[1]->withContent('versão antiga');
+		$this->tree->afterWrite = function (string $path): void {
+			$this->tree->freeSpace = str_contains($path, '/MCP backups/') ? 1 : $this->tree->freeSpace;
+		};
+		self::assertStringStartsWith(CommonMessages::insufficientQuota() . ' The original is kept in ', $this->refusedRestore($this->tools));
+		self::assertNotContains('write ' . self::FILE, $this->tree->ops);
 	}
 
 	/** @return void a server that wrote without asking the check never gives a receipt */

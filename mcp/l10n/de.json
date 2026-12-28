@@ -3243,7 +3243,6 @@
     "The file is larger than the limit of %s for content sent in the call. Nothing was written. Use files_upload for a new file or files_checkout to replace one." : "Die Datei ist größer als das Limit von %s für im Aufruf gesendete Inhalte. Es wurde nichts geschrieben. Verwende files_upload für eine neue Datei oder files_checkout, um eine zu ersetzen.",
     "The file has %1$s and the limit for a download in the answer is %2$s. Use files_checkout to download it." : "Die Datei hat %1$s, das Limit für einen Download in der Antwort beträgt %2$s. Verwende files_checkout, um sie herunterzuladen.",
     "The file changed while it was read; nothing was returned. Try again." : "Die Datei wurde während des Lesens geändert; es wurde nichts zurückgegeben. Versuche es erneut.",
-    "The person who shared this file does not allow downloading it." : "Die Person, die diese Datei geteilt hat, erlaubt das Herunterladen nicht.",
     "Confirm the replacement with the ETag from its plan. Nothing was written." : "Bestätige das Ersetzen mit dem ETag aus dem Plan. Es wurde nichts geschrieben.",
     "Nothing is written until you confirm. Confirm to create the new file with this content." : "Bis zu deiner Bestätigung wird nichts geschrieben. Bestätige, um die neue Datei mit diesem Inhalt zu erstellen.",
     "Nothing is written until you confirm. Confirm to write this content over the file." : "Bis zu deiner Bestätigung wird nichts geschrieben. Bestätige, um die Datei mit diesem Inhalt zu überschreiben.",

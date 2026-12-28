@@ -3295,7 +3295,6 @@ OC.L10N.register(
     "The file is larger than the limit of %s for content sent in the call. Nothing was written. Use files_upload for a new file or files_checkout to replace one." : "O arquivo é maior que o limite de %s para conteúdo enviado na chamada. Nada foi gravado. Use files_upload para um arquivo novo ou files_checkout para substituir um existente.",
     "The file has %1$s and the limit for a download in the answer is %2$s. Use files_checkout to download it." : "O arquivo tem %1$s e o limite para baixar dentro da resposta é %2$s. Use files_checkout para baixá-lo.",
     "The file changed while it was read; nothing was returned. Try again." : "O arquivo mudou durante a leitura; nada foi devolvido. Tente novamente.",
-    "The person who shared this file does not allow downloading it." : "Quem compartilhou este arquivo não permite baixá-lo.",
     "Confirm the replacement with the ETag from its plan. Nothing was written." : "Confirme a substituição com o ETag do plano. Nada foi gravado.",
     "Nothing is written until you confirm. Confirm to create the new file with this content." : "Nada é gravado até você confirmar. Confirme para criar o novo arquivo com este conteúdo.",
     "Nothing is written until you confirm. Confirm to write this content over the file." : "Nada é gravado até você confirmar. Confirme para gravar este conteúdo sobre o arquivo.",

@@ -36,6 +36,7 @@ final class CheckoutLimitControllerTest extends TestCase {
 	private function controller(array $body = []): CheckoutLimitController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, $default = null) => array_key_exists($key, $body) ? $body[$key] : $default);
+		$request->method('getParams')->willReturn($body + ['_route' => 'mcp.checkoutLimit.update']);
 		return new CheckoutLimitController('mcp', $request, $this->checkout, $this->config->mock($this), new InlineTransferLimit($this->config->mock($this)));
 	}
 
@@ -93,13 +94,13 @@ final class CheckoutLimitControllerTest extends TestCase {
 		$this->assertArrayNotHasKey(CheckoutService::MAX_BYTES_KEY, $this->config->app['mcp']);
 	}
 
-	/** A value over the fixed maximum of 16 MiB, or one invalid limit of the two, writes nothing. */
+	/** A value over the fixed maximum of 4 MiB, or one invalid limit of the two, writes nothing. */
 	public function testInvalidInlineLimitWritesNothing(): void {
-		$this->assertSame(16384, CheckoutLimitController::MAX_INLINE_KIB);
-		foreach ([['inlineKib' => 0], ['inlineKib' => 16385], ['inlineKib' => '512'], ['inlineKib' => 1.5], ['mib' => 5, 'inlineKib' => 16385], ['mib' => 0, 'inlineKib' => 5]] as $body) {
+		$this->assertSame(4096, CheckoutLimitController::MAX_INLINE_KIB);
+		foreach ([['inlineKib' => 0], ['inlineKib' => 4097], ['inlineKib' => '512'], ['inlineKib' => 1.5], ['mib' => 5, 'inlineKib' => 4097], ['mib' => 0, 'inlineKib' => 5]] as $body) {
 			$this->assertSame(400, $this->controller($body)->update()->getStatus(), json_encode($body));
 		}
 		$this->assertSame([], $this->config->app['mcp'] ?? []);
-		$this->assertSame(200, $this->controller(['mib' => 20, 'inlineKib' => 16384])->update()->getStatus());
+		$this->assertSame(200, $this->controller(['mib' => 20, 'inlineKib' => 4096])->update()->getStatus());
 	}
 }

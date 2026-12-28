@@ -210,16 +210,16 @@ final class McpControllerTest extends TestCase {
 		$this->assertSame(200, $this->listTools()[0]);
 	}
 
-	/** Without a raised limit the body stays at exactly 1 MiB, and never more than one byte past it is read. */
-	public function testDefaultBodyLimitIsExactlyOneMebibyte(): void {
-		$controller = $this->controller(str_pad('{"jsonrpc":"2.0","id":1,"method":"tools/list"}', 1048576));
+	/** The default body holds a file of 512 KiB with every slash escaped, and never more than one byte past it is read. */
+	public function testDefaultBodyLimit(): void {
+		$controller = $this->controller(str_pad('{"jsonrpc":"2.0","id":1,"method":"tools/list"}', 1463640));
 		$this->assertSame(200, $controller->post()->getStatus());
-		$this->assertSame(1048577, $controller->asked);
+		$this->assertSame(1463641, $controller->asked);
 	}
 
 	/** A declared size over the limit is refused before a single byte is read. */
 	public function testDeclaredOversizedBodyIsNeverRead(): void {
-		$this->headers['Content-Length'] = '1048577';
+		$this->headers['Content-Length'] = '1463641';
 		$controller = $this->controller('{}');
 		$this->assertSame(413, $controller->post()->getStatus());
 		$this->assertNull($controller->asked);
@@ -238,8 +238,8 @@ final class McpControllerTest extends TestCase {
 			stream_wrapper_restore('php');
 		}
 		$this->assertSame(413, $status);
-		$this->assertGreaterThan(1048576, EndlessInput::$served);
-		$this->assertLessThanOrEqual(1048577 + 8192, EndlessInput::$served, 'at most one stream buffer past the limit');
+		$this->assertGreaterThan(1463640, EndlessInput::$served);
+		$this->assertLessThanOrEqual(1463641 + 8192, EndlessInput::$served, 'at most one stream buffer past the limit');
 	}
 
 	/** The body follows a limit the administrator raised, whatever PHP itself allows. */
@@ -249,11 +249,15 @@ final class McpControllerTest extends TestCase {
 		$controller = $this->controller('{"jsonrpc":"2.0","id":1,"method":"tools/list"}');
 		$this->assertSame(200, $controller->post()->getStatus());
 		$this->assertSame($expected + 1, $controller->asked);
-		$this->assertGreaterThan(1048577, $controller->asked);
+		$this->assertGreaterThan(1463641, $controller->asked);
 	}
 
-	public function testOversizedBodyIs413(): void {
-		$this->assertSame(413, $this->controller(str_repeat(' ', 1048577))->post()->getStatus());
+	public function testOversizedBodyIs413WithTheWayOut(): void {
+		$response = $this->controller(str_repeat(' ', 1463641))->post();
+		$this->assertSame(413, $response->getStatus());
+		$error = json_decode($response->render(), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['2.0', null, -32600, ['maxBodyBytes' => 1463640]], [$error['jsonrpc'], $error['id'], $error['error']['code'], $error['error']['data']]);
+		$this->assertStringContainsString('files_checkout', $error['error']['message']);
 	}
 
 	public function testGetAndDeleteAre405WithoutSse(): void {

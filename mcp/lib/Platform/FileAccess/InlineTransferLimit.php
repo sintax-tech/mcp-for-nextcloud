@@ -21,9 +21,9 @@ final class InlineTransferLimit {
 	public const KEY = 'inline_transfer_max_bytes';
 	/** Limit without a valid preference: 512 KiB, the size nc://files already returns. */
 	public const DEFAULT_BYTES = 512 * 1024;
-	/** Highest limit the administrator can set: 16 MiB, so one call stays far below the 512 MiB of memory Nextcloud asks for. */
-	public const MAX_BYTES = 16 * 1024 * 1024;
-	/** MCP request body accepted when the limit needs no more: 1 MiB. */
+	/** Highest limit the administrator can set: 4 MiB. Any account can send the body it allows, and all of it is parsed in memory. */
+	public const MAX_BYTES = 4 * 1024 * 1024;
+	/** Smallest MCP request body limit: 1 MiB, for a small file limit. */
 	public const BASE_BODY_BYTES = 1024 * 1024;
 	/** Room for the JSON-RPC envelope and the other arguments around the encoded file. */
 	private const ENVELOPE_BYTES = 64 * 1024;
@@ -45,18 +45,17 @@ final class InlineTransferLimit {
 		return $post > 0 ? min($limit, self::fitting($post)) : $limit;
 	}
 
-	/** @return int largest MCP request body read, in bytes: 1 MiB, or more only when the limit needs it */
+	/** @return int largest MCP request body read, in bytes: the largest file accepted still fits however it is written in JSON, and never less than 1 MiB */
 	public function bodyBytes(): int {
 		return max(self::BASE_BODY_BYTES, self::bodyFor($this->bytes()));
 	}
 
 	/**
 	 * @param int $bytes decoded size
-	 * @return int body that carries it: the base64 text, some slashes escaped by the client, and the envelope
+	 * @return int body that carries it: the base64 text with every character escaped as `\/`, the worst case of a JSON encoder that escapes slashes, and the envelope
 	 */
 	private static function bodyFor(int $bytes): int {
-		$encoded = intdiv($bytes + 2, 3) * 4;
-		return $encoded + intdiv($encoded, 32) + self::ENVELOPE_BYTES;
+		return intdiv($bytes + 2, 3) * 4 * 2 + self::ENVELOPE_BYTES;
 	}
 
 	/**
@@ -64,6 +63,6 @@ final class InlineTransferLimit {
 	 * @return int largest decoded size whose {@see self::bodyFor()} fits in it, 0 when none does
 	 */
 	private static function fitting(int $body): int {
-		return max(0, intdiv(intdiv(max(0, $body - self::ENVELOPE_BYTES) * 32, 33), 4) * 3 - 3);
+		return max(0, intdiv(max(0, $body - self::ENVELOPE_BYTES), 8) * 3);
 	}
 }

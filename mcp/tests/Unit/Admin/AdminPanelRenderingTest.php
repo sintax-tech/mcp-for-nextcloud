@@ -97,7 +97,7 @@ final class AdminPanelRenderingTest extends TestCase {
 					$inlineLimit = <<<'HTML'
 					                <label class="mcp-card-label" for="mcp-inline-limit">File size limit inside a call</label>
 					                <span>
-					                    <input type="number" id="mcp-inline-limit" class="mcp-checkout-limit" min="1" max="16384" step="1" inputmode="numeric" aria-describedby="mcp-inline-limit-info">
+					                    <input type="number" id="mcp-inline-limit" class="mcp-checkout-limit" min="1" max="4096" step="1" inputmode="numeric" aria-describedby="mcp-inline-limit-info">
 					                    <span>KiB</span>
 					                    <button type="button" id="mcp-inline-limit-save">Save</button>
 					                    <span class="mcp-status" id="mcp-inline-limit-status" aria-live="polite"></span>

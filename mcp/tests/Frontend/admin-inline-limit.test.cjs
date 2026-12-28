@@ -7,7 +7,7 @@ const assert = require('node:assert/strict')
 const vm = require('node:vm')
 const AdminManifest = require('./AdminManifest.cjs')
 
-const STATE = { configuredBytes: 52428800, effectiveBytes: 8388608, phpBytes: 8388608, inlineConfiguredBytes: 524288, inlineEffectiveBytes: 524288, inlineMaxBytes: 16777216 }
+const STATE = { configuredBytes: 52428800, effectiveBytes: 8388608, phpBytes: 8388608, inlineConfiguredBytes: 524288, inlineEffectiveBytes: 524288, inlineMaxBytes: 4194304 }
 
 async function open(fails = false) {
 	const elements = new Map()
@@ -51,12 +51,12 @@ test('the inline limit is shown in KiB and saved alone', async () => {
 	assert.deepEqual(page.calls.at(-1), ['PUT', '{"mib":60}'])
 })
 
-test('a value outside 1 to 16384 KiB is refused without a request', async () => {
+test('a value outside 1 to 4096 KiB is refused without a request', async () => {
 	const page = await open()
-	for (const value of ['0', '16385', '1.5', 'x']) {
+	for (const value of ['0', '4097', '1.5', 'x']) {
 		page.get('mcp-inline-limit').value = value
 		await page.get('mcp-inline-limit-save').click()
-		assert.match(page.get('mcp-inline-limit-status').textContent, /from 1 to 16384/)
+		assert.match(page.get('mcp-inline-limit-status').textContent, /from 1 to 4096/)
 	}
 	assert.equal(page.calls.length, 1)
 })

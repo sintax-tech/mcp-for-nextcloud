@@ -58,7 +58,7 @@ class McpController extends Controller {
 	/**
 	 * Receives one JSON-RPC message.
 	 *
-	 * @return McpResponse 200/202 with the JSON-RPC result, or 400/401/403/406/413 without a body; 503 with
+	 * @return McpResponse 200/202 with the JSON-RPC result, or 400/401/403/406 without a body, or 413 with a JSON-RPC error; 503 with
 	 *     Retry-After when the policy cannot be read or depends on a group of indeterminate policy
 	 */
 	#[PublicPage]
@@ -76,7 +76,7 @@ class McpController extends Controller {
 				// A declared size over the limit is refused without reading anything; an undeclared one stops one byte past it.
 				$raw = (int)$this->request->getHeader('Content-Length') > $limit ? false : $this->readBody($limit + 1);
 				if (!is_string($raw) || strlen($raw) > $limit) {
-					return new McpResponse('', 413);
+					return self::tooLarge($limit);
 				}
 				$result = $this->protocol->handle($raw, $this->request->getHeader('MCP-Protocol-Version'), $user->getUID(), [
 					'method' => $this->request->getHeader('Mcp-Method'),
@@ -88,6 +88,16 @@ class McpController extends Controller {
 			$this->releaseSession();
 			Translator::reset();
 		}
+	}
+
+	/**
+	 * @param int $limit largest body accepted, in bytes
+	 * @return McpResponse 413 with a JSON-RPC error that says what to use instead; the id is unknown, the body was not read
+	 */
+	private static function tooLarge(int $limit): McpResponse {
+		return new McpResponse(ToolResult::encode(['jsonrpc' => '2.0', 'id' => null, 'error' => ['code' => -32600,
+			'message' => 'Request body too large. Nothing was done. For a file over the limit use files_upload (new file) or files_checkout (download or replace).',
+			'data' => ['maxBodyBytes' => $limit]]], pretty: false), 413);
 	}
 
 	/** @return McpResponse 405: no SSE stream is offered (401/403/503 first when access is denied or unknown) */

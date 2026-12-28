@@ -107,13 +107,62 @@ final class ContactEntriesTest extends TestCase {
 		self::assertStringContainsString("X-CUSTOM:intocado\r\n", $cleared);
 	}
 
-	/** @return void a new label never lands in a group another entry uses */
-	public function testALabelDoesNotRenameAnEntryOfTheSameGroup(): void {
+	/** @return void a label changes inside its group, so the extensions of the group stay with their address */
+	public function testALabelChangesInsideItsGroup(): void {
 		$cards = new ContactCard();
-		$shared = $cards->parse(ContactsScene::card('u1', 'Maria', "item1.TEL:1\nitem1.EMAIL:a@example.invalid\nitem1.X-ABLabel:Os dois"));
-		$item = $cards->item($cards->patch($shared, ['phones' => [['value' => '1', 'types' => [], 'label' => 'Só este']]]));
-		self::assertSame('Só este', $item['phone_details'][0]['label']);
-		self::assertSame('Os dois', $item['email_details'][0]['label']);
+		$card = $cards->parse(ContactsScene::card('u1', 'Maria', "item1.ADR:;;Rua A;;;;\nitem1.TEL:1\nitem1.X-ABLabel:Antigo\nitem1.X-ABADR:br"));
+		$address = $cards->item($card)['addresses'][0];
+		$text = $cards->patch($card, ['addresses' => [['label' => 'Novo'] + $address]])->serialize();
+		foreach (['item1.ADR:;;Rua A;;;;', 'item1.TEL:1', 'item1.X-ABLabel:Novo', 'item1.X-ABADR:br'] as $line) {
+			self::assertStringContainsStringIgnoringCase($line . "\r\n", $text);
+		}
+		self::assertStringNotContainsStringIgnoringCase('Antigo', $text);
+		$without = $cards->patch($card, ['addresses' => []])->serialize();
+		self::assertStringContainsStringIgnoringCase('item1.X-ABLabel:Antigo', $without, 'the phone still uses the group');
+	}
+
+	/** @return void removing the only entry of a group leaves none of its extensions behind */
+	public function testRemovingAnEntryRemovesItsExtensions(): void {
+		$text = self::patched(['addresses' => []]);
+		self::assertStringNotContainsStringIgnoringCase('item2.', $text);
+		self::assertStringContainsStringIgnoringCase('item1.X-ABLabel', $text);
+	}
+
+	/**
+	 * Components with several values stay lists, and an escaped comma stays escaped. The lines are written out here,
+	 * because two serializations by the same parser would agree on the same mistake.
+	 *
+	 * @param array<string, mixed> $arguments edit that does not touch the lists
+	 * @param string $name expected N line
+	 * @return void
+	 */
+	#[DataProvider('edits')]
+	public function testComponentsWithSeveralValuesSurviveAnEdit(array $arguments, string $name): void {
+		$cards = new ContactCard();
+		$card = $cards->parse(ContactsScene::card('u1', 'Ana', "N:Dias,Silva;Ana;Rosa\\, Maria,Lia;;\nADR;TYPE=HOME;X-A=\"a:b\":;;Rua A,Rua B\\;C;Cidade;;;"));
+		$text = self::unfolded($cards->patch($card, $arguments)->serialize());
+		self::assertStringContainsString($name . "\r\n", $text);
+		self::assertStringContainsString(":;;Rua A,Rua B\\;C;Cidade;", $text);
+	}
+
+	/** @return array<string, array{0:array<string, mixed>, 1:string}> edit and the N it leaves */
+	public static function edits(): array {
+		$same = 'N:Dias,Silva;Ana;Rosa\\, Maria,Lia;;';
+		return [
+			'another field' => [['title' => 'X'], $same],
+			'one part of the name' => [['structured_name' => ['given' => 'Bia']], 'N:Dias,Silva;Bia;Rosa\\, Maria,Lia;;'],
+			'the list sent back as it was read' => [['structured_name' => ['family' => 'Dias,Silva', 'given' => 'Ana']], $same],
+			'a list replaced by a text' => [['structured_name' => ['family' => 'Lima']], 'N:Lima;Ana;Rosa\\, Maria,Lia;;'],
+			'the city of the address' => [['addresses' => [['types' => ['home'], 'street' => 'Rua A,Rua B;C', 'city' => 'Cidade']]], $same],
+		];
+	}
+
+	/** @return void hidden characters of a component with several values are marked like any other text */
+	public function testAComponentWithSeveralValuesIsMarkedForDisplay(): void {
+		$cards = new ContactCard();
+		$item = $cards->displayItem($cards->parse(ContactsScene::card('u1', 'Ana', "N:Di\u{202E}as,Silva;Ana;;;")));
+		self::assertStringNotContainsString("\u{202E}", json_encode($item, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+		self::assertSame("Di\u{FFFD}as,Silva", $item['structured_name']['family']);
 	}
 
 	/** @return void the parts not sent stay, an empty object clears, and the display name never moves */
@@ -121,7 +170,10 @@ final class ContactEntriesTest extends TestCase {
 		$text = self::patched(['structured_name' => ['family' => 'Lima']]);
 		self::assertStringContainsString("N:Lima;Maria;Clara;Dra.;\r\n", $text);
 		self::assertStringContainsString("FN:Maria Souza\r\n", $text);
-		self::assertStringNotContainsString("\nN:", self::patched(['structured_name' => []]));
+		self::assertStringContainsString("\nN:;;;;\r\n", self::patched(['structured_name' => []]), 'N is mandatory in vCard 3.0');
+		$cards = new ContactCard();
+		$modern = $cards->parse("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:u\r\nFN:M\r\nN:A;B;;;\r\nEND:VCARD\r\n");
+		self::assertStringNotContainsString("\nN:", $cards->patch($modern, ['structured_name' => []])->serialize());
 		self::assertStringContainsString("N:Souza;Maria;Clara;Dra.;\r\n", self::patched(['name' => 'Outro nome']));
 	}
 
@@ -134,6 +186,10 @@ final class ContactEntriesTest extends TestCase {
 		self::assertTrue($cards->item($after)['email_details'][0]['preferred']);
 		$off = $cards->patch($after, ['emails' => [['value' => 'a@example.invalid', 'types' => ['home'], 'preferred' => false]]]);
 		self::assertStringContainsString('EMAIL;TYPE=home:a@example.invalid', $off->serialize());
+		$second = $cards->parse(str_replace('PREF=1', 'PREF=2', $after->serialize()));
+		$email = ['value' => 'a@example.invalid', 'types' => ['home']];
+		self::assertStringContainsString('PREF=1', $cards->patch($second, ['emails' => [$email + ['preferred' => true]]])->serialize());
+		self::assertStringContainsString('PREF=2', $cards->patch($second, ['emails' => [['types' => ['work']] + $email]])->serialize());
 	}
 
 	/**

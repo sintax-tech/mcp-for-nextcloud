@@ -85,6 +85,17 @@ final class BirthdayTest extends TestCase {
 		self::assertStringNotContainsString('BDAY', $cards->patch($card, ['birthday' => ''])->serialize());
 	}
 
+	/** @return void vCard 4.0 stores the basic format, without the VALUE and the placeholder year of vCard 3.0 */
+	public function testVcardFourUsesTheBasicFormat(): void {
+		$cards = new ContactCard();
+		$card = $cards->parse("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:u\r\nFN:M\r\nBDAY;VALUE=DATE;X-APPLE-OMIT-YEAR=1604:1604-01-02\r\nEND:VCARD\r\n");
+		foreach (['2001-12-25' => ['20011225', '2001-12-25'], '--12-25' => ['--1225', '--12-25'], '1604-12-25' => ['--1225', '--12-25']] as $sent => [$stored, $read]) {
+			$after = $cards->patch($card, ['birthday' => $sent]);
+			self::assertStringContainsString("\r\nBDAY:" . $stored . "\r\n", $after->serialize());
+			self::assertSame($read, $cards->item($cards->parse($after->serialize()))['birthday']);
+		}
+	}
+
 	/**
 	 * @param string $argument text that is no date
 	 * @return void

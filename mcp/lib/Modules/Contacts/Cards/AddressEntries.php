@@ -34,7 +34,7 @@ final class AddressEntries {
 			$parts = $entry->getParts();
 			$address = EntryTypes::read($entry) + ['label' => VisibleText::markControls(EntryLabel::read($card, $entry))];
 			foreach (self::PARTS as $part => $position) {
-				$address[$part] = VisibleText::markControls((string)($parts[$position] ?? ''), multiline: true);
+				$address[$part] = VisibleText::markControls(ComponentLists::text($parts[$position] ?? ''), multiline: true);
 			}
 			$entries[] = $address;
 		}
@@ -56,10 +56,10 @@ final class AddressEntries {
 			$parts = $current;
 			foreach (self::PARTS as $part => $position) {
 				if (array_key_exists($part, $addresses[$index])) {
-					$parts[$position] = $addresses[$index][$part];
+					$parts[$position] = ComponentLists::replaced($current[$position], $addresses[$index][$part]);
 				}
 			}
-			if (trim(implode('', $parts)) === '') {
+			if (trim(implode('', array_map(ComponentLists::text(...), $parts))) === '') {
 				throw new ArgumentValidationException('Invalid argument: ' . $field, $field,
 					Translator::t('fill in at least one part of the address'));
 			}

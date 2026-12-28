@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Contacts\Cards;
 
 use OCA\Mcp\Platform\Text\VisibleText;
 use Sabre\VObject\Component\VCard;
+use Sabre\VObject\Document;
 
 /** The parts of the name (vCard N), independent of the display name (FN). */
 final class StructuredName {
@@ -27,7 +28,7 @@ final class StructuredName {
 		$stored = isset($card->N) ? $card->N->getParts() : [];
 		$name = [];
 		foreach (self::PARTS as $position => $part) {
-			$name[$part] = VisibleText::markControls((string)($stored[$position] ?? ''));
+			$name[$part] = VisibleText::markControls(ComponentLists::text($stored[$position] ?? ''));
 		}
 		return $name;
 	}
@@ -43,14 +44,28 @@ final class StructuredName {
 		$current = array_pad(isset($card->N) ? $card->N->getParts() : [], count(self::PARTS), '');
 		$parts = $current;
 		foreach (self::PARTS as $position => $part) {
-			$parts[$position] = $name === [] ? '' : ($name[$part] ?? $current[$position]);
+			$parts[$position] = $name === [] ? '' : (isset($name[$part]) ? ComponentLists::replaced($current[$position], $name[$part]) : $current[$position]);
 		}
-		if (trim(implode('', $parts)) === '') {
-			$card->remove('N');
+		if (trim(implode('', array_map(ComponentLists::text(...), $parts))) === '') {
+			self::clear($card);
 		} elseif (!isset($card->N)) {
 			$card->add('N', $parts);
 		} elseif ($parts !== $current) {
 			$card->N->setParts($parts);
+		}
+	}
+
+	/**
+	 * Empties the name. N is mandatory before vCard 4.0, so there it stays with every component empty.
+	 *
+	 * @param VCard $card card being edited
+	 * @return void
+	 */
+	private static function clear(VCard $card): void {
+		if ($card->getDocumentType() === Document::VCARD40) {
+			$card->remove('N');
+		} elseif (isset($card->N)) {
+			$card->N->setParts(array_fill(0, count(self::PARTS), ''));
 		}
 	}
 }

@@ -31,7 +31,7 @@ final class EntryLabel {
 	}
 
 	/**
-	 * Sets, replaces or clears the label. An entry that shares its group with another one moves to a group of its own first.
+	 * Sets, replaces or clears the label inside the group of the entry, which keeps every other property it ties together.
 	 *
 	 * @param VCard $card card being edited
 	 * @param Property $entry entry of that card
@@ -42,8 +42,8 @@ final class EntryLabel {
 		if ($text === self::read($card, $entry)) {
 			return;
 		}
-		if ($entry->group === null || $entry->group === '' || self::shared($card, $entry)) {
-			$entry->group = $text === '' ? null : self::freeGroup($card);
+		if ($entry->group === null || $entry->group === '') {
+			$entry->group = self::freeGroup($card);
 		}
 		$label = self::find($card, $entry);
 		if ($text === '') {
@@ -58,16 +58,15 @@ final class EntryLabel {
 	}
 
 	/**
-	 * Removes an entry together with the label that only named it.
+	 * Removes an entry together with the label and the other extensions that only described it.
 	 *
 	 * @param VCard $card card being edited
 	 * @param Property $entry entry of that card
 	 * @return void
 	 */
 	public static function remove(VCard $card, Property $entry): void {
-		$label = self::shared($card, $entry) ? null : self::find($card, $entry);
-		if ($label !== null) {
-			$card->remove($label);
+		foreach (self::shared($card, $entry) ? [] : self::group($card, $entry) as $extension) {
+			$card->remove($extension);
 		}
 		$card->remove($entry);
 	}

@@ -60,13 +60,15 @@ final class EntryTypes {
 		$mark = $wanted !== [] && ($preferred ?? $current['preferred']);
 		$spellings = self::spellings($entry);
 		$before = array_values(array_diff(array_map(strval(...), array_keys($spellings)), [self::PREFERRED]));
-		if ($mark === $current['preferred'] && self::same($before, $wanted)) {
+		// PREF=2 is a lower preference; asking for the preferred entry always makes it the first one.
+		$lower = $preferred === true && isset($entry['PREF']) && (string)$entry['PREF'] !== '1';
+		if (!$lower && $mark === $current['preferred'] && self::same($before, $wanted)) {
 			return;
 		}
 		$values = array_map(static fn (string $type): string => $spellings[$type] ?? strtoupper($type), $wanted);
 		$modern = $entry->parent instanceof Document && $entry->parent->getDocumentType() === Document::VCARD40;
 		if ($mark && $modern) {
-			$entry['PREF'] ??= '1';
+			$entry['PREF'] = $preferred === true || !isset($entry['PREF']) ? '1' : (string)$entry['PREF'];
 		} else {
 			unset($entry['PREF']);
 			if ($mark) {

@@ -11,6 +11,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Platform\Text\VisibleText;
 use Sabre\VObject\Component\VCard;
+use Sabre\VObject\Document;
 use Sabre\VObject\Property;
 
 /**
@@ -77,6 +78,12 @@ final class Birthday {
 			return;
 		}
 		$birthday = $card->BDAY ?? $card->add('BDAY', '');
+		if ($card->getDocumentType() === Document::VCARD40) {
+			// vCard 4.0 has only the basic format, and its own way to leave the year out.
+			$birthday->setValue(($year === self::NO_YEAR ? '--' : $year) . $parts['month'] . $parts['day']);
+			unset($birthday['VALUE'], $birthday[self::OMIT_YEAR]);
+			return;
+		}
 		$birthday->setValue($year . '-' . $day);
 		$birthday['VALUE'] = 'DATE';
 		if ($year === self::NO_YEAR) {

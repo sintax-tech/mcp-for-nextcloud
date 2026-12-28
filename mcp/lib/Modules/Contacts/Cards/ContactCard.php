@@ -42,6 +42,7 @@ class ContactCard {
 		if (!$card instanceof VCard || !isset($card->UID) || !isset($card->FN)) {
 			throw new ToolFailure(Translator::t('The contact could not be read safely.'));
 		}
+		ComponentLists::restore($card, $data);
 		return $card;
 	}
 

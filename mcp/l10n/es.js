@@ -3258,6 +3258,8 @@ OC.L10N.register(
     "Birthday" : "Cumpleaños",
     "Name parts" : "Partes del nombre",
     "The move is incomplete: the copy stored in %s is not identical to the contact, so the contact was not removed from %s. It is now in both address books. Nothing was retried or undone. Compare both contacts before deleting one of them." : "El movimiento está incompleto: la copia guardada en %s no es idéntica al contacto, por lo que no se eliminó de %s. Ahora está en ambas libretas. No se reintentó ni se deshizo nada. Compara ambos contactos antes de eliminar uno.",
-    "The result of the move could not be confirmed. Look for the contact in %s and in %s before trying again or deleting anything. Nothing was retried or undone." : "No se pudo confirmar el resultado del movimiento. Busca el contacto en %s y en %s antes de volver a intentarlo o eliminar algo. No se reintentó ni se deshizo nada."
+    "The result of the move could not be confirmed. Look for the contact in %s and in %s before trying again or deleting anything. Nothing was retried or undone." : "No se pudo confirmar el resultado del movimiento. Busca el contacto en %s y en %s antes de volver a intentarlo o eliminar algo. No se reintentó ni se deshizo nada.",
+    "This contact is stored in an old vCard format that cannot be moved, or have these fields edited, without the risk of losing data. Nothing was changed. Open the contact in the Contacts app, save it there and try again." : "Este contacto está guardado en un formato antiguo de vCard que no se puede mover, ni editar estos campos, sin riesgo de perder datos. No se cambió nada. Abre el contacto en la aplicación Contactos, guárdalo allí e inténtalo de nuevo.",
+    "Label of %s, stored together with the one being edited: %s → %s" : "Etiqueta de %s, guardada junto con la que se está editando: %s → %s"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

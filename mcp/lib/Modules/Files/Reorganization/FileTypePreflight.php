@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\FileTypes\FileTypeCheck;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
@@ -75,6 +76,9 @@ final class FileTypePreflight {
 		foreach ($this->trees[$key] as $node) {
 			if (++$this->work > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::NODES) {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FileTreeMessages::tooManyNodes(\OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::NODES));
+			}
+			if ($copy) {
+				DownloadPermission::assertAllowed($node);
 			}
 			$final = $to . substr($node->getPath(), strlen($source->getPath()));
 			if ($node instanceof File) {

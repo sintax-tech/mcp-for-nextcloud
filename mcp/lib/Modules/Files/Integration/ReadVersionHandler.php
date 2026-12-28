@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Integration;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Reading\FileTextResult;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
@@ -70,6 +71,7 @@ final class ReadVersionHandler {
 	 * @throws NotFoundException When files_versions has no stored file for a version other than the current one.
 	 */
 	public function read(File $file, string $path, string $revision, string $viewerUid): array {
+		DownloadPermission::assertAllowed($file);
 		[$version, $handle] = $this->versions->open($file, $revision, $viewerUid);
 		if (!is_resource($handle)) {
 			throw new ToolFailure(VersionMessages::versionUnreadable());
@@ -80,6 +82,7 @@ final class ReadVersionHandler {
 		} finally {
 			fclose($handle);
 		}
+		DownloadPermission::assertAllowed($file);
 		if (strlen($bytes) > $limit) {
 			throw new ToolFailure(ReadingMessages::readTooLarge($limit));
 		}

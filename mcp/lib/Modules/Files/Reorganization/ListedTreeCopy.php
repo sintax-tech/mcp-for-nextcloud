@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
@@ -151,6 +152,11 @@ final class ListedTreeCopy {
 	private function native(Folder $root, Node $source, string $absolute, string $userId, string $to, ?array $identity = null): Node {
 		$copy = function () use ($root, $source, $absolute, $identity): Node {
 			$current = $identity === null ? $source : $this->listed($root, $identity);
+			if ($current instanceof Folder) {
+				$this->context->reorganization->measure($current);
+			} else {
+				DownloadPermission::assertAllowed($current);
+			}
 			return $current->copy($absolute);
 		};
 		$write = function () use ($source, $to, $copy): Node {

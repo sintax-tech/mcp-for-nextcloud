@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Collectives\Editing;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesGateway;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesMarkdownPolicy;
@@ -60,7 +61,9 @@ class EditPagePlan {
 		if ($file->getSize() > CollectivesMarkdownPolicy::MAX_BYTES) {
 			throw new ToolFailure(CollectivesMessages::pageTooLarge(CollectivesMarkdownPolicy::MAX_BYTES));
 		}
+		DownloadPermission::assertAllowed($file);
 		$current = (string)$file->getContent();
+		DownloadPermission::assertAllowed($file);
 		$updated = PageChange::apply($mode, $current, $arguments);
 		$this->markdown->assertWritable($file, $updated);
 		$etag = trim((string)$file->getEtag(), '"');

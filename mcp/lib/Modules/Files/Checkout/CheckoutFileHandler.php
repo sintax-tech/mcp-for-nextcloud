@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Checkout;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
@@ -125,9 +126,11 @@ final class CheckoutFileHandler {
 	 * @param string $path Resolved path.
 	 * @return File Visible file.
 	 * @throws NotFoundException If the path is absent.
-	 * @throws ToolFailure If the node is hidden, unreadable or is not a file.
+	 * @throws ToolFailure If the node is hidden, unreadable, is not a file or disallows downloads.
 	 */
 	private function file(Folder $root, string $path): File {
-		return NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
+		$file = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
+		DownloadPermission::assertAllowed($file);
+		return $file;
 	}
 }

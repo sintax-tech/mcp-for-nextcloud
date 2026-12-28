@@ -151,12 +151,35 @@ class UserFileResolverTest extends TestCase {
 		$resolver->resolveShareableFile('alice', 'relatorio.pdf');
 	}
 
-	private function givenFile(int $permissions, bool $readable = true): File&MockObject {
+	private function givenFile(int $permissions, bool $readable = true, ?\OCP\Files\Storage\IStorage $storage = null): File&MockObject {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($storage ?? $this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getPermissions')->willReturn($permissions);
 		$file->method('isReadable')->willReturn($readable);
 		$this->userFolder->method('get')->willReturn($file);
 
 		return $file;
 	}
+
+	/** A restricted share is refused before Talk can publish a new attachment. */
+	public function testTalkAttachmentRespectsTheDownloadAttribute(): void {
+		$download = false;
+		$attributes = $this->createMock(\OCP\Share\IAttributes::class);
+		$attributes->method('getAttribute')->with('permissions', 'download')->willReturnCallback(static function () use (&$download): bool { return $download; });
+		$sourceShare = $this->createMock(\OCP\Share\IShare::class);
+		$sourceShare->method('getAttributes')->willReturn($attributes);
+		$storage = $this->createMock(\OCP\Files\Storage\ISharedStorage::class);
+		$storage->method('instanceOfStorage')->with(\OCP\Files\Storage\ISharedStorage::class)->willReturn(true);
+		$storage->method('getShare')->willReturn($sourceShare);
+		$file = $this->givenFile(Constants::PERMISSION_READ | Constants::PERMISSION_SHARE, true, $storage);
+		try {
+			$this->resolver->resolveShareableFile('alice', 'relatorio.pdf');
+			self::fail('The attachment source was admitted despite the download restriction');
+		} catch (FileAccessException $error) {
+			self::assertSame(Messages::fileNotFound(), $error->getMessage());
+		}
+		$download = true;
+		self::assertSame($file, $this->resolver->resolveShareableFile('alice', 'relatorio.pdf'));
+	}
+
 }

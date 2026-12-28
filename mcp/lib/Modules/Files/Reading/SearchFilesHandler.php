@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCP\Files\Folder;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCP\FullTextSearch\IFullTextSearchManager;
@@ -113,7 +114,7 @@ final class SearchFilesHandler {
 					$seen[$node->getId()] = true;
 
 					$snippets = [];
-					foreach ($doc->getExcerpts() as $item) {
+					foreach (DownloadPermission::allows($node) ? $doc->getExcerpts() : [] as $item) {
 						if (is_array($item) && isset($item['excerpt']) && is_string($item['excerpt'])) {
 							$snippets[] = trim(strip_tags($item['excerpt']));
 						} elseif (is_string($item)) {

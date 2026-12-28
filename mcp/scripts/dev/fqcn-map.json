@@ -2,6 +2,8 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Mcp/Resources/FileResourceContent.php","fqcn":"OCA\\Mcp\\Mcp\\Resources\\FileResourceContent","target":"stays","owner":"Mcp","ticket":null},
+		{"path":"lib/Platform/FileAccess/DownloadPermission.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\DownloadPermission","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/OAuth/Clients/Assertions/AssertionGrantLookup.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\Assertions\\AssertionGrantLookup","target":"stays","owner":"OAuth","ticket":null},
 		{"path":"lib/OAuth/Clients/ClientMetadataUnavailable.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\ClientMetadataUnavailable","target":"stays","owner":"OAuth","ticket":null},
 		{"path":"lib/Db/ClientAssertionMapper.php","fqcn":"OCA\\Mcp\\Db\\ClientAssertionMapper","target":"stays","owner":"Db","ticket":null},

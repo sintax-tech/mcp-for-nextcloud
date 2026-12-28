@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Collectives\Editing;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesGateway;
@@ -82,7 +83,10 @@ class EditPageHandler {
 		try {
 			$tree = $this->trees->load($cid, $uid, 'edit');
 			$file = $this->trees->file($tree, $pageId, $uid, 'edit');
-			return $file instanceof File ? ['content_sha256' => hash('sha256', (string)$file->getContent()), 'etag' => trim((string)$file->getEtag(), '"')] : null;
+			DownloadPermission::assertAllowed($file);
+			$content = (string)$file->getContent();
+			DownloadPermission::assertAllowed($file);
+			return ['content_sha256' => hash('sha256', $content), 'etag' => trim((string)$file->getEtag(), '"')];
 		} catch (ToolFailure) {
 			return null;
 		}

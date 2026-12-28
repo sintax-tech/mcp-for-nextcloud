@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Backups;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
@@ -41,6 +42,7 @@ final class FileBackupCopy {
 	 */
 	public function copy(Folder $root, File $file, string $path, string $stamp, bool $asUser, string $userId, bool $compare = true): string {
 		// The node the copy was working on when it failed, so a lock refusal names the backup and not the original.
+		DownloadPermission::assertAllowed($file);
 		$target = $root;
 		try {
 			$folder = NodeAccess::mutate(fn () => NodeAccess::ensureFolder($root, ($this->location?->current()['folder'] ?? \OCA\Mcp\Platform\Backups\BackupLocation::LEGACY) . dirname($path)), $this->visibilityGuard);

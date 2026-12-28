@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCP\Files\Folder;
@@ -56,6 +57,7 @@ final class ReadFileHandler implements FileTextListing {
 	private function read(Folder $root, string $userId, array $arguments): array {
 		$path = PathGuard::normalize($arguments['path']);
 		$file = $this->readable->get($root, $path);
+		DownloadPermission::assertAllowed($file);
 		$meta = ['path' => $path, 'etag' => (string)$file->getEtag(), 'size' => (int)$file->getSize(),
 			'mime' => (string)$file->getMimetype(), 'access' => $this->accessInfo->describe($file, $userId)];
 		if (isset($arguments['offset']) || isset($arguments['limit']) || isset($arguments['expected_etag'])) {
@@ -64,6 +66,7 @@ final class ReadFileHandler implements FileTextListing {
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
 		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);
+		DownloadPermission::assertAllowed($this->readable->fresh($root, $path));
 		$text = $extracted['text'];
 		$meta += array_diff_key($extracted, ['text' => true]);
 		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {

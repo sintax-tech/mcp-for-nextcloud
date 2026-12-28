@@ -74,8 +74,9 @@ final class FilesAttachmentSourceTest extends TestCase {
 		}
 	}
 	/** @return \PHPUnit\Framework\MockObject\MockObject&File Regular readable PDF metadata. */
-	private function file(): File {
+	private function file(?\OCP\Files\Storage\IStorage $storage = null): File {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($storage ?? $this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('isReadable')->willReturn(true); $file->method('getSize')->willReturn(3);
 		$file->method('getId')->willReturn(42); $file->method('getName')->willReturn('proof.pdf');
 		$file->method('getMimetype')->willReturn('application/pdf');
@@ -100,4 +101,27 @@ final class FilesAttachmentSourceTest extends TestCase {
 		$session = $this->createStub(\OCP\IUserSession::class); $session->method('getUser')->willReturn($user);
 		return new FilesAttachmentSource($access, new ActorRoot($roots, $session), $guard);
 	}
+
+	/** Collectives and Mail copies both revalidate the source before opening any attachment bytes. */
+	public function testRevokedDownloadPermissionPreventsAttachmentCopy(): void {
+		$download = true;
+		$attributes = $this->createMock(\OCP\Share\IAttributes::class);
+		$attributes->method('getAttribute')->with('permissions', 'download')->willReturnCallback(static function () use (&$download): bool { return $download; });
+		$sourceShare = $this->createMock(\OCP\Share\IShare::class);
+		$sourceShare->method('getAttributes')->willReturn($attributes);
+		$storage = $this->createMock(\OCP\Files\Storage\ISharedStorage::class);
+		$storage->method('instanceOfStorage')->with(\OCP\Files\Storage\ISharedStorage::class)->willReturn(true);
+		$storage->method('getShare')->willReturn($sourceShare);
+		$file = $this->file($storage);
+		$file->method('getEtag')->willReturn('v1');
+		$file->expects(self::never())->method('fopen');
+		$source = $this->source($file, $this->createMock(FilesAccessGuard::class));
+		$plan = $source->inspect('alice', ['/proof.pdf']);
+
+		$download = false;
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(CommonMessages::notFound());
+		$source->contents('alice', $plan, 3);
+	}
+
 }

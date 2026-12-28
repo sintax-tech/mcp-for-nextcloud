@@ -43,6 +43,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 	/** A size that is not a number is not a length, so the file is not read. */
 	public function testANonNumericSizeIsRefusedBeforeGetContent(): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getSize')->willReturn(null);
 		$file->expects($this->never())->method('getContent');
 		$file->expects($this->never())->method('fopen');
@@ -189,6 +190,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 	 */
 	private function sized(int|float $size): File {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getSize')->willReturn($size);
 		return $file;
 	}

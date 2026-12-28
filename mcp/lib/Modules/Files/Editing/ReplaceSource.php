@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Editing;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\Files\File;
@@ -49,7 +50,9 @@ final class ReplaceSource {
 		if (!is_finite($size) || $size < 0 || $size > $maxBytes) {
 			throw new ToolFailure(TextExtractor::tooLarge($maxBytes));
 		}
+		DownloadPermission::assertAllowed($file);
 		$raw = (string)$file->getContent();
+		DownloadPermission::assertAllowed($file);
 		if (strlen($raw) > $maxBytes) {
 			throw new ToolFailure(TextExtractor::tooLarge($maxBytes));
 		}

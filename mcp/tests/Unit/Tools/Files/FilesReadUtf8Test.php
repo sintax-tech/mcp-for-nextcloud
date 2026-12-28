@@ -233,4 +233,22 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$this->assertTrue($first['structuredContent']['lossless']);
 		$this->assertTrue($last['structuredContent']['lossless']);
 	}
+
+	/** Shared text is refused before extraction, with or without pagination. */
+	public function testReadRespectsTheDownloadAttribute(): void {
+		$path = '/Documentos/shared.txt';
+		$absolute = '/alice/files' . $path;
+		$this->tree->addFile($absolute, 'shared text', 'text/plain', ['scope' => 'shared', 'download' => false]);
+
+		foreach ([[], ['limit' => 64]] as $args) {
+			self::assertSame('Downloading the contents of this file is not allowed.', $this->failure('files_read', ['path' => $path] + $args));
+		}
+		self::assertNotContains($absolute, $this->tree->opened);
+
+		$this->tree->nodes[$absolute]['download'] = true;
+		foreach ([[], ['limit' => 64]] as $args) {
+			self::assertSame('shared text', $this->tool('files_read', ['path' => $path] + $args)['content'][0]['text']);
+		}
+	}
+
 }

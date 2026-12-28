@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Collectives\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Collectives\Locating\PageTreeLoader;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesMarkdownPolicy;
@@ -35,7 +36,9 @@ class ReadPageHandler {
 		if ($file->getSize() > CollectivesMarkdownPolicy::MAX_BYTES) {
 			throw new ToolFailure(CollectivesMessages::pageTooLarge(CollectivesMarkdownPolicy::MAX_BYTES));
 		}
+		DownloadPermission::assertAllowed($file);
 		$content = (string)$file->getContent();
+		DownloadPermission::assertAllowed($file);
 		if (strlen($content) > CollectivesMarkdownPolicy::MAX_BYTES) {
 			throw new ToolFailure(CollectivesMessages::pageTooLarge(CollectivesMarkdownPolicy::MAX_BYTES));
 		}

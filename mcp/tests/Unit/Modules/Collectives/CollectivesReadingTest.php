@@ -238,4 +238,18 @@ final class CollectivesReadingTest extends TestCase {
 			$this->assertSame($unavailable, $this->refusal('collectives_list', []), 'without ' . $member[1]);
 		}
 	}
+
+	/** Page metadata stays visible when the backing shared file cannot be downloaded. */
+	public function testCollectivePageContentRequiresDownloadPermission(): void {
+		$path = CollectivesScene::ROOT . '/Guide.md';
+		$pageId = CollectivesScene::$ids['Guide.md'];
+		$args = ['collective_id' => 7, 'page_id' => $pageId];
+		CollectivesScene::$tree->nodes[$path]['scope'] = 'shared';
+		CollectivesScene::$tree->nodes[$path]['download'] = false;
+		self::assertSame('Downloading the contents of this file is not allowed.', $this->refusal('collectives_read', $args));
+
+		CollectivesScene::$tree->nodes[$path]['download'] = true;
+		self::assertSame("Guide text\n", $this->call('collectives_read', $args)['content']);
+	}
+
 }

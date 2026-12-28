@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Files\Backups\BackupMessages;
 use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -72,6 +73,7 @@ final class ReplacementReceipt {
 			}
 			$actual = $read['sha256'];
 			$after = $this->file($root, $path);
+			DownloadPermission::assertAllowed($after);
 			$verified = $receipt['fileId'] === $previous['fileId']
 				&& (int)$after->getId() === $receipt['fileId']
 				&& (int)$after->getSize() === $receipt['size']

@@ -978,4 +978,21 @@ final class CheckoutControllerTest extends TestCase {
 		$this->assertSame(200, $this->code($controller->$method()), 'no refusal spent the link');
 		$this->assertNull($this->policy->operationUser(), 'the operation of the link is closed afterwards');
 	}
+
+	/** An issued link still checks the share before opening a stream. */
+	public function testCheckoutDownloadChecksTheCurrentShareAttribute(): void {
+		$this->store->rows = [];
+		$this->tree->nodes[self::FILE]['scope'] = 'shared';
+		$this->tree->nodes[self::FILE]['download'] = true;
+		$this->issue(CheckoutToken::KIND_DOWNLOAD, 'shared', true);
+
+		$this->tree->nodes[self::FILE]['download'] = false;
+		self::assertSame(404, $this->code($this->controller->download()));
+		self::assertNotContains(self::FILE, $this->tree->opened);
+		self::assertNotContains('consume', $this->store->ops);
+
+		$this->tree->nodes[self::FILE]['download'] = true;
+		self::assertSame(200, $this->code($this->controller->download()));
+	}
+
 }

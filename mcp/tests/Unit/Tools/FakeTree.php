@@ -554,7 +554,7 @@ final class FakeTree {
 	private function storage(string $path): object {
 		$scope = $this->nodes[$path]['scope'] ?? 'personal';
 		$sid = $this->storageId($path);
-		$storage = $this->mock($this->supportsLocking ? FakeLockingStorage::class : IStorage::class);
+		$storage = $this->mock($this->supportsLocking ? FakeLockingStorage::class : FakeWrappedShareStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(function (string $class) use ($path, $scope): bool {
 			if ($class === ILockingStorage::class) {
 				return $this->supportsLocking;
@@ -567,6 +567,7 @@ final class FakeTree {
 			}
 			return $class === \OCP\Files\IHomeStorage::class && $scope === 'personal';
 		});
+		$storage->method('getShare')->willReturnCallback(fn () => $this->shareOf($path));
 		$storage->method('getId')->willReturn($sid);
 		$storage->method('free_space')->willReturnCallback(fn (): int|float => $this->freeSpace);
 		$storage->method('is_dir')->willReturnCallback(fn (string $internal): bool => ($this->nodes['/' . ltrim($internal, '/')]['type'] ?? null) === 'dir');
@@ -639,6 +640,10 @@ final class FakeTree {
 			? $this->nodes[$path]['sharedBy']
 			: $this->sharedByUid);
 		$share->method('getShareOwner')->willReturn($this->sharedByUid);
+		$attributes = $this->mock(\OCP\Share\IAttributes::class);
+		$attributes->method('getAttribute')->willReturnCallback(fn (string $scope, string $key): ?bool =>
+			$scope === 'permissions' && $key === 'download' ? ($this->nodes[$path]['download'] ?? null) : null);
+		$share->method('getAttributes')->willReturn($attributes);
 		return $share;
 	}
 

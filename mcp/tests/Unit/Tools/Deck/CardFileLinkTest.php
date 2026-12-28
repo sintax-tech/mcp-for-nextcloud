@@ -107,6 +107,14 @@ final class CardFileLinkTest extends TestCase {
 		$owner = $this->createMock(IUser::class);
 		$owner->method('getUID')->willReturnCallback(fn (): string => $this->state['owner']);
 		$node = $this->createMock(File::class);
+		$attributes = $this->createMock(\OCP\Share\IAttributes::class);
+		$attributes->method('getAttribute')->with('permissions', 'download')->willReturnCallback(fn () => $this->state['download'] ?? true);
+		$sourceShare = $this->createMock(\OCP\Share\IShare::class);
+		$sourceShare->method('getAttributes')->willReturn($attributes);
+		$storage = $this->createMock(\OCP\Files\Storage\ISharedStorage::class);
+		$storage->method('instanceOfStorage')->with(\OCP\Files\Storage\ISharedStorage::class)->willReturn(true);
+		$storage->method('getShare')->willReturn($sourceShare);
+		$node->method('getStorage')->willReturn($storage);
 		$node->method('getId')->willReturn(99);
 		$node->method('getName')->willReturnCallback(fn (): string => $this->state['fileName'] ?? 'visible.txt');
 		$node->method('getPath')->willReturn('/alice/files/visible.txt');
@@ -309,6 +317,7 @@ final class CardFileLinkTest extends TestCase {
 		foreach (['deck.edit', 'files.read', 'files.share'] as $grant) {
 			yield $grant => ['denied', $grant];
 		}
+		yield 'view-only share' => ['download', false];
 		yield 'session mismatch' => ['session', 'other'];
 	}
 

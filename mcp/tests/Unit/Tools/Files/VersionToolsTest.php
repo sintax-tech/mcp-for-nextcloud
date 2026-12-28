@@ -655,4 +655,24 @@ final class VersionToolsTest extends TestCase {
 		$this->assertNotContains('rollback', $this->manager->ops);
 		$this->assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);
 	}
+
+	/** The current file's share governs delivery of stored version content. */
+	public function testVersionReadChecksTheDownloadAttribute(): void {
+		$path = '/Documentos/ata.md';
+		$absolute = '/alice/files' . $path;
+		$this->tree->nodes[$absolute]['scope'] = 'shared';
+		$this->tree->nodes[$absolute]['download'] = false;
+		$this->manager->versions[0]->withContent('older revision');
+
+		try {
+			$this->reader->handle(['path' => $path, 'version' => '1759200000'], 'alice');
+			self::fail('A download-disabled version returned content');
+		} catch (ToolFailure $failure) {
+			self::assertSame('Downloading the contents of this file is not allowed.', $failure->getMessage());
+		}
+		self::assertNotContains('read', $this->manager->ops);
+		$this->tree->nodes[$absolute]['download'] = true;
+		self::assertSame('older revision', $this->reader->handle(['path' => $path, 'version' => '1759200000'], 'alice')['structuredContent']['text']);
+	}
+
 }

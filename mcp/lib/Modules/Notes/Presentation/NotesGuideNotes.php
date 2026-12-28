@@ -21,6 +21,7 @@ final class NotesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			'Notes backed by files with downloads disabled can be found by title. Their content and excerpts are unavailable.',
 			new ToolGuideNote(['notes_create', 'notes_edit', 'notes_move'], 'In compatible chats, a receipt can link to a readable note in Nextcloud.', requiresChatApps: true),
 			'A note is addressed by the `id` notes_list or notes_search returns, not by its title; the title is the file name and '
 				. 'the category is the subfolder it sits in.',

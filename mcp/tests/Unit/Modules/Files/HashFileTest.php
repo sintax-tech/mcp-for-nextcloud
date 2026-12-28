@@ -203,6 +203,7 @@ final class HashFileTest extends TestCase {
 	/** A stream that fails in the middle of the read is closed, and the failure answers no hash. */
 	public function testStreamIsClosedWhenTheReadFails(): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getSize')->willReturn(10);
 		stream_wrapper_register('mcp-hash-failing', FailingHashStream::class);
 		try {
@@ -249,6 +250,7 @@ final class HashFileTest extends TestCase {
 	/** A file without read permission answers like a missing one. */
 	public function testUnreadableFileIsNotFound(): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('isReadable')->willReturn(false);
 		$file->expects($this->never())->method('fopen');
 		$this->nodes['/locked.txt'] = $file;
@@ -275,10 +277,12 @@ final class HashFileTest extends TestCase {
 	 * @param string $checksum native file cache checksum
 	 * @param int|null $size size it reports; the content length by default
 	 * @param bool $opens whether the test expects it to be read
+	 * @param \OCP\Files\Storage\IStorage|null $storage Optional source mount.
 	 * @return File&MockObject the file, its own only alias
 	 */
-	private function file(string $path, string $content, int $id, string $checksum = '', ?int $size = null, bool $opens = true): File&MockObject {
+	private function file(string $path, string $content, int $id, string $checksum = '', ?int $size = null, bool $opens = true, ?\OCP\Files\Storage\IStorage $storage = null): File&MockObject {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($storage ?? $this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn($id);
 		$file->method('getPath')->willReturn('/alice/files' . $path);
 		$file->method('getSize')->willReturn($size ?? strlen($content));
@@ -313,6 +317,7 @@ final class HashFileTest extends TestCase {
 	 */
 	private function snapshot(int $id, string $etag, int $mtime, int $size, ?string $absolute = null): File&MockObject {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn($id);
 		$file->method('getPath')->willReturn($absolute ?? $this->aliases[$id][0]->getPath());
 		$file->method('getEtag')->willReturn($etag);
@@ -360,6 +365,21 @@ final class HashFileTest extends TestCase {
 			$this->assertSame($message, $failure->getMessage());
 		}
 	}
+	/** Hashing checks the same share attribute before it opens the source bytes. */
+	public function testDownloadDisabledShareIsNotHashed(): void {
+		$attributes = $this->createMock(\OCP\Share\IAttributes::class);
+		$attributes->method('getAttribute')->with('permissions', 'download')->willReturnCallback(static fn (): bool => false);
+		$sourceShare = $this->createMock(\OCP\Share\IShare::class);
+		$sourceShare->method('getAttributes')->willReturn($attributes);
+		$storage = $this->createMock(\OCP\Files\Storage\ISharedStorage::class);
+		$storage->method('instanceOfStorage')->with(\OCP\Files\Storage\ISharedStorage::class)->willReturn(true);
+		$storage->method('getShare')->willReturn($sourceShare);
+		$this->file('/restricted.txt', 'fixture', 42, opens: false, storage: $storage);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Downloading the contents of this file is not allowed.');
+		$this->call(['path' => '/restricted.txt']);
+	}
+
 }
 
 /** A native stream that fails on its first read and records that it was closed. */

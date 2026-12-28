@@ -21,6 +21,7 @@ final class CollectivesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			'Reading page content and copying Files attachments respect the source share\'s download setting.',
 			'To insert an image, upload it to your personal Files folder, then use collectives_attach_file with the page and the source path. '
 				. 'Review and confirm the copy, then insert the returned Markdown with collectives_edit. One file is copied per plan. '
 				. 'The page’s viewers can see the attachment, so only attach files they should be able to read.',

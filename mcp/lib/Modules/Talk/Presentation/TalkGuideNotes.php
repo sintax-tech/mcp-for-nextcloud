@@ -18,6 +18,7 @@ final class TalkGuideNotes {
 	/** @return list<ToolGuideNote> Talk chat view notes */
 	public static function notes(): array {
 		return [
+			'Attaching a file to a conversation requires the source share to allow downloads.',
 			new ToolGuideNote(
 				['talk_list_unread', 'talk_read_unread', 'talk_read_messages'],
 				'In compatible chats, talk_list_unread and talk_read_unread can open a read-only Talk view of unread '

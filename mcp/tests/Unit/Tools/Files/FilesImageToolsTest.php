@@ -442,4 +442,16 @@ final class FilesImageToolsTest extends FilesToolsTestCase {
 		$simple->method('getSize')->willReturn($size);
 		$this->previewManager->method('getPreview')->willReturn($simple);
 	}
+
+	/** Both preview entry points refuse the image before calling the preview provider. */
+	public function testImageViewsRespectTheDownloadAttribute(): void {
+		$path = '/Photos/shared.jpg';
+		$this->tree->addFile('/alice/files' . $path, 'original', 'image/jpeg', ['scope' => 'shared', 'download' => false]);
+		$this->previewManager->expects(self::never())->method('getPreview');
+		self::assertSame('Downloading the contents of this file is not allowed.', $this->failure('files_image_view', ['path' => $path]));
+		$result = $this->tool('files_images_view', ['paths' => [$path]]);
+		self::assertSame(['text'], array_column($result['content'], 'type'));
+		self::assertStringContainsString('Downloading the contents of this file is not allowed.', $result['content'][0]['text']);
+	}
+
 }

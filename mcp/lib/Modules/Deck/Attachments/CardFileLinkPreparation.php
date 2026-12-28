@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Attachments;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -64,6 +65,7 @@ final class CardFileLinkPreparation {
 			$source = $this->gateway->cardFileContext($uid, $cardId, true);
 			$resolved = $this->nodes->resolve($uid, $fileId, true);
 			$file = $resolved['metadata'];
+			DownloadPermission::assertAllowed($resolved['node']);
 			if ($file['owner'] === '' || $file['etag'] === '') {
 				throw \OCA\Mcp\Modules\Deck\Attachments\CardFiles::unavailable();
 			}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Checkout;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Modules\Files\Presentation\CheckoutMessages;
@@ -41,6 +42,9 @@ final class CheckoutDownload {
 			return $opened;
 		}
 		[$row, $file] = $opened;
+		if (!DownloadPermission::allows($file)) {
+			return $this->refusals->refuse(Http::STATUS_NOT_FOUND, CheckoutMessages::tokenInvalid());
+		}
 		try {
 			NodeAccess::checkEtag($file, $row->etag);
 		} catch (ToolFailure) {
@@ -51,6 +55,10 @@ final class CheckoutDownload {
 		}
 		$handle = $file->fopen('r');
 		if ($handle === false) {
+			return $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, CheckoutMessages::tokenInvalid(), 'invalid_link');
+		}
+		if (!DownloadPermission::allows($file)) {
+			fclose($handle);
 			return $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, CheckoutMessages::tokenInvalid(), 'invalid_link');
 		}
 		// filename*=UTF-8'' is the form that survives a name with spaces or accents; the plain filename

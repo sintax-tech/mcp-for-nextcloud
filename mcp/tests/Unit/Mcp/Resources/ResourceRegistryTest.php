@@ -712,4 +712,24 @@ final class ResourceRegistryTest extends TestCase {
 		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
 		$registry->read('nc://files/Projects/plan.txt', 'alice');
 	}
+
+	/** Both representations of a Files resource require download permission. */
+	public function testFileResourcesRespectTheDownloadAttribute(): void {
+		foreach (['txt' => 'text/plain', 'bin' => 'application/octet-stream'] as $ext => $mime) {
+			$absolute = '/alice/files/Documentos/shared.' . $ext;
+			$uri = 'nc://files/Documentos/shared.' . $ext;
+			$this->tree->addFile($absolute, 'payload', $mime, ['scope' => 'shared', 'download' => false]);
+			try {
+				$this->registry->read($uri, 'alice');
+				self::fail('A download-disabled resource returned content');
+			} catch (ToolFailure $failure) {
+				self::assertSame('Downloading the contents of this file is not allowed.', $failure->getMessage());
+			}
+			self::assertNotContains($absolute, $this->tree->opened);
+			$this->tree->nodes[$absolute]['download'] = true;
+			$result = $this->registry->read($uri, 'alice')['contents'][0];
+			self::assertSame('payload', $ext === 'txt' ? $result['text'] : base64_decode($result['blob'], true));
+		}
+	}
+
 }

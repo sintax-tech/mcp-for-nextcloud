@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
 use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
@@ -55,7 +56,9 @@ final class PagedFileRead {
 			throw new ToolFailure(ReadingMessages::pageNeedsText());
 		}
 		$extracted = $this->extractor->read($file);
-		if (self::state($this->readable->fresh($root, $meta['path'])) !== $before) {
+		$fresh = $this->readable->fresh($root, $meta['path']);
+		DownloadPermission::assertAllowed($fresh);
+		if (self::state($fresh) !== $before) {
 			throw new ToolFailure(ReadingMessages::pageRevisionChanged());
 		}
 		if ($extracted['extraction_method'] !== 'plain_text' || !$extracted['lossless']) {

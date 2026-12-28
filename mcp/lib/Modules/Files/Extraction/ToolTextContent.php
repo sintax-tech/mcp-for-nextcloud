@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Extraction;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCP\Files\File;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 
@@ -40,8 +41,11 @@ final class ToolTextContent {
 
 	/** @param File $file admitted file @return array{text:string, extraction_method:string, lossless:bool, lossless_reason?:string, notice?:string} full text and its origin */
 	public function read(File $file): array {
+		DownloadPermission::assertAllowed($file);
 		$limit = $this->extractor->maxFileBytes();
-		return $this->fromBytes($this->extractor->read($file, $limit), $file->getName(), (string)$file->getMimetype(), $limit);
+		$bytes = $this->extractor->read($file, $limit);
+		DownloadPermission::assertAllowed($file);
+		return $this->fromBytes($bytes, $file->getName(), (string)$file->getMimetype(), $limit);
 	}
 
 	/**

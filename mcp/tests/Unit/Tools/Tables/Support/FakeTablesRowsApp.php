@@ -14,7 +14,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * (as stored JSON and as the arrays Tables makes of it), the saved sort of tables, shares that allow creating but not
  * reading rows, and strict doubles of PermissionsService::canReadRowsByElementId(), Row2Mapper::findAll() and
  * ColumnMapper::find(). The row mapper records its arguments and returns the stored rows of the table in id order,
- * sliced by limit and offset: what it filters is the engine's business, proven against the real Tables in the cells.
+ * filtered by ID and sliced by limit and offset. Other filter operators are proven against real Tables in the cells.
  */
 final class FakeTablesRowsApp extends FakeTablesApp {
 	/** The installed Tables version. */
@@ -229,10 +229,33 @@ final class FakeTablesRowsApp extends FakeTablesApp {
 	private function fakeRowMapper(): TablesDouble {
 		return new TablesDouble('Row2Mapper', [
 			'findAll' => function (array $columnIds, int $tableId, ?int $limit = null, ?int $offset = null, ?array $filter = null, ?array $sort = null, ?string $userId = null): array {
-				$rows = array_slice(array_values($this->rows[$tableId] ?? []), (int)$offset, $limit);
+				$rows = $this->rows[$tableId] ?? [];
+				if ($filter !== null) {
+					$rows = array_filter($rows, static fn (array $row): bool => self::matchesId($row['id'], $filter));
+				}
+				$rows = array_slice($rows, (int)$offset, $limit);
 				return array_map(fn (array $row): TablesDouble => $this->row($row, $columnIds), $rows);
 			},
 		], $this->journal);
+	}
+
+	/**
+	 * Applies row ID equality within the native OR-of-ANDs filter.
+	 *
+	 * @param int $id row ID
+	 * @param list<list<array{columnId:int,operator:string,value:string}>> $filter native filter groups
+	 * @return bool whether at least one group can select the row
+	 */
+	private static function matchesId(int $id, array $filter): bool {
+		foreach ($filter as $group) {
+			foreach ($group as $condition) {
+				if ($condition['columnId'] === -1 && $condition['operator'] === 'is-equal' && (string)$id !== $condition['value']) {
+					continue 2;
+				}
+			}
+			return true;
+		}
+		return false;
 	}
 
 	/**

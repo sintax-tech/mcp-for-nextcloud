@@ -38,15 +38,27 @@ final class ListRowsHandlerTest extends TestCase {
 	/** The documented JSON passes the published schema and selects only row 42. */
 	public function testGuideExampleReopensOneRow(): void {
 		self::assertSame(1, preg_match('/`(\{[^`]+\})`/', RowsMessages::GUIDE_NOTE, $example));
-		$args = ArgumentValidator::validate(ListRows::definition()->inputSchema, json_decode($example[1], true, flags: JSON_THROW_ON_ERROR));
+		$args = json_decode($example[1], true, flags: JSON_THROW_ON_ERROR);
 		$app = RowsScene::app()->withTable(7, 'alice', 'Guide')
 			->withColumn(['id' => 71, 'tableId' => 7, 'title' => 'Item', 'type' => 'text', 'subtype' => 'line'])
-			->withRow(7, 42, [71 => 'Wanted']);
-		$result = TablesRowsWiring::handler($this, $app, 'alice')->handle($args, 'alice');
-		$answer = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
-		self::assertSame([[['columnId' => -1, 'operator' => 'is-equal', 'value' => '42']]], $app->callsOf('Row2Mapper', 'findAll')[0][4]);
-		self::assertSame([42], array_column($answer['rows'], 'id'));
-		self::assertFalse($answer['hasMore']);
+			->withRow(7, 41, [71 => 'Wanted more'])
+			->withRow(7, 42, [71 => 'Wanted'])
+			->withView(31, 7, 'Guide view', [71])
+			->withViewRules(31, '[[{"columnId":71,"operator":"contains","value":"Wanted"}]]', null);
+		$idCondition = ['columnId' => -1, 'operator' => 'is-equal', 'value' => '42'];
+		$savedCondition = ['columnId' => 71, 'operator' => 'contains', 'value' => 'Wanted'];
+		$viewArgs = ['view_id' => 31, 'filter' => $args['filter']];
+		$handler = TablesRowsWiring::handler($this, $app, 'alice');
+		foreach ([$args, $viewArgs] as $call) {
+			$validated = ArgumentValidator::validate(ListRows::definition()->inputSchema, $call);
+			$result = $handler->handle($validated, 'alice');
+			$answer = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+			self::assertSame([42], array_column($answer['rows'], 'id'));
+			self::assertFalse($answer['hasMore']);
+		}
+		$calls = $app->callsOf('Row2Mapper', 'findAll');
+		self::assertSame([[$idCondition]], $calls[0][4]);
+		self::assertSame([[$savedCondition, $idCondition]], $calls[1][4]);
 	}
 
 	/**

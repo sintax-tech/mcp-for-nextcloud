@@ -1313,6 +1313,8 @@
 		{"path":"lib/Modules/Contacts/Presentation/ContactEntryText.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Presentation\\ContactEntryText","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Presentation/MovePlanText.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Presentation\\MovePlanText","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Tools/MoveContact.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Tools\\MoveContact","target":"stays","owner":"Modules\\Contacts","ticket":null},
+		{"path":"lib/Modules/Contacts/Cards/ComponentLists.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Cards\\ComponentLists","target":"stays","owner":"Modules\\Contacts","ticket":null},
+		{"path":"lib/Modules/Contacts/Moving/MoveOutcome.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Moving\\MoveOutcome","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Tools/SearchContacts.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Tools\\SearchContacts","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Mcp/Tools/Schema/SchemaBuilder.php","fqcn":"OCA\\Mcp\\Mcp\\Tools\\Schema\\SchemaBuilder","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Access/ResourceScope/NativeCalendars.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\NativeCalendars","target":"stays","owner":"Access","ticket":null},

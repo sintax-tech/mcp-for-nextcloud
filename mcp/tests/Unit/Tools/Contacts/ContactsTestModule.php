@@ -81,7 +81,7 @@ final class ContactsTestModule {
 			CreateContact::class => new CreateContact(new CreateContactHandler($createPlans, $access, $dav, $cards), $createPlans),
 			EditContact::class => new EditContact(new EditContactHandler($changes, $access, $dav, $cards), new EditContactPreview($changes)),
 			DeleteContact::class => new DeleteContact(new DeleteContactHandler($access, $dav, $backup, $changes), new DeleteContactPreview($changes)),
-			MoveContact::class => new MoveContact(new MoveContactHandler($moves, $access, $store, $dav, $backup, $cards, new CopiedCard($cards)),
+			MoveContact::class => new MoveContact(new MoveContactHandler($moves, $access, $store, $dav, $backup, $cards, new CopiedCard()),
 				new MoveContactPreview($moves)),
 		]));
 	}

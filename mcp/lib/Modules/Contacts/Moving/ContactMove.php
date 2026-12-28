@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\Text\VisibleText;
 
 /** Checks both address books of a move and describes it: the contact, where it leaves, where it goes and who is affected. */
 final class ContactMove {
@@ -65,8 +66,8 @@ final class ContactMove {
 			'requiresConfirmation' => true,
 			'message' => Translator::t('Nothing was changed. Show this plan and ask for explicit confirmation.'),
 			'action' => 'contacts_move_contact',
-			'addressbook' => (array)$source,
-			'target_addressbook' => (array)$target,
+			'addressbook' => VisibleText::fields((array)$source, ['name']),
+			'target_addressbook' => VisibleText::fields((array)$target, ['name']),
 			'etag' => $row['etag'],
 			'before' => $this->cards->displayItem($card, $row['data']),
 			'shared' => [...$this->notice->shared($source, $userId), ...$this->notice->shared($target, $userId)],

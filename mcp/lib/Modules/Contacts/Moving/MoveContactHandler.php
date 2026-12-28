@@ -18,14 +18,13 @@ use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
-use RuntimeException;
 use Throwable;
 
 /**
  * Moves one contact: backup, create in the destination, check the copy, and only then remove the original.
  *
- * Every step runs once. A failure before the copy exists leaves the contact where it was; a failure after it leaves the
- * contact in both address books and says so. Nothing is retried or undone.
+ * Every step runs once. A failure before the copy exists leaves the contact where it was; after it, {@see MoveOutcome}
+ * says where the contact is, or that it could not be confirmed. Nothing is retried or undone.
  */
 final class MoveContactHandler {
 	/**
@@ -70,11 +69,11 @@ final class MoveContactHandler {
 		if (!$this->same($prepared['source'], $current['source']) || !$this->same($prepared['target'], $current['target'])) {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
-		$copy = $this->createInTarget($userId, $current['target'], $current['row']);
-		$moved = $copy !== null && $this->removed($userId, $current['source'], $current['row'], $arguments['addressbook']);
+		[$outcome, $copy] = $this->createInTarget($userId, $current['target'], $current['row']);
+		$outcome ??= $this->remove($userId, $current['source'], $current['row'], $arguments['addressbook']);
 
-		return ToolResult::json(($copy === null ? [] : $this->cards->displayItem($this->cards->parse($copy['data'])))
-			+ ContactMoveReceipt::of($moved, $current['source'], $current['target'], $current['row']['uri'], $copy['etag'] ?? null, $backupPath));
+		return ToolResult::json(($copy === null ? [] : $this->display($copy['data']))
+			+ ContactMoveReceipt::of($outcome, $current['source'], $current['target'], $current['row']['uri'], $copy['etag'] ?? null, $backupPath));
 	}
 
 	/**
@@ -83,26 +82,32 @@ final class MoveContactHandler {
 	 * @param string $userId authenticated user UID
 	 * @param AddressBook $target destination address book
 	 * @param array{uri:string, etag:string, data:string} $row original contact
-	 * @return array{uri:string, etag:string, data:string}|null the verified copy, or null when a copy exists but was not verified
-	 * @throws Throwable when the creation was refused or left nothing in the destination
+	 * @return array{0:MoveOutcome|null, 1:array{uri:string, etag:string, data:string}|null} the outcome when the move stops
+	 *     here, or null to go on, and the copy when it was read
+	 * @throws Throwable when the creation was refused or certainly left nothing in the destination
 	 */
-	private function createInTarget(string $userId, AddressBook $target, array $row): ?array {
+	private function createInTarget(string $userId, AddressBook $target, array $row): array {
+		$failure = null;
 		try {
 			$this->dav->put($userId, $target->uri, $row['uri'], $row['data']);
 		} catch (ToolFailure $refused) {
 			throw $refused;
 		} catch (Throwable $error) {
-			if ($this->stored($target, $row['uri']) === null) {
-				throw $error;
-			}
-			return null;
+			$failure = $error;
 		}
-		$copy = $this->stored($target, $row['uri']);
+		try {
+			$copy = $this->store->card($target->id, $row['uri']);
+		} catch (Throwable) {
+			return [MoveOutcome::Uncertain, null];
+		}
 		if ($copy === null) {
-			// Nothing proves a copy exists, so the original stays and the answer cannot claim both.
-			throw new RuntimeException('The contact created by CardDAV could not be read back');
+			// After an error this proves nothing was created. After a success it contradicts the server, so nothing is certain.
+			return $failure === null ? [MoveOutcome::Uncertain, null] : throw $failure;
 		}
-		return $this->copies->matches($row['data'], $copy['data']) ? $copy : null;
+		if (!$this->copies->matches($row['data'], $copy['data'])) {
+			return [MoveOutcome::CopyDiffers, $copy];
+		}
+		return [$failure === null ? null : MoveOutcome::SourceNotRemoved, $copy];
 	}
 
 	/**
@@ -112,43 +117,33 @@ final class MoveContactHandler {
 	 * @param AddressBook $source source address book
 	 * @param array{uri:string, etag:string, data:string} $row original contact
 	 * @param string $path source path sent by the call
-	 * @return bool whether the source no longer has the contact
+	 * @return MoveOutcome where the contact is after the only attempt
 	 */
-	private function removed(string $userId, AddressBook $source, array $row, string $path): bool {
+	private function remove(string $userId, AddressBook $source, array $row, string $path): MoveOutcome {
 		try {
 			if ($this->same($source, $this->access->resolve($userId, $path, true))) {
 				$this->dav->delete($userId, $source->uri, $row['uri'], $row['etag']);
-				return true;
+				return MoveOutcome::Moved;
 			}
 		} catch (Throwable) {
 			// The read below decides: an error after the native removal is still a removal.
 		}
-		return $this->gone($source, $row['uri']);
-	}
-
-	/**
-	 * @param AddressBook $source source address book
-	 * @param string $uri contact object URI
-	 * @return bool whether the contact is certainly no longer there; a failed read is not a proof
-	 */
-	private function gone(AddressBook $source, string $uri): bool {
 		try {
-			return $this->store->card($source->id, $uri) === null;
+			return $this->store->card($source->id, $row['uri']) === null ? MoveOutcome::Moved : MoveOutcome::SourceNotRemoved;
 		} catch (Throwable) {
-			return false;
+			return MoveOutcome::Uncertain;
 		}
 	}
 
 	/**
-	 * @param AddressBook $target destination address book
-	 * @param string $uri contact object URI
-	 * @return array{uri:string, etag:string, data:string}|null the stored copy, or null when none can be read
+	 * @param string $data vCard read from the destination
+	 * @return array<string, mixed> its fields for the receipt, or none when a different card cannot be read
 	 */
-	private function stored(AddressBook $target, string $uri): ?array {
+	private function display(string $data): array {
 		try {
-			return $this->store->card($target->id, $uri);
-		} catch (Throwable) {
-			return null;
+			return $this->cards->displayItem($this->cards->parse($data));
+		} catch (ToolFailure) {
+			return [];
 		}
 	}
 

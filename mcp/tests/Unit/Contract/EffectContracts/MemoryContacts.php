@@ -30,6 +30,8 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	public ?\Closure $onStore = null;
 	/** @var (\Closure(): void)|null what happens when a removal reaches the server; it may throw */
 	public ?\Closure $onDelete = null;
+	/** @var (\Closure(int): mixed)|null what happens when a contact of a book is read; it may throw */
+	public ?\Closure $onRead = null;
 
 	/**
 	 * @param int $id book id
@@ -67,6 +69,9 @@ final class MemoryContacts implements ContactStore, ContactDav {
 
 	/** {@inheritDoc} */
 	public function card(int $bookId, string $uri): ?array {
+		if ($this->onRead !== null) {
+			($this->onRead)($bookId);
+		}
 		return $this->cards[$bookId][$uri] ?? null;
 	}
 

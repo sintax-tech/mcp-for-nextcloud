@@ -143,7 +143,7 @@ final class MoveContactTest extends TestCase {
 		$this->scene->contacts->onDelete = static fn () => throw new ToolFailure(ToolFailure::FORBIDDEN, 403);
 		$receipt = $this->move();
 		self::assertFalse($receipt['moved']);
-		self::assertTrue($receipt['in_both_addressbooks']);
+		self::assertSame(['source_not_removed', true], [$receipt['outcome'], $receipt['in_both_addressbooks']]);
 		self::assertStringContainsString('now in both address books', $receipt['message']);
 		self::assertSame(['put team/c1.vcf', 'delete personal/c1.vcf'], $this->scene->contacts->log);
 		self::assertSame($this->original, $this->scene->contacts->cards[1]['c1.vcf']['data']);
@@ -159,17 +159,77 @@ final class MoveContactTest extends TestCase {
 		self::assertTrue($this->move()['moved']);
 	}
 
-	/** @return void a copy that lost a property never costs the original */
-	public function testACopyThatDiffersKeepsTheOriginal(): void {
-		$this->scene->contacts->onStore = static fn (string $vcard): string => str_replace("X-CUSTOM;X-PARAM=keep:intocado\r\n", '', $vcard);
+	/**
+	 * @param string $from text of the original
+	 * @param string $to what the destination stored instead
+	 * @return void
+	 */
+	#[DataProvider('differences')]
+	public function testACopyThatDiffersKeepsTheOriginal(string $from, string $to): void {
+		$this->scene->contacts->plant(1, 'c1.vcf', ContactsScene::card('c1', 'Ana', "N:Dias,Silva;Ana;;;\nTEL;TYPE=CELL:1"));
+		$this->scene->contacts->onStore = static function (string $vcard) use ($from, $to): string {
+			self::assertStringContainsString($from, $vcard);
+			return str_replace($from, $to, $vcard);
+		};
 		$receipt = $this->move();
-		self::assertTrue($receipt['in_both_addressbooks']);
+		self::assertSame(['copy_differs', false, true], [$receipt['outcome'], $receipt['moved'], $receipt['in_both_addressbooks']]);
+		self::assertStringContainsString('is not identical', $receipt['message']);
 		self::assertSame(['put team/c1.vcf'], $this->scene->contacts->log);
+		self::assertArrayHasKey('c1.vcf', $this->scene->contacts->cards[1]);
 	}
 
-	/** @return void a server that only reformats the card and stamps it does not stop the move */
+	/** @return array<string, array{0:string, 1:string}> a change of the stored copy */
+	public static function differences(): array {
+		return [
+			'a list became one text' => ['N:Dias,Silva', 'N:Dias\\,Silva'],
+			'a lost property' => ["TEL;TYPE=CELL:1\r\n", ''],
+			'an added property' => ['END:VCARD', "NOTE:x\r\nEND:VCARD"],
+			'another parameter' => ['TYPE=CELL', 'TYPE=HOME'],
+			'an unreadable card' => ['END:VCARD', ''],
+		];
+	}
+
+	/** @return void a copy that cannot be read back is never reported as two contacts, and the original stays */
+	public function testACopyThatCannotBeReadIsUncertain(): void {
+		$this->scene->contacts->onRead = fn (int $book) => $book === 2 && $this->scene->contacts->log !== []
+			? throw new \RuntimeException('database gone') : null;
+		$this->assertUncertain(['put team/c1.vcf']);
+	}
+
+	/** @return void a removal that failed without a way to read the source is uncertain too */
+	public function testARemovalThatCannotBeCheckedIsUncertain(): void {
+		$this->scene->contacts->onDelete = static fn () => throw new \RuntimeException('Unexpected CardDAV status');
+		$this->scene->contacts->onRead = fn (int $book) => $book === 1 && count($this->scene->contacts->log) === 2
+			? throw new \RuntimeException('database gone') : null;
+		$this->assertUncertain(['put team/c1.vcf', 'delete personal/c1.vcf']);
+	}
+
+	/**
+	 * @param list<string> $writes requests the server received
+	 * @return void
+	 */
+	private function assertUncertain(array $writes): void {
+		$receipt = $this->move();
+		self::assertSame(['uncertain', false, null], [$receipt['outcome'], $receipt['moved'], $receipt['in_both_addressbooks']]);
+		self::assertStringContainsString('could not be confirmed', $receipt['message']);
+		self::assertStringNotContainsString('both address books', $receipt['message']);
+		self::assertSame($writes, $this->scene->contacts->log);
+	}
+
+	/** @return void names in the structured plan are display text; paths and identifiers stay exact */
+	public function testThePlanMarksHiddenCharactersInNames(): void {
+		$this->scene->contacts->books[0]['displayName'] = "Con\u{202E}tatos";
+		$this->scene->contacts->books[1]['displayName'] = "Equi\u{202E}pe";
+		$plan = $this->module->preview('contacts_move_contact', self::arguments(), 'alice');
+		self::assertSame(["Con\u{FFFD}tatos", "Equi\u{FFFD}pe", "Equi\u{FFFD}pe"],
+			[$plan['addressbook']['name'], $plan['target_addressbook']['name'], $plan['shared'][0]['resource']]);
+		self::assertStringNotContainsString("\u{202E}", $plan['shared'][0]['message']);
+		self::assertSame([ContactsScene::PERSONAL, ContactsScene::TEAM], [$plan['addressbook']['path'], $plan['target_addressbook']['path']]);
+	}
+
+	/** @return void a server that only folds, reorders and stamps the card does not stop the move */
 	public function testAReformattedCopyIsAccepted(): void {
-		$this->scene->contacts->onStore = static fn (string $vcard): string => str_replace('END:VCARD', "PRODID:-//x\r\nEND:VCARD", $vcard);
+		$this->scene->contacts->onStore = static fn (string $vcard): string => str_replace(["FN:Maria", 'END:VCARD'], ["fn:Ma\r\n ria", "PRODID:-//x\r\nEND:VCARD"], $vcard);
 		self::assertTrue($this->move()['moved']);
 	}
 

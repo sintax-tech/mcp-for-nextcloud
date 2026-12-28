@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Files\Editing\RestoreVersionHandler;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\Integration\VersionTools;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
+use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\{CheckoutCapabilityHttp, ConcurrentDavWriter, McpClient, NativeActorContext, OAuthConsentSession};
 use OCP\App\IAppManager;
@@ -158,6 +159,34 @@ final class ConcurrentReplacementOAuthHttpTest extends OAuthAccountTestCase {
 		self::assertSame(409, $response['status'], $response['body']);
 		self::assertStringNotContainsString('.bak', $response['body']);
 		self::assertSame(self::THEIRS, $this->file()->getContent());
+	}
+
+	/** @return void a link issued before the seal existed is its random part alone: it works once, and its ETag still refuses a changed file */
+	public function testALinkWithoutASealStillWorks(): void {
+		$stale = $this->unsealed($this->issue());
+		$fresh = $this->unsealed($this->issue());
+		$response = CheckoutCapabilityHttp::request('PUT', $fresh, 'from the tool');
+		self::assertSame(200, $response['status'], $response['body']);
+		self::assertSame('from the tool', $this->file()->getContent());
+		self::assertSame(410, CheckoutCapabilityHttp::request('PUT', $fresh, self::THEIRS)['status']);
+		self::assertSame(409, CheckoutCapabilityHttp::request('PUT', $stale, self::THEIRS)['status']);
+		self::assertSame('from the tool', $this->file()->getContent());
+	}
+
+	/**
+	 * @param string $url upload link issued now
+	 * @return string the link an older version would have issued, with its row naming it
+	 */
+	private function unsealed(string $url): string {
+		$token = basename($url);
+		self::assertMatchesRegularExpression('/^ncmcp_co_u_[A-Za-z0-9_-]{43}[bm][0-9]+[A-Za-z0-9_-]{43}$/', $token);
+		$bare = substr($token, 0, 54);
+		$hasher = Server::get(TokenHasher::class);
+		$query = Server::get(IDBConnection::class)->getQueryBuilder();
+		$query->update('mcp_checkout_tokens')->set('token_hash', $query->createNamedParameter($hasher->hash($bare)))
+			->where($query->expr()->eq('token_hash', $query->createNamedParameter($hasher->hash($token))));
+		self::assertSame(1, $query->executeStatement());
+		return dirname($url) . '/' . $bare;
 	}
 
 	/** @return void with the native locking off both refuse and write nothing; the link works once it is back */

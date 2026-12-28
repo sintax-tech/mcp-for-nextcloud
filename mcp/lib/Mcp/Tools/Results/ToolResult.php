@@ -72,6 +72,24 @@ final class ToolResult {
 	}
 
 	/**
+	 * One file as an MCP embedded resource, after a text block with its metadata: a client that ignores resources
+	 * still shows what was read.
+	 *
+	 * @param string $uri resource URI of the file
+	 * @param string $mimeType e.g. 'application/pdf'
+	 * @param string $bytes binary content, base64-encoded here
+	 * @param array<string, mixed> $metadata the file's identity as pretty JSON text
+	 * @return array{content: list<array<string, mixed>>}
+	 * @throws \JsonException when the metadata cannot be encoded
+	 */
+	public static function resource(string $uri, string $mimeType, string $bytes, array $metadata): array {
+		return ['content' => [
+			['type' => 'text', 'text' => self::encode($metadata)],
+			['type' => 'resource', 'resource' => ['uri' => $uri, 'mimeType' => $mimeType, 'blob' => base64_encode($bytes)]],
+		]];
+	}
+
+	/**
 	 * MCP image content, optionally followed by metadata JSON text blocks. Bytes are base64-encoded here;
 	 * $metadata is appended as pretty JSON text so the model can place and attribute the image.
 	 *

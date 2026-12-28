@@ -298,6 +298,9 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		// The attachment tools need an origin this wiring has not: their samples keep the keys of the real plans (flow tests).
 		$plans['files_import_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::import();
 		$plans['files_replace_with_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::replace();
+		// The base64 tools go through the protected creation and replacement, whose real plans the flow tests compare too.
+		$plans['files_upload_base64'] = \OCA\Mcp\Tests\Unit\Modules\Files\Transfer\TransferPlanSamples::upload();
+		$plans['files_replace_base64'] = \OCA\Mcp\Tests\Unit\Modules\Files\Transfer\TransferPlanSamples::replace();
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

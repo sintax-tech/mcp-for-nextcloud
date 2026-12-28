@@ -43,6 +43,7 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 	protected AttachmentAdmission $admission;
 	protected ProtectedFileDestination $destination;
 	protected ProtectedFileReplacement $replacement;
+	protected FilesAccessGuard $visibility;
 	/** @var int requests the origin received */
 	protected int $requests = 0;
 	/** @var int HTTP status of the origin */
@@ -68,6 +69,7 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 		$root = $this->visibilityRoot();
 		$visibility = new FilesAccessGuard($this->config->mock($this), $tags, $root);
 		$location = new BackupLocation(\OCA\Mcp\Tests\Unit\Service\BackupDocumentFixture::fromConfig($this, $this->config->appConfig($this)));
+		$this->visibility = $visibility;
 		$policy = new BackupCopies($location, $this->apps, $this->users);
 		$wiring = FilesCatalogWiring::of($this->module);
 		$session = $this->createMock(IUserSession::class);

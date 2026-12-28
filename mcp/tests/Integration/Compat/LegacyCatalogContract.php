@@ -37,6 +37,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> DK-47 adds edit and delete under the existing Deck comment write operation. */
 	public const DECK_TOOLS_1_8_0 = ['deck_edit_comment' => 'comments.write', 'deck_delete_comment' => 'comments.write'];
 
+	/** @var array<string,string> BT-85 (#85) adds file transfer inside the call under the existing Files operations; no new grant cell. */
+	public const FILES_TOOLS_1_8_0 = ['files_upload_base64' => 'create', 'files_replace_base64' => 'edit', 'files_download' => 'read'];
+
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code
 	 * @param array<string, list<string>> $current candidate catalog

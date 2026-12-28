@@ -23,6 +23,7 @@ final class WriteReceiptLinks {
 	private const MODULES = [
 		'files_create' => 'files', 'files_edit' => 'files', 'files_replace' => 'files',
 		'files_import_attachment' => 'files', 'files_replace_with_attachment' => 'files',
+		'files_upload_base64' => 'files', 'files_replace_base64' => 'files',
 		'files_copy' => 'files', 'files_move' => 'files', 'files_version_restore' => 'files',
 		'files_office_docx_replace' => 'files', 'files_office_pptx_replace' => 'files', 'files_office_xlsx_set_cells' => 'files',
 		'calendar_create_event' => 'calendar', 'calendar_update_event' => 'calendar',

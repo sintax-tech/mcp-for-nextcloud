@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Deletion;
 use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 
 /** Workflow guidance that describes configured backups without promising an unconditional copy. */
 final class FilesGuideNotes {
@@ -157,6 +158,16 @@ final class FilesGuideNotes {
 				. 'is 10 seconds plus one second per MiB of the configured limit, with a 120-second minimum and 540-second maximum. '
 				. 'A transfer below 1 KiB/s for 20 seconds also times out. A failed download writes nothing. An expired link needs a new attachment and a new plan. '
 				. 'A write that fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.'),
+			new ToolGuideNote(['files_upload_base64', 'files_replace_base64', 'files_download'],
+				'When the client cannot run curl, a small file of any type can travel inside the call as standard base64 (padding required, no spaces, line breaks or '
+				. 'data: prefix). The administrator sets the size limit, ' . intdiv(InlineTransferLimit::DEFAULT_BYTES, 1024) . ' KiB decoded by default and never above the '
+				. 'checkout limit. For anything larger use files_upload for a new file and files_checkout to download or replace one: their links do not pass the content through the model.'),
+			new ToolGuideNote(['files_upload_base64'], 'files_upload_base64 creates a new file with files.create and never overwrites an occupied name. '
+				. 'The plan shows the decoded size, the detected type and the sha256; send the same content again with confirm: true. The receipt reads the size and hash back.'),
+			new ToolGuideNote(['files_replace_base64'], 'files_replace_base64 writes over an existing file with files.edit, keeping its id, with the Files pre-write copy, native '
+				. 'versioning, locks and confirm_shared of files_replace. Confirm with the etag of the plan (replaces.etag).'),
+			new ToolGuideNote(['files_download'], 'files_download returns the exact bytes of a file with files.read, as an embedded resource with `blob` and `mimeType`, '
+				. 'after its size, etag and sha256 (the same as files_hash). It refuses a file shared without download permission and a file that changes during the read.'),
 		];
 
 	}

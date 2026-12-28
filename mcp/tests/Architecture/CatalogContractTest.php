@@ -40,7 +40,7 @@ final class CatalogContractTest extends ArchitectureCase {
 		// The mail card routine also needs the attachment capability, so the legacy golden has none either.
 		array_splice($names, array_search('routines_create_meeting', $names, true) + 1, 0, ['routines_create_mail_card']);
 		// The all-on golden leaves the attachment capability off. The tools come last in Files.
-		array_splice($names, array_search('files_office_xlsx_set_cells', $names, true) + 1, 0, ['files_import_attachment', 'files_replace_with_attachment']);
+		array_splice($names, array_search('files_office_xlsx_set_cells', $names, true) + 1, 0, ['files_import_attachment', 'files_replace_with_attachment', 'files_upload_base64', 'files_replace_base64', 'files_download']);
 		$attachment = array_values(array_filter($definitions, static fn (array $row): bool => $row['name'] === 'mail_read_attachment'));
 		self::assertCount(1, $attachment);
 		self::assertSame(['mail.attachments'], $attachment[0]['requires']);

@@ -48,14 +48,15 @@ class CheckoutLimitController extends Controller {
 
 	/**
 	 * Body {mib: int}, a whole number of MiB from 1 to MAX_MIB, {inlineKib: int}, a whole number of KiB from 1 to
-	 * MAX_INLINE_KIB, or both; a limit that is not sent keeps its value.
+	 * MAX_INLINE_KIB, or both; a limit that is not sent keeps its value, and an explicit null is invalid.
 	 *
 	 * @return JSONResponse the new limits (see state()), or 400 without writing anything
 	 */
 	public function update(): JSONResponse {
 		$mib = $this->request->getParam('mib');
 		$kib = $this->request->getParam('inlineKib');
-		if (($mib === null && $kib === null) || !self::within($mib, self::MAX_MIB) || !self::within($kib, self::MAX_INLINE_KIB)) {
+		$sent = array_intersect_key($this->request->getParams(), ['mib' => true, 'inlineKib' => true]);
+		if ($sent === [] || in_array(null, $sent, true) || !self::within($mib, self::MAX_MIB) || !self::within($kib, self::MAX_INLINE_KIB)) {
 			return new JSONResponse(['error' => 'Invalid request'], Http::STATUS_BAD_REQUEST);
 		}
 		if ($mib !== null) {

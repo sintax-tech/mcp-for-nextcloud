@@ -176,6 +176,7 @@ final class AdminSettingsEffectsContractTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, mixed $default = null): mixed => array_key_exists($key, $this->body)
 			? $this->body[$key] : $default);
+		$request->method('getParams')->willReturnCallback(fn (): array => $this->body);
 		return $request;
 	}
 }

@@ -97,7 +97,7 @@ final class CheckoutLimitControllerTest extends TestCase {
 	/** A value over the fixed maximum of 4 MiB, or one invalid limit of the two, writes nothing. */
 	public function testInvalidInlineLimitWritesNothing(): void {
 		$this->assertSame(4096, CheckoutLimitController::MAX_INLINE_KIB);
-		foreach ([['inlineKib' => 0], ['inlineKib' => 4097], ['inlineKib' => '512'], ['inlineKib' => 1.5], ['mib' => 5, 'inlineKib' => 4097], ['mib' => 0, 'inlineKib' => 5]] as $body) {
+		foreach ([['inlineKib' => 0], ['inlineKib' => null], ['mib' => 5, 'inlineKib' => null], ['mib' => null, 'inlineKib' => 5], ['inlineKib' => 4097], ['inlineKib' => '512'], ['inlineKib' => 1.5], ['mib' => 5, 'inlineKib' => 4097], ['mib' => 0, 'inlineKib' => 5]] as $body) {
 			$this->assertSame(400, $this->controller($body)->update()->getStatus(), json_encode($body));
 		}
 		$this->assertSame([], $this->config->app['mcp'] ?? []);

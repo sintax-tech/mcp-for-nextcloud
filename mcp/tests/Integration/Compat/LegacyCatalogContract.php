@@ -31,6 +31,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> CT-82 (#82) adds moving a contact under the existing edit operation, which also requires create. */
 	public const CONTACTS_TOOLS_1_8_0 = ['contacts_move_contact' => 'edit'];
 
+	/** @var array<string,string> CT-84 (#84) adds importing one vCard, with the existing create operation for a new contact and edit for an existing one. */
+	public const CONTACTS_VCARD_TOOLS_1_8_0 = ['contacts_import_contact' => 'edit'];
+
 	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */
 	public const CONTACTS_FIELDS_1_8_0 = ['addresses', 'birthday', 'structured_name'];
 

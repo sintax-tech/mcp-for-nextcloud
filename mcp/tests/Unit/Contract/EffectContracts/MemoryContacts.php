@@ -30,6 +30,8 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	public ?\Closure $onStore = null;
 	/** @var (\Closure(): void)|null what happens right after a new card is stored; it may throw */
 	public ?\Closure $afterStore = null;
+	/** @var (\Closure(): void)|null what happens when a replacement reaches the server; it may throw */
+	public ?\Closure $onUpdate = null;
 	/** @var (\Closure(): void)|null what happens when a removal reaches the server; it may throw */
 	public ?\Closure $onDelete = null;
 	/** @var (\Closure(int): mixed)|null what happens when a contact of a book is read; it may throw */
@@ -94,6 +96,9 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	/** {@inheritDoc} */
 	public function update(string $userId, string $bookUri, string $uri, string $etag, string $vcard): DavResult {
 		$this->log[] = 'update ' . $bookUri . '/' . $uri;
+		if ($this->onUpdate !== null) {
+			($this->onUpdate)();
+		}
 		$id = $this->bookId($bookUri);
 		if (($this->cards[$id][$uri]['etag'] ?? null) !== $etag) {
 			throw new ToolFailure(CommonMessages::conflict(), 412);

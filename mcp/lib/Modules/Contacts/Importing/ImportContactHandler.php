@@ -1,0 +1,92 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Contacts\Importing;
+
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Confirmation\PlanChanged;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
+use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
+use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\Text\VisibleText;
+use Throwable;
+
+/** Stores one imported vCard after its plan was confirmed: backup of the contact it replaces, one conditional write, read-back. */
+final class ImportContactHandler {
+	/**
+	 * @param ContactImport $imports the checks shared with the plan
+	 * @param ImportApproval $approval compares the confirmation with the plan
+	 * @param ContactBackup $backup mandatory copy of the contact an import replaces
+	 * @param ImportWrite $writes the native write
+	 * @param ContactCard $cards vCard parser
+	 */
+	public function __construct(
+		private ContactImport $imports,
+		private ImportApproval $approval,
+		private ContactBackup $backup,
+		private ImportWrite $writes,
+		private ContactCard $cards,
+	) {
+	}
+
+	/**
+	 * @param string $userId authenticated user UID
+	 * @param array<string, mixed> $arguments validated tool arguments and explicit confirmations
+	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} the plan without confirm, else the receipt
+	 * @throws ToolFailure when access, the card, the ETag, a shared address book or the backup refuses the import
+	 * @throws ArgumentValidationException when plan_state, or the ETag of an update, is missing
+	 * @throws PlanChanged when the call does not repeat its plan; nothing was written
+	 * @throws Throwable when the native write fails without changing anything
+	 */
+	public function handle(string $userId, array $arguments): array {
+		$prepared = $this->imports->prepare($userId, $arguments);
+		if (!WriteGate::confirmed($arguments)) {
+			return ToolResult::json($prepared['plan']);
+		}
+		$this->approval->approve($prepared['plan'], $arguments);
+		if ($prepared['plan']['shared'] !== [] && ($arguments['confirm_shared'] ?? false) !== true) {
+			throw new ToolFailure(Translator::t('Confirm the change to the shared collection with confirm_shared=true.'));
+		}
+		$backupPath = null;
+		if ($prepared['row'] !== null) {
+			$before = $prepared['plan']['before'];
+			$backupPath = $this->backup->save($userId, $prepared['book']->name, $before['name'] ?: $before['uid'], $prepared['row']['data']);
+			// The backup takes time: the address book and the contact must still be the ones the plan showed.
+			$prepared = $this->imports->prepare($userId, $arguments);
+			if (!PlanState::matches($prepared['plan'][PlanState::ARGUMENT], $arguments)) {
+				throw new ToolFailure(CommonMessages::conflict());
+			}
+		}
+		[$outcome, $stored] = $this->writes->run($userId, $prepared['book'], $prepared['uri'], $prepared['card']->text, $prepared['row']);
+
+		return ToolResult::json(($stored === null ? [] : $this->display($stored['data'])) + [
+			'uri' => $prepared['uri'],
+			'etag' => $stored['etag'] ?? null,
+			'addressbook' => $prepared['book']->path,
+			'import' => $prepared['plan']['import'],
+			'outcome' => $outcome->value,
+			'message' => $outcome->message(VisibleText::markControls($prepared['book']->name)),
+		] + ($backupPath === null ? [] : ['backupPath' => $backupPath]));
+	}
+
+	/**
+	 * @param string $data vCard read back from the address book
+	 * @return array<string, mixed> its fields for the receipt, or none when what the server stored cannot be read
+	 */
+	private function display(string $data): array {
+		try {
+			return $this->cards->displayItem($this->cards->parse($data), $data);
+		} catch (ToolFailure) {
+			return [];
+		}
+	}
+}

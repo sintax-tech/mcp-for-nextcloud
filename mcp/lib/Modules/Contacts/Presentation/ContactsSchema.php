@@ -32,10 +32,11 @@ final class ContactsSchema {
 	 * @param array<string, array<string, mixed>> $properties input properties, in published order, without confirm_shared
 	 * @param list<string> $required required properties
 	 * @param list<string> $grantAllOf further operations of the module the tool also needs
+	 * @param list<string>|null $grantAnyOf operations of the module any of which lets the tool be called; the work class checks the one it needs
 	 * @return ToolDefinition the definition of one Contacts tool
 	 */
 	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [],
-		array $grantAllOf = []): ToolDefinition {
+		array $grantAllOf = [], ?array $grantAnyOf = null): ToolDefinition {
 		$definition = DavCollectionSchema::definition(self::MODULE, self::APP, $name, $description, $operation, $properties, $required);
 		return new ToolDefinition(
 			name: $definition['name'],
@@ -44,6 +45,7 @@ final class ContactsSchema {
 			description: $definition['description'],
 			inputSchema: $definition['inputSchema'],
 			app: $definition['app'],
+			grantAnyOf: $grantAnyOf,
 			grantAllOf: $grantAllOf,
 		);
 	}
@@ -61,6 +63,16 @@ final class ContactsSchema {
 	/** @return array<string, mixed> the contact object URI */
 	public static function uri(): array {
 		return DavCollectionSchema::text('Contact object URI returned by Search contacts.', 1, 255);
+	}
+
+	/** @return array<string, mixed> the text of the card to import */
+	public static function vcard(): array {
+		return DavCollectionSchema::text('Raw text of exactly one vCard, from BEGIN:VCARD to END:VCARD, with its line breaks. It is stored as sent; without a UID it receives a new one.', 1, 524288);
+	}
+
+	/** @return array<string, mixed> the contact an import must match */
+	public static function importId(): array {
+		return DavCollectionSchema::text('Optional UID or contact object URI of the contact the vCard belongs to. A UID in the vCard of another contact is refused.', 1, 255);
 	}
 
 	/** @return array<string, mixed> the ETag that prevents overwriting a newer change */

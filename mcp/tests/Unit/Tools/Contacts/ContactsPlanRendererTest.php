@@ -171,6 +171,9 @@ final class ContactsPlanRendererTest extends TestCase {
 			// This store answers the same card for every book, which a real move refuses, so the plan is the delete's with a destination.
 			'contacts_move_contact' => ['target_addressbook' => ['name' => 'Equipe']]
 				+ $module->preview('contacts_delete_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf'], 'alice'),
+			'contacts_import_contact' => ['import' => 'update', 'before' => ['name' => 'Old Name'], 'after' => ['name' => 'New Name'],
+				'changed_properties' => ['added' => [], 'changed' => ['FN'], 'removed' => ['NOTE']]]
+				+ $module->preview('contacts_delete_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf'], 'alice'),
 		]);
 	}
 

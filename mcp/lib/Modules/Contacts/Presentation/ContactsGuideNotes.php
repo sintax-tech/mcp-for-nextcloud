@@ -46,6 +46,11 @@ final class ContactsGuideNotes {
 				. 'and every property stay the same. After ' . ContactBackupText::destination() . 'the contact is created in the '
 				. 'destination. When the original cannot be removed, the receipt has in_both_addressbooks=true: tell the user, '
 				. 'and do not repeat the move.',
+			'Importing takes the raw text of exactly one vCard 3.0 or 4.0 and stores it as sent. The UID decides: a UID the address '
+				. 'book does not have creates a contact (create permission); an existing one replaces that whole contact (edit '
+				. 'permission), so a property missing from the vCard is removed. Repeat the plan_state of the plan and, for an update, '
+				. 'its etag. ' . ucfirst(ContactBackupText::destination()) . 'the update is written. A receipt with outcome stored_differs or '
+				. 'uncertain asks to check the contact; do not repeat the import.',
 			'Contact deletion is PERMANENT in Nextcloud: there is no contact trash. After '
 				. ContactBackupText::destination()
 				. 'native CardDAV DELETE. Backup failure prevents deletion; the result gives the backup '

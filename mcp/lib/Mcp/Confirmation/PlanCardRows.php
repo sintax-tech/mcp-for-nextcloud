@@ -42,6 +42,7 @@ final class PlanCardRows {
 				Translator::t('The current content is replaced by that version.'),
 				Translator::t('A copy of the card (%s) is saved in %s before the deletion; if that copy fails, nothing is deleted.', [$label, $label]),
 				Translator::t('A copy of the card is saved in %s before the move; if that copy fails, nothing is moved.', [$label]),
+				Translator::t('A copy of the current card is saved in %s before the import; if that copy fails, nothing is changed.', [$label]),
 				Translator::t('The card stays there: import the file through Contacts to bring the contact back.'),
 				Translator::t('This item belongs to another person who shared it with you, so Nextcloud sends it to the trash bin of the owner. MCP does not check the trash bin of another person, so the destination is not confirmed.'),
 				Translator::t('Backup') . ': ' . $label,

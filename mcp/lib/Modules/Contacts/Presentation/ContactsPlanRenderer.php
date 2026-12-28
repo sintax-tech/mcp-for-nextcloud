@@ -48,6 +48,7 @@ final class ContactsPlanRenderer {
 			'contacts_edit_contact' => $this->edit($book, $plan),
 			'contacts_delete_contact' => $this->delete($book, $plan),
 			'contacts_move_contact' => MovePlanText::body($plan),
+			'contacts_import_contact' => $this->import($book, $plan),
 			default => null,
 		};
 		if ($body === null) {
@@ -116,6 +117,17 @@ final class ContactsPlanRenderer {
 		$lines = [...$lines, ...SharedLabelText::lines($plan['shared_labels'] ?? null)];
 
 		return implode("\n", $lines);
+	}
+
+	/**
+	 * @param string $book display name of the address book
+	 * @param array<string, mixed> $plan the plan of an import
+	 * @return string|null the body of the create or the edit it is, and what is replaced, or null when it names no contact
+	 */
+	private function import(string $book, array $plan): ?string {
+		$body = ($plan['before'] ?? null) === null ? $this->create($book, $plan) : $this->edit($book, $plan);
+
+		return $body === null ? null : implode("\n", [$body, ...ImportPlanText::lines($plan)]);
 	}
 
 	/**

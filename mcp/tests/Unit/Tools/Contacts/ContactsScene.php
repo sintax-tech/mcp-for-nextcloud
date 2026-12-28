@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Contacts;
 
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
@@ -76,6 +77,9 @@ final class ContactsScene {
 	/** Whether the module receives the plan state a creation needs. */
 	public bool $planned = true;
 
+	/** Grants an import checks, or null to allow it. */
+	public ?GrantPolicy $grants = null;
+
 	/** @param TestCase $test test that builds the mocks */
 	public function __construct(private TestCase $test) {
 		$this->contacts = (new MemoryContacts())->addBook(1, 'personal', 'Contatos', 'principals/users/alice')
@@ -101,7 +105,7 @@ final class ContactsScene {
 		$secret->system['secret'] = 'characterization';
 		return ContactsTestModule::build(new ContactAccess($this->contacts), $this->contacts, $this->contacts, new ContactCard(),
 			new AddressBookShareNotice($users), $this->backup(),
-			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null);
+			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null, $this->grants);
 	}
 
 	/**

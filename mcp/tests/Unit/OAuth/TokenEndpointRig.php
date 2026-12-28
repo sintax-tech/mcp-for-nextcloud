@@ -53,6 +53,7 @@ final class TokenEndpointRig {
 
 	public readonly InMemoryOAuthStore $store;
 	public readonly TokenService $service;
+	public readonly TokenHasher $hasher;
 	public readonly ClientsTable $clients;
 	public ?TokenClientAuthentication $clientAuthentication = null;
 	public readonly AccessTokenAuthenticator $authenticator;
@@ -78,7 +79,7 @@ final class TokenEndpointRig {
 		$policy->setConnected('alice', true);
 		$config = $mock(IConfig::class);
 		$config->method('getSystemValueString')->willReturn('instance-secret');
-		$hasher = new TokenHasher($config);
+		$hasher = $this->hasher = new TokenHasher($config);
 		$time = $mock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1_000_000);
 		$alice = $mock(IUser::class);

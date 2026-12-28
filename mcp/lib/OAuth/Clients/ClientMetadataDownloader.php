@@ -11,7 +11,6 @@ use OCA\Mcp\OAuth\Authorization\OAuthException;
 
 use Closure;
 use OCP\Http\Client\IClientService;
-use OCP\Http\Client\LocalServerException;
 use OCP\ICache;
 use Throwable;
 
@@ -36,6 +35,8 @@ final class ClientMetadataDownloader {
 	/** Shown for every other download failure. */
 	public const UNAVAILABLE_MESSAGE = 'Client metadata document unavailable';
 
+	private const INVALID_RESPONSE = 'invalid-response';
+
 	/**
 	 * @param IClientService $clientService Nextcloud HTTP client, with the instance’s remote-address policy
 	 * @param ICache $cache the metadata document cache; failures use their own keys in it
@@ -58,25 +59,34 @@ final class ClientMetadataDownloader {
 	 */
 	public function download(string $clientId): string {
 		$failureKey = 'failed-' . hash('sha256', $clientId);
-		$failure = $this->cache->get($failureKey);
-		if ($failure === self::TIMEOUT_MESSAGE || $failure === self::UNAVAILABLE_MESSAGE) {
-			throw new ClientMetadataUnavailable($failure);
-		}
+		$this->checkRecentFailure($clientId);
 		$deadline = new ClientMetadataDeadline($this->seconds, $this->clock);
 		try {
 			return $this->fetch($clientId, $deadline);
-		} catch (LocalServerException) {
-			throw new OAuthException('invalid_client', self::UNAVAILABLE_MESSAGE);
 		} catch (OAuthException $e) {
-			if (!$e instanceof ClientMetadataUnavailable) {
-				throw $e;
-			}
-			$this->cache->set($failureKey, $e->getMessage(), self::FAILURE_TTL);
+			$failure = $e instanceof ClientMetadataUnavailable ? $e->getMessage() : self::INVALID_RESPONSE;
+			$this->cache->set($failureKey, $failure, self::FAILURE_TTL);
 			throw $e;
 		} catch (Throwable) {
 			$message = $deadline->expired() ? self::TIMEOUT_MESSAGE : self::UNAVAILABLE_MESSAGE;
 			$this->cache->set($failureKey, $message, self::FAILURE_TTL);
 			throw new ClientMetadataUnavailable($message);
+		}
+	}
+
+	/**
+	 * @param string $clientId Validated remote URL.
+	 * @return void
+	 * @throws ClientMetadataUnavailable After a temporary download failure.
+	 * @throws OAuthException After an invalid HTTP response or oversized body.
+	 */
+	public function checkRecentFailure(string $clientId): void {
+		$failure = $this->cache->get('failed-' . hash('sha256', $clientId));
+		if ($failure === self::TIMEOUT_MESSAGE || $failure === self::UNAVAILABLE_MESSAGE) {
+			throw new ClientMetadataUnavailable($failure);
+		}
+		if ($failure === self::INVALID_RESPONSE) {
+			throw new OAuthException('invalid_client', self::UNAVAILABLE_MESSAGE);
 		}
 	}
 

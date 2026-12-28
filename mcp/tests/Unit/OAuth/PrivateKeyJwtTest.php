@@ -15,6 +15,7 @@ use OCA\Mcp\Migration\Version000700Date20261001000000;
 use OCA\Mcp\Migration\Version000800Date20261002000000;
 use OCA\Mcp\Migration\Version000800Date20261002010000;
 use OCA\Mcp\Migration\Version001800Date20261228000000;
+use OCA\Mcp\OAuth\Clients\Assertions\AssertionGrantLookup;
 use OCA\Mcp\OAuth\Clients\Assertions\ClientAssertion;
 use OCA\Mcp\OAuth\Clients\Assertions\ClientJwks;
 use OCA\Mcp\OAuth\Clients\Assertions\RsaAssertionSignature;
@@ -25,6 +26,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\Http\Client\LocalServerException;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IConfig;
@@ -83,7 +85,7 @@ final class PrivateKeyJwtTest extends TestCase {
 			$this->downloads++;
 			$status = $this->remoteFailures[$url] ?? 200;
 			if ($status === 0) {
-				throw new \RuntimeException('Simulated network timeout');
+				throw new LocalServerException('No DNS record found');
 			}
 			$stream = fopen('php://memory', 'w+');
 			fwrite($stream, json_encode($this->documents[$url], JSON_THROW_ON_ERROR));
@@ -116,7 +118,7 @@ final class PrivateKeyJwtTest extends TestCase {
 		$writer->method('underMutex')->willReturnCallback(fn (Closure $work): mixed => $this->database->dbal->transactional($work));
 		$metadata = new ClientMetadataFetcher($http, $config, $factory);
 		$this->rig->clientAuthentication = new TokenClientAuthentication($metadata, new ClientJwks($http, $factory, $metadata, new RsaAssertionSignature()),
-			$this->rig->clients->mapper, new ClientAssertionMapper($this->database->connection()), $writer, $time);
+			$this->rig->clients->mapper, new ClientAssertionMapper($this->database->connection()), $writer, $time, new AssertionGrantLookup($this->rig->store, $this->rig->hasher, $time));
 	}
 
 	/** @return void Signed grants stay bound to a fresh signature, including after key and refresh-token rotation. */
@@ -212,8 +214,39 @@ final class PrivateKeyJwtTest extends TestCase {
 		self::assertSame(2, $this->downloads);
 	}
 
-	/** @return void CIMD timeout and its cached failure leave the original code and assertion usable. */
-	public function testCimdTimeoutThenRecovery(): void {
+	/** Unknown or mismatched credentials cannot cause a network request. */
+	public function testGrantPreflightRejectsMissingAndMismatchedCredentials(): void {
+		$assertion = $this->assertion('missing-grant');
+		foreach ([
+			TokenEndpointRig::exchange('unknown-code'),
+			TokenEndpointRig::exchange($this->rig->code()),
+			['grant_type' => 'refresh_token', 'refresh_token' => 'unknown-refresh'],
+		] as $form) {
+			$response = $this->rig->token($form + $assertion);
+			self::assertSame(400, $response['status']);
+			self::assertSame('invalid_grant', $response['body']['error']);
+			self::assertTrue($response['throttled']);
+		}
+		self::assertSame(0, $this->downloads);
+		self::assertSame(200, $this->rig->token(TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $assertion)['status']);
+	}
+
+	/** The ownership check includes spent refresh records, and authenticates before any replay effects. */
+	public function testSpentRefreshReachesAuthenticationWithoutConsumingAnythingOnFailure(): void {
+		$grant = $this->rig->token(TokenEndpointRig::exchange($this->rig->code(self::CLIENT))
+			+ $this->assertion('spent-start'));
+		self::assertSame(200, $grant['status']);
+		$refresh = ['grant_type' => 'refresh_token', 'refresh_token' => $grant['body']['refresh_token']];
+		$rotated = $this->rig->token($refresh + $this->assertion('spent-rotate'));
+		self::assertSame(200, $rotated['status']);
+		$this->remoteFailures[self::JWKS] = 503;
+		$this->assertUnavailable($refresh + $this->assertion('spent-failure', kid: 'missing'));
+		$refresh['refresh_token'] = $rotated['body']['refresh_token'];
+		self::assertSame(200, $this->rig->token($refresh + $this->assertion('still-active'))['status']);
+	}
+
+	/** @return void CIMD DNS failure and its cached failure leave the original code and assertion usable. */
+	public function testCimdDnsFailureThenRecovery(): void {
 		$form = TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('cimd-timeout');
 		$this->remoteFailures[self::CLIENT] = 0;
 		$this->assertUnavailable($form);

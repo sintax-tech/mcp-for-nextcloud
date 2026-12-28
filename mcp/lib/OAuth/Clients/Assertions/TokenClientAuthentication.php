@@ -26,6 +26,7 @@ final class TokenClientAuthentication {
 	 * @param ClientAssertionMapper $replay Assertion history.
 	 * @param PolicyWriter $writer Serializes assertion claims.
 	 * @param ITimeFactory $time Server clock.
+	 * @param AssertionGrantLookup $grants Read-only grant preflight before network access.
 	 */
 	public function __construct(
 		private ClientMetadataFetcher $metadata,
@@ -34,13 +35,14 @@ final class TokenClientAuthentication {
 		private ClientAssertionMapper $replay,
 		private PolicyWriter $writer,
 		private ITimeFactory $time,
+		private AssertionGrantLookup $grants,
 	) {}
 
 	/**
 	 * @param array<string,mixed> $params Token form.
 	 * @param ResourceUrl $urls Exact issuer and token endpoint.
 	 * @return array{clientId:string,generation:string} Authenticated identity and admission generation.
-	 * @throws OAuthException Generic invalid_client on assertion failure.
+	 * @throws OAuthException Invalid assertion or unmatched grant.
 	 */
 	public function authenticate(array $params, ResourceUrl $urls): array {
 		if (($params['client_assertion_type'] ?? null) !== ClientAssertion::TYPE) {
@@ -52,6 +54,7 @@ final class TokenClientAuthentication {
 		if (array_key_exists('client_id', $params) && $params['client_id'] !== $client) {
 			throw ClientAssertion::invalid();
 		}
+		$this->grants->requireMatch($params, $client);
 		$generation = ClientAdmission::generation($this->clients, $client);
 		if ($generation === null) {
 			throw ClientAssertion::invalid();

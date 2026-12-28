@@ -135,15 +135,31 @@ final class ClientMetadataDownloaderTest extends TestCase {
 		$this->assertSame(ClientMetadataDownloader::TIMEOUT_MESSAGE, $e->getMessage());
 	}
 
-	/** A destination blocked by Nextcloud remains a client refusal. */
-	public function testARejectedDestinationIsNotRetryable(): void {
+	/** Nextcloud can use the same exception for an empty DNS response. */
+	public function testAnEmptyDnsResponseIsRetryableAndCached(): void {
 		$downloader = $this->downloader(static function (): IResponse {
-			throw new LocalServerException('Synthetic local address rejection');
+			throw new LocalServerException('No DNS record found');
 		});
 
-		$error = $this->refusal($downloader);
-		$this->assertSame('invalid_client', $error->error);
-		$this->assertNotInstanceOf(ClientMetadataUnavailable::class, $error);
+		$this->assertInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+		$this->assertInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+		$this->assertSame([self::CLIENT], $this->requested);
+	}
+
+	/** Invalid HTTP responses are cached without being classified as transient. */
+	public function testInvalidHttpStatusOrSizeIsCached(): void {
+		foreach ([404, 302, 200] as $status) {
+			$this->stored = $this->requested = [];
+			$response = $this->createMock(IResponse::class);
+			$response->method('getStatusCode')->willReturn($status);
+			$response->method('getHeader')->with('Content-Length')->willReturn('65537');
+			$response->method('getBody')->willReturn(self::memory(''));
+			$downloader = $this->downloader(static fn (): IResponse => $response);
+
+			$this->assertNotInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+			$this->assertNotInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+			$this->assertSame([self::CLIENT], $this->requested);
+		}
 	}
 
 	/** A failure that comes back before the budget ends keeps the generic message instead of the timeout one. */

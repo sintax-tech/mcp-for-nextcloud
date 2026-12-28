@@ -51,7 +51,7 @@ final class TransferMessages {
 
 	/** @return string description of the etag of files_replace_base64 */
 	public static function etag(): string {
-		return 'etag shown in the plan (replaces.etag), required with confirm: true; a file changed since is refused';
+		return 'etag shown in the plan, required with confirm: true; a file changed since is refused';
 	}
 
 	/** @return string the refusal of content that is not strict base64 */

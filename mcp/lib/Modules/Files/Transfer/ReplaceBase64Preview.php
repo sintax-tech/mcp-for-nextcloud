@@ -32,7 +32,7 @@ final class ReplaceBase64Preview {
 		$limit = $this->limit->bytes();
 		$bytes = Base64Content::decode((string)$arguments['content_base64'], $limit);
 		$file = $this->receiver->inspectExisting($userId, (string)$arguments['path'], isset($arguments['etag']) ? (string)$arguments['etag'] : null);
-		return ['action' => 'files_replace_base64'] + $file + $this->content->describe($bytes, $limit)
+		return ['action' => 'files_replace_base64', 'etag' => $file['replaces']['etag']] + $file + $this->content->describe($bytes, $limit)
 			+ ['message' => TransferMessages::planReplace()];
 	}
 }

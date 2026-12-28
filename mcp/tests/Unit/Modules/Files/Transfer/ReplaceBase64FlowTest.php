@@ -7,10 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 
+use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Files\Presentation\{FilesMessages, FilesPlanRenderer, TransferMessages};
 use OCA\Mcp\Modules\Files\Transfer\{ReplaceBase64Handler, ReplaceBase64Preview};
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
 
 /**
  * files_replace_base64 through the protected replacement of Files: a plan without content or effect, a verified write
@@ -39,6 +42,9 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		$text = (string)FilesPlanRenderer::render('files_replace_base64', $plan);
 		self::assertStringContainsString('Contract.pdf', $text);
 		self::assertStringContainsString(TransferMessages::planReplace(), $text);
+		$result = PlanRenderer::result((new ModuleBuilder($this))->build(FilesModule::class), 'files_replace_base64', $plan, false, false);
+		self::assertStringContainsString('To confirm, repeat the call with etag `' . $before[self::NODE]['etag'] . '`.', $result['content'][0]['text'],
+			'a client that shows the model only the text can still confirm');
 		$this->assertNoContent($plan);
 		$this->assertNoContent($text);
 	}

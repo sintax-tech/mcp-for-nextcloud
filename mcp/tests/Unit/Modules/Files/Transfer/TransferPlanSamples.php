@@ -23,7 +23,7 @@ final class TransferPlanSamples {
 
 	/** @return array<string, mixed> a plan of files_replace_base64 */
 	public static function replace(): array {
-		return ['action' => 'files_replace_base64', 'path' => '/Documentos/Contract.pdf', 'access' => ['scope' => 'personal'], 'shared' => [],
+		return ['action' => 'files_replace_base64', 'etag' => 'e7', 'path' => '/Documentos/Contract.pdf', 'access' => ['scope' => 'personal'], 'shared' => [],
 			'requiresSharedConfirmation' => false, 'replaces' => ['path' => '/Documentos/Contract.pdf', 'fileId' => 7, 'size' => 11, 'etag' => 'e7'],
 			'backup' => '/MCP backups/Documentos', 'recoverable' => true, 'backupNote' => 'A copy is kept.',
 			'size' => 20, 'detectedType' => 'application/pdf', 'sha256' => str_repeat('a', 64), 'maxBytes' => 524288, 'message' => 'message'];

@@ -81,6 +81,10 @@ final class FileTypePreflight {
 				DownloadPermission::assertAllowed($node);
 			}
 			$final = $to . substr($node->getPath(), strlen($source->getPath()));
+			if ($copy) {
+				\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($node->getPath());
+				\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($final);
+			}
 			if ($node instanceof File) {
 				$this->context->policy()->assertProjected($node, $final, $snapshot);
 				$bytes += max(0, (int)$node->getSize());

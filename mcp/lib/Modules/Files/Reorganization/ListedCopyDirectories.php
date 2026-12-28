@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -21,22 +22,32 @@ final class ListedCopyDirectories {
 	private array $held = [];
 
 	/**
+	 * @param string $path User-relative destination for the receipt.
 	 * @param callable(): void $recheckSource Revalidates the manifest identity at the native boundary.
 	 * @return Folder The actual folder created by this copy, kept under a shared lock.
 	 */
-	public function create(Folder $parent, string $name, ?WriteVisibility $visibility, callable $recheckSource): Folder {
-		return NodeAccess::mutate(function () use ($parent, $name, $visibility, $recheckSource): Folder {
+	public function create(Folder $parent, string $name, string $path, ?WriteVisibility $visibility, callable $recheckSource): Folder {
+		return NodeAccess::mutate(function () use ($parent, $name, $path, $visibility, $recheckSource): Folder {
 			$recheckSource();
 			$id = 0;
 			$folder = DestinationWrite::run($parent, $name, $visibility, fn (): Folder => $parent->newFolder($name),
 				after: static function () use ($parent, $name, &$id): void {
 					$id = (int)$parent->get($name)->getId();
 				});
-			$folder->lock(ILockingProvider::LOCK_SHARED);
-			$this->held[] = $folder;
-			$current = $parent->get($name);
-			if (!$current instanceof Folder || $id <= 0 || (int)$current->getId() !== $id) {
-				throw new ToolFailure(CommonMessages::conflict());
+			$visibility?->assertVisible($folder);
+			try {
+				$folder->lock(ILockingProvider::LOCK_SHARED);
+				$this->held[] = $folder;
+				$current = $parent->get($name);
+				if (!$current instanceof Folder || $id <= 0 || (int)$current->getId() !== $id) {
+					throw new ToolFailure(CommonMessages::conflict());
+				}
+			} catch (\Throwable $e) {
+				if ($id <= 0) {
+					throw $e;
+				}
+				$reason = $e instanceof ToolFailure ? $e->getMessage() : ReorganizationMessages::moveFailed();
+				throw new ToolFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure([$path]), 0, $e);
 			}
 			return $folder;
 		}, $visibility);

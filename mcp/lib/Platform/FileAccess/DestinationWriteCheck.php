@@ -43,7 +43,7 @@ final class DestinationWriteCheck {
 		$refusal = null;
 		$this->check = static function (array $event) use ($target, $source, $assertFree, &$passed, &$refusal): void {
 			$path = $source === null ? ($event['path'] ?? null) : ($event['newpath'] ?? null);
-			if ($path !== $target || ($source !== null && ($event['oldpath'] ?? null) !== $source)
+			if ($passed || $path !== $target || ($source !== null && ($event['oldpath'] ?? null) !== $source)
 				|| !isset($event['run'])) {
 				return;
 			}

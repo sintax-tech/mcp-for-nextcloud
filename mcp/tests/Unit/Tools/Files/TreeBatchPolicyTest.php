@@ -96,6 +96,27 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 	}
 
 
+	/** If another client takes the lock after mkdir, the receipt names the directory we already created. */
+	public function testListedCopyReportsRootCreatedBeforeLockRefusal(): void {
+		$target = '/alice/files/listed';
+		$locking = \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE;
+		$this->tree->beforeGet = function (string $path) use ($target, $locking): void {
+			if ($path === $target && isset($this->tree->nodes[$target])) {
+				$this->tree->beforeGet = null;
+				$this->tree->locking->acquireLock($this->tree->lockKey($target), $locking);
+			}
+		};
+		try {
+			$error = $this->failure('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+			self::assertStringContainsString('Folders created before the operation stopped: /listed.', $error);
+			self::assertArrayHasKey($target, $this->tree->nodes);
+			self::assertArrayNotHasKey($target . '/a.txt', $this->tree->nodes);
+		} finally {
+			$this->tree->locking->releaseLock($this->tree->lockKey($target), $locking);
+		}
+	}
+
+
 	/** A file-id replacement at the same listed path is never accepted as the listed source.
 	 * @return void
 	 */

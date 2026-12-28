@@ -82,7 +82,7 @@ final class ListedTreeCopy {
 				$parent = $this->context->destination($root, $entry['to']);
 				if ($entry['folder']) {
 					$this->context->policy()->snapshot();
-					$copy = $directories->create($parent, $this->name($entry['to']), $this->context->visibilityGuard,
+					$copy = $directories->create($parent, $this->name($entry['to']), $entry['to'], $this->context->visibilityGuard,
 						fn () => $this->listed($root, $entry));
 				} else {
 					$bytes += max(0, (int)$node->getSize());

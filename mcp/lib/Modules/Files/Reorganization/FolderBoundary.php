@@ -43,6 +43,7 @@ final class FolderBoundary {
 	 */
 	public function checkFolder(Folder $root, string $path): void {
 		$relative = ltrim(MoveInspection::notBackup(PathGuard::normalize($path), $this->backupLocation), '/');
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($relative);
 		$parent = $root;
 		$walk = [];
 		foreach (PathGuard::segments($relative) as $segment) {

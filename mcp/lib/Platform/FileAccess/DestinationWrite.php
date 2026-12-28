@@ -79,17 +79,29 @@ final class DestinationWrite {
 	}
 
 	/**
+	 * Refuses partial-upload paths, for which the native View may omit the signal.
+	 *
+	 * @param string $path File or directory path, absolute or relative.
+	 */
+	public static function assertHookablePath(string $path): void {
+		$normalized = Filesystem::normalizePath($path);
+		if (pathinfo($normalized, PATHINFO_EXTENSION) === 'part' || str_contains($normalized, '.part/')) {
+			throw new ToolFailure(Translator::t('Nextcloud reserves .part paths for incomplete uploads. Choose a different path.'));
+		}
+	}
+
+	/**
 	 * @param string $absolute Path of the native candidate.
 	 * @return string Path in the active filesystem, eligible for the View's signals.
 	 */
 	private static function hookPath(string $absolute): string {
 		$absolute = Filesystem::normalizePath($absolute);
+		self::assertHookablePath($absolute);
 		// A Bearer request may not have asked for the default View before the first mutation.
 		Filesystem::getView();
 		$root = Filesystem::getRoot();
 		if ($root === null || preg_match('#^/[^/]+/files$#D', $root) !== 1
-			|| !str_starts_with($absolute, $root . '/') || pathinfo($absolute, PATHINFO_EXTENSION) === 'part'
-			|| str_contains($absolute, '.part/')) {
+			|| !str_starts_with($absolute, $root . '/')) {
 			throw DestinationWriteCheck::unavailable();
 		}
 		return substr($absolute, strlen($root));

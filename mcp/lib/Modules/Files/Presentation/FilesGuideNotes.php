@@ -141,8 +141,7 @@ final class FilesGuideNotes {
 				. 'confirmed, check the file before repeating.',
 			'The “Full” and “Edit and Move Across Storages” levels in Files grant files.move_across. It is off by default. Upgrading preserves existing access.',
 			new ToolGuideNote(['files_import_attachment'], 'files_import_attachment saves a chat attachment as a new file. '
-				. 'It needs files.import_url and files.create. An occupied destination name is refused. If Nextcloud file locking is disabled, '
-				. 'creation still checks the destination and verifies the new empty file identity before writing. Protection against concurrent creation is reduced.'),
+				. 'It needs files.import_url and files.create. An occupied destination name is refused. Creating a file requires native Nextcloud file locking.'),
 			new ToolGuideNote(['files_replace_with_attachment'], 'files_replace_with_attachment writes over an existing file. '
 				. 'It needs files.import_url and files.edit, with the Files pre-write copy, native versioning, locks and the same file id. '
 				. 'Include the ETag from the replacement plan when confirming.'),

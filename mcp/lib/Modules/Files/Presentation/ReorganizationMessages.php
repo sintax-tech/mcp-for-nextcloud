@@ -11,6 +11,11 @@ use OCA\Mcp\L10n\Translator;
 
 /** Tool descriptions, parameter descriptions and user messages for Files reorganization. */
 final class ReorganizationMessages {
+	/** @param list<string> $paths Visible user-relative folders created before the operation stopped. */
+	public static function foldersCreatedBeforeFailure(array $paths): string {
+		return Translator::t('Folders created before the operation stopped: %s.', [implode(', ', $paths)]);
+	}
+
 	/** @return string description of files_move_batch */
 	public static function batchTool(): string {
 		return 'Move several files and create folders, in the given order. Without confirm: true writes nothing '

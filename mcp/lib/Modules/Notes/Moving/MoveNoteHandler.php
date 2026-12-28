@@ -72,7 +72,7 @@ final class MoveNoteHandler {
 		$write = $this->checks();
 		$write->assertWritable($note, $arguments);
 		$this->locks?->assertWritable($note, $userId);
-		$this->assertPlanned($note);
+		$this->assertPlanned($note, $arguments['category']);
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
 		if (($payload = $this->guard->guard($note, $userId, (string)$arguments['id'], $confirmed)) !== null) {
 			return $payload;
@@ -104,11 +104,14 @@ final class MoveNoteHandler {
 	 * Refuses a move plan the write would refuse, before the target category is created.
 	 *
 	 * @param File $note Note that would move, under its current name.
+	 * @param string $category Destination category.
 	 * @return void
 	 * @throws FileTypeDenied When the active policy refuses that basename.
 	 * @throws FileWritePolicyUnavailable When the policy cannot be read.
 	 */
-	public function assertPlanned(File $note): void {
+	public function assertPlanned(File $note, string $category): void {
+		DestinationWrite::assertHookablePath($note->getPath());
+		DestinationWrite::assertHookablePath($category);
 		(new NoteTypeBoundary($this->types))->assertProjected([$note->getName()]);
 	}
 

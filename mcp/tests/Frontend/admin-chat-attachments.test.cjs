@@ -24,8 +24,8 @@ async function show(problems, enabled = true) {
 	return elements.get('mcp-chat-attachments-info').textContent
 }
 
-test('disabled native file locking is a diagnostic while attachment imports remain available', async () => {
-	const diagnostic = /Protection against concurrent file creation is reduced/
+test('disabled native file locking explains why imports cannot create files', async () => {
+	const diagnostic = /Importing attachments requires Nextcloud file locking/
 	assert.doesNotMatch(await show([]), diagnostic)
 	const warning = await show(['file-locking-disabled'])
 	assert.match(warning, diagnostic)

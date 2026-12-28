@@ -65,7 +65,7 @@ final class MoveNotePreview {
 		if (!$note->isUpdateable()) {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
-		$this->moves->assertPlanned($note);
+		$this->moves->assertPlanned($note, $arguments['category']);
 		$category = (string)$arguments['category'];
 		if ($root !== null) {
 			// The same refusal the write gives: a target below a hidden ancestor is a target that does not

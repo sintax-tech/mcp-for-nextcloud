@@ -169,6 +169,7 @@ final class EditNoteHandler {
 			$names[] = $note->getName();
 		}
 		if ($rename !== null) {
+			DestinationWrite::assertHookablePath($rename);
 			$names[] = NoteNames::leaf($rename);
 		}
 		return $names;

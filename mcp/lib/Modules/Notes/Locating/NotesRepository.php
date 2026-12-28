@@ -83,6 +83,7 @@ class NotesRepository {
 		} catch (InvalidArgumentException) {
 			throw new InvalidArgumentException('Invalid argument: category');
 		}
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath(rtrim($notes, '/') . '/' . ltrim($below, '/'));
 		foreach (PathGuard::segments($notes . '/' . $below) as $segment) {
 			if (!$folder->nodeExists($segment)) {
 				break;

@@ -16,6 +16,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 
 /** Preserves the existing FolderCreator operations and refusal order. */
 final class FolderCreator {
@@ -133,35 +134,43 @@ final class FolderCreator {
 			$this->folderBoundary->checkFolder($root, $path);
 		}
 		$created = [];
-		foreach ($paths as $path) {
-			$relative = ltrim(PathGuard::normalize($path), '/');
-			if ($relative === '') {
-				continue;
-			}
-			$walk = [];
-			foreach (PathGuard::segments($relative) as $segment) {
-				$walk[] = $segment;
-				$below = implode('/', $walk);
-				if ($root->nodeExists($below)) {
-					$existing = $root->get($below);
-					if (!$existing instanceof Folder) {
-						$this->folderBoundary->assertReachable($existing);
-						throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::destinationExists());
-					}
+		try {
+			foreach ($paths as $path) {
+				$relative = ltrim(PathGuard::normalize($path), '/');
+				if ($relative === '') {
 					continue;
 				}
-				$parentPath = dirname($below);
-				$parent = $parentPath === '.' ? $root : NodeAccess::run(fn () => $root->get($parentPath));
-				if (!$parent instanceof Folder) {
-					throw new ToolFailure(CommonMessages::notFound());
+				$walk = [];
+				foreach (PathGuard::segments($relative) as $segment) {
+					$walk[] = $segment;
+					$below = implode('/', $walk);
+					if ($root->nodeExists($below)) {
+						$existing = $root->get($below);
+						if (!$existing instanceof Folder) {
+							$this->folderBoundary->assertReachable($existing);
+							throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::destinationExists());
+						}
+						continue;
+					}
+					$parentPath = dirname($below);
+					$parent = $parentPath === '.' ? $root : NodeAccess::run(fn () => $root->get($parentPath));
+					if (!$parent instanceof Folder) {
+						throw new ToolFailure(CommonMessages::notFound());
+					}
+					$folder = NodeAccess::run(fn () => NodeAccess::mutate(
+						fn () => DestinationWrite::run($parent, $segment, $this->visibilityGuard, fn (): Folder => $parent->newFolder($segment)),
+						$this->visibilityGuard,
+					));
+					$this->visibilityGuard?->assertVisible($folder);
+					$created[] = '/' . $below;
 				}
-				$folder = NodeAccess::run(fn () => NodeAccess::mutate(
-					fn () => DestinationWrite::run($parent, $segment, $this->visibilityGuard, fn (): Folder => $parent->newFolder($segment)),
-					$this->visibilityGuard,
-				));
-				$this->visibilityGuard?->assertVisible($folder);
-				$created[] = '/' . $below;
 			}
+		} catch (\Throwable $e) {
+			if ($created === []) {
+				throw $e;
+			}
+			$reason = $e instanceof ToolFailure ? $e->getMessage() : ReorganizationMessages::moveFailed();
+			throw new ToolFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure($created), 0, $e);
 		}
 		return $created;
 	}

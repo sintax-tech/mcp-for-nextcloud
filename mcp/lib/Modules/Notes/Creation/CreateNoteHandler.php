@@ -102,6 +102,7 @@ final class CreateNoteHandler {
 	 * @throws FileWritePolicyUnavailable When the policy cannot be read.
 	 */
 	public function assertPlanned(array $arguments): void {
+		DestinationWrite::assertHookablePath((string)($arguments['category'] ?? ''));
 		(new NoteTypeBoundary($this->types))->assertProjected([
 			NoteNames::created((string)($arguments['title'] ?? '')),
 		]);

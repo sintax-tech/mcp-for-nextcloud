@@ -95,6 +95,34 @@ final class DestinationConcurrencyTest extends FilesToolsTestCase {
 	}
 
 
+	/** The refusal reports only folders created in this call before the failure. */
+	public function testBatchReportsFolderCreatedBeforeTheSecondFolderFailed(): void {
+		$this->occupy('/alice/files/Second');
+		$failure = $this->failure('files_move_batch', [
+			'mkdirs' => ['/First', '/Second'],
+			'moves' => [['from' => '/Documentos/ata.md', 'to' => '/Second/ata.md']],
+			'confirm' => true,
+		]);
+		self::assertStringContainsString('Folders created before the operation stopped: /First.', $failure);
+		self::assertStringNotContainsString('/Second', $failure);
+		self::assertSame('peer bytes', $this->tree->nodes['/alice/files/Second']['content']);
+		self::assertArrayHasKey('/alice/files/First', $this->tree->nodes);
+		self::assertSame([], $this->batches->rows);
+	}
+
+	/** Plans refuse a destination the View treats as an incomplete upload. */
+	public function testCopyAndMovePlansRejectPartialUploadPaths(): void {
+		foreach (['files_copy', 'files_move'] as $tool) {
+			try {
+				$this->plan($tool, ['from' => '/Documentos/ata.md', 'to' => '/pending.part']);
+				self::fail('A partial upload destination was planned');
+			} catch (ToolFailure $e) {
+				self::assertStringContainsString('reserves .part paths for incomplete uploads', $e->getMessage());
+			}
+		}
+		self::assertSame([], $this->tree->ops);
+	}
+
 	/** A late collision with a backup name refuses before writing or applying its tags. */
 	public function testBackupRefusesLateDestination(): void {
 		$target = null;

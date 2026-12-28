@@ -65,6 +65,8 @@ final class UndoConflicts {
 		if ((int)$there->getId() !== $move['toId']) {
 			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::notTheBatchNode());
 		}
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($there->getPath());
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($move['from']);
 		$this->moveLocks->assertUnlocked($there, $userId);
 		if ($root->nodeExists(ltrim(PathGuard::normalize($move['from'], 'moves'), '/'))) {
 			throw new MoveConflict(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::destinationExists());

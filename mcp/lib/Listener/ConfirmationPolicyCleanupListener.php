@@ -23,13 +23,22 @@ final class ConfirmationPolicyCleanupListener implements IEventListener {
 	public function handle(Event $event): void {
 		try {
 			if ($event instanceof GroupDeletedEvent) {
-				$this->policies->revokeForDeletedSubject($event->getGroup()->getGID(), true);
+				$this->revoke($event->getGroup()->getGID(), true);
 			} elseif ($event instanceof UserDeletedEvent) {
-				$this->policies->revokeForDeletedSubject($event->getUser()->getUID(), false);
+				$this->revoke($event->getUser()->getUID(), false);
 			}
 		} catch (\Throwable $failure) {
 			$this->logger->error('MCP could not revoke confirmation policies after identity deletion: {exception_class}', [
 				'app' => 'mcp', 'exception_class' => $failure::class,
+			]);
+		}
+	}
+
+	/** @param string $subject deleted identity @param bool $group whether it was a group @return void */
+	private function revoke(string $subject, bool $group): void {
+		foreach ($this->policies->revokeForDeletedSubject($subject, $group) as $id) {
+			$this->logger->warning('MCP revoked confirmation policy {policy}: {reason}', [
+				'app' => 'mcp', 'policy' => $id, 'reason' => $group ? 'group deleted' : 'user deleted',
 			]);
 		}
 	}

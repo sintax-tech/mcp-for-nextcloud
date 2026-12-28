@@ -88,6 +88,7 @@ return ['routes' => [
 	['name' => 'chat_apps#update', 'url' => '/api/chat-apps', 'verb' => 'PUT'],
 	['name' => 'confirmation_policies#index', 'url' => '/api/confirmation-policies', 'verb' => 'GET'],
 	['name' => 'confirmation_policies#create', 'url' => '/api/confirmation-policies', 'verb' => 'POST'],
+	['name' => 'confirmation_policies#revokeById', 'url' => '/api/confirmation-policies', 'verb' => 'DELETE'],
 	['name' => 'confirmation_policies#revoke', 'url' => '/api/confirmation-policies/{id}', 'verb' => 'DELETE'],
 	['name' => 'chat_attachments#show', 'url' => '/api/chat-attachments', 'verb' => 'GET'],
 	['name' => 'chat_attachments#update', 'url' => '/api/chat-attachments', 'verb' => 'PUT'],

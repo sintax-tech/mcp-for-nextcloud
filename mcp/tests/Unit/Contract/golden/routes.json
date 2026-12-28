@@ -421,6 +421,12 @@
             "resolves": "ConfirmationPoliciesController::create"
         },
         {
+            "name": "confirmation_policies#revokeById",
+            "url": "/api/confirmation-policies",
+            "verb": "DELETE",
+            "resolves": "ConfirmationPoliciesController::revokeById"
+        },
+        {
             "name": "confirmation_policies#revoke",
             "url": "/api/confirmation-policies/{id}",
             "verb": "DELETE",

@@ -3975,7 +3975,7 @@
 			revoke.addEventListener('click', async () => {
 				revoke.disabled = true
 				try {
-					await context.api('DELETE', endpoint + '/' + encodeURIComponent(id))
+					await context.api('DELETE', endpoint, { id })
 					row.remove()
 					status.textContent = t('mcp', 'Policy revoked.')
 					operation.focus()

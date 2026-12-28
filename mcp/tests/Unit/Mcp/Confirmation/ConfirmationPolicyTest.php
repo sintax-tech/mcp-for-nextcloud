@@ -115,7 +115,14 @@ final class ConfirmationPolicyTest extends TestCase {
 		self::assertTrue($policies->includes($matchedGroup, 'alice'));
 		$groupId = $policies->add($matchedGroup);
 		$userId = $policies->add(ConfirmationPolicy::fromArray(['operation' => 'notifications_send', 'users' => ['alice']]));
-		$listener = new ConfirmationPolicyCleanupListener($policies, $this->createMock(LoggerInterface::class));
+		$warnings = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::exactly(2))->method('warning')->willReturnCallback(
+			static function (string $message, array $context) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			},
+		);
+		$listener = new ConfirmationPolicyCleanupListener($policies, $logger);
 		$group = $this->createStub(IGroup::class);
 		$group->method('getGID')->willReturn('01');
 		$listener->handle(new GroupDeletedEvent($group));
@@ -127,6 +134,10 @@ final class ConfirmationPolicyTest extends TestCase {
 		$listener->handle(new UserDeletedEvent($user));
 		self::assertNull($policies->find($userId));
 		self::assertNotNull($policies->find($otherGroup));
+		self::assertSame([
+			['MCP revoked confirmation policy {policy}: {reason}', ['app' => 'mcp', 'policy' => $groupId, 'reason' => 'group deleted']],
+			['MCP revoked confirmation policy {policy}: {reason}', ['app' => 'mcp', 'policy' => $userId, 'reason' => 'user deleted']],
+		], $warnings);
 	}
 
 	/** @return void a failed receipt after opening a file retains both the error and the applied waiver */

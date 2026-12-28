@@ -28,8 +28,27 @@ final class ConfirmationPoliciesControllerTest extends TestCase {
 		$config->expects(self::once())->method('deleteKey')->with('mcp', $key);
 		$controller = $this->controller($config);
 		self::assertSame([$id => null], (array)$controller->index()->getData()['policies']);
-		self::assertSame(400, $controller->revoke('../other-setting')->getStatus());
 		self::assertSame(['revoked' => true], $controller->revoke($id)->getData());
+	}
+
+	/** @return void malformed IDs can be revoked without escaping the policy key namespace */
+	public function testMalformedPolicyIdsCanBeRevoked(): void {
+		$id = '../other-setting';
+		$key = ConfirmationPolicies::PREFIX . $id;
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getKeys')->willReturn([$key, 'other-setting']);
+		$config->expects(self::never())->method('getValueArray');
+		$config->expects(self::once())->method('deleteKey')->with('mcp', $key);
+		$controller = $this->controller($config, ['id' => $id]);
+		self::assertSame([$id => null], (array)$controller->index()->getData()['policies']);
+		self::assertSame(['revoked' => true], $controller->revokeById()->getData());
+	}
+
+	/** @return void payload must contain an actual string ID */
+	public function testRevocationWithoutStringIdIsRejected(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->expects(self::never())->method('deleteKey');
+		self::assertSame(400, $this->controller($config, ['id' => []])->revokeById()->getStatus());
 	}
 
 	/** @return void protected operations cannot be configured */
@@ -54,6 +73,7 @@ final class ConfirmationPoliciesControllerTest extends TestCase {
 	private function controller(IAppConfig $config, array $params = []): ConfirmationPoliciesController {
 		$request = $this->createStub(IRequest::class);
 		$request->method('getParams')->willReturn($params);
+		$request->method('getParam')->willReturnCallback(static fn (string $key) => $params[$key] ?? null);
 		return new ConfirmationPoliciesController('mcp', $request,
 			new ConfirmationPolicies($config, $this->createStub(IUserManager::class), $this->createStub(MembershipReader::class)));
 	}

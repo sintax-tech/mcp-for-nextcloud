@@ -46,7 +46,7 @@ final class ConfirmationPolicies {
 
 	/** @param string $id policy ID @return void */
 	public function revoke(string $id): void {
-		$this->config->deleteKey('mcp', self::key($id));
+		$this->config->deleteKey('mcp', self::PREFIX . $id);
 	}
 
 	/** @param string $id policy ID @return ?ConfirmationPolicy valid policy, if still present */
@@ -80,12 +80,13 @@ final class ConfirmationPolicies {
 	 *
 	 * @param string $subject exact UID or GID deleted by Nextcloud
 	 * @param bool $group whether the subject is a group
-	 * @return void
+	 * @return \Generator<int,string> IDs after each successful revocation
 	 */
-	public function revokeForDeletedSubject(string $subject, bool $group): void {
+	public function revokeForDeletedSubject(string $subject, bool $group): \Generator {
 		foreach ($this->all() as $id => $policy) {
 			if ($policy !== null && in_array($subject, $group ? $policy->groups : $policy->users, true)) {
 				$this->revoke($id);
+				yield $id;
 			}
 		}
 	}

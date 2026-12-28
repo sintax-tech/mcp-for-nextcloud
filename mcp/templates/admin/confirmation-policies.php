@@ -12,6 +12,7 @@ declare(strict_types=1);
 <div class="section mcp-block" id="mcp-confirmation-policies">
 	<h2><?php p($l->t('Write confirmation policies')); ?></h2>
 	<p class="mcp-hint"><?php p($l->t('Writes require confirmation by default. A policy allows the selected operation to run immediately for the listed users or groups, subject to their existing permissions. Prompt injection can trigger an eligible write. Each use is audited.')); ?></p>
+	<p class="mcp-hint"><?php p($l->t('Deleting a user or group revokes the policies that reference them.')); ?></p>
 	<ul id="mcp-confirmation-policy-list" aria-label="<?php p($l->t('Write confirmation policies')); ?>"></ul>
 	<form id="mcp-confirmation-policy-form">
 		<p>

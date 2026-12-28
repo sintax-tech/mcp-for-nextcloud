@@ -38,11 +38,16 @@ final class ConfirmationPoliciesController extends Controller {
 
 	/** @param string $id rule to remove @return JSONResponse revocation result */
 	public function revoke(string $id): JSONResponse {
-		try {
-			$this->policies->revoke($id);
-		} catch (\InvalidArgumentException) {
+		$this->policies->revoke($id);
+		return new JSONResponse(['revoked' => true]);
+	}
+
+	/** @return JSONResponse revocation by body ID, including IDs that cannot be represented in a route segment */
+	public function revokeById(): JSONResponse {
+		$id = $this->request->getParam('id');
+		if (!is_string($id)) {
 			return new JSONResponse(['error' => 'Invalid policy'], Http::STATUS_BAD_REQUEST);
 		}
-		return new JSONResponse(['revoked' => true]);
+		return $this->revoke($id);
 	}
 }

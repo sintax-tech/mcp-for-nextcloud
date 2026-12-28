@@ -241,7 +241,7 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$this->tree->addFile($absolute, 'shared text', 'text/plain', ['scope' => 'shared', 'download' => false]);
 
 		foreach ([[], ['limit' => 64]] as $args) {
-			self::assertSame('Downloading the contents of this file is not allowed.', $this->failure('files_read', ['path' => $path] + $args));
+			self::assertSame('Downloading the contents of this item is not allowed.', $this->failure('files_read', ['path' => $path] + $args));
 		}
 		self::assertNotContains($absolute, $this->tree->opened);
 

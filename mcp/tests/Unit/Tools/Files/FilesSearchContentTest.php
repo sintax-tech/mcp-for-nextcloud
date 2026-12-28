@@ -16,15 +16,19 @@ use OCP\FullTextSearch\Model\IIndexDocument;
 use OCP\FullTextSearch\Model\ISearchResult;
 
 final class FilesSearchContentTest extends FilesToolsTestCase {
-	public function testFullTextSearchReturnsContentMatchesWithExcerpts(): void {
+	#[\PHPUnit\Framework\Attributes\TestWith([true])]
+	#[\PHPUnit\Framework\Attributes\TestWith([false])]
+	public function testFullTextSearchReturnsMetadataAndOnlyDownloadableExcerpts(bool $download): void {
 		$this->enabled[] = 'fulltextsearch';
 		$this->enabled[] = 'files_fulltextsearch';
 
-		$fileId = $this->tree->nodes['/alice/files/Documentos/ata.md']['id'];
+		$file = '/alice/files/Documentos/ata.md';
+		$this->tree->nodes[$file] = ['scope' => 'shared', 'download' => $download] + $this->tree->nodes[$file];
+		$fileId = $this->tree->nodes[$file]['id'];
 
 		$doc = $this->createMock(IIndexDocument::class);
 		$doc->method('getId')->willReturn((string)$fileId);
-		$doc->method('getExcerpts')->willReturn([['excerpt' => 'Trecho com <b>destaque</b> do documento']]);
+		$doc->expects($download ? self::once() : self::never())->method('getExcerpts')->willReturn([['excerpt' => 'Trecho com <b>destaque</b> do documento']]);
 
 		$searchResult = $this->createMock(ISearchResult::class);
 		$searchResult->method('getDocuments')->willReturn([$doc]);
@@ -45,7 +49,11 @@ final class FilesSearchContentTest extends FilesToolsTestCase {
 		$this->assertArrayNotHasKey('notice', $res);
 		$this->assertCount(1, $res['files']);
 		$this->assertSame('/Documentos/ata.md', $res['files'][0]['path']);
-		$this->assertSame(['Trecho com destaque do documento'], $res['files'][0]['excerpts']);
+		if ($download) {
+			self::assertSame(['Trecho com destaque do documento'], $res['files'][0]['excerpts']);
+		} else {
+			self::assertArrayNotHasKey('excerpts', $res['files'][0]);
+		}
 	}
 
 	public function testFullTextSearchFallbackWhenAppDisabled(): void {

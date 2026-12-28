@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Collectives\Presentation\CollectivesMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Node;
@@ -95,10 +96,11 @@ class PageFiles {
 	 * @param Folder $folder the actor's folder of the collective
 	 * @param array<string, mixed> $page the page to move, an admitted page of the tree
 	 * @param string $uid authenticated actor
+	 * @param array<string, mixed>|null $target the destination parent page, null when no move or rename is planned
 	 * @return list<int> ids of every node the move carries, sorted, for the plan state
 	 * @throws ToolFailure when a node is hidden from MCP or outside the actor's scope, or cannot be read
 	 */
-	public function carried(Folder $folder, array $page, string $uid): array {
+	public function carried(Folder $folder, array $page, string $uid, ?array $target = null): array {
 		$path = self::relativePath($page);
 		try {
 			$file = $folder->get($path);
@@ -109,9 +111,18 @@ class PageFiles {
 			} else {
 				$roots = $parent->nodeExists($attachments) ? [$file, $parent->get($attachments)] : [$file];
 			}
+			$storage = null;
+			if ($target !== null) {
+				$targetFile = $folder->get(self::relativePath($target));
+				$targetParent = $targetFile->getParent();
+				$storage = $targetParent->getStorage()->getId();
+				if ($target['file_name'] !== 'Readme.md' && $targetFile->getStorage()->getId() !== $storage) {
+					DownloadPermission::assertAllowed($targetFile);
+				}
+			}
 			$ids = [];
 			foreach ($roots as $root) {
-				array_push($ids, ...$this->walk($root, $uid));
+				array_push($ids, ...$this->walk($root, $uid, $storage));
 			}
 		} catch (ToolFailure $e) {
 			throw $e;
@@ -125,17 +136,21 @@ class PageFiles {
 	/**
 	 * @param Node $node a node the move carries
 	 * @param string $uid authenticated actor
+	 * @param string|null $destinationStorage effective storage of the move destination, null for a no-op
 	 * @return list<int> its id and those of everything below it
 	 * @throws ToolFailure when one of them may not be shown to the actor
 	 */
-	private function walk(Node $node, string $uid): array {
+	private function walk(Node $node, string $uid, ?string $destinationStorage): array {
 		if (!$this->visibility->isVisible($node) || !$this->scope->allowsUserNode($uid, $node)) {
 			throw new ToolFailure(CollectivesMessages::carriesHiddenContent());
+		}
+		if ($destinationStorage !== null && $node->getStorage()->getId() !== $destinationStorage) {
+			DownloadPermission::assertAllowed($node);
 		}
 		$ids = [(int)$node->getId()];
 		if ($node instanceof Folder) {
 			foreach ($node->getDirectoryListing() as $child) {
-				array_push($ids, ...$this->walk($child, $uid));
+				array_push($ids, ...$this->walk($child, $uid, $destinationStorage));
 			}
 		}
 		return $ids;

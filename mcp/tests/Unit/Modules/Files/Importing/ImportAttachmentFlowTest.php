@@ -203,4 +203,19 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 			$this->assertNoLink($e->getMessage());
 		}
 	}
+	/** A download denial during read-back suppresses the digest of a newly created destination. */
+	public function testImportReceiptOmitsDigestWhenDestinationDoesNotAllowDownload(): void {
+		$this->tree->afterOpen = function (string $path): void {
+			if ($path === self::NODE) {
+				$this->tree->nodes[$path]['scope'] = 'shared';
+				$this->tree->nodes[$path]['download'] = false;
+			}
+		};
+
+		$receipt = $this->import();
+		self::assertSame('uncertain', $receipt['outcome']);
+		self::assertArrayNotHasKey('sha256', $receipt);
+		self::assertSame(self::BYTES, $this->tree->nodes[self::NODE]['content']);
+	}
+
 }

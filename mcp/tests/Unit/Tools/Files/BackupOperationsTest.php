@@ -421,4 +421,20 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 		yield 'during the write' => [false];
 		yield 'while checking visibility again' => [true];
 	}
+
+	/** The backup path refuses restricted content before creating a folder or opening a stream. */
+	public function testBackupCopyRefusesRestrictedSourceBeforeSideEffects(): void {
+		$path = '/alice/files/Documentos/ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$copy = new \OCA\Mcp\Modules\Files\Backups\FileBackupCopy(null, null, null);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Downloading the contents of this item is not allowed.');
+		try {
+			$copy->copy($this->tree->rootFolder(), $this->tree->node($path), '/Documentos/ata.md', 'stamp', false, 'alice');
+		} finally {
+			self::assertSame([], $this->tree->opened);
+			self::assertSame([], $this->tree->ops);
+		}
+	}
+
 }

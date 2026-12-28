@@ -656,4 +656,62 @@ final class NotesModuleTest extends TestCase {
 		}
 		$this->assertArrayHasKey('/alice/files/Notes/Reuniões/Ata.md', $this->tree->nodes);
 	}
+
+	/** A received note cannot leave its mount if downloading the source is disabled. */
+	public function testNotesMoveChecksDownloadBeforeCreatingCategoryAndUnderLock(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$mount = ['scope' => 'shared', 'storageId' => 'shared-notes', 'download' => false];
+		$this->tree->nodes[$path] = $mount + $this->tree->nodes[$path];
+		$args = ['id' => $this->ata, 'confirm' => true, 'confirm_shared' => true];
+		$denial = 'Downloading the contents of this item is not allowed.';
+
+		self::assertSame($denial, $this->failure('notes_move', $args + ['category' => 'Missing']));
+		self::assertArrayNotHasKey('/alice/files/Notes/Missing', $this->tree->nodes);
+		self::assertSame([], $this->tree->ops);
+
+		$this->tree->addFolder('/alice/files/Notes/Personal');
+		$this->tree->nodes[$path]['download'] = true;
+		$lookups = 0;
+		$this->tree->beforeGet = function (string $opened) use ($path, &$lookups): void {
+			if ($opened === '/alice/files/Notes/Personal' && ++$lookups === 2) {
+				$this->tree->nodes[$path]['download'] = false;
+			}
+		};
+		self::assertSame($denial, $this->failure('notes_move', $args + ['category' => 'Personal']));
+		self::assertSame([], $this->tree->ops);
+		self::assertArrayHasKey($path, $this->tree->nodes);
+
+		$this->tree->beforeGet = null;
+		$this->tree->addFolder('/alice/files/Notes/Reuniões/Work', $mount);
+		$this->tool('notes_move', $args + ['category' => 'Reuniões/Work']);
+		self::assertArrayHasKey('/alice/files/Notes/Reuniões/Work/Ata.md', $this->tree->nodes);
+	}
+
+	/** Download policy is enforced before note reads and again before returning the bytes. */
+	public function testNotesReadRefusesInitialAndMidReadDownloadDenial(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$args = ['id' => $this->ata];
+		$denial = 'Downloading the contents of this item is not allowed.';
+		self::assertSame($denial, $this->failure('notes_read', $args));
+		self::assertSame([], $this->tree->contentReads);
+
+		$this->tree->nodes[$path]['download'] = true;
+		$this->tree->afterContentRead = function () use ($path): void {
+			$this->tree->nodes[$path]['download'] = false;
+		};
+		self::assertSame($denial, $this->failure('notes_read', $args));
+		self::assertSame([$path], $this->tree->contentReads);
+	}
+
+	/** A restricted note is still a title match, without fetching text for a snippet. */
+	public function testNotesSearchKeepsRestrictedTitleWithoutExcerpt(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$hits = $this->tool('notes_search', ['query' => 'Ata', 'category' => 'Reuniões']);
+		self::assertSame(['Ata'], array_column($hits, 'title'));
+		self::assertSame('', $hits[0]['snippet']);
+		self::assertSame([], $this->tree->contentReads);
+	}
+
 }

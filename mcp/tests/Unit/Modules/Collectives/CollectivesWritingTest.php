@@ -252,4 +252,57 @@ final class CollectivesWritingTest extends TestCase {
 		$this->assertStringContainsString('UTF-8', $this->refused(fn () => $policy->assertWritable($md, "\xff\xfe")));
 		$this->assertStringContainsString('bytes', $this->refused(fn () => $policy->assertWritable($md, str_repeat('a', CollectivesMarkdownPolicy::MAX_BYTES + 1))));
 	}
+
+	/** A diff requires download permission before and after the page content is read. */
+	public function testEditPlanRefusesInitialAndMidReadDownloadDenial(): void {
+		$path = CollectivesScene::ROOT . '/Guide.md';
+		$tree = CollectivesScene::$tree;
+		$tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $tree->nodes[$path];
+		$args = ['collective_id' => 7, 'page_id' => CollectivesScene::$ids['Guide.md'], 'append' => 'Next'];
+		foreach ([false, true] as $allowedOnOpen) {
+			$tree->nodes[$path]['download'] = $allowedOnOpen;
+			$tree->afterContentRead = static function () use ($tree, $path): void {
+				$tree->nodes[$path]['download'] = false;
+			};
+			self::assertSame('Downloading the contents of this item is not allowed.',
+				$this->refused(fn () => $this->plan('collectives_edit', $args)));
+			self::assertSame($allowedOnOpen ? [$path] : [], $tree->contentReads);
+		}
+	}
+
+	/** Read-back discards the observation when the share closes before or during the read. */
+	#[\PHPUnit\Framework\Attributes\TestWith([false])]
+	#[\PHPUnit\Framework\Attributes\TestWith([true])]
+	public function testEditReceiptOmitsReadBackOnDownloadDenial(bool $allowedAtReadBack): void {
+		$path = CollectivesScene::ROOT . '/Guide.md';
+		$tree = CollectivesScene::$tree;
+		$tree->nodes[$path] = ['scope' => 'shared', 'download' => true] + $tree->nodes[$path];
+		$args = ['collective_id' => 7, 'page_id' => CollectivesScene::$ids['Guide.md'], 'append' => 'Next'];
+		$plan = $this->plan('collectives_edit', $args);
+		$tree->afterWrite = static function () use ($tree, $path, $allowedAtReadBack): void {
+			$tree->contentReads = [];
+			$tree->nodes[$path]['download'] = $allowedAtReadBack;
+			$tree->afterContentRead = static function () use ($tree, $path): void {
+				$tree->nodes[$path]['download'] = false;
+			};
+		};
+
+		$receipt = $this->confirm('collectives_edit', $args + ['etag' => $plan['etag'], 'plan_state' => $plan['plan_state']]);
+		self::assertSame('uncertain', $receipt['status']);
+		self::assertArrayNotHasKey('observed', $receipt);
+		self::assertSame($allowedAtReadBack ? [$path] : [], $tree->contentReads);
+		self::assertSame(['write ' . $path], $tree->ops);
+	}
+
+	/** Creating below a leaf can relocate it, so the plan checks any storage change. */
+	public function testCreateUnderRestrictedLeafChecksDownloadPermission(): void {
+		$path = CollectivesScene::ROOT . '/Guide.md';
+		CollectivesScene::$tree->nodes[$path] = ['scope' => 'shared', 'storageId' => 'received', 'download' => false]
+			+ CollectivesScene::$tree->nodes[$path];
+		$args = ['collective_id' => 7, 'parent_id' => CollectivesScene::$ids['Guide.md'], 'title' => 'Setup'];
+		self::assertSame('Downloading the contents of this item is not allowed.',
+			$this->refused(fn () => $this->plan('collectives_create', $args)));
+		self::assertNotContains('create', CollectivesScene::$calls);
+	}
+
 }

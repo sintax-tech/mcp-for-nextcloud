@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Editing;
 
-use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
@@ -86,9 +85,7 @@ final class EditNotePreview {
 		if (isset($arguments['content'])) {
 			$after['content'] = NoteSnapshot::excerpt($arguments['content']);
 			$after['bytes'] = strlen($arguments['content']);
-			DownloadPermission::assertAllowed($note);
-			$contentChanged = $arguments['content'] !== (string)$note->getContent();
-			DownloadPermission::assertAllowed($note);
+			$contentChanged = !array_key_exists('content', $before) || $arguments['content'] !== $this->notes->raw($note);
 		}
 		return [
 			'action' => 'notes_edit',

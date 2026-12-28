@@ -43,6 +43,7 @@ final class TextExtractorLimitTest extends TestCase {
 		fwrite($stream, $body);
 		rewind($stream);
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getSize')->willReturn($size);
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimeType')->willReturn($mime);

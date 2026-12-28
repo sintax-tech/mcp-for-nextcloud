@@ -47,6 +47,7 @@ $doubles = new class('doubles') extends \PHPUnit\Framework\TestCase {
 };
 $etag = 'e1';
 $file = $doubles->stub(File::class);
+$file->method('getStorage')->willReturn($doubles->stub(\OCP\Files\Storage\IStorage::class));
 $file->method('getName')->willReturn('f.xlsx');
 $file->method('getMimetype')->willReturn(OfficeDocumentText::XLSX);
 $file->method('isReadable')->willReturn(true);

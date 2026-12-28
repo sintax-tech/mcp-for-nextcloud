@@ -20,7 +20,7 @@ final class FilesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
-			'Shared files with downloads disabled still have visible metadata. Reading, previews, hashes, versions, copies and checkout links respect the share restriction.',
+			'Shared files with downloads disabled still have visible metadata. Reading, previews, hashes, versions, copies and checkout links respect the share restriction. MCP refuses copying this content even within the same share. The Nextcloud setting that allows viewing without downloading still leaves MCP content delivery disabled.',
 			new ToolGuideNote(['files_create', 'files_mkdir'], 'An administrator may waive confirmation for new files and folders inside a private local folder. The parent must exist. File size and extension restrictions may apply. Use confirm:false for a plan. A waived receipt identifies its policy. Prompt injection can trigger a covered write, and each use is audited.'),
 			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the same write plan with a paged card, including the before and after excerpts for text and Office edits. Ask for approval in chat and keep the fallback text available. A receipt can link to a readable file in Nextcloud.',
 			'Paths are absolute inside the folder of the user calling and start at "/"; they are never relative and '

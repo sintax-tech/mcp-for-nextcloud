@@ -236,4 +236,45 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 		}
 		$this->fail("the plan of $name did not fail");
 	}
+
+	/** The replacement source checks the attribute before and after reading the bytes. */
+	public function testReplaceSourceRefusesInitialAndMidReadDownloadDenial(): void {
+		$this->tree->addFile(self::ABS, 'fixture', 'text/plain', ['scope' => 'shared', 'download' => false]);
+		$file = $this->tree->node(self::ABS);
+		foreach ([false, true] as $allowedOnOpen) {
+			$this->tree->nodes[self::ABS]['download'] = $allowedOnOpen;
+			$this->tree->afterContentRead = function (): void {
+				$this->tree->nodes[self::ABS]['download'] = false;
+			};
+			try {
+				ReplaceSource::read($file, TextExtractor::MAX_BYTES);
+				self::fail('A restricted source was returned');
+			} catch (ToolFailure $e) {
+				self::assertSame('Downloading the contents of this item is not allowed.', $e->getMessage());
+			}
+			self::assertSame($allowedOnOpen ? [self::ABS] : [], $this->tree->contentReads);
+		}
+	}
+
+
+	/** A digest is absent from the replacement receipt on denial before or during the stream read. */
+	public function testReplacementReceiptOmitsDigestOnInitialAndMidReadDenial(): void {
+		$id = $this->tree->addFile(self::ABS, 'fixture', 'text/plain', ['scope' => 'shared', 'download' => false]);
+		$receipt = new \OCA\Mcp\Modules\Files\Editing\ReplacementReceipt(
+			$this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
+			$this->createMock(\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class),
+		);
+		foreach ([false, true] as $allowedOnOpen) {
+			$this->tree->nodes[self::ABS]['download'] = $allowedOnOpen;
+			$this->tree->afterOpen = function (): void {
+				$this->tree->nodes[self::ABS]['download'] = false;
+			};
+			$result = $receipt->read($this->tree->rootFolder(), 'alice', self::REL, 7, hash('sha256', 'fixture'),
+				['size' => 7, 'fileId' => $id], '', false);
+			self::assertSame('uncertain', $result['outcome']);
+			self::assertArrayNotHasKey('sha256', $result);
+			self::assertSame($allowedOnOpen ? [self::ABS] : [], $this->tree->opened);
+		}
+	}
+
 }

@@ -51,6 +51,12 @@ class CreatePagePlan {
 		$title = (string)$arguments['title'];
 		$children = $tree->children((int)$parent['id']);
 		$leaf = $parent['file_name'] !== 'Readme.md';
+		if ($leaf) {
+			$file = $this->trees->file($tree, (int)$parent['id'], $uid, 'create');
+			if ($file->getStorage()->getId() !== $file->getParent()->getStorage()->getId()) {
+				\OCA\Mcp\Platform\FileAccess\DownloadPermission::assertAllowed($file);
+			}
+		}
 		$taken = array_filter($children, static fn (int $id): bool => strcasecmp((string)$tree->page($id)['title'], $title) === 0) !== [];
 		$notices = array_values(array_filter([
 			$leaf ? CollectivesMessages::parentBecomesFolder() : null,

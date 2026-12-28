@@ -11,6 +11,7 @@ namespace OCA\Mcp\Modules\Notes\Moving;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
@@ -78,15 +79,18 @@ final class MoveNoteHandler {
 		if (!$root instanceof Folder) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
+		$this->notes->assertCategoryVisible($root, $arguments['category']);
+		$this->assertDownloadForMove($note, $this->notes->existingAncestor($userId, $arguments['category']));
 		$target = $this->notes->category($root, $arguments['category']);
 		if ($target->getPath() !== $note->getParent()->getPath()) {
 			if ($target->nodeExists($note->getName())) {
 				throw new ToolFailure(NotesMessages::titleExistsInTargetCategory());
 			}
 			$destination = $target->getPath() . '/' . $note->getName();
-			$write->locked(function () use ($note, $destination, $root, $arguments): void {
+			$write->locked(function () use ($note, $destination, $root, $arguments, $userId): void {
 				(new NoteRenameSink($this->types))->assertTarget($destination);
 				$this->notes->assertCategoryVisible($root, $arguments['category']);
+				$this->assertDownloadForMove($note, $this->notes->existingAncestor($userId, $arguments['category']));
 				$note->move($destination);
 			}, $note, $userId);
 		}
@@ -103,6 +107,18 @@ final class MoveNoteHandler {
 	 */
 	public function assertPlanned(File $note): void {
 		(new NoteTypeBoundary($this->types))->assertProjected([$note->getName()]);
+	}
+
+	/**
+	 * @param File $note Note in the source mount.
+	 * @param Folder $destination Existing target category or its nearest existing ancestor.
+	 * @throws ToolFailure When moving out of the source mount would transfer download-disabled content.
+	 * @return void
+	 */
+	public function assertDownloadForMove(File $note, Folder $destination): void {
+		if ($note->getStorage()->getId() !== $destination->getStorage()->getId()) {
+			DownloadPermission::assertAllowed($note);
+		}
 	}
 
 	/**

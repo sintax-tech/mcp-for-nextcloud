@@ -376,7 +376,7 @@ final class HashFileTest extends TestCase {
 		$storage->method('getShare')->willReturn($sourceShare);
 		$this->file('/restricted.txt', 'fixture', 42, opens: false, storage: $storage);
 		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage('Downloading the contents of this file is not allowed.');
+		$this->expectExceptionMessage('Downloading the contents of this item is not allowed.');
 		$this->call(['path' => '/restricted.txt']);
 	}
 

@@ -45,6 +45,8 @@ final class FakeTree {
 	public ?\Closure $afterOpen = null;
 	/** @var list<string> absolute paths whose getContent() ran, in order */
 	public array $contentReads = [];
+	/** @var (\Closure(string):void)|null Invoked after getContent() captures the bytes. */
+	public ?\Closure $afterContentRead = null;
 	/** @var list<string> directory enumerations, including calls made by lock and undo helpers */
 	public array $listings = [];
 	public ?\Closure $beforeListing = null;
@@ -314,7 +316,9 @@ final class FakeTree {
 		$file->method('getSize')->willReturnCallback(fn () => $this->nodes[$path]['size'] ?? strlen($this->nodes[$path]['content']));
 		$file->method('getContent')->willReturnCallback(function () use ($path) {
 			$this->contentReads[] = $path;
-			return $this->nodes[$path]['content'];
+			$content = $this->nodes[$path]['content'];
+			($this->afterContentRead)?->__invoke($path);
+			return $content;
 		});
 		$file->method('fopen')->willReturnCallback(function () use ($path) {
 			$this->opened[] = $path;

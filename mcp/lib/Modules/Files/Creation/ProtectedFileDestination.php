@@ -6,7 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Creation;
 
-use OCA\Mcp\Platform\FileAccess\{ActorRoot, NewFileDestination, NodeAccessInfo, SharedWriteGuard, NodeAccess, CommonMessages};
+use OCA\Mcp\Platform\FileAccess\{ActorRoot, NewFileDestination, NodeAccessInfo, SharedWriteGuard, NodeAccess, CommonMessages, DownloadPermission};
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
@@ -175,6 +175,7 @@ final class ProtectedFileDestination implements NewFileDestination {
 				throw new RuntimeException();
 			}
 			$receipt['path'] = $readPath;
+			DownloadPermission::assertAllowed($file);
 			$stream = $file->fopen('r');
 			if (!is_resource($stream)) {
 				throw new RuntimeException();
@@ -188,6 +189,7 @@ final class ProtectedFileDestination implements NewFileDestination {
 			}
 			$after = NodeAccess::requireFile($target['folder']->get($target['name']));
 			$this->visibility->assertVisible($after);
+			DownloadPermission::assertAllowed($after);
 			$verified = (int)$after->getId() === $receipt['fileId']
 				&& (int)$after->getSize() === $receipt['size']
 				&& (string)$after->getEtag() === $receipt['etag']

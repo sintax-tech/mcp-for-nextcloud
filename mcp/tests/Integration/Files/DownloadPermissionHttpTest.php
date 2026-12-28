@@ -14,6 +14,7 @@ use OCA\Mcp\Tests\Integration\Support\Http;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCP\Constants;
 use OCP\Files\IRootFolder;
+use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\Server;
 use OCP\Share\IManager;
@@ -76,6 +77,54 @@ final class DownloadPermissionHttpTest extends OAuthAccountTestCase {
 			$download = CheckoutCapabilityHttp::request('GET', $pendingUrl);
 			self::assertSame(404, $download['status']);
 			self::assertStringNotContainsString($bytes, $download['body']);
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
+		} finally {
+			try {
+				$session->close($failure);
+			} finally {
+				$owner->delete();
+			}
+		}
+	}
+
+	/** @return void A received note can move within its share and stays there when an external move is refused. */
+	public function testRestrictedNotesMoveStaysInsideTheShare(): void {
+		$ownerUid = 'mcp-it-dl-notes-' . bin2hex(random_bytes(6));
+		$owner = Server::get(IUserManager::class)->createUser($ownerUid, bin2hex(random_bytes(24)));
+		self::assertNotFalse($owner);
+		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
+		try {
+			$client = $session->mcp($session->authorize());
+			Server::get(IConfig::class)->setUserValue($this->uid, 'notes', 'settings', '{"notesPath":""}');
+			$policy = Server::get(GrantPolicy::class);
+			$policy->setGrant($this->uid, 'notes', 'read', true);
+			$policy->setGrant($this->uid, 'notes', 'move', true);
+			$roots = Server::get(IRootFolder::class);
+			$folder = $roots->getUserFolder($ownerUid)->newFolder('restricted-notes');
+			$folder->newFolder('archive');
+			$note = $folder->newFile('meeting.md', 'Restricted meeting notes');
+			$manager = Server::get(IManager::class);
+			$share = $manager->newShare()->setNode($folder)
+				->setShareType(IShare::TYPE_USER)->setSharedBy($ownerUid)->setSharedWith($this->uid)
+				->setPermissions(Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE | Constants::PERMISSION_CREATE | Constants::PERMISSION_DELETE);
+			$share->setAttributes($share->newAttributes()->setAttribute('permissions', 'download', false));
+			$share = $manager->acceptShare($manager->createShare($share), $this->uid);
+			$args = ['id' => (int)$note->getId()];
+
+			$refused = $client->write('notes_move', $args + ['category' => 'personal-notes']);
+			self::assertTrue($refused->isError(), $refused->raw);
+			self::assertStringContainsString('Downloading the contents of this item is not allowed.', $refused->text());
+			self::assertFalse($roots->getUserFolder($this->uid)->nodeExists('personal-notes'));
+			self::assertTrue($folder->nodeExists('meeting.md'));
+
+			$moved = $client->write('notes_move', $args + ['category' => ltrim($share->getTarget(), '/') . '/archive']);
+			self::assertTrue($moved->ok(), $moved->raw);
+			self::assertFalse($folder->nodeExists('meeting.md'));
+			self::assertTrue($folder->nodeExists('archive/meeting.md'));
+			self::assertTrue($client->tool('notes_read', $args)->isError());
 		} catch (\Throwable $error) {
 			$failure = $error;
 			throw $error;

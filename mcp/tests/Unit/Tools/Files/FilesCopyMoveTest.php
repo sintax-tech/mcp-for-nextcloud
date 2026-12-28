@@ -381,7 +381,7 @@ final class FilesCopyMoveTest extends FilesToolsTestCase {
 		$this->tree->nodes[$source]['scope'] = 'shared';
 		$this->tree->nodes[$source]['download'] = false;
 		$args = ['from' => '/Documentos/2026', 'to' => '/Copia/2026'];
-		self::assertSame('Downloading the contents of this file is not allowed.', $this->failure('files_copy', $args));
+		self::assertSame('Downloading the contents of this item is not allowed.', $this->failure('files_copy', $args));
 		self::assertArrayNotHasKey('/alice/files/Copia/2026', $this->tree->nodes);
 
 		$this->tree->nodes[$source]['download'] = true;

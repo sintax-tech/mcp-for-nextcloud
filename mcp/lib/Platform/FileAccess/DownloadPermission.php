@@ -23,7 +23,7 @@ final class DownloadPermission {
 	 */
 	public static function assertAllowed(Node $node): void {
 		if (!self::allows($node)) {
-			throw new ToolFailure(Translator::t('Downloading the contents of this file is not allowed.'));
+			throw new ToolFailure(Translator::t('Downloading the contents of this item is not allowed.'));
 		}
 	}
 

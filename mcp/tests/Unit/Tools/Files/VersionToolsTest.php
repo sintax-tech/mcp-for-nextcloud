@@ -668,7 +668,7 @@ final class VersionToolsTest extends TestCase {
 			$this->reader->handle(['path' => $path, 'version' => '1759200000'], 'alice');
 			self::fail('A download-disabled version returned content');
 		} catch (ToolFailure $failure) {
-			self::assertSame('Downloading the contents of this file is not allowed.', $failure->getMessage());
+			self::assertSame('Downloading the contents of this item is not allowed.', $failure->getMessage());
 		}
 		self::assertNotContains('read', $this->manager->ops);
 		$this->tree->nodes[$absolute]['download'] = true;

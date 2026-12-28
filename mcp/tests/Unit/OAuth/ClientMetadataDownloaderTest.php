@@ -152,7 +152,7 @@ final class ClientMetadataDownloaderTest extends TestCase {
 			$this->stored = $this->requested = [];
 			$response = $this->createMock(IResponse::class);
 			$response->method('getStatusCode')->willReturn($status);
-			$response->method('getHeader')->with('Content-Length')->willReturn('65537');
+			$response->method('getHeader')->with('Content-Length')->willReturn($status === 200 ? '65537' : '');
 			$response->method('getBody')->willReturn(self::memory(''));
 			$downloader = $this->downloader(static fn (): IResponse => $response);
 

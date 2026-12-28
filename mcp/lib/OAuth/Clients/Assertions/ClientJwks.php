@@ -10,14 +10,18 @@ namespace OCA\Mcp\OAuth\Clients\Assertions;
 use OCA\Mcp\OAuth\Clients\ClientAdmission;
 use OCA\Mcp\OAuth\Clients\ClientMetadataDownloader;
 use OCA\Mcp\OAuth\Clients\ClientMetadataFetcher;
+use OCA\Mcp\OAuth\Clients\ClientMetadataUnavailable;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IMemcache;
 
 /** Fetches only an allowlisted same-host JWKS using the bounded CIMD HTTP transport. */
 final class ClientJwks {
 	private const TTL = 300;
 	private const REFRESH_COOLDOWN = 30;
+	private const LOADING = 'loading';
+	private const REFRESHED = 'refreshed';
 	private ICache $cache;
 	private ClientMetadataDownloader $downloader;
 
@@ -53,24 +57,56 @@ final class ClientJwks {
 		}
 		$key = hash('sha256', $uri);
 		$cached = $this->cache->get($key);
-		if (is_array($cached)) {
-			if ($this->signature->verifies($assertion, $cached)) {
+		if (is_array($cached) && $this->signature->verifies($assertion, $cached)) {
+			return true;
+		}
+		$recent = 'recent-' . $key;
+		if (!$this->beginRefresh($recent)) {
+			$latest = $this->cache->get($key);
+			if (is_array($latest) && $latest !== $cached && $this->signature->verifies($assertion, $latest)) {
 				return true;
 			}
-			if ($this->cache->get('recent-' . $key)) {
-				$latest = $this->cache->get($key);
-				return is_array($latest) && $latest !== $cached && $this->signature->verifies($assertion, $latest);
+			$this->downloader->checkRecentFailure($uri);
+			if ($this->cache->get($recent) === self::LOADING) {
+				throw new ClientMetadataUnavailable(ClientMetadataDownloader::UNAVAILABLE_MESSAGE);
 			}
-		}
-		$document = json_decode($this->downloader->download($uri), true, 16);
-		$keys = $document['keys'] ?? null;
-		if (!is_array($keys) || !array_is_list($keys) || $keys === [] || count($keys) > 32) {
 			return false;
 		}
-		$this->cache->set($key, $keys, self::TTL);
-		if (is_array($cached)) {
-			$this->cache->set('recent-' . $key, true, self::REFRESH_COOLDOWN);
+		$keepCooldown = false;
+		try {
+			$latest = $this->cache->get($key);
+			if (is_array($latest) && $latest !== $cached) {
+				return $this->signature->verifies($assertion, $latest);
+			}
+			$document = json_decode($this->downloader->download($uri), true, 16);
+			$keys = $document['keys'] ?? null;
+			$keepCooldown = is_array($cached);
+			if (!is_array($keys) || !array_is_list($keys) || $keys === [] || count($keys) > 32) {
+				return false;
+			}
+			$this->cache->set($key, $keys, self::TTL);
+			return $this->signature->verifies($assertion, $keys);
+		} finally {
+			if ($keepCooldown) {
+				$this->cache->set($recent, self::REFRESHED, self::REFRESH_COOLDOWN);
+			} else {
+				$this->cache->remove($recent);
+			}
 		}
-		return $this->signature->verifies($assertion, $keys);
+	}
+
+	/**
+	 * @param string $key Cooldown cache key of the remote JWKS URI.
+	 * @return bool Whether this request may fetch keys.
+	 */
+	private function beginRefresh(string $key): bool {
+		if ($this->cache instanceof IMemcache) {
+			return $this->cache->add($key, self::LOADING, self::REFRESH_COOLDOWN);
+		}
+		if ($this->cache->get($key)) {
+			return false;
+		}
+		$this->cache->set($key, self::LOADING, self::REFRESH_COOLDOWN);
+		return true;
 	}
 }

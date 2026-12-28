@@ -30,6 +30,7 @@ use OCP\Http\Client\LocalServerException;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IConfig;
+use OCP\IMemcache;
 use OpenSSLAsymmetricKey;
 use PHPUnit\Framework\TestCase;
 
@@ -47,6 +48,7 @@ final class PrivateKeyJwtTest extends TestCase {
 	/** @var array<string,int> Temporary simulated HTTP status, or zero for a transport exception. */
 	private array $remoteFailures = [];
 	private array $cache = [];
+	private ?Closure $duringJwksDownload = null;
 	private SqliteDatabase $database;
 
 	/** @return void Initializes independent endpoint, clock, JWKS documents and replay storage. */
@@ -83,6 +85,11 @@ final class PrivateKeyJwtTest extends TestCase {
 			self::assertFalse($options['allow_redirects']);
 			self::assertTrue($options['stream']);
 			$this->downloads++;
+			if ($url === self::JWKS && $this->duringJwksDownload !== null) {
+				$callback = $this->duringJwksDownload;
+				$this->duringJwksDownload = null;
+				$callback();
+			}
 			$status = $this->remoteFailures[$url] ?? 200;
 			if ($status === 0) {
 				throw new LocalServerException('No DNS record found');
@@ -98,13 +105,24 @@ final class PrivateKeyJwtTest extends TestCase {
 		});
 		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('createDistributed')->willReturnCallback(function (string $namespace): ICache {
-			$cache = $this->createMock(ICache::class);
+			$cache = $this->createMock(IMemcache::class);
 			$cache->method('get')->willReturnCallback(function (string $key) use ($namespace): mixed {
 				[$value, $expires] = $this->cache[$namespace][$key] ?? [null, 0];
 				return $this->now < $expires ? $value : null;
 			});
 			$cache->method('set')->willReturnCallback(function (string $key, mixed $value, int $ttl) use ($namespace): bool {
 				$this->cache[$namespace][$key] = [$value, $this->now + $ttl];
+				return true;
+			});
+			$cache->method('add')->willReturnCallback(function (string $key, mixed $value, int $ttl) use ($namespace): bool {
+				if (($this->cache[$namespace][$key][1] ?? 0) > $this->now) {
+					return false;
+				}
+				$this->cache[$namespace][$key] = [$value, $this->now + $ttl];
+				return true;
+			});
+			$cache->method('remove')->willReturnCallback(function (string $key) use ($namespace): bool {
+				unset($this->cache[$namespace][$key]);
 				return true;
 			});
 			return $cache;
@@ -274,6 +292,21 @@ final class PrivateKeyJwtTest extends TestCase {
 		$this->now += 30;
 		self::assertSame(200, $this->rig->token($form)['status']);
 		self::assertSame(4, $this->downloads);
+	}
+
+	/** Only one request downloads a rotated key set, even when two valid grants need it simultaneously. */
+	public function testConcurrentKeyRefreshUsesOneDownload(): void {
+		$initial = TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('concurrent-start');
+		self::assertSame(200, $this->rig->token($initial)['status']);
+		$this->documents[self::JWKS] = ['keys' => [self::jwk($this->replacement, 'rotated')]];
+		$first = TokenEndpointRig::exchange($this->rig->code(self::CLIENT))
+			+ $this->assertion('concurrent-first', [], $this->replacement, 'rotated');
+		$second = TokenEndpointRig::exchange($this->rig->code(self::CLIENT))
+			+ $this->assertion('concurrent-second', [], $this->replacement, 'rotated');
+		$this->duringJwksDownload = fn () => $this->assertUnavailable($second);
+		self::assertSame(200, $this->rig->token($first)['status']);
+		self::assertSame(200, $this->rig->token($second)['status']);
+		self::assertSame(3, $this->downloads);
 	}
 
 	/** @return void Server error responses also produce a retryable error. */

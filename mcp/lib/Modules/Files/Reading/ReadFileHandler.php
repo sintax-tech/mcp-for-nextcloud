@@ -82,10 +82,14 @@ final class ReadFileHandler implements FileTextListing {
 		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);
 		$text = $extracted['text'];
 		if ($paged) {
+			if (self::state($this->readable->fresh($root, $path)) !== $before
+				|| $before['etag'] !== $meta['etag'] || $before['size'] !== $meta['size']) {
+				throw new ToolFailure(CommonMessages::conflict());
+			}
 			if ($extracted['extraction_method'] !== 'plain_text' || !$extracted['lossless']) {
 				throw new ToolFailure(ReadingMessages::pageNeedsText());
 			}
-			if (self::state($this->readable->fresh($root, $path)) !== $before || $before['etag'] !== $meta['etag'] || $before['size'] !== $meta['size'] || strlen($text) !== $before['size']) {
+			if (strlen($text) !== $before['size']) {
 				throw new ToolFailure(CommonMessages::conflict());
 			}
 			return $this->texts->renderPage($text, $meta + array_diff_key($extracted, ['text' => true]), $offset, $arguments['limit'] ?? TextExtractor::MAX_CHARS);

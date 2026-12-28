@@ -52,6 +52,10 @@ final class FilesGuideNotes {
 				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create and the files_upload PUT, '
 				. 'if Nextcloud file locking is disabled, creation still checks for an occupied '
 				. 'name and rechecks the new empty file identity before writing. Protection against concurrent creation is reduced.',
+			new ToolGuideNote(['files_read'], 'For valid UTF-8 plain text, call files_read with limit (up to 100,000 source characters). '
+				. 'While has_more is true, pass next_offset as offset and the returned etag as expected_etag. '
+				. 'If the file changes, start again at offset 0. Each page still uses the configured file byte limit. '
+				. 'Use the page only as a portion of the file; never use a partial page to replace the entire file.'),
 			'files_read and files_version_read of a PDF or image with no text return text_layer: false and a notice '
 				. 'instead of an error: the file is a scan. If the Workflow OCR app is active it recognises the text in '
 				. 'the background (by the administrator\'s rule) and writes it into the PDF as a new version, so read '

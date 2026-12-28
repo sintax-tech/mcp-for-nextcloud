@@ -76,6 +76,42 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 	}
 
 	/** @return void */
+	public function testOneMebibyteReadReassemblesTheSourceAcrossMultibytePageBoundaries(): void {
+		$path = '/Documentos/large.txt';
+		$limit = 25000;
+		$segment = '漢' . str_repeat('x', $limit - 2) . '🙂';
+		$body = str_pad(str_repeat($segment, 32), 1024 ** 2, 'z');
+		$this->assertSame(1024 ** 2, strlen($body));
+		$this->tree->addFile('/alice/files' . $path, $body);
+
+		$args = ['path' => $path, 'limit' => $limit];
+		$assembled = '';
+		$offset = 0;
+		for ($page = 0; $page < 42; $page++) {
+			$result = $this->tool('files_read', $args);
+			$text = $result['content'][0]['text'];
+			$meta = $result['structuredContent'];
+			$this->assertTrue(mb_check_encoding($text, 'UTF-8'));
+			$this->assertTrue($meta['lossless']);
+			$this->assertSame($offset, $meta['offset']);
+			if ($page < 32) {
+				$this->assertSame($segment, $text);
+			}
+			$assembled .= $text;
+			$offset += mb_strlen($text, 'UTF-8');
+			if (!$meta['has_more']) {
+				$this->assertNull($meta['next_offset']);
+				break;
+			}
+			$this->assertSame($offset, $meta['next_offset']);
+			$args['offset'] = $meta['next_offset'];
+			$args['expected_etag'] = $meta['etag'];
+		}
+		$this->assertFalse($meta['has_more']);
+		$this->assertSame($body, $assembled);
+	}
+
+	/** @return void */
 	public function testContinuationRejectsMissingOrMismatchedEtag(): void {
 		$path = '/Documentos/ata.md';
 		$this->assertSame('A continuation requires expected_etag from the preceding page.', $this->failure('files_read', ['path' => $path, 'offset' => 1]));
@@ -94,6 +130,30 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
 		$this->tree->node('/alice/files' . $path)->putContent('new content');
 		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => $first['structuredContent']['etag']]));
+	}
+
+	/** @return void */
+	public function testPaginationRejectsRevisionChangedWhileReadingAnEqualSizeFile(): void {
+		$path = '/Documentos/changing.txt';
+		$this->tree->addFile('/alice/files' . $path, 'old');
+		$this->tree->afterOpen = fn (string $openedPath) => $this->tree->node($openedPath)->putContent('new');
+		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame(['/alice/files' . $path], $this->tree->opened);
+	}
+
+	/** @return void */
+	public function testSmallPagesCannotBypassTheConfiguredByteLimit(): void {
+		$path = '/Documentos/large.txt';
+		$stored = '/alice/files' . $path;
+		$this->config->app['mcp'][\OCA\Mcp\Modules\Files\Extraction\FileReadLimit::MAX_BYTES_KEY] = '8';
+		$this->tree->addFile($stored, '🙂🙂x');
+		$message = \OCA\Mcp\Modules\Files\Extraction\TextExtractor::tooLarge(8);
+		$this->assertSame($message, $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame([], $this->tree->opened);
+
+		$this->tree->nodes[$stored]['size'] = 8;
+		$this->assertSame($message, $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame([$stored], $this->tree->opened);
 	}
 
 	/** @return void */

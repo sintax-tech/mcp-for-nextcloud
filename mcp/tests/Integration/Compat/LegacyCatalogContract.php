@@ -16,6 +16,9 @@ final class LegacyCatalogContract {
 	/** @var list<string> AP-3 adds these optional arguments to files_list in 1.7.0. */
 	public const FILES_LIST_1_7_0 = ['limit', 'offset'];
 
+	/** @var list<string> PR-102 adds these opt-in pagination arguments under the existing files.read grant. */
+	public const FILES_READ_1_8_0 = ['offset', 'limit', 'expected_etag'];
+
 	/** @var list<string> ML-83 adds this optional argument to mail_read_message in 1.7.1. */
 	public const MAIL_READ_MESSAGE_1_7_1 = ['links'];
 

@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\Compat\UpgradeBaseline;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Modules\Files\Tools\ListFiles;
+use OCA\Mcp\Modules\Files\Tools\ReadFile;
 use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarAccess, ScopedCalendarAccess, SubscriptionAccess, SubscriptionStore};
@@ -47,6 +48,16 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame(['path', ...LegacyCatalogContract::FILES_LIST_1_7_0], array_keys($schema['properties']));
 		self::assertSame(['path' => '/', 'offset' => 0], ArgumentValidator::validate($schema, []));
 		self::assertSame(['path' => '/Folder', 'offset' => 0], ArgumentValidator::validate($schema, ['path' => '/Folder']));
+	}
+
+	/** @return void Existing file reads keep the same grant and receive no implicit pagination arguments. */
+	public function testFilesReadOnlyAddsTheReviewedOptionalPageArguments(): void {
+		$definition = ReadFile::definition();
+		$schema = $definition->inputSchema;
+		self::assertSame(['files_read', 'files', 'read'], [$definition->name, $definition->module, $definition->operation]);
+		self::assertSame(['path', ...LegacyCatalogContract::FILES_READ_1_8_0], array_keys($schema['properties']));
+		self::assertSame(['path'], $schema['required']);
+		self::assertSame(['path' => '/File.txt'], ArgumentValidator::validate($schema, ['path' => '/File.txt']));
 	}
 
 	/** @return void Mail message links are optional and disabled by default under the existing read grant. */

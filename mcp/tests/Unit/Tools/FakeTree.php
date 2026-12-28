@@ -39,6 +39,8 @@ final class FakeTree {
 	/** @var list<string> */
 	public array $ops = [];
 	public array $opened = [];
+	/** @var (\Closure(string):void)|null Invoked after a read stream has captured the file contents. */
+	public ?\Closure $afterOpen = null;
 	/** @var list<string> absolute paths whose getContent() ran, in order */
 	public array $contentReads = [];
 	/** @var list<string> directory enumerations, including calls made by lock and undo helpers */
@@ -305,6 +307,9 @@ final class FakeTree {
 			$handle = fopen('php://memory', 'w+');
 			fwrite($handle, $this->nodes[$path]['content']);
 			rewind($handle);
+			if ($this->afterOpen !== null) {
+				($this->afterOpen)($path);
+			}
 			return $handle;
 		});
 		$file->method('putContent')->willReturnCallback(function ($data) use ($path): void {

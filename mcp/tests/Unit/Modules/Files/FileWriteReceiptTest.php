@@ -54,7 +54,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/** @return iterable<string,array{string,string,bool,bool}> Operation, failing metadata, NotFound control, suspension. */
 	public static function failures(): iterable {
-		foreach (['content', 'restore stream', 'restore rollback'] as $operation) {
+		foreach (['content', 'restore current version', 'restore stored version'] as $operation) {
 			foreach (['getOwner', 'getStorage'] as $method) {
 				foreach ([false, true] as $missing) {
 					foreach ([false, true] as $suspended) {
@@ -67,7 +67,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/**
 	 * An exception from real NodeAccessInfo happens after one write; the copy survives and no retry or deletion occurs.
-	 * @param string $operation Content commit or either native version-restore path.
+	 * @param string $operation Content commit or either version restore.
 	 * @param string $method Native metadata accessor that throws only after the write.
 	 * @param bool $missing Preserve the existing NotFound wording instead of changing it to the generic uncertainty.
 	 * @param bool $suspended The administrator suspended MCP copies with native versioning active.
@@ -101,7 +101,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/** @return iterable<string,array{string}> All effect paths share the receipt-failure policy. */
 	public static function operations(): iterable {
-		foreach (['content', 'restore stream', 'restore rollback'] as $operation) {
+		foreach (['content', 'restore current version', 'restore stored version'] as $operation) {
 			yield $operation => [$operation];
 		}
 	}
@@ -138,7 +138,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/**
 	 * Build only native file, backup and version-manager doubles; commit, NodeAccessInfo and error mapping stay real.
-	 * @param string $operation Content commit, version stream or version rollback.
+	 * @param string $operation Content commit, or restore of the listed current or of a stored version.
 	 * @param string $method Accessor whose failure reproduces the unreadable receipt.
 	 * @param \Throwable $error Exception raised by that accessor.
 	 * @param bool $suspended Whether the configured copy path is empty.
@@ -180,6 +180,7 @@ final class FileWriteReceiptTest extends TestCase {
 		$root = $this->createMock(Folder::class);
 		$kept = $this->createMock(File::class);
 		$kept->method('fopen')->willReturnCallback(fn () => fopen('data://text/plain,' . rawurlencode((string)$this->copied), 'r'));
+		$kept->method('getStorage')->willReturn($storage);
 		$root->method('get')->willReturnMap([['note.txt', $file], [ltrim(self::COPY, '/'), $kept]]);
 		$root->expects(self::never())->method('delete');
 		$backup = $this->createMock(FileBackup::class);
@@ -203,15 +204,14 @@ final class FileWriteReceiptTest extends TestCase {
 			return [fn () => $commit->commit($backup, $root, 'alice', $file, '/note.txt', 'after', null, 'before', ExpectedFile::holding($file, 'before')), $backup];
 		}
 		require_once dirname(__DIR__, 2) . '/Tools/Files/Stubs/versions_api.php';
-		$revision = $operation === 'restore stream' ? '2' : '1';
+		$revision = $operation === 'restore current version' ? '2' : '1';
 		$version = (new FakeVersion($revision, 1, 5, 'text/plain', 'note.txt'))->withContent('after');
 		$manager = FakeVersionManager::with([$version]);
-		$manager->onRollback = static fn () => $file->putContent('after');
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\Files_Versions\Versions\IVersionManager')->willReturn($manager);
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
-		$restore = new VersionRestore($apps, $users, $types, $access, $container, visibilityGuard: $guard);
+		$restore = new VersionRestore($apps, $users, $types, $access, $container, $this->checkedWrites(), visibilityGuard: $guard);
 		return [fn () => $restore->restore($root, $file, '/note.txt', $revision, 'alice', $backup), $backup];
 	}
 

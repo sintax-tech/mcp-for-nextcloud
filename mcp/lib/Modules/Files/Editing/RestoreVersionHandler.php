@@ -80,6 +80,7 @@ final class RestoreVersionHandler {
 		// A missing version is reported before the type check, so an allowed name keeps that message.
 		$described = $versions->describe($file, $version, $userId);
 		$this->types->assertCurrentName($file);
+		$versions->assertReplaceable($file);
 		$shared = $this->shared->guard($file, $userId, $path, false);
 		return ($this->backupPlan ?? new \OCA\Mcp\Modules\Files\Backups\BackupPlan())->decorate([
 			'action' => 'files_version_restore',

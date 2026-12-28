@@ -39,7 +39,8 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $id === 'OCA\Files_Versions\Versions\IVersionManager' ? $manager : null);
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
-		$versions = new VersionTools($this->apps, $this->users, $backup, $access, $container);
+		$versions = new VersionTools($this->apps, $this->users, $backup, $access, $container,
+			versionRestore: new \OCA\Mcp\Modules\Files\Integration\VersionRestore($this->apps, $this->users, AbsentFileTypePolicy::gate($this), $access, $container, $this->tree->unchangedWrite()));
 		$this->module = FilesCatalogWiring::replacing($this->module, [VersionTools::class => $versions]);
 	}
 

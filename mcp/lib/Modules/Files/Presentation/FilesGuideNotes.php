@@ -87,7 +87,8 @@ final class FilesGuideNotes {
 				. '(lossless_reason extraction_failed, with a notice saying so).',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
-				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting.',
+				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting. '
+				. 'The file then shows the date of the restore, not the date of the version.',
 			'files_share shares a file or folder of yours with a person (with: user:<uid>) or a group (group:<gid>); '
 				. 'find the id with users_search (include_groups: true for groups) and never guess it. Sharing again '
 				. 'with the same recipient changes that share; the plan shows before → after, including a re-share '

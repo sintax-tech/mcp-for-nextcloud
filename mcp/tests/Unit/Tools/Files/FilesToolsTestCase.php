@@ -165,7 +165,7 @@ abstract class FilesToolsTestCase extends TestCase {
 		$commit = new ContentCommit($gate, $access, $this->tree->unchangedWrite(), $locks, $this->visibilityGuard);
 		$plans = new ContentWritePlan($guard, $access, $locks);
 		$versionContainer = $this->createMock(\Psr\Container\ContainerInterface::class);
-		$versionRestore = new VersionRestore($this->apps, $this->users, $gate, $access, $versionContainer, $locks, null);
+		$versionRestore = new VersionRestore($this->apps, $this->users, $gate, $access, $versionContainer, $this->tree->unchangedWrite(), $locks, null);
 		$this->previewManager = $this->createMock(IPreview::class);
 		$this->tagManager = $this->createMock(ISystemTagManager::class);
 		$this->tagMapper = $this->createMock(ISystemTagObjectMapper::class);
@@ -210,6 +210,7 @@ abstract class FilesToolsTestCase extends TestCase {
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($config)), $locks, $this->visibilityGuard),
 			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($config)), $locks, $this->visibilityGuard),
 			restoreVersion: new RestoreVersionHandler($access, $guard, $gate, $locks, $this->visibilityGuard),
+			writes: $this->tree->unchangedWrite(),
 		);
 	}
 

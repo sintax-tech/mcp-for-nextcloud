@@ -89,7 +89,7 @@ final class FilesModuleTest extends TestCase {
 		$versionContainer = $this->createMock(\Psr\Container\ContainerInterface::class);
 		$versionBackup = new FileBackup($apps, $users, $time, $appConfig);
 		$versions = new VersionTools($apps, $users, $versionBackup, $access, $versionContainer,
-			versionRestore: new VersionRestore($apps, $users, $gate, $access, $versionContainer));
+			versionRestore: new VersionRestore($apps, $users, $gate, $access, $versionContainer, $this->tree->unchangedWrite()));
 		$report = new MoveReport($this->createMock(\Psr\Container\ContainerInterface::class), $this->tree->shareManager(), $apps);
 		$reorganization = \OCA\Mcp\Tests\Unit\Tools\Files\FilesCatalogWiring::reorganization($access, new SharedWriteGuard($access), $report, $users);
 		$planner = new MovePlanner(($reorganization)->copyMoveContext(), $access, new SharedWriteGuard($access));
@@ -112,7 +112,7 @@ final class FilesModuleTest extends TestCase {
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($appConfig))),
 			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($appConfig))),
-			restoreVersion: new RestoreVersionHandler($access, $shared, $gate));
+			restoreVersion: new RestoreVersionHandler($access, $shared, $gate), writes: $this->tree->unchangedWrite());
 		$this->versions = $versions;
 	}
 

@@ -152,7 +152,7 @@ final class FileContentTypePolicyTest extends TestCase {
 		$plans = new ContentWritePlan($shared, $access, $lockService);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id): ?object => $id === self::MANAGER ? $this->manager : null);
-		$versionRestore = new VersionRestore($apps, $users, $this->gate, $access, $container, $lockService, null);
+		$versionRestore = new VersionRestore($apps, $users, $this->gate, $access, $container, $this->tree->unchangedWrite(), $lockService, null);
 		$versions = new VersionTools($apps, $users, $backup, $access, $container, $lockService, null, $versionRestore);
 		$report = new MoveReport($this->createMock(ContainerInterface::class), $this->tree->shareManager(), $apps);
 		$reorganization = \OCA\Mcp\Tests\Unit\Tools\Files\FilesCatalogWiring::reorganization($access, new SharedWriteGuard($access), $report, $users);
@@ -188,6 +188,7 @@ final class FileContentTypePolicyTest extends TestCase {
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($iConfig)), $lockService, null),
 			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($iConfig)), $lockService, null),
 			restoreVersion: new RestoreVersionHandler($access, $shared, $this->gate, $lockService, null),
+			writes: $this->tree->unchangedWrite(),
 		);
 	}
 
@@ -450,20 +451,16 @@ final class FileContentTypePolicyTest extends TestCase {
 	}
 
 	/**
-	 * The native rollback runs only after the backup, and only when no lock provider is available.
+	 * Without a lock provider the version is written through the file too, after the backup.
 	 *
 	 * @return void
 	 */
-	public function testRestoreWithoutALockProviderRollsBackAfterBackup(): void {
+	public function testRestoreWithoutALockProviderWritesTheVersionAfterBackup(): void {
 		$this->build('off');
 		$this->allow(['txt']);
 		$path = $this->put('a.txt', 'current');
 		$version = (new FakeVersion('1759100000', 1759100000, 3, 'text/plain', 'old.php'))->withContent('old');
 		$this->manager->versions = [$version];
-		$this->manager->onRollback = function () use ($path): void {
-			$this->tree->nodes[self::ROOT . $path]['content'] = 'old';
-			$this->tree->nodes[self::ROOT . $path]['etag'] .= '+';
-		};
 
 		$plan = $this->module->preview('files_version_restore', ['path' => $path, 'version' => '1759100000'], 'alice');
 		$this->assertSame(
@@ -475,8 +472,7 @@ final class FileContentTypePolicyTest extends TestCase {
 
 		$out = $this->json('files_version_restore', ['path' => $path, 'version' => '1759100000']);
 		$this->assertSame('old', $this->node($path)['content']);
-		$this->assertContains('rollback', $this->manager->ops);
-		$this->assertNotContains('read', $this->manager->ops);
+		$this->assertNotContains('rollback', $this->manager->ops);
 		$this->assertSame('current', array_values($this->backups())[0]['content']);
 		$this->assertStringEndsWith('.bak', $out['backup']);
 	}
@@ -520,9 +516,6 @@ final class FileContentTypePolicyTest extends TestCase {
 		$this->allow(['txt']);
 		$txt = $this->put('a.txt', 'current');
 		$this->manager->versions = [(new FakeVersion('1', 1759100000, 5, 'text/plain', 'old.php'))->withContent('<?php ')];
-		$this->manager->onRollback = function () use ($txt): void {
-			$this->tree->nodes[self::ROOT . $txt]['content'] = '<?php ';
-		};
 		$this->json('files_version_restore', ['path' => $txt, 'version' => '1']);
 		$this->assertSame('<?php ', $this->node($txt)['content']);
 
@@ -702,12 +695,12 @@ final class FileContentTypePolicyTest extends TestCase {
 	 * @return iterable<string, array{string}>
 	 */
 	public static function restoreSinks(): iterable {
-		yield 'rollback' => ['off'];
-		yield 'locked write' => ['on'];
+		yield 'without files_lock' => ['off'];
+		yield 'with files_lock' => ['on'];
 	}
 
 	/**
-	 * The same post-backup refusal covers the native rollback and the lock-aware write.
+	 * The same post-backup refusal covers the restore with and without files_lock.
 	 *
 	 * @param string $locks off or on, as {@see self::build()} accepts.
 	 * @return void
@@ -719,9 +712,6 @@ final class FileContentTypePolicyTest extends TestCase {
 		$path = $this->put('a.txt', 'current');
 		$before = $this->node($path);
 		$this->manager->versions = [(new FakeVersion('1', 1759100000, 3, 'text/plain', 'a.txt'))->withContent('old')];
-		$this->manager->onRollback = function () use ($path): void {
-			$this->tree->nodes[self::ROOT . $path]['content'] = 'old';
-		};
 
 		$done = $this->failure('files_version_restore', ['path' => $path, 'version' => '1']);
 		$relative = $this->keptBackup($path, 'current', $before['etag']);

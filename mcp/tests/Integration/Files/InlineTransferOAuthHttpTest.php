@@ -14,9 +14,9 @@ use OCA\Mcp\Platform\FileAccess\{CommonMessages, InlineTransferLimit};
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\{AdminWebSession, Http, LoginFactory, McpClient, NativeActorContext, NativeFileTree, OAuthConsentSession, OAuthWriteLifecycle};
 use OCP\EventDispatcher\IEventDispatcher;
-use OCP\Files\Events\Node\{BeforeNodeReadEvent, BeforeNodeWrittenEvent};
+use OCP\Files\Events\Node\{BeforeNodeWrittenEvent, NodeWrittenEvent};
 use OCP\Files\{File, Folder, IRootFolder};
-use OCP\{IAppConfig, IUser, IUserManager, Server};
+use OCP\{IAppConfig, IConfig, IUser, IUserManager, Server};
 use OCP\Share\{IManager, IShare};
 
 /**
@@ -85,6 +85,8 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 		$etag = (string)$file->getEtag();
 		self::assertStringContainsString($etag, $this->client->tool('files_replace_base64', $replace)->text(), 'the text of the plan carries the ETag');
 		self::assertSame($before, $snapshot());
+		self::assertFalse($this->client->tool('files_replace_base64', $replace + ['etag' => $etag, 'plan_state' => 'made up', 'confirm' => true])->ok());
+		self::assertSame($before, $snapshot());
 		$receipt = $life->confirm('files_replace_base64', $replace + ['etag' => $etag], 'files', 'edit', $snapshot)->json();
 		self::assertSame([true, true, $file->getId()], [$receipt['verified'], $receipt['backupVerified'], $receipt['fileId']]);
 		self::assertSame(hash('sha256', $next), hash('sha256', $this->file('new.docx')->getContent()));
@@ -100,14 +102,15 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 		$this->folder()->newFile('race.bin', 'original');
 		$etag = (string)$this->file('race.bin')->getEtag();
 		$dav = null;
-		// The copy is read back only after the original was compared: whatever comes now is after a good copy.
-		$this->during(BeforeNodeReadEvent::class, static fn (string $path): bool => str_contains($path, 'race.bin') && str_ends_with($path, '.bak'),
+		$state = $this->planState('race.bin', 'from the tool');
+		// The copy already holds the original: whatever comes now is after it.
+		$this->during(NodeWrittenEvent::class, static fn (string $path, int $size): bool => $size > 0 && str_contains($path, 'race.bin') && str_ends_with($path, '.bak'),
 			function () use (&$dav): void {
 				$dav = $this->put('race.bin', 'from another client');
 			},
-			function () use ($etag): void {
+			function () use ($etag, $state): void {
 				try {
-					Server::get(FileReceiver::class)->replace($this->uid, $this->path('race.bin'), 'from the tool', false, $etag);
+					Server::get(FileReceiver::class)->replace($this->uid, $this->path('race.bin'), 'from the tool', false, $etag, $state);
 					self::fail('The write of the other client was overwritten');
 				} catch (ToolFailure $e) {
 					self::assertStringStartsWith(CommonMessages::conflict() . ' ', $e->getMessage());
@@ -122,18 +125,61 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 	public function testWebDavWriteDuringTheWriteIsLockedOut(): void {
 		$this->folder()->newFile('locked.bin', 'original');
 		$etag = (string)$this->file('locked.bin')->getEtag();
+		$state = $this->planState('locked.bin', 'from the tool');
 		$dav = null;
 		$receipt = null;
 		$this->during(BeforeNodeWrittenEvent::class, static fn (string $path): bool => str_ends_with($path, '/locked.bin'),
 			function () use (&$dav): void {
 				$dav = $this->put('locked.bin', 'from another client');
 			},
-			function () use ($etag, &$receipt): void {
-				$receipt = Server::get(FileReceiver::class)->replace($this->uid, $this->path('locked.bin'), 'from the tool', false, $etag);
+			function () use ($etag, $state, &$receipt): void {
+				$receipt = Server::get(FileReceiver::class)->replace($this->uid, $this->path('locked.bin'), 'from the tool', false, $etag, $state);
 			});
 		self::assertSame(423, $dav);
 		self::assertTrue($receipt['verified']);
 		self::assertSame('from the tool', $this->file('locked.bin')->getContent());
+	}
+
+	/** @return void bytes another client saved after the plan are kept, even when the second write of one second kept the ETag */
+	public function testAPlanConfirmsOnlyTheBytesItWasMadeOver(): void {
+		$tools = ['files_replace_base64' => ['content_base64' => base64_encode('mine')], 'files_edit' => ['content' => 'mine'], 'files_replace' => ['old' => 'first', 'new' => 'mine']];
+		foreach ($tools as $tool => $arguments) {
+			$file = $this->folder()->newFile($tool . '.txt', 'first  bytes');
+			$arguments += ['path' => $this->path($tool . '.txt')];
+			$plan = $this->client->tool($tool, $arguments)->structured();
+			$etag = $plan['etag'] ?? $plan['replaces']['etag'];
+			$file->putContent('first, theirs');
+			// The case the ETag cannot tell: the bytes changed and the ETag is the one of the plan.
+			$file->getStorage()->getCache()->update($file->getId(), ['etag' => $etag]);
+			$refused = $this->client->tool($tool, $arguments + ['etag' => $etag, 'plan_state' => $plan['plan_state'], 'confirm' => true]);
+			self::assertTrue($refused->isError(), $refused->describe());
+			self::assertStringStartsWith(CommonMessages::conflict(), $refused->text(), $tool);
+			self::assertSame('first, theirs', $this->file($tool . '.txt')->getContent());
+		}
+	}
+
+	/** @return void with the native locking off the three tools refuse, in the plan and in the confirmed call, and write nothing */
+	public function testNoNativeLockingIsARefusal(): void {
+		$tools = ['files_replace_base64' => ['content_base64' => base64_encode('mine')], 'files_edit' => ['content' => 'mine'], 'files_replace' => ['old' => 'first', 'new' => 'mine']];
+		$this->folder()->newFile('unlocked.txt', 'first');
+		$path = ['path' => $this->path('unlocked.txt')];
+		$plans = array_map(fn (string $tool): array => $this->client->tool($tool, $tools[$tool] + $path)->structured(), array_combine(array_keys($tools), array_keys($tools)));
+		$config = Server::get(IConfig::class);
+		$before = NativeFileTree::read($this->uid);
+		$config->setSystemValue('filelocking.enabled', false);
+		try {
+			foreach ($tools as $tool => $arguments) {
+				$confirm = ['etag' => $plans[$tool]['etag'] ?? $plans[$tool]['replaces']['etag'], 'plan_state' => $plans[$tool]['plan_state'], 'confirm' => true];
+				foreach ([[], $confirm] as $extra) {
+					$refused = $this->client->tool($tool, $arguments + $path + $extra);
+					self::assertTrue($refused->isError(), $refused->describe());
+					self::assertStringContainsString('file locking', $refused->text(), $tool);
+				}
+			}
+		} finally {
+			$config->deleteSystemValue('filelocking.enabled');
+		}
+		self::assertSame($before, NativeFileTree::read($this->uid));
 	}
 
 	/** @return void a file at the limit passes both ways; one byte more names the tool to use instead */
@@ -221,15 +267,15 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 	 * Runs work in this process, as an MCP request would, and another client once at a native file event of it.
 	 *
 	 * @param class-string $event native node event
-	 * @param callable(string): bool $when whether the event of that node path is the moment
+	 * @param callable(string, int): bool $when whether the event of that node path and size is the moment
 	 * @param callable(): void $intruder the other client
 	 * @param callable(): void $work the operation under test
 	 * @return void
 	 */
 	private function during(string $event, callable $when, callable $intruder, callable $work): void {
 		$fired = false;
-		$listener = static function (BeforeNodeReadEvent|BeforeNodeWrittenEvent $signal) use (&$fired, $when, $intruder): void {
-			if (!$fired && $when($signal->getNode()->getPath())) {
+		$listener = static function (NodeWrittenEvent|BeforeNodeWrittenEvent $signal) use (&$fired, $when, $intruder): void {
+			if (!$fired && $when($signal->getNode()->getPath(), (int)$signal->getNode()->getSize())) {
 				$fired = true;
 				$intruder();
 			}
@@ -242,6 +288,17 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 			$dispatcher->removeListener($event, $listener);
 		}
 		self::assertTrue($fired, 'the other client never wrote');
+	}
+
+	/**
+	 * @param string $name file in the test folder
+	 * @param string $bytes the new content
+	 * @return string plan_state of a files_replace_base64 plan over the file as it is now
+	 */
+	private function planState(string $name, string $bytes): string {
+		$plan = $this->client->tool('files_replace_base64', ['path' => $this->path($name), 'content_base64' => base64_encode($bytes)]);
+		self::assertFalse($plan->isError(), $plan->describe());
+		return $plan->structured()['plan_state'];
 	}
 
 	/**

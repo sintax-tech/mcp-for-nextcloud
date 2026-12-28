@@ -95,7 +95,7 @@ final class FileWritePolicyBoundariesTest extends FilesToolsTestCase {
 		}
 		$controller = new PolicyUploadController('mcp', $request, \OCA\Mcp\Tests\Unit\Checkout\CheckoutFlowFixture::build($this->dependency('rootFolder'), $session,
 			$this->temp, $this->time, $policy, $store, new TokenHasher($this->config->mock($this)), $this->dependency('checkout'),
-			$this->dependency('backup'), $this->dependency('guard'), $this->dependency('accessInfo'), $this->logger,
+			$this->dependency('backup'), $this->dependency('guard'), $this->dependency('accessInfo'), $this->logger, $this->tree->unchangedWrite(),
 			userManager: $this->users, visibilityGuard: $this->visibilityGuard, creation: $this->creation,
 			locks: $this->locks->service($this), fileTypes: $this->types->guard($this)));
 		$controller->token = $token;

@@ -47,6 +47,7 @@ final class FilesCatalogWiring implements ContainerInterface {
 		'backupPlan' => \OCA\Mcp\Modules\Files\Backups\BackupPlan::class,
 		'deleteFile' => \OCA\Mcp\Modules\Files\Deletion\DeleteFileHandler::class,
 		'actorRoot' => \OCA\Mcp\Platform\FileAccess\ActorRoot::class,
+		'writes' => \OCA\Mcp\Modules\Files\Writing\UnchangedWrite::class,
 	];
 	/**
 	 * Resolve the focused reorganization graph with the historical test's exact doubles.
@@ -121,7 +122,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 		?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
 		?\OCA\Mcp\Modules\Files\Backups\BackupPlan $backupPlan = null,
 		?\OCA\Mcp\Modules\Files\Deletion\DeleteFileHandler $deleteFile = null,
-		?\OCA\Mcp\Platform\FileAccess\ActorRoot $actorRoot = null
+		?\OCA\Mcp\Platform\FileAccess\ActorRoot $actorRoot = null,
+		?\OCA\Mcp\Modules\Files\Writing\UnchangedWrite $writes = null
 	): FilesModule {
 		$values = get_defined_vars();
 		$services = [];

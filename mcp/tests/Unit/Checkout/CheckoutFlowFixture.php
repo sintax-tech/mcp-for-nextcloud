@@ -18,6 +18,7 @@ use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Creation\FileCreation;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\IRootFolder;
 use OCP\ITempManager;
@@ -41,6 +42,7 @@ final class CheckoutFlowFixture {
 	 * @param SharedWriteGuard $guard Existing shared confirmation.
 	 * @param NodeAccessInfo $accessInfo Existing ownership description.
 	 * @param LoggerInterface $logger Existing diagnostics.
+	 * @param UnchangedWrite $writes Real conditional write over the tree of the test.
 	 * @param UserL10n|null $l10n Existing optional translator.
 	 * @param IUserManager|null $userManager Existing optional account lookup.
 	 * @param \OCA\Mcp\Access\ResourceScope\FilesAccessGuard|null $visibilityGuard Existing optional scope.
@@ -63,6 +65,7 @@ final class CheckoutFlowFixture {
 		SharedWriteGuard $guard,
 		NodeAccessInfo $accessInfo,
 		LoggerInterface $logger,
+		UnchangedWrite $writes,
 		?UserL10n $l10n = null,
 		?IUserManager $userManager = null,
 		?\OCA\Mcp\Access\ResourceScope\FilesAccessGuard $visibilityGuard = null,
@@ -76,7 +79,7 @@ final class CheckoutFlowFixture {
 		$admission = new CheckoutPolicy($refusals, $store, $policy, $userSession, $time, $userManager, $guests, $visibilityGuard);
 		$resolver = new CheckoutResolver($admission, $language, $refusals, $rootFolder, $visibilityGuard);
 		$download = new CheckoutDownload($resolver, $admission, $refusals);
-		$writer = new CheckoutWriter($resolver, $admission, $language, $refusals, $rootFolder, $backup, $guard, $accessInfo, $logger, $creation, $visibilityGuard, $locks, $fileTypes);
+		$writer = new CheckoutWriter($resolver, $admission, $language, $refusals, $rootFolder, $backup, $guard, $accessInfo, $logger, $writes, $creation, $visibilityGuard, $locks, $fileTypes);
 		return new CheckoutFlow($language, $admission, $download, $writer, $checkout, new BodyReader($tempManager, $refusals), $refusals, $store, $hasher);
 	}
 }

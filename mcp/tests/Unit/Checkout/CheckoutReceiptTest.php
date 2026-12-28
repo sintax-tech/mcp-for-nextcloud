@@ -113,7 +113,7 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 		$creation = new FileCreation($access, $shared, $checkout, $this->filenames, $visibility, $logger, $this->locks->service($this), $types,
 			new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), $this->tree->exclusiveCreation());
 		$flow = CheckoutFlowFixture::build($root, $session, $this->temp, $this->time, $policy, $store, $hasher, $checkout,
-			new FileBackup($this->apps, $this->users, $this->time, $config), $shared, $access, $logger,
+			new FileBackup($this->apps, $this->users, $this->time, $config), $shared, $access, $logger, $this->tree->unchangedWrite(),
 			userManager: $this->users, visibilityGuard: $visibility, creation: $creation, fileTypes: $types);
 		$upload = static fn () => $flow->upload(static fn (string $name): string => $name === 'Content-Type' ? 'application/octet-stream' : '5',
 			static fn () => $token, static function () {

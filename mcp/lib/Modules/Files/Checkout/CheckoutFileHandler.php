@@ -15,6 +15,7 @@ use OCP\Files\NotFoundException;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Writing\FileWriteBoundary;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -35,13 +36,14 @@ final class CheckoutFileHandler {
 	 * @param CheckoutService $checkout Link service.
 	 * @param NodeAccessInfo $accessInfo Existing access description.
 	 * @param SharedWriteGuard $guard Existing shared-write confirmation.
+	 * @param UnchangedWrite $writes Refuses a link whose upload could not be checked.
 	 * @param \OCA\Mcp\Platform\Backups\BackupLocation|null $backupLocation configured protected roots
 	 * @param FilesAccessGuard|null $visibilityGuard Existing scope and exclusion checks.
 	 * @param LockAwareWrite|null $locks Existing lock service.
 	 * @param FileTypeGuard|null $fileTypes Current file policy.
 	 */
 	public function __construct(private CheckoutService $checkout, private NodeAccessInfo $accessInfo,
-		private SharedWriteGuard $guard, private ?FilesAccessGuard $visibilityGuard,
+		private SharedWriteGuard $guard, private UnchangedWrite $writes, private ?FilesAccessGuard $visibilityGuard,
 		private ?LockAwareWrite $locks, private ?FileTypeGuard $fileTypes,
 		private ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
 		private ?\OCA\Mcp\Modules\Files\Backups\BackupPlan $backupPlan = null) {
@@ -70,6 +72,7 @@ final class CheckoutFileHandler {
 		$shared = $this->guard->guard($file, $userId, $path, false);
 		// The same refusal the mint gives, so the plan cannot promise links the upload would not honour.
 		$this->checkout->assertAvailable($userId);
+		$this->writes->assertLocking($file);
 		return ($this->backupPlan ?? new \OCA\Mcp\Modules\Files\Backups\BackupPlan())->decorate([
 			'action' => 'files_checkout',
 			'path' => $path,
@@ -111,6 +114,7 @@ final class CheckoutFileHandler {
 		$file = $this->file($root, $path);
 		FileWriteBoundary::check($this->fileTypes, $file->getName());
 		NodeAccess::checkEtag($file, $etag);
+		$this->writes->assertLocking($file);
 		// A link for a file the upload could not write is no use: the lock is refused before any link is minted. The
 		// upload runs without the user's session, where files_lock refuses even the user's own manual lock.
 		$this->locks?->assertWritable($file, $userId, $path, false);

@@ -13,8 +13,10 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
+use OCA\Mcp\Modules\Files\Backups\UnverifiedCopy;
 use OCA\Mcp\Modules\Files\Presentation\CheckoutMessages;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
+use OCA\Mcp\Modules\Files\Writing\UncheckedWrite;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\LockMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
@@ -68,7 +70,9 @@ final class CheckoutUploadFailure {
 				return $this->refusals->refuseSpent(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend(), 'unavailable');
 			}
 		}
-		$note = $copied ? ' ' . EditingMessages::originalKept($copy) : '';
+		$written = $written || $error instanceof UncheckedWrite;
+		// A copy that does not hold the original is never called that.
+		$note = $copied && !$error instanceof UnverifiedCopy ? ' ' . EditingMessages::originalKept($copy) : '';
 		if ($error instanceof NotFoundException) {
 			// Also raised after a write that went through, by metadata read for the receipt: not a write failure.
 			$error = new ToolFailure(CommonMessages::notFound());
@@ -91,7 +95,7 @@ final class CheckoutUploadFailure {
 		}
 		if ($error instanceof ToolFailure) {
 			return match ($error->getMessage()) {
-				CommonMessages::conflict() => $this->refusals->refuseSpent(Http::STATUS_CONFLICT, CheckoutMessages::uploadConflict(), 'conflict'),
+				CommonMessages::conflict() => $this->refusals->refuseSpent(Http::STATUS_CONFLICT, CheckoutMessages::uploadConflict() . $note, 'conflict'),
 				CommonMessages::notFound() => $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, $error->getMessage() . $note, 'target_unavailable'),
 				default => $this->refusals->refuseSpent(Http::STATUS_BAD_REQUEST, $error->getMessage() . $note, 'invalid_request'),
 			};

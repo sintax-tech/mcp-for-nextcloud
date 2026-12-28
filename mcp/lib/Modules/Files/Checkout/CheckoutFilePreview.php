@@ -16,6 +16,7 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\FilesPreviewContext;
 use OCA\Mcp\Modules\Files\Backups\BackupPlan;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 
 /** Plans the operation that starts the local checkout workflow, without executing the write. */
 final class CheckoutFilePreview {
@@ -24,6 +25,7 @@ final class CheckoutFilePreview {
 	 * @param CheckoutService $checkout checkout token and content workflow
 	 * @param NodeAccessInfo $accessInfo node access metadata formatter
 	 * @param SharedWriteGuard $guard shared-write confirmation guard
+	 * @param UnchangedWrite $writes write refused without the native locking of the server
 	 * @param ?FilesAccessGuard $visibilityGuard optional resource-scope admission guard
 	 * @param ?LockAwareWrite $locks optional native file-lock guard
 	 * @param ?\OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes optional file-type policy guard
@@ -35,6 +37,7 @@ final class CheckoutFilePreview {
 		private CheckoutService $checkout,
 		private NodeAccessInfo $accessInfo,
 		private SharedWriteGuard $guard,
+		private UnchangedWrite $writes,
 		private ?FilesAccessGuard $visibilityGuard = null,
 		private ?LockAwareWrite $locks = null,
 		private ?\OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes = null,
@@ -66,6 +69,6 @@ final class CheckoutFilePreview {
 	 * @throws ToolFailure when the path is the backup folder or not a file, the etag is stale, versioning is off or the write would be refused
 	 */
 	private function planCheckout(Folder $root, string $userId, string $path, ?string $etag): array {
-		return (new CheckoutFileHandler($this->checkout, $this->accessInfo, $this->guard, $this->visibilityGuard, $this->locks, $this->fileTypes, $this->backupLocation, $this->backupPlan))->plan($root, $userId, $path, $etag);
+		return (new CheckoutFileHandler($this->checkout, $this->accessInfo, $this->guard, $this->writes, $this->visibilityGuard, $this->locks, $this->fileTypes, $this->backupLocation, $this->backupPlan))->plan($root, $userId, $path, $etag);
 	}
 }

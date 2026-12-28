@@ -202,6 +202,7 @@ final class FilesSearchContentTest extends FilesToolsTestCase {
 			$this->apps,
 			$ftsManager,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
+			writes: $this->tree->unchangedWrite(),
 		);
 	}
 }

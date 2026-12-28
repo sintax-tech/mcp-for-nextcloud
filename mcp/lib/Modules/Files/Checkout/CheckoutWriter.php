@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Checkout;
 
+use Closure;
 use Throwable;
 use LogicException;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -25,7 +26,9 @@ use OCP\Files\IRootFolder;
 use Psr\Log\LoggerInterface;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
 use OCA\Mcp\Modules\Files\Writing\FileWriteBoundary;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 
@@ -41,6 +44,7 @@ final class CheckoutWriter {
 	 * @param SharedWriteGuard $guard Shared confirmation.
 	 * @param NodeAccessInfo $accessInfo Current access information.
 	 * @param LoggerInterface $logger Existing diagnostics.
+	 * @param UnchangedWrite $writes Write refused when the file changed after the checkout or the copy.
 	 * @param ?FileCreation $creation New-file service.
 	 * @param ?FilesAccessGuard $visibilityGuard Existing scope.
 	 * @param ?LockAwareWrite $locks Existing locks.
@@ -56,6 +60,7 @@ final class CheckoutWriter {
 		private SharedWriteGuard $guard,
 		private NodeAccessInfo $accessInfo,
 		private LoggerInterface $logger,
+		private UnchangedWrite $writes,
 		private ?FileCreation $creation = null,
 		private ?FilesAccessGuard $visibilityGuard = null,
 		private ?LockAwareWrite $locks = null,
@@ -69,9 +74,10 @@ final class CheckoutWriter {
 	 *
 	 * @param CheckoutToken $row the upload token, already found, of the right kind, unspent and of this session
 	 * @param string $body temporary file holding the uploaded bytes
+	 * @param Closure(File): ExpectedFile $original what the write must still find; throws a conflict when the link was issued for other bytes
 	 * @return Response the JSON receipt, the confirmation payload or a refusal
 	 */
-	public function replace(CheckoutToken $row, string $body): Response {
+	public function replace(CheckoutToken $row, string $body, Closure $original): Response {
 		$opened = $this->resolver->resolve($row, CheckoutToken::KIND_UPLOAD);
 		if ($opened instanceof Response) {
 			return $opened;
@@ -79,6 +85,11 @@ final class CheckoutWriter {
 		[$row, $file] = $opened;
 		if (($failure = $this->policyRefusal($file->getName(), false)) !== null) {
 			return $failure;
+		}
+		try {
+			$this->writes->assertLocking($file);
+		} catch (ToolFailure $e) {
+			return $this->refusals->refuse(Http::STATUS_SERVICE_UNAVAILABLE, $e->getMessage());
 		}
 		// A lock the agent can wait out: refused before the link is spent, so the same link works once it ends.
 		try {
@@ -91,7 +102,7 @@ final class CheckoutWriter {
 		if ($failure = $this->policy->spend($row)) {
 			return $failure;
 		}
-		return $this->write($row, $file, $body);
+		return $this->write($row, $file, $body, $original);
 	}
 
 	/**
@@ -100,9 +111,10 @@ final class CheckoutWriter {
 	 * @param CheckoutToken $row the spent token, carrying the user, path and ETag to enforce
 	 * @param File $file the node the token points at
 	 * @param string $body temporary file holding the uploaded bytes
+	 * @param Closure(File): ExpectedFile $original see {@see self::replace()}
 	 * @return Response the JSON receipt, the confirmation payload or a refusal
 	 */
-	public function write(CheckoutToken $row, File $file, string $body): Response {
+	private function write(CheckoutToken $row, File $file, string $body, Closure $original): Response {
 		if (($failure = $this->policyRefusal($file->getName(), true)) !== null) {
 			return $failure;
 		}
@@ -121,12 +133,14 @@ final class CheckoutWriter {
 		try {
 			NodeAccess::checkEtag($file, $row->etag);
 			$asUser = $this->policy->actsAsUser($row->userId);
-			$copy = $this->backup->prepare($root, $file, $row->path, $row->userId, $row->etag, $asUser);
+			$expected = $original($file);
+			// The copy of a file too large to be read under the lock is compared here, before it.
+			$copy = $this->backup->prepare($root, $file, $row->path, $row->userId, $row->etag, $asUser, !$expected->comparesBytes());
 			$copied = true;
 			$this->visibilityGuard?->assertVisible($file);
 			FileWriteBoundary::check($this->fileTypes, $file->getName());
 			$this->backup->assertWritablePath($row->path);
-			$write = static fn () => $file->putContent((string)file_get_contents($body));
+			$write = fn () => $this->writes->put($root, $row->path, $file, $expected, (string)file_get_contents($body), $copy);
 			// Checked again right before the write: the backup took time, and files_lock does not refuse every lock.
 			NodeAccess::mutate(fn () => $this->locks === null ? $write() : $this->locks->run($write, $file, $row->userId, $row->path, $asUser), $this->visibilityGuard);
 			$written = true;

@@ -2521,6 +2521,7 @@
 		{"path":"lib/Modules/Files/Writing/UnchangedWrite.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\UnchangedWrite","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Writing/ExpectedFile.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\ExpectedFile","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Writing/PlannedOriginal.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\PlannedOriginal","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Checkout/CheckoutOriginal.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Checkout\\CheckoutOriginal","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Writing/UncheckedWrite.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\UncheckedWrite","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Backups/UnverifiedCopy.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Backups\\UnverifiedCopy","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Editing/OriginalSize.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Editing\\OriginalSize","target":"stays","owner":"Modules\\Files","ticket":null},

@@ -25,6 +25,10 @@ use OCP\Lock\ILockingProvider;
  * written twice in the same second (Scanner::scanFile() reuses it while the storage mtime is equal). Without the native
  * locking of the server the comparison would protect nothing, so the write is refused.
  *
+ * An original too large to be read under the lock ({@see ExpectedFile::unread()}) is compared by id, ETag, size and
+ * modification time, and its copy by size: the caller verifies the bytes of that copy before the write. Only a second
+ * write in the same second that leaves the same size goes unnoticed there.
+ *
  * Accepted residual risk: a server that writes without emitting its pre-write signal is noticed only afterwards. The
  * View of Nextcloud 34 and 35 emits it for every regular file. Without it the write is never a success: it ends in
  * {@see UncheckedWrite}, which the callers answer as unconfirmed, naming the copy of the original.
@@ -91,8 +95,9 @@ final class UnchangedWrite {
 	 */
 	private static function refusal(Folder $root, string $path, ExpectedFile $expected, string $copy): ?ToolFailure {
 		$node = self::identified($root, $path, $expected);
-		$original = $node === null ? null : FileDigest::measure($node, $expected->limit);
-		if ($original === null || !$expected->accepts($original)) {
+		$bytes = $expected->comparesBytes();
+		$original = $node !== null && $bytes ? FileDigest::measure($node, $expected->limit) : null;
+		if ($node === null || ($original !== null && !$expected->accepts($original))) {
 			return new ToolFailure(CommonMessages::conflict());
 		}
 		if ($copy === '') {
@@ -100,7 +105,8 @@ final class UnchangedWrite {
 		}
 		try {
 			$kept = $root->get(ltrim($copy, '/'));
-			return $kept instanceof File && FileDigest::measure($kept, $original['size']) === $original ? null : new UnverifiedCopy();
+			$holds = $kept instanceof File && ($original === null ? (int)$kept->getSize() === $expected->limit : FileDigest::measure($kept, $original['size']) === $original);
+			return $holds ? null : new UnverifiedCopy();
 		} catch (\Throwable) {
 			return new UnverifiedCopy();
 		}

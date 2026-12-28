@@ -22,6 +22,10 @@ use OCA\Mcp\Modules\Contacts\Editing\EditContactHandler;
 use OCA\Mcp\Modules\Contacts\Editing\EditContactPreview;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
+use OCA\Mcp\Modules\Contacts\Moving\ContactMove;
+use OCA\Mcp\Modules\Contacts\Moving\CopiedCard;
+use OCA\Mcp\Modules\Contacts\Moving\MoveContactHandler;
+use OCA\Mcp\Modules\Contacts\Moving\MoveContactPreview;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
 use OCA\Mcp\Modules\Contacts\Planning\ContactChange;
 use OCA\Mcp\Modules\Contacts\Reading\ListAddressBooksHandler;
@@ -31,6 +35,7 @@ use OCA\Mcp\Modules\Contacts\Tools\CreateContact;
 use OCA\Mcp\Modules\Contacts\Tools\DeleteContact;
 use OCA\Mcp\Modules\Contacts\Tools\EditContact;
 use OCA\Mcp\Modules\Contacts\Tools\ListAddressBooks;
+use OCA\Mcp\Modules\Contacts\Tools\MoveContact;
 use OCA\Mcp\Modules\Contacts\Tools\ReadContact;
 use OCA\Mcp\Modules\Contacts\Tools\SearchContacts;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
@@ -66,6 +71,7 @@ final class ContactsTestModule {
 		SystemContacts $system,
 		?PlanState $states = null,
 	): ContactsModule {
+		$moves = new ContactMove($access, $store, $cards, $notice, $backup);
 		$changes = new ContactChange($access, $cards, $notice, $backup);
 		$createPlans = new CreateContactPreview($access, $cards, $notice, $states);
 		return new ContactsModule(self::container([
@@ -75,6 +81,8 @@ final class ContactsTestModule {
 			CreateContact::class => new CreateContact(new CreateContactHandler($createPlans, $access, $dav, $cards), $createPlans),
 			EditContact::class => new EditContact(new EditContactHandler($changes, $access, $dav, $cards), new EditContactPreview($changes)),
 			DeleteContact::class => new DeleteContact(new DeleteContactHandler($access, $dav, $backup, $changes), new DeleteContactPreview($changes)),
+			MoveContact::class => new MoveContact(new MoveContactHandler($moves, $access, $store, $dav, $backup, $cards, new CopiedCard($cards)),
+				new MoveContactPreview($moves)),
 		]));
 	}
 

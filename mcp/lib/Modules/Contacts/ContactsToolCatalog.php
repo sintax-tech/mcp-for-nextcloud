@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Contacts\Tools\CreateContact;
 use OCA\Mcp\Modules\Contacts\Tools\DeleteContact;
 use OCA\Mcp\Modules\Contacts\Tools\EditContact;
 use OCA\Mcp\Modules\Contacts\Tools\ListAddressBooks;
+use OCA\Mcp\Modules\Contacts\Tools\MoveContact;
 use OCA\Mcp\Modules\Contacts\Tools\ReadContact;
 use OCA\Mcp\Modules\Contacts\Tools\SearchContacts;
 
@@ -24,6 +25,7 @@ final class ContactsToolCatalog {
 		CreateContact::class,
 		EditContact::class,
 		DeleteContact::class,
+		MoveContact::class,
 	];
 
 	/** Constant holder only; never instantiated. */

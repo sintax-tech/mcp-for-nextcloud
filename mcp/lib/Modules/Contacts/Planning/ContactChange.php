@@ -12,6 +12,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -48,7 +49,7 @@ final class ContactChange {
 		}
 		if ($name === 'contacts_edit_contact' && array_intersect(
 			array_keys($arguments),
-			['name', 'organization', 'title', 'note', 'url', 'emails', 'phones']
+			ContactFields::NAMES
 		) === []) {
 			throw new InvalidArgumentException(Translator::t('Provide at least one field to change.'));
 		}

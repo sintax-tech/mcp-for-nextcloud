@@ -36,6 +36,16 @@ final class ContactsGuideNotes {
 				. 'with confirm=true, and acknowledge another owner with confirm_shared=true. '
 				. 'Creating a contact repeats the plan_state of that plan: it carries the UID that is stored. The '
 				. 'optional etag prevents overwriting a newer edit.',
+			'emails and phones accept plain strings, which change only the value and keep the types, or objects with value, types, '
+				. 'preferred and label. Read contact returns the plain values in emails and phones, and the objects in email_details '
+				. 'and phone_details. Lists are replaced in order: send every entry that must stay. preferred needs at least one type.',
+			'addresses, birthday and structured_name follow the same rule as the other fields: omitted keeps the value, an empty '
+				. 'value clears it. A birthday without a year is --MM-DD, both when reading and when writing. structured_name '
+				. '(family, given, additional, prefix, suffix) and name, the display name, are independent.',
+			'Moving a contact needs the edit and the create permission of Contacts and write access to both address books. The UID '
+				. 'and every property stay the same. After ' . ContactBackupText::destination() . 'the contact is created in the '
+				. 'destination. When the original cannot be removed, the receipt has in_both_addressbooks=true: tell the user, '
+				. 'and do not repeat the move.',
 			'Contact deletion is PERMANENT in Nextcloud: there is no contact trash. After '
 				. ContactBackupText::destination()
 				. 'native CardDAV DELETE. Backup failure prevents deletion; the result gives the backup '

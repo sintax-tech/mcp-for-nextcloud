@@ -26,6 +26,10 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	public array $cards = [];
 	/** @var list<string> write requests as "<operation> <book>/<card>", in order */
 	public array $log = [];
+	/** @var (\Closure(string): string)|null what the server does to a new card before storing it */
+	public ?\Closure $onStore = null;
+	/** @var (\Closure(): void)|null what happens when a removal reaches the server; it may throw */
+	public ?\Closure $onDelete = null;
 
 	/**
 	 * @param int $id book id
@@ -73,7 +77,7 @@ final class MemoryContacts implements ContactStore, ContactDav {
 		if (isset($this->cards[$id][$uri])) {
 			throw new ToolFailure(CommonMessages::conflict(), 412);
 		}
-		return new DavResult(201, $this->plant($id, $uri, $vcard));
+		return new DavResult(201, $this->plant($id, $uri, $this->onStore === null ? $vcard : ($this->onStore)($vcard)));
 	}
 
 	/** {@inheritDoc} */
@@ -89,6 +93,9 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	/** {@inheritDoc} */
 	public function delete(string $userId, string $bookUri, string $uri, string $etag): DavResult {
 		$this->log[] = 'delete ' . $bookUri . '/' . $uri;
+		if ($this->onDelete !== null) {
+			($this->onDelete)();
+		}
 		$id = $this->bookId($bookUri);
 		if (($this->cards[$id][$uri]['etag'] ?? null) !== $etag) {
 			throw new ToolFailure(CommonMessages::conflict(), 412);

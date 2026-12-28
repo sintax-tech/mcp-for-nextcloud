@@ -92,6 +92,7 @@ final class ToolTitles {
 			'contacts_create_contact' => Translator::t('Create contact'),
 			'contacts_edit_contact' => Translator::t('Edit contact'),
 			'contacts_delete_contact' => Translator::t('Delete contact'),
+			'contacts_move_contact' => Translator::t('Move contact to another address book'),
 			// Tasks
 			'tasks_list_calendars' => Translator::t('List task calendars'),
 			'tasks_list_tasks' => Translator::t('List tasks'),

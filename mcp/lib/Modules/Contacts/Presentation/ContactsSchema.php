@@ -31,9 +31,11 @@ final class ContactsSchema {
 	 * @param string $description English description for the model, without the plan note of a write
 	 * @param array<string, array<string, mixed>> $properties input properties, in published order, without confirm_shared
 	 * @param list<string> $required required properties
+	 * @param list<string> $grantAllOf further operations of the module the tool also needs
 	 * @return ToolDefinition the definition of one Contacts tool
 	 */
-	public static function definition(string $name, string $operation, string $description, array $properties, array $required = []): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [],
+		array $grantAllOf = []): ToolDefinition {
 		$definition = DavCollectionSchema::definition(self::MODULE, self::APP, $name, $description, $operation, $properties, $required);
 		return new ToolDefinition(
 			name: $definition['name'],
@@ -42,12 +44,18 @@ final class ContactsSchema {
 			description: $definition['description'],
 			inputSchema: $definition['inputSchema'],
 			app: $definition['app'],
+			grantAllOf: $grantAllOf,
 		);
 	}
 
 	/** @return array<string, mixed> the address-book path of a contact tool */
 	public static function book(): array {
 		return DavCollectionSchema::text('Address book path returned by List address books.', 1, 1024);
+	}
+
+	/** @return array<string, mixed> the address-book path a contact moves to */
+	public static function targetBook(): array {
+		return DavCollectionSchema::text('Destination address book path returned by List address books; it must be writable.', 1, 1024);
 	}
 
 	/** @return array<string, mixed> the contact object URI */
@@ -73,14 +81,11 @@ final class ContactsSchema {
 		$fields['organization']['description'] = 'Organization company name (first ORG component); '
 			. 'existing departments and units are preserved.';
 		foreach (['emails', 'phones'] as $field) {
-			$fields[$field] = [
-				'type' => 'array',
-				'maxItems' => 50,
-				'items' => DavCollectionSchema::text('Value.', 1, 1024),
-				'description' => 'Replace the ' . $field . ' in order; existing parameters are preserved. '
-					. 'Omit to keep all values, [] to clear them.',
-			];
+			$fields[$field] = ContactEntrySchema::values($field);
 		}
+		$fields['addresses'] = ContactEntrySchema::addresses();
+		$fields['birthday'] = ContactEntrySchema::birthday();
+		$fields['structured_name'] = ContactEntrySchema::structuredName();
 		return $fields;
 	}
 }

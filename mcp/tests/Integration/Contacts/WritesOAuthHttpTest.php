@@ -107,6 +107,58 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 		}
 	}
 
+	/** @return void CT-82: typed fields survive the native store, and a move carries the exact card between two native books. */
+	public function testOAuthTypedFieldsAndMoveKeepTheNativeCard(): void {
+		self::assertTrue(Server::get(IAppManager::class)->isEnabledForUser('contacts', $this->user), 'Native Contacts app required; missing app is not OAuth coverage');
+		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
+		try {
+			$client = $session->mcp($session->authorize());
+			[$source, $sourcePath] = $this->book($this->uid);
+			[$target, $targetPath] = $this->book($this->uid);
+			$snapshot = fn (): array => [$this->native($source), $this->native($target), $this->backups()];
+			$flow = new OAuthWriteLifecycle($this->uid, $client);
+			$address = ['types' => ['home'], 'preferred' => true, 'label' => 'Praia', 'street' => 'Rua B, 20', 'postcode' => '01000-000',
+				'city' => 'São Paulo', 'region' => 'SP', 'country' => 'Brasil', 'pobox' => ''];
+			$flow->confirm('contacts_create_contact', ['addressbook' => $sourcePath, 'name' => 'CT-82 Contact', 'birthday' => '--02-29',
+				'structured_name' => ['family' => 'Contact', 'given' => 'CT-82'], 'addresses' => [$address],
+				'emails' => [['value' => 'work@example.com', 'types' => ['work'], 'preferred' => true]], 'phones' => ['+15550100']],
+				'contacts', 'create', $snapshot);
+			$rows = $this->native($source);
+			$uri = (string)array_key_first($rows);
+			$card = Reader::read($rows[$uri]['carddata']);
+			self::assertSame([], $card->validate(), 'the native parser finds nothing to report');
+			self::assertSame(['', '', 'Rua B, 20', 'São Paulo', 'SP', '01000-000', 'Brasil'], $card->ADR->getParts());
+			self::assertSame(['1604-02-29', '1604'], [(string)$card->BDAY, (string)$card->BDAY['X-APPLE-OMIT-YEAR']]);
+			$identity = ['addressbook' => $sourcePath, 'uri' => $uri];
+			$read = $client->tool('contacts_read_contact', $identity)->json();
+			self::assertSame('--02-29', $read['birthday']);
+			self::assertEquals([$address + ['extended' => '']], $read['addresses']);
+			$flow->confirm('contacts_edit_contact', $identity + ['birthday' => '1980-05-17', 'etag' => $rows[$uri]['etag']], 'contacts', 'edit', $snapshot);
+			$rows = $this->native($source);
+			$bytes = $rows[$uri]['carddata'];
+			self::assertSame('1980-05-17', (string)Reader::read($bytes)->BDAY);
+			Server::get(GrantPolicy::class)->setGrant($this->uid, 'contacts', 'create', true);
+			$moved = $flow->confirm('contacts_move_contact', $identity + ['target_addressbook' => $targetPath, 'etag' => $rows[$uri]['etag']],
+				'contacts', 'edit', $snapshot)->json();
+			self::assertTrue($moved['moved']);
+			self::assertFalse($moved['in_both_addressbooks']);
+			self::assertSame([], $this->native($source));
+			$arrived = $this->native($target);
+			self::assertSame([$moved['uri']], array_keys($arrived));
+			self::assertSame($bytes, $arrived[$moved['uri']]['carddata'], 'the card and its UID arrive unchanged');
+			self::assertSame($arrived[$moved['uri']]['etag'], $moved['etag']);
+			$backup = Server::get(IRootFolder::class)->getUserFolder($this->uid)->get(ltrim($moved['backupPath'], '/'));
+			self::assertInstanceOf(File::class, $backup);
+			self::assertSame($bytes, $backup->getContent());
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
+		} finally {
+			$session->close($failure);
+		}
+	}
+
 	/** @param string $uid Native fixture owner. @return array{int,string} Native book id and its canonical DAV path. */
 	private function book(string $uid): array {
 		$uri = 'q3-contacts-' . bin2hex(random_bytes(5));

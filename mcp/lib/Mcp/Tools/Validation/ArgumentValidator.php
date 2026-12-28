@@ -19,7 +19,8 @@ use OCA\Mcp\L10n\Translator;
  * arguments were wrong". A `number` is an integer or a finite float. A map whose keys the client chooses (cell
  * references, for one) declares `additionalProperties` as a schema, with `minProperties`/`maxProperties`; every
  * value is checked against it, and a failure names the map, never the client's key or value. What is still
- * deliberately absent is the rest of JSON Schema: no oneOf, no $ref, no pattern, no union of shapes.
+ * deliberately absent is the rest of JSON Schema: no oneOf, no $ref, no pattern. The only union of shapes is a scalar
+ * or one object (`type: [string, object]`), whose object form follows the same properties/required rules.
  */
 final class ArgumentValidator {
 	/**
@@ -146,6 +147,10 @@ final class ArgumentValidator {
 	 * @throws InvalidArgumentException when the value breaks the rule
 	 */
 	private static function check(string $key, array $rule, mixed $value, array $declared): mixed {
+		// A value that may be a scalar or an object is checked against the declared properties when it is an object.
+		if (is_array($value) && is_array($rule['type'] ?? null) && in_array('object', $rule['type'], true)) {
+			return self::object($rule, $value, $key, $declared);
+		}
 		// Nesting recurses with the same rules as the root, so only a single type may name a structure.
 		if (($rule['type'] ?? null) === 'object') {
 			if (!is_array($value)) {

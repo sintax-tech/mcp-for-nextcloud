@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Contacts\Accounts\SystemContacts;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
@@ -120,6 +121,7 @@ final class SearchContactsHandler {
 					continue;
 				}
 				unset($item['vcard'], $item['properties']);
+				$item = array_diff_key($item, array_fill_keys(ContactFields::DETAILS, true));
 				$item += ['uri' => $row['uri'], 'etag' => $row['etag'], 'addressbook' => $book->path];
 				foreach ($item['emails'] as $email) {
 					$email = mb_strtolower($email);

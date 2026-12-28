@@ -213,7 +213,7 @@ final class WriteGateContractTest extends TestCase {
 			foreach($this->build($class)->definitions() as $definition) { $definitions[$definition['name']]=$definition; }
 		}
 		foreach([
-			'contacts_create_contact'=>'create','contacts_edit_contact'=>'edit','contacts_delete_contact'=>'delete',
+			'contacts_create_contact'=>'create','contacts_edit_contact'=>'edit','contacts_delete_contact'=>'delete','contacts_move_contact'=>'edit',
 			'tasks_create_task'=>'create','tasks_edit_task'=>'edit','tasks_complete_task'=>'edit','tasks_delete_task'=>'delete',
 		] as $name=>$operation) {
 			self::assertArrayHasKey($name,$definitions);

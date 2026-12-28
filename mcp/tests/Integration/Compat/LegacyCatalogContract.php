@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
-/** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.7.2.
+/** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.8.0.
  *
  * NW-62 introduces news_list_items with cursor, replacing the prerelease offset argument before 1.7.0.
  * It uses the same denied-by-default news.read grant. NewsCatalogTest checks the released schema.
@@ -24,6 +24,12 @@ final class LegacyCatalogContract {
 
 	/** @var array<string,string> CA-1 adds a page attachment tool under the existing Collectives edit operation. */
 	public const COLLECTIVES_TOOLS_1_7_2 = ['collectives_attach_file' => 'edit'];
+
+	/** @var array<string,string> CT-82 (#82) adds moving a contact under the existing edit operation, which also requires create. */
+	public const CONTACTS_TOOLS_1_8_0 = ['contacts_move_contact' => 'edit'];
+
+	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */
+	public const CONTACTS_FIELDS_1_8_0 = ['addresses', 'birthday', 'structured_name'];
 
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code

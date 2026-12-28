@@ -168,7 +168,24 @@ final class ContactsPlanRendererTest extends TestCase {
 			'contacts_create_contact' => $module->preview('contacts_create_contact', ['addressbook' => self::BOOK, 'name' => 'Ana Silva'], 'alice'),
 			'contacts_edit_contact' => $module->preview('contacts_edit_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf', 'name' => 'New Name'], 'alice'),
 			'contacts_delete_contact' => $module->preview('contacts_delete_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf'], 'alice'),
+			// This store answers the same card for every book, which a real move refuses, so the plan is the delete's with a destination.
+			'contacts_move_contact' => ['target_addressbook' => ['name' => 'Equipe']]
+				+ $module->preview('contacts_delete_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf'], 'alice'),
 		]);
+	}
+
+	/** The typed fields read as text, a change of type alone is shown, and the year 1604 never appears. */
+	public function testEditSaysTheTypesTheAddressTheBirthdayAndTheNameParts(): void {
+		$body = (string)$this->render('contacts_edit_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf',
+			'emails' => [['value' => 'home@example.invalid', 'types' => ['work'], 'preferred' => true]],
+			'addresses' => [['types' => ['home'], 'label' => 'Praia', 'street' => 'Rua B', 'postcode' => '01000', 'city' => 'Santos', 'region' => 'SP', 'country' => '', 'pobox' => '']],
+			'birthday' => '05-17', 'structured_name' => ['family' => 'Lima']]);
+		self::assertStringContainsString('- E-mails: home@example.invalid (personal) → home@example.invalid (work, preferred)', $body);
+		self::assertStringContainsString('- Addresses: empty → Rua B, 01000 Santos, SP (personal, "Praia")', $body);
+		self::assertStringContainsString('- Birthday: empty → 05-17 (month-day, without the year)', $body);
+		self::assertStringContainsString('- Name parts: first name Old, last name Name → first name Old, last name Lima', $body);
+		self::assertStringNotContainsString('1604', $body);
+		self::assertStringNotContainsString('Phones', $body);
 	}
 
 	private function render(string $tool, array $arguments): ?string {

@@ -80,8 +80,8 @@ final class AccessInspectorTest extends TestCase {
 	/** Confirms discovery and the inspector record agree, with News diagnosed independently. */
 	#[DataProvider('activityFailures')]
 	public function testReportsInstallationCapabilityFailures(string $version, bool $enabled, array $expected): void {
-		$apps = $this->createStub(IAppManager::class);
-		$apps->method('getAppVersion')->willReturn($version);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->expects(self::once())->method('getAppVersion')->willReturn($version);
 		$apps->method('isEnabledForAnyone')->willReturn($enabled);
 		$activity = new ActivityCapabilities($apps, new ActivitySurface(data: \stdClass::class));
 		$news = $this->createStub(NewsAvailability::class);

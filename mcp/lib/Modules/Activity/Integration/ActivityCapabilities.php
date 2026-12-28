@@ -18,6 +18,9 @@ final class ActivityCapabilities implements CapabilityProbe, ActivityAvailabilit
 	private const MINIMUM = '7.0.0';
 	private const EXCLUSIVE_MAXIMUM = '9.0.0';
 
+	/** @var array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}|array{}|null Empty when supported. */
+	private ?array $status = null;
+
 	/**
 	 * @param IAppManager $apps installed native app
 	 * @param ActivitySurface $surface shared read signature
@@ -30,16 +33,21 @@ final class ActivityCapabilities implements CapabilityProbe, ActivityAvailabilit
 	 * @return bool app within the verified range and safe shape
 	 */
 	public function supports(string $key): bool {
-		return $key === 'activity.native' && $this->detectReason() === null;
+		return $key === 'activity.native' && $this->status() === [];
 	}
 
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
 		try {
-			return $this->detectReason();
+			return $this->status() ?: null;
 		} catch (Throwable) {
 			return ['code' => 'activity_capability_unknown'];
 		}
+	}
+
+	/** @return array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}|array{} Cached result of a completed probe. */
+	private function status(): array {
+		return $this->status ??= $this->detectReason() ?? [];
 	}
 
 	/** @return array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}|null The failed native check. */

@@ -14,6 +14,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -65,7 +66,7 @@ final class CreateContactHandler {
 		$written = $this->access->row($book->id, $prepared['uri']);
 
 		return ToolResult::json(
-			$this->cards->displayItem($this->cards->parse($written['data'])) + [
+			ContactFields::touched($this->cards->displayItem($this->cards->parse($written['data'])), $arguments) + [
 				'uri' => $written['uri'],
 				'etag' => $written['etag'],
 				'addressbook' => $book->path,

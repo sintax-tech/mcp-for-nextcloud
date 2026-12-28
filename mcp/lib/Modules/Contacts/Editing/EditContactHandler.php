@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Planning\ContactChange;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
@@ -58,7 +59,7 @@ final class EditContactHandler {
 		// Read back because native plugins may normalize the card and omit the response ETag.
 		$written = $this->access->row($book->id, $prepared['uri']);
 		return ToolResult::json(
-			$this->cards->displayItem($this->cards->parse($written['data'])) + [
+			ContactFields::touched($this->cards->displayItem($this->cards->parse($written['data'])), $arguments) + [
 				'uri' => $written['uri'],
 				'etag' => $written['etag'],
 				'addressbook' => $book->path,

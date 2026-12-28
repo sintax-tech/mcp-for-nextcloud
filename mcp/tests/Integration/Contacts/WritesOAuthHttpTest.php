@@ -138,12 +138,14 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$rows = $this->native($source);
 			$bytes = $rows[$uri]['carddata'];
 			self::assertSame('1980-05-17', (string)Reader::read($bytes)->BDAY);
+			$this->assertPartialEditKeepsLists($flow, $source, $sourcePath, $snapshot);
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'contacts', 'create', true);
 			$moved = $flow->confirm('contacts_move_contact', $identity + ['target_addressbook' => $targetPath, 'etag' => $rows[$uri]['etag']],
 				'contacts', 'edit', $snapshot)->json();
 			self::assertTrue($moved['moved']);
 			self::assertFalse($moved['in_both_addressbooks']);
-			self::assertSame([], $this->native($source));
+			self::assertSame(['lists.vcf'], array_keys($this->native($source)));
+			self::assertSame('moved', $moved['outcome']);
 			$arrived = $this->native($target);
 			self::assertSame([$moved['uri']], array_keys($arrived));
 			self::assertSame($bytes, $arrived[$moved['uri']]['carddata'], 'the card and its UID arrive unchanged');
@@ -156,6 +158,26 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			throw $error;
 		} finally {
 			$session->close($failure);
+		}
+	}
+
+	/**
+	 * A vCard 4.0 of another client, whose N and ADR components hold several values, keeps them through a partial edit.
+	 *
+	 * @param OAuthWriteLifecycle $flow confirmed calls of the actor
+	 * @param int $book native fixture book
+	 * @param string $path its DAV path
+	 * @param \Closure():mixed $snapshot native state of the scene
+	 * @return void
+	 */
+	private function assertPartialEditKeepsLists(OAuthWriteLifecycle $flow, int $book, string $path, \Closure $snapshot): void {
+		Server::get(CardDavBackend::class)->createCard($book, 'lists.vcf', "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:lists-" . $this->uid
+			. "\r\nFN:Ana\r\nN:Dias,Silva;Ana;;;\r\nADR:;;Rua A,Rua B\\, 2;Cidade;;;\r\nEND:VCARD\r\n");
+		$flow->confirm('contacts_edit_contact', ['addressbook' => $path, 'uri' => 'lists.vcf', 'structured_name' => ['given' => 'Bia'],
+			'birthday' => '--12-25'], 'contacts', 'edit', $snapshot);
+		$stored = $this->native($book)['lists.vcf']['carddata'];
+		foreach (['N:Dias,Silva;Bia;;;', 'ADR:;;Rua A,Rua B\\, 2;Cidade;;;', 'BDAY:--1225'] as $line) {
+			self::assertStringContainsString("\r\n" . $line . "\r\n", $stored);
 		}
 	}
 

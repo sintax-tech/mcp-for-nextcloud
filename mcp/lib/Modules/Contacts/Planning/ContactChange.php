@@ -62,7 +62,7 @@ final class ContactChange {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
 		$old = $this->cards->parse($row['data']);
-		$before = $this->cards->displayItem($old, $row['data']);
+		$before = ContactFields::touched($this->cards->displayItem($old, $row['data']), $arguments);
 		$card = $name === 'contacts_delete_contact' ? null : $this->cards->patch($old, $arguments);
 		$uri = $row['uri'];
 		$plan = [
@@ -72,7 +72,7 @@ final class ContactChange {
 			'addressbook' => (array) $book,
 			'etag' => $row['etag'] ?? null,
 			'before' => $before,
-			'after' => $card === null ? null : $this->cards->displayItem($card),
+			'after' => $card === null ? null : ContactFields::touched($this->cards->displayItem($card), $arguments),
 			'shared' => $this->notice->shared($book, $userId),
 			'recoverable' => false,
 			'consequence' => Translator::t(

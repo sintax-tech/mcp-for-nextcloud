@@ -174,6 +174,12 @@ final class ContactsPlanRendererTest extends TestCase {
 		]);
 	}
 
+	/** A call with plain strings keeps the text and the plan it had before 1.8.0. */
+	public function testPlainStringsKeepTheEarlierPlan(): void {
+		$body = (string)$this->render('contacts_edit_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf', 'emails' => ['a@example.invalid', 'b@example.invalid']]);
+		self::assertStringContainsString('- E-mails: home@example.invalid → a@example.invalid, b@example.invalid', $body);
+	}
+
 	/** The typed fields read as text, a change of type alone is shown, and the year 1604 never appears. */
 	public function testEditSaysTheTypesTheAddressTheBirthdayAndTheNameParts(): void {
 		$body = (string)$this->render('contacts_edit_contact', ['addressbook' => self::BOOK, 'uri' => 'c1.vcf',

@@ -97,6 +97,10 @@
       "apps/theming/lib/ImageManager.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/theming/lib/ImageManager.php",
         "sha256": "32be4d7b974b5a1c0d756eb720f4c440d9738268179ac62d09e5ba7acd601b64"
+      },
+      "lib/public/Http/Client/LocalServerException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Http/Client/LocalServerException.php",
+        "sha256": "aaa023322a8e7f253c2c16540e2c1fb458f7d6b630ed8d30f0053a78541e768f"
       }
     }
   },
@@ -198,6 +202,10 @@
       "apps/theming/lib/ImageManager.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/theming/lib/ImageManager.php",
         "sha256": "74df68b6dbdb12d03e16b2df4c5aefeb92a3b33290e119e0b9daf41ca5368360"
+      },
+      "lib/public/Http/Client/LocalServerException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Http/Client/LocalServerException.php",
+        "sha256": "e52aea0868d059a3f5bdea412743bc6f08c0e0b48b1e7af6f20ea8b7d4c09cc5"
       }
     }
   }

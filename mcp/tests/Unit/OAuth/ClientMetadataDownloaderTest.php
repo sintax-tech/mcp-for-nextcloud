@@ -7,10 +7,12 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\OAuth;
 
 use OCA\Mcp\OAuth\Clients\ClientMetadataDownloader;
+use OCA\Mcp\OAuth\Clients\ClientMetadataUnavailable;
 use OCA\Mcp\OAuth\Authorization\OAuthException;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\Http\Client\LocalServerException;
 use OCP\ICache;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -131,6 +133,17 @@ final class ClientMetadataDownloaderTest extends TestCase {
 		$this->assertSame('invalid_client', $e->error);
 		$this->assertFalse($e->redirectable);
 		$this->assertSame(ClientMetadataDownloader::TIMEOUT_MESSAGE, $e->getMessage());
+	}
+
+	/** A destination blocked by Nextcloud remains a client refusal. */
+	public function testARejectedDestinationIsNotRetryable(): void {
+		$downloader = $this->downloader(static function (): IResponse {
+			throw new LocalServerException('Synthetic local address rejection');
+		});
+
+		$error = $this->refusal($downloader);
+		$this->assertSame('invalid_client', $error->error);
+		$this->assertNotInstanceOf(ClientMetadataUnavailable::class, $error);
 	}
 
 	/** A failure that comes back before the budget ends keeps the generic message instead of the timeout one. */

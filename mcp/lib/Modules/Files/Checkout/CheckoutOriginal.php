@@ -18,23 +18,24 @@ use OCP\Files\File;
 /**
  * Binds an upload link to the file it was issued for beyond the ETag of its row, which Nextcloud keeps when a file is
  * written twice in the same second. The link ends in a keyed seal of the SHA-256 of the file, so no column is needed
- * and the URL tells nothing about the content.
+ * and the URL tells nothing about the content but its size.
  *
  * A file over the read ceiling is sealed, and later compared, by size and modification time instead: hashing it while
  * the server holds its lock would keep every other client from writing for the whole read. What stays undetected there
  * is only a second write in the same second that leaves the same size.
  *
- * Which of the two applies is decided once, when the link is issued, and written in the link under its seal: changing
- * the ceiling afterwards neither refuses an untouched file nor compares less than the link promised.
+ * Which of the two applies is decided once, when the link is issued, and written in the link under its seal, with the
+ * size of the file: a file of another size is refused without being read, and changing the ceiling afterwards neither
+ * refuses an untouched file nor compares less than the link promised.
  */
 final class CheckoutOriginal {
 	/** Characters of a seal: 32 bytes as unpadded base64url. */
 	private const LENGTH = 43;
 	/** Characters of a link without it: the prefix of its kind and 32 random bytes. A link issued by an older version has no more. */
 	private const BARE = 54;
-	/** Mark before the seal: the bytes are compared. */
+	/** Mark before the size and the seal: the bytes are compared. */
 	private const BYTES = 'b';
-	/** Mark before the seal: size and modification time are compared. */
+	/** Mark before the size and the seal: size and modification time are compared. */
 	private const METADATA = 'm';
 
 	/**
@@ -47,12 +48,12 @@ final class CheckoutOriginal {
 	/**
 	 * @param string $token the random part of the link, prefix included
 	 * @param File $file the file the link is issued for
-	 * @return string the mark and the seal to append to it
+	 * @return string the mark, the size and the seal to append to it
 	 */
 	public function seal(string $token, File $file): string {
 		$expected = $this->expected($file);
-		$marked = $token . ($expected->comparesBytes() ? self::BYTES : self::METADATA);
-		return substr($marked, -1) . $this->sealed($marked, $expected);
+		$terms = ($expected->comparesBytes() ? self::BYTES : self::METADATA) . $expected->limit;
+		return $terms . $this->sealed($token . $terms, $expected);
 	}
 
 	/**
@@ -62,14 +63,18 @@ final class CheckoutOriginal {
 	 * @throws ToolFailure a conflict when it is not the file the link was issued for
 	 */
 	public function match(string $token, File $file): ExpectedFile {
-		if (strlen($token) !== self::BARE + 1 + self::LENGTH) {
+		if (strlen($token) <= self::BARE + 1 + self::LENGTH) {
 			return $this->expected($file);
 		}
 		DownloadPermission::assertAllowed($file);
-		// The file as it is now, never past its own size: the ceiling had its say when the link was issued.
+		$size = (int)substr($token, self::BARE + 1, -self::LENGTH);
+		if ((int)$file->getSize() !== $size) {
+			throw new ToolFailure(CommonMessages::conflict());
+		}
+		// Never past the size of the checkout, whatever the ceiling is now: it had its say when the link was issued.
 		$expected = $token[self::BARE] === self::BYTES
-			? ExpectedFile::measured($file, FileDigest::measure($file, (int)$file->getSize())) : ExpectedFile::unread($file);
-		if (!hash_equals($this->sealed(substr($token, 0, self::BARE + 1), $expected), substr($token, self::BARE + 1))) {
+			? ExpectedFile::measured($file, FileDigest::measure($file, $size)) : ExpectedFile::unread($file);
+		if (!hash_equals($this->sealed(substr($token, 0, -self::LENGTH), $expected), substr($token, -self::LENGTH))) {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
 		return $expected;
@@ -92,7 +97,7 @@ final class CheckoutOriginal {
 	}
 
 	/**
-	 * @param string $token the link without its seal, mark included
+	 * @param string $token the link without its seal, mark and size included
 	 * @param ExpectedFile $expected the file
 	 * @return string the keyed seal of its SHA-256, or of its size and modification time
 	 */

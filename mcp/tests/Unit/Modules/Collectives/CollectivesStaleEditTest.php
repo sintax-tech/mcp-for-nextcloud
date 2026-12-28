@@ -138,6 +138,24 @@ final class CollectivesStaleEditTest extends TestCase {
 		self::assertSame(['write ' . self::PATH], CollectivesScene::$tree->ops);
 	}
 
+	/** @return void A page that is locked when it is read back leaves the same uncertain receipt, without what was observed. */
+	public function testAnUncheckedWriteThatCannotBeReadBackIsStillAnUncertainReceipt(): void {
+		$args = $this->arguments();
+		$plan = $this->call($args)->structured();
+		$tree = CollectivesScene::$tree;
+		$tree->writeSignal = false;
+		$tree->afterWrite = static function () use ($tree): void {
+			$tree->afterContentRead = static fn () => throw new \OCP\Lock\LockedException('/private/page');
+		};
+		$reply = $this->call($args + ['confirm' => true, 'etag' => $plan['etag'], 'plan_state' => $plan['plan_state']]);
+		self::assertTrue($reply->ok(), $reply->describe());
+		$receipt = $reply->json();
+		self::assertSame('uncertain', $receipt['status']);
+		self::assertArrayNotHasKey('observed', $receipt);
+		self::assertStringContainsString('could not be confirmed', $receipt['message']);
+		self::assertSame(['write ' . self::PATH], $tree->ops);
+	}
+
 	/** @return void Without the server's locking the plan and the confirmed call refuse alike. */
 	public function testWithoutNativeLockingNothingIsPlannedOrWritten(): void {
 		$args = $this->arguments();

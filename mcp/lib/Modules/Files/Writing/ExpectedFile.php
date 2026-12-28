@@ -89,12 +89,12 @@ final class ExpectedFile {
 
 	/**
 	 * @param File $copy a copy of it, another node
-	 * @return bool whether the copy holds the expected bytes. Without them its size decides: the backup already compared
-	 *         the bytes of that copy with the file, which had this size and modification time
+	 * @return bool whether the copy is known to hold the expected bytes; never when they were not read, since the size of
+	 *         the copy, or the file it was made from, tells nothing about them
 	 * @throws \Throwable when the copy cannot be read
 	 */
 	public function isHeldBy(File $copy): bool {
-		return $this->comparesBytes() ? $this->accepts(FileDigest::measure($copy, $this->limit)) : (int)$copy->getSize() === $this->limit;
+		return $this->comparesBytes() && $this->accepts(FileDigest::measure($copy, $this->limit));
 	}
 
 	/**

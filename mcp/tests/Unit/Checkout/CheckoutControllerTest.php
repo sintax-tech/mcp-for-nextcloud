@@ -1037,7 +1037,8 @@ final class CheckoutControllerTest extends TestCase {
 		};
 		$response = $this->controller->upload();
 		self::assertSame(409, $this->code($response));
-		self::assertStringStartsWith(CheckoutMessages::uploadConflict() . ' The original is kept in /MCP backups/Documentos/ata.md.', (string)$response->render());
+		// Over the ceiling the bytes of the original were never read, so nothing tells that the copy holds them.
+		self::assertStringStartsWith(CheckoutMessages::uploadConflict() . ($ceiling === null ? ' The original is kept in' : ' The copy in') . ' /MCP backups/Documentos/ata.md.', (string)$response->render());
 		self::assertSame('# Eta', $this->tree->nodes[self::FILE]['content']);
 	}
 
@@ -1168,6 +1169,38 @@ final class CheckoutControllerTest extends TestCase {
 		self::assertMatchesRegularExpression('#^' . preg_quote(CheckoutMessages::uploadConflict(), '#')
 			. ' The copy in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak may not match the original\. Check the versions of the file in Nextcloud#', (string)$response->render());
 		self::assertSame('# Eta', $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** @return void over the ceiling a copy altered without changing its size is not told apart, so it is never announced as the original */
+	public function testOverTheCeilingTheCopyIsNeverAnnouncedAsTheOriginal(): void {
+		$this->checkout(4);
+		$this->tree->writeFailure = new \RuntimeException('storage');
+		$this->tree->beforeWrite = function (string $path): void {
+			foreach (array_keys($this->tree->nodes) as $node) {
+				if ($path === self::FILE && str_ends_with($node, '.bak')) {
+					$this->tree->nodes[$node]['content'] = '# Eta';
+				}
+			}
+		};
+		$response = $this->controller->upload();
+		self::assertSame(500, $this->code($response));
+		self::assertMatchesRegularExpression('#^Failed to write file\. The copy in /MCP backups/\S+\.bak may not match the original\. Check the versions of the file in Nextcloud#', (string)$response->render());
+	}
+
+	/** @return void a file of another size than at the checkout is a conflict without reading any of it */
+	public function testAFileOfAnotherSizeIsRefusedWithoutBeingRead(): void {
+		$this->checkout();
+		$this->tree->nodes[self::FILE]['content'] = str_repeat('x', 4096);
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame([[], [], []], [$this->tree->opened, $this->tree->contentReads, $this->tree->ops]);
+	}
+
+	/** @return void a stream longer than the size at the checkout is a conflict, although the size still says the same */
+	public function testAStreamLongerThanTheCheckoutIsAConflict(): void {
+		$this->checkout();
+		$this->tree->nodes[self::FILE] = ['content' => '# Ata and more', 'size' => 5] + $this->tree->nodes[self::FILE];
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame([], $this->tree->ops);
 	}
 
 	/** @return void a copy that no longer holds the original stops the upload and is not announced as the original */

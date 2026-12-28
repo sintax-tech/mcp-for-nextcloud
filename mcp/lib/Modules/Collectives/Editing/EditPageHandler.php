@@ -89,7 +89,7 @@ class EditPageHandler {
 	 * @param int $cid collective id
 	 * @param int $pageId page id
 	 * @param string $uid authenticated actor
-	 * @return array{content_sha256:string, etag:string}|null what a fresh, authorized read shows; null when it cannot
+	 * @return array{content_sha256:string, etag:string}|null what a fresh, authorized read shows; null when it cannot, whatever stopped it: the write was already attempted
 	 */
 	private function readBack(int $cid, int $pageId, string $uid): ?array {
 		try {
@@ -99,7 +99,7 @@ class EditPageHandler {
 			$content = (string)$file->getContent();
 			DownloadPermission::assertAllowed($file);
 			return ['content_sha256' => hash('sha256', $content), 'etag' => trim((string)$file->getEtag(), '"')];
-		} catch (ToolFailure) {
+		} catch (Throwable) {
 			return null;
 		}
 	}

@@ -96,6 +96,23 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 	}
 
 
+	/** The listed mkdir must not adopt a directory created by another client after the plan. */
+	public function testListedCopyRefusesRootTakenBeforeMkdir(): void {
+		$target = '/alice/files/listed';
+		$peerId = null;
+		$this->tree->beforeDestination = function (string $path) use ($target, &$peerId): void {
+			if ($path === $target) {
+				$peerId = $this->tree->addFolder($target);
+			}
+		};
+		$error = $this->failure('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertStringContainsString('already exists', $error);
+		self::assertNotNull($peerId);
+		self::assertSame($peerId, $this->tree->nodes[$target]['id']);
+		self::assertArrayNotHasKey($target . '/a.txt', $this->tree->nodes);
+	}
+
+
 	/** If another client takes the lock after mkdir, the receipt names the directory we already created. */
 	public function testListedCopyReportsRootCreatedBeforeLockRefusal(): void {
 		$target = '/alice/files/listed';

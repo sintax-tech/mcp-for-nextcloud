@@ -101,7 +101,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Notes/Editing/EditNoteHandler.php#handle:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
 			'Modules/Notes/Moving/MoveNoteHandler.php#handle:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
 			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:move:1' => 'guarded: OCA\Mcp\Tests\Unit\Modules\Files\DestinationConcurrencyTest::testNativeTransferRefusesLateCollision',
-			'Modules/Files/Reorganization/ListedCopyDirectories.php#create:newfolder:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\TreeBatchPolicyTest::testListedCopyReportsConcurrentChildWithoutOverwritingIt',
+			'Modules/Files/Reorganization/ListedCopyDirectories.php#create:newfolder:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\TreeBatchPolicyTest::testListedCopyRefusesRootTakenBeforeMkdir',
 			'Modules/Files/Reorganization/ListedTreeCopy.php#native:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testListedCopyExcludesLateChildrenAndReportsRenamedSource',
 			'Modules/Files/Writing/UnchangedWrite.php#put:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
 			'Modules/Files/Reorganization/FolderCreator.php#createFolders:newfolder:1' => 'directory: type not applicable; T15-6 must preflight associated files first',

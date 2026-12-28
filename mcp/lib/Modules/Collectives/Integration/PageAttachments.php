@@ -161,7 +161,7 @@ final class PageAttachments {
 			throw $failure;
 		}
 		if (($receipt['verified'] ?? false) !== true) {
-			return ['status' => 'uncertain', 'verified' => false]
+			return ['status' => ($receipt['outcome'] ?? null) === 'created' ? 'created' : 'uncertain', 'verified' => false]
 				+ array_intersect_key($receipt, array_flip(['message', 'path', 'name']))
 				+ ['message' => AttachmentMessages::uncertain()];
 		}

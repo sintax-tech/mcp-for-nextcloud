@@ -1,4 +1,5 @@
 { "translations": {
+    "File created. The digest was omitted because of download restrictions." : "Arquivo criado. As restrições de download impediram a inclusão do hash.",
     "Downloading the contents of this item is not allowed." : "Não é permitido baixar o conteúdo deste item.",
     "Item type" : "Tipo de item",
     "Collection" : "Coleção",

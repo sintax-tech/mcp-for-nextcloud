@@ -181,9 +181,10 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertSame(0, $this->requests);
 	}
 
-	/** @return array<string, mixed> the decoded receipt of the confirmed call */
-	private function import(): array {
-		$result = (new ImportAttachmentHandler($this->admission, $this->destination))->handle(['file' => self::FILE, 'path' => self::PATH, 'confirm' => true], 'alice');
+	/** @param bool $shared whether to confirm writing to a share @return array<string, mixed> the decoded receipt */
+	private function import(bool $shared = false): array {
+		$args = ['file' => self::FILE, 'path' => self::PATH, 'confirm' => true];
+		$result = (new ImportAttachmentHandler($this->admission, $this->destination))->handle($args + ($shared ? ['confirm_shared' => true] : []), 'alice');
 		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
@@ -213,9 +214,43 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		};
 
 		$receipt = $this->import();
-		self::assertSame('uncertain', $receipt['outcome']);
+		self::assertSame('created', $receipt['outcome']);
+		self::assertFalse($receipt['verified']);
+		self::assertSame(CreationMessages::createdWithoutDigest(), $receipt['message']);
 		self::assertArrayNotHasKey('sha256', $receipt);
 		self::assertSame(self::BYTES, $this->tree->nodes[self::NODE]['content']);
+	}
+
+
+	/** An editable no-download folder accepts the new file without opening it to compute a digest. */
+	public function testRestrictedDestinationIsCreatedWithoutOpeningItsContent(): void {
+		$flags = ['scope' => 'shared', 'storageId' => 'received', 'download' => false];
+		$this->tree->nodes[dirname(self::NODE)] = $flags + $this->tree->nodes[dirname(self::NODE)];
+		$this->tree->afterWrite = function (string $path) use ($flags): void {
+			$this->tree->nodes[$path] = $flags + $this->tree->nodes[$path];
+		};
+
+		$receipt = $this->import(shared: true);
+		self::assertSame('created', $receipt['outcome']);
+		self::assertFalse($receipt['verified']);
+		self::assertSame(CreationMessages::createdWithoutDigest(), $receipt['message']);
+		self::assertSame($this->tree->nodes[self::NODE]['id'], $receipt['fileId']);
+		self::assertSame(self::PATH, $receipt['path']);
+		self::assertArrayNotHasKey('sha256', $receipt);
+		self::assertNotContains(self::NODE, $this->tree->opened);
+		self::assertSame(self::BYTES, $this->tree->nodes[self::NODE]['content']);
+		self::assertSame(1, $this->requests);
+	}
+
+	/** Download restrictions do not make a mismatched destination a confirmed creation. */
+	public function testRestrictedDestinationWithWrongSizeRemainsUncertain(): void {
+		$this->tree->afterWrite = function (string $path): void {
+			$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false, 'size' => 1] + $this->tree->nodes[$path];
+		};
+		$receipt = $this->import();
+		self::assertSame('uncertain', $receipt['outcome']);
+		self::assertArrayNotHasKey('sha256', $receipt);
+		self::assertNotContains(self::NODE, $this->tree->opened);
 	}
 
 }

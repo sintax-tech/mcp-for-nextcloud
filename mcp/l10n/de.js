@@ -1,6 +1,7 @@
 OC.L10N.register(
     "mcp",
     {
+    "File created. The digest was omitted because of download restrictions." : "Die Datei wurde erstellt. Wegen der Downloadbeschränkungen wurde die Prüfsumme weggelassen.",
     "Downloading the contents of this item is not allowed."  : "Der Inhalt dieses Elements darf nicht heruntergeladen werden.",
     "Item type" : "Elementtyp",
     "Collection" : "Sammlung",

@@ -261,4 +261,20 @@ final class NotesPreviewTest extends TestCase {
 		self::assertSame([], $this->tree->ops);
 	}
 
+
+	/** The preview refuses a restricted note's transfer before it offers a plan. */
+	public function testMovePreviewRefusesRestrictedNoteLeavingItsStorage(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'storageId' => 'received', 'download' => false]
+			+ $this->tree->nodes[$path];
+		$this->expectException(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::class);
+		$this->expectExceptionMessage('Downloading the contents of this item is not allowed.');
+		try {
+			$this->module->preview('notes_move', ['id' => $this->ata, 'category' => 'Personal'], 'alice');
+		} finally {
+			self::assertSame([], $this->tree->contentReads);
+			self::assertSame([], $this->tree->ops);
+		}
+	}
+
 }

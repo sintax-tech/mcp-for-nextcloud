@@ -1,6 +1,7 @@
 OC.L10N.register(
     "mcp",
     {
+    "File created. The digest was omitted because of download restrictions." : "Archivo creado. Se omitió el hash debido a las restricciones de descarga.",
     "Downloading the contents of this item is not allowed."  : "No está permitido descargar el contenido de este elemento.",
     "Item type" : "Tipo de elemento",
     "Collection" : "Colección",

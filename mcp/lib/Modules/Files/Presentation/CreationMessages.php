@@ -32,6 +32,11 @@ final class CreationMessages {
 			. '(files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.';
 	}
 
+	/** @return string the creation receipt when download restrictions prevent digest verification */
+	public static function createdWithoutDigest(): string {
+		return Translator::t('File created. The digest was omitted because of download restrictions.');
+	}
+
 	/** @return string description of the path of files_upload and files_create */
 	public static function newFilePath(): string {
 		return 'Full path of the new file, including its name, e.g. /Reports/Report.docx';

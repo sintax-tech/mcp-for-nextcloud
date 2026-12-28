@@ -51,6 +51,22 @@ final class DownloadFileFlowTest extends TransferFlowTestCase {
 		$this->assertRefused(TransferMessages::tooLargeToSend(strlen(self::BYTES), strlen(self::BYTES) - 1), fn () => $this->download(self::PATH));
 	}
 
+	/** @return void sizes that round to the same text are shown in bytes */
+	public function testCloseSizesAreToldApart(): void {
+		$message = TransferMessages::tooLargeToSend(524289, 524288);
+		self::assertStringContainsString('524289 B', $message);
+		self::assertStringContainsString('524288 B', $message);
+		self::assertStringNotContainsString(' B ', TransferMessages::tooLargeToSend(1048576, 524288));
+	}
+
+	/** @return void a file that grew after its admission is read at most one byte past the admitted size */
+	public function testReadStopsPastTheAdmittedSize(): void {
+		$content = new \ReflectionMethod(FileSender::class, 'content');
+		$file = $this->createMock(File::class);
+		$file->method('fopen')->willReturnCallback(static fn () => fopen('data://text/plain,' . str_repeat('a', 100), 'r'));
+		self::assertSame('aaaa', $content->invoke(null, $file, 3));
+	}
+
 	/** @return void hidden, missing and folder paths give nothing */
 	public function testHiddenMissingAndFolder(): void {
 		$this->assertRefused(CommonMessages::notFound(), fn () => $this->download('/missing.pdf'));

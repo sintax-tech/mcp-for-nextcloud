@@ -73,7 +73,10 @@ final class TransferMessages {
 	 * @return string the refusal of a file over the limit
 	 */
 	public static function tooLargeToSend(int $size, int $limit): string {
-		return Translator::t('The file has %1$s and the limit for a download in the answer is %2$s. Use files_checkout to download it.', [PlanFormatting::bytes($size), PlanFormatting::bytes($limit)]);
+		$shown = [PlanFormatting::bytes($size), PlanFormatting::bytes($limit)];
+		// A difference smaller than the rounding is shown in bytes.
+		$shown = $shown[0] === $shown[1] ? [$size . ' B', $limit . ' B'] : $shown;
+		return Translator::t('The file has %1$s and the limit for a download in the answer is %2$s. Use files_checkout to download it.', $shown);
 	}
 
 	/** @return string the refusal of a file that changed while it was read */

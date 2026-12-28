@@ -48,7 +48,7 @@ final class FileSender {
 			if ($before['size'] > $limit) {
 				throw new ToolFailure(TransferMessages::tooLargeToSend($before['size'], $limit));
 			}
-			$bytes = self::content($file, $limit);
+			$bytes = self::content($file, $before['size']);
 			$after = $this->files->fresh($root, $path);
 			self::assertDownloadable($after);
 			if (strlen($bytes) !== $before['size'] || self::state($after) !== $before) {
@@ -61,17 +61,17 @@ final class FileSender {
 
 	/**
 	 * @param File $file the admitted file
-	 * @param int $limit largest size read, in bytes
-	 * @return string its content, at most one byte over the limit
+	 * @param int $size admitted size, in bytes
+	 * @return string its content, at most one byte over that size, which already tells that it grew
 	 * @throws ToolFailure when it cannot be opened or read
 	 */
-	private static function content(File $file, int $limit): string {
+	private static function content(File $file, int $size): string {
 		$stream = $file->fopen('r');
 		if (!is_resource($stream)) {
 			throw new ToolFailure(ReadingMessages::openFailed());
 		}
 		try {
-			$bytes = stream_get_contents($stream, $limit + 1);
+			$bytes = stream_get_contents($stream, $size + 1);
 		} finally {
 			fclose($stream);
 		}

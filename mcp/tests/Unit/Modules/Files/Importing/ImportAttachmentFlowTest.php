@@ -54,15 +54,12 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		$this->assertNoLink($receipt);
 	}
 
-	/** @return void imports still create, verify, and reject occupied names with native locking disabled */
-	public function testConfirmedImportWorksWithoutNativeFileLocking(): void {
+	/** A confirmed import refuses to create a node without native locking. */
+	public function testConfirmedImportRefusesWithoutNativeFileLocking(): void {
 		$this->config->system['filelocking.enabled'] = false;
-		$receipt = $this->import();
-		self::assertTrue($receipt['verified']);
-		self::assertSame(self::BYTES, $this->tree->nodes[self::NODE]['content']);
-		self::assertSame([], $this->tree->hookSignals, 'Uses node creation, without the native lock path');
-		$this->assertRefused(CreationMessages::fileExists(), fn () => $this->import());
-		self::assertSame(1, $this->requests);
+		$this->assertRefused(CreationMessages::lockingUnavailable(), fn () => $this->import());
+		self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
+		self::assertSame([], $this->tree->hookSignals);
 	}
 
 	/** @return void a new shared confirmation releases the downloaded stream without creating a file */

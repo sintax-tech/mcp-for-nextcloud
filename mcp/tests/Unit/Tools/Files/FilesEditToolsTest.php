@@ -542,7 +542,9 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 	/** A server that writes without asking the check never gets a success; the answer names the copy. */
 	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
 	public function testAWriteWithoutTheCheckIsNotASuccess(string $tool, array $arguments): void {
-		$this->tree->writeSignal = false;
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->writeSignal = $path !== self::FILE;
+		};
 		$out = $this->failure($tool, $arguments);
 		$this->assertStringContainsString('could not be confirmed', $out);
 		$this->assertStringContainsString('/MCP backups/Documentos/ata.md', $out);

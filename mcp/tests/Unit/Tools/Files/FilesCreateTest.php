@@ -74,7 +74,7 @@ final class FilesCreateTest extends FilesToolsTestCase {
 		foreach (['files_upload', 'files_create'] as $tool) {
 			$this->assertStringContainsString('with content', $definitions[$tool]['description'], $tool);
 		}
-		$this->assertStringContainsString('with content', $this->filesGuideNotes());
+		$this->assertStringContainsString('Both refuse an occupied name, including an empty file.', $this->filesGuideNotes());
 	}
 
 	public function testTheUploadPlanNamesTheFileTheFolderAndTheLimitAndMintsNothing(): void {

@@ -168,7 +168,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 		$this->tree->addFile(self::ABS, "hello UNIQ\n", 'text/plain');
 		$out = $this->json('files_replace', $this->args());
 		$this->assertSame("hello NOVO\n", $this->tree->nodes[self::ABS]['content']);
-		$this->assertSame([self::ABS], $this->tree->contentReads);
+		$this->assertSame([self::ABS, '/alice/files' . $out['backup']], $this->tree->contentReads);
 		$this->assertStringContainsString('NOVO', $out['diff']);
 	}
 

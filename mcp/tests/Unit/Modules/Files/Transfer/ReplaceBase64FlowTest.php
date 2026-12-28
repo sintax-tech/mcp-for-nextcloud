@@ -207,7 +207,9 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 
 	/** @return void a server that writes without asking the check gets an uncertain receipt that names the copy, never a success */
 	public function testWriteWithoutTheCheckIsUncertain(): void {
-		$this->tree->writeSignal = false;
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->writeSignal = $path !== self::NODE;
+		};
 		$receipt = $this->replace();
 		self::assertSame([false, 'uncertain', true], [$receipt['verified'], $receipt['outcome'], $receipt['backupVerified']]);
 		self::assertSame('old content', $this->tree->nodes[$this->copies()[0]]['content']);

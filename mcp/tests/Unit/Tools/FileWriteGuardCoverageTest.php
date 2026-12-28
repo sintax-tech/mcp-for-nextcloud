@@ -91,18 +91,18 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Access/FileTypes/FileWritePolicy.php#recoverStringType:rollback:1' => 'database: rollback owned configuration repair, not Files',
 
 			'Modules/Files/Creation/ExclusiveFileCreation.php#create:fopen:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
-			'Modules/Files/Creation/UnlockedFileCreation.php#create:newfile:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
-			'Modules/Files/Creation/UnlockedFileCreation.php#create:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
 			'Modules/Files/Creation/NewFileBytes.php#writeChunks:fwrite:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
 			'Modules/Files/Creation/CopyFileHandler.php#handle:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Moving/MoveFileHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/Reorganization.php#copy:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/Reorganization.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
-			'Modules/Files/Reorganization/MoveHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
-			'Modules/Files/Reorganization/MoveBatchHandler.php#batch:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testBatchRechecksEverySinkAndRecordsPartialProgress',
-			'Modules/Files/Reorganization/UndoBatchHandler.php#undoBatch:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testUndoRechecksEverySinkAndKeepsOnlyRemainingMoves',
+			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
+			'Modules/Files/Reorganization/ListedTreeCopy.php#native:literal-copy:1' => 'label: native filesystem signal selected for the destination guard',
+			'Modules/Notes/Editing/EditNoteHandler.php#handle:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
+			'Modules/Notes/Moving/MoveNoteHandler.php#handle:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
+			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:move:1' => 'guarded: OCA\Mcp\Tests\Unit\Modules\Files\DestinationConcurrencyTest::testNativeTransferRefusesLateCollision',
+			'Modules/Files/Reorganization/ListedCopyDirectories.php#create:newfolder:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\TreeBatchPolicyTest::testListedCopyReportsConcurrentChildWithoutOverwritingIt',
 			'Modules/Files/Reorganization/ListedTreeCopy.php#native:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testListedCopyExcludesLateChildrenAndReportsRenamedSource',
-			'Modules/Files/Reorganization/ListedTreeCopy.php#execute:newfolder:1' => 'directory: only entries of the wholly prevalidated listed tree, never a file',
 			'Modules/Files/Writing/UnchangedWrite.php#put:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
 			'Modules/Files/Reorganization/FolderCreator.php#createFolders:newfolder:1' => 'directory: type not applicable; T15-6 must preflight associated files first',
 			'Platform/FileAccess/NodeAccess.php#ensureFolder:newfolder:1' => 'directory: auxiliary folder, not a file; callers preflight associated files',
@@ -136,8 +136,8 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(32, $literals);
-		self::assertCount(64, array_diff($calls, $literals));
+		self::assertCount(36, $literals);
+		self::assertCount(60, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

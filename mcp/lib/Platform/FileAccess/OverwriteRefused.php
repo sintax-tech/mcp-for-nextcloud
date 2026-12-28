@@ -8,6 +8,6 @@ namespace OCA\Mcp\Platform\FileAccess;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
-/** What {@see ContentOverwrite} answers instead of a success. Its message says whether anything was written. */
+/** {@see ContentOverwrite} wrote nothing. One that may have written is {@see OverwriteUnconfirmed}. */
 final class OverwriteRefused extends ToolFailure {
 }

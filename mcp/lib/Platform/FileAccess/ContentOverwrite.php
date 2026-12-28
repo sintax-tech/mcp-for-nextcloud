@@ -29,7 +29,8 @@ interface ContentOverwrite {
 	 *   they may not be read ({@see DownloadPermission}), and the ETag, size and modification time are compared instead
 	 * @param string $content the new bytes
 	 * @return void
-	 * @throws OverwriteRefused when the file is no longer the one read (nothing written), or the server wrote without the check
+	 * @throws OverwriteRefused when the file is no longer the one read; nothing was written
+	 * @throws OverwriteUnconfirmed when the server wrote without the check
 	 */
 	public function overwrite(string $userId, File $file, ?array $read, string $content): void;
 }

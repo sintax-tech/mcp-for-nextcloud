@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
 use OCA\Mcp\Platform\FileAccess\OverwriteRefused;
+use OCA\Mcp\Platform\FileAccess\OverwriteUnconfirmed;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
 
@@ -41,7 +42,7 @@ final class UncopiedOverwrite implements ContentOverwrite {
 		} catch (ToolFailure $e) {
 			throw new OverwriteRefused($e->getMessage(), 0, $e);
 		} catch (UncheckedWrite $e) {
-			throw new OverwriteRefused(EditingMessages::writeUnconfirmed(''), 0, $e);
+			throw new OverwriteUnconfirmed(EditingMessages::writeUnconfirmed(''), 0, $e);
 		}
 	}
 }

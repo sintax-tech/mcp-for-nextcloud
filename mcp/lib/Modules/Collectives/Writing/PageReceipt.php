@@ -38,4 +38,15 @@ final class PageReceipt {
 				default => CollectivesMessages::uncertain(),
 			}] + $extra;
 	}
+
+	/**
+	 * @param array<string, mixed> $requested the effect asked for
+	 * @param array<string, mixed>|null $observed the same keys as read back, null when the read failed
+	 * @param string $message what is not known about the write
+	 * @return array<string, mixed> the receipt of a write that went through without its check: `uncertain` even when the read matches
+	 */
+	public static function unconfirmed(array $requested, ?array $observed, string $message): array {
+		return ['status' => 'uncertain', 'nativeCallAttempted' => true, 'requested' => $requested]
+			+ ($observed === null ? [] : ['observed' => $observed]) + ['message' => $message];
+	}
 }

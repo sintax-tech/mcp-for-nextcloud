@@ -18,6 +18,7 @@ use OCA\Mcp\Modules\Collectives\Writing\PlanConfirmation;
 use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\OverwriteRefused;
+use OCA\Mcp\Platform\FileAccess\OverwriteUnconfirmed;
 use OCP\Files\File;
 use Throwable;
 
@@ -73,8 +74,11 @@ class EditPageHandler {
 		try {
 			$this->locks->capture(fn () => $this->writes->overwrite($uid, $file, $built['read'], $built['updated']), $file, $uid);
 		} catch (OverwriteRefused $e) {
-			// Not an attempt that may have failed halfway: the message says what happened.
+			// Nothing was written: not an attempt that may have failed halfway.
 			throw $e;
+		} catch (OverwriteUnconfirmed $e) {
+			// The page holds the new content, but what it replaced was never compared: never applied, whatever is read back.
+			return PageReceipt::unconfirmed($requested, $this->readBack($cid, (int)$built['page']['id'], $uid), $e->getMessage());
 		} catch (Throwable $e) {
 			$error = CollectivesGateway::failure($e)->getMessage();
 		}

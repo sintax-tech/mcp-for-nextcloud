@@ -125,6 +125,19 @@ final class CollectivesStaleEditTest extends TestCase {
 		self::assertSame([self::CONCURRENT, []], [CollectivesScene::$tree->nodes[self::PATH]['content'], CollectivesScene::$tree->ops]);
 	}
 
+	/** @return void A server that wrote without asking the check answers a structured uncertain receipt, neither applied nor an error. */
+	public function testAWriteWithoutTheCheckIsAnUncertainReceipt(): void {
+		$args = $this->arguments();
+		$plan = $this->call($args)->structured();
+		CollectivesScene::$tree->writeSignal = false;
+		$reply = $this->call($args + ['confirm' => true, 'etag' => $plan['etag'], 'plan_state' => $plan['plan_state']]);
+		self::assertTrue($reply->ok(), $reply->describe());
+		$receipt = $reply->json();
+		self::assertSame(['uncertain', true, $receipt['requested']['content_sha256']], [$receipt['status'], $receipt['nativeCallAttempted'], $receipt['observed']['content_sha256']]);
+		self::assertStringContainsString('could not be confirmed', $receipt['message']);
+		self::assertSame(['write ' . self::PATH], CollectivesScene::$tree->ops);
+	}
+
 	/** @return void Without the server's locking the plan and the confirmed call refuse alike. */
 	public function testWithoutNativeLockingNothingIsPlannedOrWritten(): void {
 		$args = $this->arguments();

@@ -46,6 +46,8 @@ final class McpModernProtocolTest extends TestCase {
 			],
 		], json_decode(json_encode($result->_meta->{'io.modelcontextprotocol/serverInfo'}, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 		$this->assertSame([0, 'private'], [$result->ttlMs, $result->cacheScope]);
+		$this->assertStringContainsString('explicitly pass confirm:false', $result->instructions);
+		$this->assertStringContainsString('confirmationWaivedBy', $result->instructions);
 		$this->assertStringContainsString('"capabilities":{"tools":{},"prompts":{"listChanged":false},"resources":{}}', json_encode($out['json']));
 	}
 

@@ -26,6 +26,11 @@ final class McpProtocolTest extends TestCase {
 		$this->assertSame('2025-06-18', $out['body']['result']['protocolVersion']);
 		$this->assertArrayHasKey('tools', $out['body']['result']['capabilities']);
 		$this->assertSame('mcp-for-cloud', $out['body']['result']['serverInfo']['name']);
+		$instructions = $out['body']['result']['instructions'];
+		$this->assertStringContainsString('execute immediately when an administrator', $instructions);
+		$this->assertStringContainsString('explicitly pass confirm:false', $instructions);
+		$this->assertStringContainsString('receipt with confirmationWaivedBy', $instructions);
+		$this->assertStringContainsString('Tell the user the policy waived confirmation', $instructions);
 	}
 
 	public function testInitializeWithoutClientInfoIsInvalidParams(): void {

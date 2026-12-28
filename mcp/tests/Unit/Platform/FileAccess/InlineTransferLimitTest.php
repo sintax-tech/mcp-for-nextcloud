@@ -39,16 +39,19 @@ final class InlineTransferLimitTest extends TestCase {
 
 	/**
 	 * @param int $bytes configured limit
-	 * @return void a file of exactly the limit fits even when each base64 character is a slash and json_encode escapes it
+	 * @return void a file of exactly the effective limit fits even when each base64 character is a slash and json_encode escapes it
 	 */
 	#[DataProvider('ceilings')]
 	public function testDefaultJsonEncodingFitsAtTheCeiling(int $bytes): void {
+		// post_max_size of the PHP that runs the test may lower the configured limit, as on a server.
+		$limit = $this->limit([InlineTransferLimit::KEY => (string)$bytes]);
+		$bytes = $limit->bytes();
 		$content = base64_encode(str_repeat("\xff", $bytes));
 		self::assertGreaterThanOrEqual(intdiv($bytes, 3) * 4, strspn($content, '/'));
 		$body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'files_replace_base64',
 			'arguments' => ['path' => '/' . str_repeat('é/', 2000), 'content_base64' => $content, 'etag' => str_repeat('a', 40), 'confirm' => true]]]);
 		self::assertStringContainsString('\\/\\/', $body);
-		self::assertLessThanOrEqual($this->limit([InlineTransferLimit::KEY => (string)$bytes])->bodyBytes(), strlen($body));
+		self::assertLessThanOrEqual($limit->bodyBytes(), strlen($body));
 	}
 
 	/** @return array<string, array{int}> */

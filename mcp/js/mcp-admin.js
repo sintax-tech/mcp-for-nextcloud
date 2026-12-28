@@ -3877,7 +3877,7 @@
 					lines.push(t('mcp', 'Off: the attachment tools are hidden from every user.'))
 				}
 				if (problems.includes('file-locking-disabled')) {
-					lines.push(t('mcp', 'Protection against concurrent file creation is reduced because Nextcloud file locking is disabled.'))
+					lines.push(t('mcp', 'Importing attachments requires Nextcloud file locking.'))
 				}
 				info.textContent = lines.join(' ')
 			}

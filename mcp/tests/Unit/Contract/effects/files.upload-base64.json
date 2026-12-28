@@ -1,0 +1,433 @@
+{
+    "tool": "files_upload_base64",
+    "grant": "files.create",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/Docs/new-1.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Save file sent in the chat",
+                            "action": "files_upload_base64",
+                            "path": "/Docs/new-1.pdf",
+                            "name": "new-1.pdf",
+                            "folder": "/Docs",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/Docs/new-1.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/Docs/new-1.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Save file sent in the chat",
+                            "action": "files_upload_base64",
+                            "path": "/Docs/new-1.pdf",
+                            "name": "new-1.pdf",
+                            "folder": "/Docs",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "files_upload_base64 carries no plan_state: a file that takes the name between plan and confirmation is refused, never overwritten"
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/Docs/new-1.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Save file sent in the chat",
+                            "action": "files_upload_base64",
+                            "path": "/Docs/new-1.pdf",
+                            "name": "new-1.pdf",
+                            "folder": "/Docs",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/Docs/new-1.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Docs/new-1.pdf\",\n    \"size\": 18,\n    \"etag\": \"e103+\",\n    \"fileId\": 103,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/new-1.pdf": "#103 %PDF-1.4 version 1",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": [
+                    "create /alice/files/Docs/new-1.pdf",
+                    "write /alice/files/Docs/new-1.pdf"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/Docs/new-2.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/new-1.pdf": "#103 %PDF-1.4 version 1",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": [
+                    "create /alice/files/Docs/new-1.pdf",
+                    "write /alice/files/Docs/new-1.pdf"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/Docs/new-2.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-2.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Save file sent in the chat",
+                            "action": "files_upload_base64",
+                            "path": "/Docs/new-2.pdf",
+                            "name": "new-2.pdf",
+                            "folder": "/Docs",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/new-1.pdf": "#103 %PDF-1.4 version 1",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": [
+                    "create /alice/files/Docs/new-1.pdf",
+                    "write /alice/files/Docs/new-1.pdf"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/Docs/new-2.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Docs/new-2.pdf\",\n    \"size\": 18,\n    \"etag\": \"e104+\",\n    \"fileId\": 104,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/new-1.pdf": "#103 %PDF-1.4 version 1",
+                    "/alice/files/Docs/new-2.pdf": "#104 %PDF-1.4 version 1",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": [
+                    "create /alice/files/Docs/new-1.pdf",
+                    "write /alice/files/Docs/new-1.pdf",
+                    "create /alice/files/Docs/new-2.pdf",
+                    "write /alice/files/Docs/new-2.pdf"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/Docs/new-3.pdf",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud. If the destination folder does not exist yet, create it first with files_mkdir."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/new-1.pdf": "#103 %PDF-1.4 version 1",
+                    "/alice/files/Docs/new-2.pdf": "#104 %PDF-1.4 version 1",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": [
+                    "create /alice/files/Docs/new-1.pdf",
+                    "write /alice/files/Docs/new-1.pdf",
+                    "create /alice/files/Docs/new-2.pdf",
+                    "write /alice/files/Docs/new-2.pdf"
+                ]
+            }
+        }
+    ]
+}

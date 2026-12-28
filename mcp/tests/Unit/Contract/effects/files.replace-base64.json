@@ -1,0 +1,489 @@
+{
+    "tool": "files_replace_base64",
+    "grant": "files.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#1>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file with content sent in the chat",
+                            "action": "files_replace_base64",
+                            "path": "/Docs/report.pdf",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Docs/report.pdf",
+                                "fileId": 102,
+                                "size": 17,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "message": "Nothing is written until you confirm. Confirm to write this content over the file."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#1>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#1>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file with content sent in the chat",
+                            "action": "files_replace_base64",
+                            "path": "/Docs/report.pdf",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Docs/report.pdf",
+                                "fileId": 102,
+                                "size": 17,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "message": "Nothing is written until you confirm. Confirm to write this content over the file."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "files_replace_base64 is bound to the ETag of its plan: a file changed after it is refused as a conflict, never answered with a new plan"
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#1>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 17 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file with content sent in the chat",
+                            "action": "files_replace_base64",
+                            "path": "/Docs/report.pdf",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Docs/report.pdf",
+                                "fileId": 102,
+                                "size": 17,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb",
+                            "maxBytes": 524288,
+                            "message": "Nothing is written until you confirm. Confirm to write this content over the file."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 original"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#1>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Docs/report.pdf\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 17,\n        \"etag\": \"e102\"\n    },\n    \"backup\": \"/MCP backups/Docs/report.pdf.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Docs/report.pdf.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 17,\n    \"size\": 18,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"f1b1010de9d77f55f63fadc131f173caa91b0c9c379469f5d390bae19b88c0fb\",\n    \"outcome\": \"replaced\",\n    \"verified\": true\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 version 1",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Docs": "dir #104",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak": "#105 %PDF-1.4 original"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Docs",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/Docs/report.pdf"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#2>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAy",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 version 1",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Docs": "dir #104",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak": "#105 %PDF-1.4 original"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Docs",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/Docs/report.pdf"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#2>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAy"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file with content sent in the chat**\n\nReplace the content of **/Docs/report.pdf** with the content you send.\n\n- Current size: 18 B\n- New size: 18 B\n- Detected type: **application/pdf**\n- A copy of the current file is saved first in **/MCP backups**.\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n\nNothing is written until you confirm. Confirm to write this content over the file.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to write this content over the file.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file with content sent in the chat",
+                            "action": "files_replace_base64",
+                            "path": "/Docs/report.pdf",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Docs/report.pdf",
+                                "fileId": 102,
+                                "size": 18,
+                                "etag": "<etag#2>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 18,
+                            "detectedType": "application/pdf",
+                            "sha256": "f2a9e1b03de163cc3b94fb29a9f6ae4f582ed2c6c44996bde49cf0e46d78298b",
+                            "maxBytes": 524288,
+                            "message": "Nothing is written until you confirm. Confirm to write this content over the file."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 version 1",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Docs": "dir #104",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak": "#105 %PDF-1.4 original"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Docs",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/Docs/report.pdf"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#2>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAy",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Docs/report.pdf\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 18,\n        \"etag\": \"e102+\"\n    },\n    \"backup\": \"/MCP backups/Docs/report.pdf.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Docs/report.pdf.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 18,\n    \"size\": 18,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"f2a9e1b03de163cc3b94fb29a9f6ae4f582ed2c6c44996bde49cf0e46d78298b\",\n    \"outcome\": \"replaced\",\n    \"verified\": true\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 version 2",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Docs": "dir #104",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320-2.bak": "#106 %PDF-1.4 version 1",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak": "#105 %PDF-1.4 original"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Docs",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/Docs/report.pdf",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320-2.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320-2.bak",
+                    "write /alice/files/Docs/report.pdf"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/Docs/report.pdf",
+                "etag": "<etag#3>",
+                "content_base64": "JVBERi0xLjQgdmVyc2lvbiAx",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Docs": "dir #101",
+                    "/alice/files/Docs/report.pdf": "#102 %PDF-1.4 version 2",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Docs": "dir #104",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320-2.bak": "#106 %PDF-1.4 version 1",
+                    "/alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak": "#105 %PDF-1.4 original"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Docs",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320.bak",
+                    "write /alice/files/Docs/report.pdf",
+                    "create /alice/files/MCP backups/Docs/report.pdf.20260921-141320-2.bak",
+                    "write /alice/files/MCP backups/Docs/report.pdf.20260921-141320-2.bak",
+                    "write /alice/files/Docs/report.pdf"
+                ]
+            }
+        }
+    ]
+}

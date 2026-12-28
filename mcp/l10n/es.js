@@ -1,6 +1,7 @@
 OC.L10N.register(
     "mcp",
     {
+    "Downloading the contents of this file is not allowed."  : "No está permitido descargar el contenido de este archivo.",
     "Item type" : "Tipo de elemento",
     "Collection" : "Colección",
     "Start date" : "Fecha de inicio",

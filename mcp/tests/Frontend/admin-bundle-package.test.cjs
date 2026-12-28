@@ -122,7 +122,6 @@ test('the packaged inspector attributes the unsupported News version to MCP for 
 	assert.equal(context.gateText('news_api', 'news'), 'The installed News app does not provide the required article API.')
 })
 
-
 test('the packaged inspector identifies why Activity is unavailable', { skip }, () => {
 	const page = emptyPage()
 	page.t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)

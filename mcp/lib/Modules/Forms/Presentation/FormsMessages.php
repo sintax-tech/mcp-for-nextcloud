@@ -22,7 +22,6 @@ final class FormsMessages {
 		. "\n  - Locked form: wait for the editing lock to expire. Archived form: review its state in Forms. Changed plan: review the replacement before confirming."
 		. "\n  - Stale list cursor or oversized list: start without the cursor and reduce the limit if needed. Oversized form structure: open the form in Forms.";
 
-
 	/** Reports absent and inaccessible forms identically.
 	 * @return string Client-safe localized refusal.
 	 */

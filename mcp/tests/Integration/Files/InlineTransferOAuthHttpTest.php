@@ -12,8 +12,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Transfer\FileReceiver;
 use OCA\Mcp\Platform\FileAccess\{CommonMessages, InlineTransferLimit};
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
-use OCA\Mcp\Tests\Integration\Support\{AdminWebSession, Http, LoginFactory, McpClient, NativeActorContext, NativeFileTree, OAuthConsentSession, OAuthWriteLifecycle};
-use OCP\EventDispatcher\IEventDispatcher;
+use OCA\Mcp\Tests\Integration\Support\{AdminWebSession, ConcurrentDavWriter, Http, McpClient, NativeFileTree, OAuthConsentSession, OAuthWriteLifecycle};
 use OCP\Files\Events\Node\{BeforeNodeWrittenEvent, NodeWrittenEvent};
 use OCP\Files\{File, Folder, IRootFolder};
 use OCP\{IAppConfig, IConfig, IUser, IUserManager, Server};
@@ -25,6 +24,7 @@ use OCP\Share\{IManager, IShare};
  */
 final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 	use AdminWebSession;
+	use ConcurrentDavWriter;
 
 	private const MIB = 1048576;
 	private const FOLDER = 'inline-transfer';
@@ -106,7 +106,7 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 		// The copy already holds the original: whatever comes now is after it.
 		$this->during(NodeWrittenEvent::class, static fn (string $path, int $size): bool => $size > 0 && str_contains($path, 'race.bin') && str_ends_with($path, '.bak'),
 			function () use (&$dav): void {
-				$dav = $this->put('race.bin', 'from another client');
+				$dav = $this->davPut(self::FOLDER . '/race.bin', 'from another client');
 			},
 			function () use ($etag, $state): void {
 				try {
@@ -130,7 +130,7 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 		$receipt = null;
 		$this->during(BeforeNodeWrittenEvent::class, static fn (string $path): bool => str_ends_with($path, '/locked.bin'),
 			function () use (&$dav): void {
-				$dav = $this->put('locked.bin', 'from another client');
+				$dav = $this->davPut(self::FOLDER . '/locked.bin', 'from another client');
 			},
 			function () use ($etag, $state, &$receipt): void {
 				$receipt = Server::get(FileReceiver::class)->replace($this->uid, $this->path('locked.bin'), 'from the tool', false, $etag, $state);
@@ -264,33 +264,6 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 	}
 
 	/**
-	 * Runs work in this process, as an MCP request would, and another client once at a native file event of it.
-	 *
-	 * @param class-string $event native node event
-	 * @param callable(string, int): bool $when whether the event of that node path and size is the moment
-	 * @param callable(): void $intruder the other client
-	 * @param callable(): void $work the operation under test
-	 * @return void
-	 */
-	private function during(string $event, callable $when, callable $intruder, callable $work): void {
-		$fired = false;
-		$listener = static function (NodeWrittenEvent|BeforeNodeWrittenEvent $signal) use (&$fired, $when, $intruder): void {
-			if (!$fired && $when($signal->getNode()->getPath(), (int)$signal->getNode()->getSize())) {
-				$fired = true;
-				$intruder();
-			}
-		};
-		$dispatcher = Server::get(IEventDispatcher::class);
-		$dispatcher->addListener($event, $listener);
-		try {
-			NativeActorContext::run($this->uid, fn () => Server::get(GrantPolicy::class)->within($this->uid, $work));
-		} finally {
-			$dispatcher->removeListener($event, $listener);
-		}
-		self::assertTrue($fired, 'the other client never wrote');
-	}
-
-	/**
 	 * @param string $name file in the test folder
 	 * @param string $bytes the new content
 	 * @return string plan_state of a files_replace_base64 plan over the file as it is now
@@ -299,16 +272,6 @@ final class InlineTransferOAuthHttpTest extends OAuthAccountTestCase {
 		$plan = $this->client->tool('files_replace_base64', ['path' => $this->path($name), 'content_base64' => base64_encode($bytes)]);
 		self::assertFalse($plan->isError(), $plan->describe());
 		return $plan->structured()['plan_state'];
-	}
-
-	/**
-	 * @param string $name file in the test folder
-	 * @param string $bytes content sent by the other client
-	 * @return int status of its WebDAV PUT
-	 */
-	private function put(string $name, string $bytes): int {
-		return Http::request('PUT', Http::BASE . '/remote.php/dav/files/' . rawurlencode($this->uid) . '/' . self::FOLDER . '/' . $name,
-			['Authorization: ' . LoginFactory::basic($this->uid)->authorization(), 'Content-Type: application/octet-stream'], $bytes)['status'];
 	}
 
 	/**

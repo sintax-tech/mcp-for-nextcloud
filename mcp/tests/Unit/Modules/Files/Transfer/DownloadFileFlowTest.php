@@ -87,6 +87,17 @@ final class DownloadFileFlowTest extends TransferFlowTestCase {
 		$this->assertRefused(TransferMessages::changedDuringRead(), fn () => $this->download(self::PATH));
 	}
 
+	/** @return void permission lost during a read suppresses the binary reply */
+	public function testDownloadPermissionIsCheckedAgainAfterReading(): void {
+		$this->tree->nodes[self::NODE] = ['scope' => 'shared', 'download' => true] + $this->tree->nodes[self::NODE];
+		$this->tree->afterOpen = function (string $path): void {
+			$this->tree->nodes[$path]['download'] = false;
+		};
+
+		$this->assertRefused('Downloading the contents of this item is not allowed.', fn () => $this->download(self::PATH));
+		self::assertSame([self::NODE], $this->tree->opened);
+	}
+
 	/** @return void a received share follows its download permission; without a readable share it is refused */
 	public function testShareWithoutDownloadPermission(): void {
 		foreach ([[true, true], [null, true], [false, false]] as [$permission, $allowed]) {
@@ -128,7 +139,7 @@ final class DownloadFileFlowTest extends TransferFlowTestCase {
 		try {
 			return (new FileSender(new FilesCallContext($roots), new HashableFile($guard)))->read('alice', '/s.txt', 10)['bytes'] === 'abc';
 		} catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $e) {
-			self::assertSame(TransferMessages::downloadNotAllowed(), $e->getMessage());
+			self::assertSame('Downloading the contents of this item is not allowed.', $e->getMessage());
 			self::assertSame(0, $opened);
 			return false;
 		}

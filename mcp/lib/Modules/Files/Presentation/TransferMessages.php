@@ -84,11 +84,6 @@ final class TransferMessages {
 		return Translator::t('The file changed while it was read; nothing was returned. Try again.');
 	}
 
-	/** @return string the refusal of a file shared without download permission */
-	public static function downloadNotAllowed(): string {
-		return Translator::t('The person who shared this file does not allow downloading it.');
-	}
-
 	/** @return string the refusal of a confirmed replacement without the planned ETag */
 	public static function etagRequired(): string {
 		return Translator::t('Confirm the replacement with the ETag from its plan. Nothing was written.');

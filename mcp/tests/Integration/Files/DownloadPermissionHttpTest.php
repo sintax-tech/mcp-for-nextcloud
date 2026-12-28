@@ -48,6 +48,10 @@ final class DownloadPermissionHttpTest extends OAuthAccountTestCase {
 			$args = ['path' => $path];
 
 			self::assertSame($bytes, $client->tool('files_read', $args)->structured()['text']);
+			$embedded = $client->tool('files_download', $args);
+			self::assertTrue($embedded->ok(), $embedded->raw);
+			$resources = array_values(array_filter($embedded->result()['content'], static fn (array $block): bool => $block['type'] === 'resource'));
+			self::assertSame(base64_encode($bytes), $resources[0]['resource']['blob']);
 			self::assertSame($bytes, $this->resource($tokens['access_token'], $path)['result']['contents'][0]['text']);
 			$issued = $client->write('files_checkout', $args);
 			self::assertTrue($issued->ok(), $issued->raw);
@@ -68,6 +72,11 @@ final class DownloadPermissionHttpTest extends OAuthAccountTestCase {
 			$read = $client->tool('files_read', $args);
 			self::assertTrue($read->isError());
 			self::assertStringNotContainsString($bytes, $read->raw);
+			$embedded = $client->tool('files_download', $args);
+			self::assertTrue($embedded->isError(), $embedded->raw);
+			self::assertStringContainsString('Downloading the contents of this item is not allowed.', $embedded->text());
+			self::assertStringNotContainsString($bytes, $embedded->raw);
+			self::assertStringNotContainsString(base64_encode($bytes), $embedded->raw);
 			$resource = $this->resource($tokens['access_token'], $path);
 			self::assertArrayHasKey('error', $resource);
 			self::assertStringNotContainsString($bytes, json_encode($resource, JSON_THROW_ON_ERROR));

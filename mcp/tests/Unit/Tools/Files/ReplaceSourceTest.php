@@ -264,13 +264,14 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 			$this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
 			$this->createMock(\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class),
 		);
+		$expected = \OCA\Mcp\Modules\Files\Writing\ExpectedFile::holding($this->tree->node(self::ABS), 'fixture');
 		foreach ([false, true] as $allowedOnOpen) {
 			$this->tree->nodes[self::ABS]['download'] = $allowedOnOpen;
 			$this->tree->afterOpen = function (): void {
 				$this->tree->nodes[self::ABS]['download'] = false;
 			};
 			$result = $receipt->read($this->tree->rootFolder(), 'alice', self::REL, 7, hash('sha256', 'fixture'),
-				['size' => 7, 'fileId' => $id], '', false);
+				['size' => 7, 'fileId' => $id, 'etag' => $expected->etag], '', $expected, false);
 			self::assertSame('uncertain', $result['outcome']);
 			self::assertArrayNotHasKey('sha256', $result);
 			self::assertSame($allowedOnOpen ? [self::ABS] : [], $this->tree->opened);

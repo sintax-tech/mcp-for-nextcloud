@@ -12,11 +12,10 @@ use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Hashing\HashableFile;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 use OCA\Mcp\Modules\Files\Presentation\TransferMessages;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCP\Files\File;
 use OCP\Files\Folder;
-use OCP\Files\Storage\ISharedStorage;
-use OCP\Share\IShare;
 
 /**
  * Reads the exact bytes of one visible file for whatever channel delivers them. The file is admitted on every alias,
@@ -43,14 +42,14 @@ final class FileSender {
 		return $this->context->run($userId, function (Folder $root) use ($path, $limit): array {
 			$path = PathGuard::normalize($path);
 			$file = $this->files->get($root, $path);
-			self::assertDownloadable($file);
+			DownloadPermission::assertAllowed($file);
 			$before = self::state($file);
 			if ($before['size'] > $limit) {
 				throw new ToolFailure(TransferMessages::tooLargeToSend($before['size'], $limit));
 			}
 			$bytes = self::content($file, $before['size']);
 			$after = $this->files->fresh($root, $path);
-			self::assertDownloadable($after);
+			DownloadPermission::assertAllowed($after);
 			if (strlen($bytes) !== $before['size'] || self::state($after) !== $before) {
 				throw new ToolFailure(TransferMessages::changedDuringRead());
 			}
@@ -76,23 +75,6 @@ final class FileSender {
 			fclose($stream);
 		}
 		return $bytes === false ? throw new ToolFailure(ReadingMessages::readFailed()) : $bytes;
-	}
-
-	/**
-	 * @param File $file one resolution of the file
-	 * @return void
-	 * @throws ToolFailure when it came through a share that turned downloads off or cannot be read
-	 */
-	private static function assertDownloadable(File $file): void {
-		$storage = $file->getStorage();
-		if (!$storage->instanceOfStorage(ISharedStorage::class)) {
-			return;
-		}
-		// The storage is a wrapper that forwards getShare() to the share it wraps, as the Nextcloud WebDAV nodes read it.
-		$share = is_callable([$storage, 'getShare']) ? $storage->getShare() : null;
-		if (!$share instanceof IShare || $share->getAttributes()?->getAttribute('permissions', 'download') === false) {
-			throw new ToolFailure(TransferMessages::downloadNotAllowed());
-		}
 	}
 
 	/**

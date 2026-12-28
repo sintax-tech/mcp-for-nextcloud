@@ -145,6 +145,9 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		$root = $this->createMock(Folder::class);
 		$file = $this->createMock(File::class);
 		$copy = $this->createMock(File::class);
+		$storage = $this->createStub(\OCP\Files\Storage\IStorage::class);
+		$file->method('getStorage')->willReturn($storage);
+		$copy->method('getStorage')->willReturn($storage);
 		$stream = fopen('php://memory', 'w+');
 		fwrite($stream, str_repeat('g', 100000));
 		rewind($stream);

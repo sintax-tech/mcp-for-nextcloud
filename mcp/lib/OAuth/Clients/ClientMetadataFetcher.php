@@ -57,13 +57,18 @@ class ClientMetadataFetcher {
 		return $metadata;
 	}
 
+	/** @return bool Whether Nextcloud enforces its native SSRF policy for signing-key requests. */
+	public function protectsSigningKeyRequests(): bool {
+		return !$this->config->getSystemValueBool('allow_local_remote_servers', false);
+	}
+
 	/**
 	 * Runs before the cache lookup, so removing a host from the allowlist blocks it even with a cached document.
 	 *
 	 * @param string $clientId client_id from the authorization request
 	 * @return bool true for an https URL with a path, no credentials/fragment, and an allowlisted host
 	 */
-	private function allowed(string $clientId): bool {
+	public function allowed(string $clientId): bool {
 		$parts = parse_url($clientId);
 		if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])
 			|| isset($parts['fragment']) || trim($parts['path'] ?? '', '/') === '') {
@@ -111,6 +116,6 @@ class ClientMetadataFetcher {
 		$uris = array_values(array_filter($data['redirect_uris'], 'is_string'));
 		$name = is_string($data['client_name'] ?? null) && trim($data['client_name']) !== ''
 			? mb_substr(trim($data['client_name']), 0, 100) : (string)parse_url($clientId, PHP_URL_HOST);
-		return new ClientMetadata($clientId, $name, $uris);
+		return new ClientMetadata($clientId, $name, $uris, signingKeys: Assertions\ClientSigningKeys::fromMetadata($data));
 	}
 }

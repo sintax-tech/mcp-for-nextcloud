@@ -59,6 +59,14 @@ final class OAuthStoreTest extends TestCase {
 	}
 
 	/** Rotation is single use only under the writer's transaction: outside one it refuses to run at all. */
+	/** @return void Signed authentication remains on the grant and follows the spent hash. */
+	public function testSignedRotationPreservesAuthenticationOnCurrentAndSpentRows(): void {
+		$this->db->tables['mcp_oauth_tokens'] = [['client_auth_method' => 'private_key_jwt'] + $this->grant()];
+		$this->assertTrue($this->rotate(1, 'old-1', 'new-access', 4000, 'new-refresh', 8000));
+		$this->assertSame('private_key_jwt', $this->store->findByRefresh('new-refresh')['client_auth_method']);
+		$this->assertSame('private_key_jwt', $this->store->findSpent('old-1')['client_auth_method']);
+	}
+
 	public function testARotationOutsideATransactionIsRefusedAndChangesNothing(): void {
 		$this->db->tables['mcp_oauth_tokens'] = [$this->grant()];
 		try {

@@ -182,7 +182,7 @@ class OAuthStore {
 		// Never retain the plaintext refresh token; the spent record keeps the lineage's epoch and generation.
 		$this->insert(self::SPENT, ['refresh_hash' => $oldRefreshHash, 'user_id' => $row['user_id'],
 			'client_id' => $row['client_id'], 'grant_id' => $id, 'expires_at' => (int)$row['refresh_expires'],
-			'auth_global_epoch' => (string)$row['auth_global_epoch'], 'auth_gen' => (string)$row['auth_gen']]);
+			'auth_global_epoch' => (string)$row['auth_global_epoch'], 'auth_gen' => (string)$row['auth_gen']] + (isset($row['client_auth_method']) ? ['client_auth_method' => $row['client_auth_method']] : []));
 		return true;
 	}
 

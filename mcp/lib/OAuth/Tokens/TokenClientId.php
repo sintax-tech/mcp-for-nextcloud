@@ -14,7 +14,7 @@ use OCP\IRequest;
  *
  * Some clients configured with a client_id and an empty secret send `Authorization: Basic base64(client_id:)` and no
  * client_id parameter. This is an interoperability extension for public clients only: nothing is authenticated, no
- * secret is ever accepted or checked, and the metadata keeps announcing only `none`. TokenService still binds the code
+ * secret is ever accepted or checked, by this extension. TokenService still binds the code
  * or the refresh token to the exact client_id, redirect URI, PKCE verifier, resource and generations.
  *
  * Whenever the request parameters (IRequest::getParams(), which merges query, body and route parameters) contain a

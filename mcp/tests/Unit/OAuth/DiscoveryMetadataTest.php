@@ -39,7 +39,8 @@ final class DiscoveryMetadataTest extends TestCase {
 			$this->assertSame($issuer . '/oauth/authorize', $data['authorization_endpoint']);
 			$this->assertSame($issuer . '/oauth/token', $data['token_endpoint']);
 			$this->assertSame(['S256'], $data['code_challenge_methods_supported']);
-			$this->assertSame(['none'], $data['token_endpoint_auth_methods_supported']);
+			$this->assertSame(['none', 'private_key_jwt'], $data['token_endpoint_auth_methods_supported']);
+			$this->assertSame(['RS256'], $data['token_endpoint_auth_signing_alg_values_supported']);
 			$this->assertTrue($data['client_id_metadata_document_supported']);
 			$this->assertArrayNotHasKey('registration_endpoint', $data);
 			$documents[] = $data;

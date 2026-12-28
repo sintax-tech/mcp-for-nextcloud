@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\OAuth;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 
 use OCA\Mcp\Controller\OAuthController;
+use OCA\Mcp\OAuth\Clients\Assertions\TokenClientAuthentication;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\OAuth\Authorization\AuthorizationRequest;
 use OCA\Mcp\OAuth\Authorization\AuthorizationValidator;
@@ -51,6 +52,8 @@ final class TokenEndpointRig {
 
 	public readonly InMemoryOAuthStore $store;
 	public readonly TokenService $service;
+	public readonly ClientsTable $clients;
+	public ?TokenClientAuthentication $clientAuthentication = null;
 	public readonly AccessTokenAuthenticator $authenticator;
 
 	/** @var array<string,mixed> parameters of the next token request */
@@ -85,7 +88,7 @@ final class TokenEndpointRig {
 		$writer = InMemoryConfig::writer($appConfig, $this->store);
 		$gate = new TokenOwnerGate($users, $policy, $writer, $mock(IUserConfig::class), $mock(IAppConfig::class), new NullLogger(),
 			InMemoryConfig::noCauses($test));
-		$clients = new ClientsTable($test);
+		$clients = $this->clients = new ClientsTable($test);
 		$clients->custom([
 			['id' => 'aaaaaaaaaaaa', 'name' => 'Synthetic', 'enabled' => true, 'redirectUris' => [self::REDIRECT]],
 			['id' => 'bbbbbbbbbbbb', 'name' => 'Other', 'enabled' => true, 'redirectUris' => [self::OTHER_REDIRECT]],
@@ -136,14 +139,14 @@ final class TokenEndpointRig {
 	 *
 	 * @param array<string,mixed> $params the request parameters
 	 * @param string $header the raw Authorization header, '' for none
-	 * @return array{status:int, body:array<string,mixed>} the HTTP status and the JSON body
+	 * @return array{status:int, body:array<string,mixed>, throttled:bool} the HTTP status and the JSON body
 	 */
 	public function token(array $params, string $header = ''): array {
 		$this->params = $params;
 		$this->header = $header;
 		$response = $this->controller()->token();
 		$this->test->assertInstanceOf(JSONResponse::class, $response);
-		return ['status' => $response->getStatus(), 'body' => $response->getData()];
+		return ['status' => $response->getStatus(), 'body' => $response->getData(), 'throttled' => $response->isThrottled()];
 	}
 
 	/**
@@ -157,7 +160,11 @@ final class TokenEndpointRig {
 		$request->method('getParams')->willReturnCallback(fn (): array => $this->params);
 		$request->method('getHeader')->willReturnCallback(fn (string $name): string => strcasecmp($name, 'Authorization') === 0 ? $this->header : '');
 		$resolver = $mock(ClientResolver::class);
+		$urls = $mock(ResourceUrl::class);
+		$urls->method('issuer')->willReturn(rtrim(self::RESOURCE, '/'));
+		$urls->method('endpoint')->with('oauth/token')->willReturn(self::RESOURCE . 'oauth/token');
 		return new OAuthController('mcp', $request, $mock(IUserSession::class), $mock(ISession::class), $mock(IURLGenerator::class),
-			new AuthorizationValidator($resolver), $this->service, $mock(GrantPolicy::class), $mock(ResourceUrl::class));
+			new AuthorizationValidator($resolver), $this->service, $mock(GrantPolicy::class), $urls,
+			$this->clientAuthentication ?? AssertionTestFixture::unusedAuthentication());
 	}
 }

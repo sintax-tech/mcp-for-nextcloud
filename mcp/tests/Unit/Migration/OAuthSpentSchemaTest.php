@@ -14,6 +14,7 @@ use OCA\Mcp\Migration\Version000500Date20260930000000;
 use OCA\Mcp\Migration\Version000700Date20261001000000;
 use OCA\Mcp\Migration\Version000800Date20261002000000;
 use OCA\Mcp\Migration\Version000800Date20261002010000;
+use OCA\Mcp\Migration\Version001800Date20261228000000;
 use OCP\DB\ISchemaWrapper;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,7 @@ final class OAuthSpentSchemaTest extends TestCase {
 			$wrapper = $this->createMock(ISchemaWrapper::class);
 			$wrapper->method('hasTable')->willReturnCallback(fn ($name) => $schema->hasTable($name));
 			$wrapper->method('createTable')->willReturnCallback(fn ($name) => $schema->createTable($name));
+			$wrapper->method('getTable')->willReturnCallback(fn ($name) => $schema->getTable($name));
 			$output = $this->createMock(IOutput::class);
 			$closure = fn () => $wrapper;
 			foreach ([new Version000500Date20260930000000(), new Version000700Date20261001000000(),
@@ -45,6 +47,12 @@ final class OAuthSpentSchemaTest extends TestCase {
 			$this->assertSame(512, $table->getColumn('client_id')->getLength());
 			$this->assertTrue($table->hasIndex('mcp_oauth_spent_exp'));
 			$this->assertTrue($table->hasIndex('mcp_oauth_spent_uid'));
+			$assertions = new Version001800Date20261228000000();
+			$this->assertSame($wrapper, $assertions->changeSchema($output, $closure, []));
+			$this->assertNull($assertions->changeSchema($output, $closure, []));
+			$this->assertFalse($table->getColumn('client_auth_method')->getNotnull());
+			$this->assertFalse($schema->getTable('mcp_oauth_tokens')->getColumn('client_auth_method')->getNotnull());
+			$this->assertSame(['assertion_key'], $schema->getTable('mcp_oauth_assertions')->getPrimaryKey()->getColumns());
 			foreach ([new MySQLPlatform(), new PostgreSQLPlatform(), new SQLitePlatform()] as $platform) {
 				$this->assertNotEmpty($schema->toSql($platform));
 			}

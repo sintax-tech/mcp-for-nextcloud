@@ -9658,7 +9658,7 @@
 		 * @return {string}
 		 */
 		function moduleName(module) {
-			return { ...window.OCA.Mcp.Admin.routineGrants?.moduleLabels(), files: t('mcp', 'Files'), notes: t('mcp', 'Notes'), deck: t('mcp', 'Deck'), calendar: t('mcp', 'Calendar'), contacts: t('mcp', 'Contacts'), tasks: t('mcp', 'Tasks'), talk: t('mcp', 'Talk'), people: t('mcp', 'People'), logs: t('mcp', 'Server log'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), polls: t('mcp', 'Polls'), collectives: t('mcp', 'Collectives') }[module] || module
+			return { ...window.OCA.Mcp.Admin.routineGrants?.moduleLabels(), files: t('mcp', 'Files'), notes: t('mcp', 'Notes'), deck: t('mcp', 'Deck'), calendar: t('mcp', 'Calendar'), contacts: t('mcp', 'Contacts'), tasks: t('mcp', 'Tasks'), talk: t('mcp', 'Talk'), people: t('mcp', 'People'), logs: t('mcp', 'Server log'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), activity: t('mcp', 'Activity'), polls: t('mcp', 'Polls'), collectives: t('mcp', 'Collectives') }[module] || module
 		}
 
 		/** Resolve the translated operation label, falling back to its catalog ID.
@@ -9671,10 +9671,17 @@
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).
 		 * @param {string} gate effective access blocking gate code
+		 * @param {string} [module] module whose capability blocked access
 		 * @return {string}
 		 */
-		function gateText(gate) {
-			const version = context.shown?.newsUnsupportedVersion
+		function gateText(gate, module) {
+			const capability = context.shown?.capabilityReasons?.[module]
+			const version = capability?.code === gate ? capability.version : undefined
+			if (gate === 'activity_version' && version) {
+				return t('mcp', 'Activity {version} is outside the supported range: {minimum} or later, below {exclusiveMaximum}.', {
+					version, minimum: capability.minimum, exclusiveMaximum: capability.exclusiveMaximum,
+				})
+			}
 			return {
 				account: t('mcp', 'The account does not exist or is disabled.'),
 				service: t('mcp', 'The MCP service is switched off.'),
@@ -9685,6 +9692,9 @@
 				news_version: version ? t('mcp', 'MCP for Cloud does not support News {version}.', { version })
 					: t('mcp', 'MCP for Cloud does not support the installed News version.'),
 				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
+				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
+				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
+				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
 				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),
@@ -9940,7 +9950,7 @@
 					activation: context.activationText(pending[0].activationRequired),
 					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
 				}, undefined, { escape: false })
-				const detail = [blocked !== null && !general ? context.gateText(blocked) : '', source, scope, activation].filter(Boolean).join(' — ')
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)
@@ -9983,7 +9993,7 @@
 				return context.el('tr', {}, [
 					context.el('th', { scope: 'row', textContent: context.moduleName(row.module) + ': ' + context.operationName(row.operation) }),
 					context.el('td', { textContent: context.resultText(row.allowed), className: 'mcp-inspector-' + (row.allowed === true ? 'allowed' : row.allowed === false ? 'blocked' : 'unknown') }),
-					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate) }),
+					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate, row.module) }),
 					context.el('td', { textContent: context.grantText(row) + scope }),
 					context.el('td', { textContent: row.activationRequired?.length ? context.activationText(row.activationRequired) : '—' }),
 				])

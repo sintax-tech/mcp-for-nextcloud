@@ -158,6 +158,7 @@
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteReader",
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteNative",
             "OCA\\Mcp\\Modules\\Collectives\\Integration\\CollectivesMarkdownPolicy",
+            "OCA\\Mcp\\Access\\Grants\\ActivityAvailability",
             "OCA\\Mcp\\Access\\Grants\\NewsAvailability",
             "OCA\\Mcp\\Mcp\\Tools\\Discovery\\CapabilityRegistry",
             "OCA\\Mcp\\Mcp\\Tools\\ToolRegistry",

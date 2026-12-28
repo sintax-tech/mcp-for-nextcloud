@@ -3156,6 +3156,22 @@
     "The attachment exceeds the limit of %d bytes." : "Der Anhang überschreitet das Limit von %d Byte.",
     "The source file stays in place. Anyone who can read the page may see the attachment." : "Die Quelldatei bleibt erhalten. Wer die Seite lesen kann, kann auch den Anhang sehen.",
     "Attach **%s** to page **%s** (%d bytes)." : "**%s** an die Seite **%s** anhängen (%d Byte).",
-    "The attachment may be incomplete. Check the page attachments before trying again." : "Der Anhang ist möglicherweise unvollständig. Prüfe vor einem weiteren Versuch die Anhänge der Seite."
+    "The attachment may be incomplete. Check the page attachments before trying again." : "Der Anhang ist möglicherweise unvollständig. Prüfe vor einem weiteren Versuch die Anhänge der Seite.",
+    "Write confirmation policies" : "Richtlinien für Schreibbestätigungen",
+    "Writes require confirmation by default. A policy allows the selected operation to run immediately for the listed users or groups, subject to their existing permissions. Prompt injection can trigger an eligible write. Each use is audited." : "Schreibvorgänge müssen standardmäßig bestätigt werden. Eine Richtlinie erlaubt den aufgeführten Benutzern oder Gruppen, den gewählten Vorgang im Rahmen ihrer vorhandenen Berechtigungen sofort auszuführen. Eine Prompt-Injection kann einen erfassten Schreibvorgang auslösen. Jede Nutzung wird protokolliert.",
+    "User IDs (comma-separated)" : "Benutzer-IDs (durch Kommas getrennt)",
+    "Group IDs (comma-separated)" : "Gruppen-IDs (durch Kommas getrennt)",
+    "Use a folder path inside each user’s private local Files. The immediate parent of the new item must already exist." : "Verwenden Sie einen Ordnerpfad im privaten lokalen Dateibereich jedes Benutzers. Der Ordner, in dem das neue Element erstellt wird, muss bereits vorhanden sein.",
+    "Maximum file size (bytes)" : "Maximale Dateigröße (Bytes)",
+    "Extensions (optional, comma-separated)" : "Dateiendungen (optional, durch Kommas getrennt)",
+    "Enable policy" : "Richtlinie aktivieren",
+    "Policy revoked." : "Richtlinie widerrufen.",
+    "Enter at least one user or group ID." : "Geben Sie mindestens eine Benutzer- oder Gruppen-ID ein.",
+    "Could not load confirmation policies." : "Bestätigungsrichtlinien konnten nicht geladen werden.",
+    "An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan." : "Eine Administratorrichtlinie kann die Bestätigung für diesen Vorgang aussetzen. Verwenden Sie confirm: false, um einen Plan anzufordern.",
+    "Users" : "Benutzer",
+    "Extensions" : "Dateiendungen",
+    "Send true only after the user approves the plan." : "Senden Sie true erst, nachdem der Benutzer den Plan genehmigt hat.",
+    "Confirmation waived by policy" : "Bestätigung durch Richtlinie ausgesetzt"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

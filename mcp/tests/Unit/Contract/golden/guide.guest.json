@@ -18,6 +18,7 @@
                         "title": "Files",
                         "count": 33,
                         "notes": [
+                            "An administrator may waive confirmation for new files and folders inside a private local folder. The parent must exist. File size and extension restrictions may apply. Use confirm:false for a plan. A waived receipt identifies its policy. Prompt injection can trigger a covered write, and each use is audited.",
                             "When the administrator enables chat views and the client supports MCP Apps, the chat can display the same write plan with a paged card, including the before and after excerpts for text and Office edits. Ask for approval in chat and keep the fallback text available. A receipt can link to a readable file in Nextcloud.",
                             "Paths are absolute inside the folder of the user calling and start at \"/\"; they are never relative and never leave the storage Nextcloud already lets that user reach.",
                             "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it is one of the user's own favorites, and is null when Nextcloud cannot tell (never read null as false).",
@@ -73,7 +74,7 @@
                             {
                                 "name": "files_mkdir",
                                 "title": "Create folder",
-                                "description": "Create a folder, including intermediate levels when missing. Refuses if destination already exists and never deletes existing contents. If destination is outside your personal folder, ask the user first and retry with confirm_shared.",
+                                "description": "Create a folder, including intermediate levels when missing. Refuses if destination already exists and never deletes existing contents. If destination is outside your personal folder, ask the user first and retry with confirm_shared. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                                 "read_only": false,
                                 "destructive": false,
                                 "confirmation": [
@@ -231,7 +232,7 @@
                             {
                                 "name": "files_create",
                                 "title": "Create text file",
-                                "description": "Create a NEW small text file with its content inline: .md, .txt, .csv, .json, .html, .xml, .yaml, .yml, up to 1 MB of UTF-8. Never overwrites a file with content: an existing name is refused (use files_edit or files_checkout to change it). For any other type or a larger file use files_upload. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.",
+                                "description": "Create a NEW small text file with its content inline: .md, .txt, .csv, .json, .html, .xml, .yaml, .yml, up to 1 MB of UTF-8. Never overwrites a file with content: an existing name is refused (use files_edit or files_checkout to change it). For any other type or a larger file use files_upload. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                                 "read_only": false,
                                 "destructive": false,
                                 "confirmation": [

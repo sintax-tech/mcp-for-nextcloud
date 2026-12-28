@@ -22,7 +22,7 @@ final class WriteCardResult {
 	/** Readable receipt facts. Protocol status, internal IDs and raw enum values stay in the full receipt. */
 	private const RECEIPT_DETAIL = [
 		'message', 'verified', 'success', 'sent', 'copiedToSent', 'deleted', 'recoveryConfirmed', 'size', 'count',
-		'location', 'organization', 'emails', 'phones', 'duedate', 'assignedUsers', 'description', 'docx_message',
+		'location', 'organization', 'emails', 'phones', 'duedate', 'assignedUsers', 'description', 'docx_message', 'confirmationWaivedBy',
 	];
 
 	/**
@@ -134,6 +134,7 @@ final class WriteCardResult {
 			'phones' => Translator::t('Phones'),
 			'duedate' => Translator::t('Due date'),
 			'assignedUsers' => Translator::t('Assignees'),
+			'confirmationWaivedBy' => Translator::t('Confirmation waived by policy'),
 		};
 	}
 

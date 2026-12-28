@@ -409,6 +409,24 @@
             "resolves": "ChatAppsController::update"
         },
         {
+            "name": "confirmation_policies#index",
+            "url": "/api/confirmation-policies",
+            "verb": "GET",
+            "resolves": "ConfirmationPoliciesController::index"
+        },
+        {
+            "name": "confirmation_policies#create",
+            "url": "/api/confirmation-policies",
+            "verb": "POST",
+            "resolves": "ConfirmationPoliciesController::create"
+        },
+        {
+            "name": "confirmation_policies#revoke",
+            "url": "/api/confirmation-policies/{id}",
+            "verb": "DELETE",
+            "resolves": "ConfirmationPoliciesController::revoke"
+        },
+        {
             "name": "chat_attachments#show",
             "url": "/api/chat-attachments",
             "verb": "GET",

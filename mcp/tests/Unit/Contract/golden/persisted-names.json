@@ -48,6 +48,7 @@
             "OCA\\Mcp\\Access\\Excluding\\ItemProtectionSnapshotReader",
             "OCA\\Mcp\\Access\\ResourceScope\\ScopeReader",
             "OCA\\Mcp\\Access\\ResourceScope\\FileReferenceScope",
+            "OCA\\Mcp\\Mcp\\Confirmation\\PrivateCreationBoundary",
             "OCA\\Mcp\\Platform\\FileAccess\\AttachmentFiles",
             "OCA\\Mcp\\Platform\\FileAccess\\NewFileDestination",
             "OCA\\Mcp\\Platform\\FileAccess\\FileReplacement",

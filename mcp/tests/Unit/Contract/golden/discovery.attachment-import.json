@@ -214,7 +214,7 @@
                     {
                         "name": "files_mkdir",
                         "title": "Create folder",
-                        "description": "Create a folder, including intermediate levels when missing. Refuses if destination already exists and never deletes existing contents. If destination is outside your personal folder, ask the user first and retry with confirm_shared.",
+                        "description": "Create a folder, including intermediate levels when missing. Refuses if destination already exists and never deletes existing contents. If destination is outside your personal folder, ask the user first and retry with confirm_shared. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -229,7 +229,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan."
                                 }
                             },
                             "additionalProperties": false,
@@ -1154,7 +1154,7 @@
                     {
                         "name": "files_create",
                         "title": "Create text file",
-                        "description": "Create a NEW small text file with its content inline: .md, .txt, .csv, .json, .html, .xml, .yaml, .yml, up to 1 MB of UTF-8. Never overwrites a file with content: an existing name is refused (use files_edit or files_checkout to change it). For any other type or a larger file use files_upload. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.",
+                        "description": "Create a NEW small text file with its content inline: .md, .txt, .csv, .json, .html, .xml, .yaml, .yml, up to 1 MB of UTF-8. Never overwrites a file with content: an existing name is refused (use files_edit or files_checkout to change it). For any other type or a larger file use files_upload. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1173,7 +1173,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan."
                                 }
                             },
                             "additionalProperties": false,
@@ -11633,7 +11633,7 @@
                     {
                         "name": "notifications_send",
                         "title": "Send notification to yourself",
-                        "description": "Sends one native Nextcloud notification to the authenticated user only. It appears in their notification list. Push delivery depends on the device and Nextcloud push settings. Dismissing it from the list later cannot recall what was already delivered. There is no recipient parameter and no way to reach another account. subject is one line of plain text; message is optional plain text; link is optional and must be a URL of this Nextcloud instance. HTML and control characters are refused. The notification is shown as coming from MCP for Cloud. Nothing is sent until the same call returns with confirm set to true; the receipt is read back from the Notifications app, and an uncertain result is reported and never retried. Requires the opt-in notifications.send grant and an enabled Notifications app with a compatible native API.",
+                        "description": "Sends one native Nextcloud notification to the authenticated user only. It appears in their notification list. Push delivery depends on the device and Nextcloud push settings. Dismissing it from the list later cannot recall what was already delivered. There is no recipient parameter and no way to reach another account. subject is one line of plain text; message is optional plain text; link is optional and must be a URL of this Nextcloud instance. HTML and control characters are refused. The notification is shown as coming from MCP for Cloud. Nothing is sent until the same call returns with confirm set to true; the receipt is read back from the Notifications app, and an uncertain result is reported and never retried. Requires the opt-in notifications.send grant and an enabled Notifications app with a compatible native API. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                         "inputSchema": {
                             "type": "object",
                             "additionalProperties": false,
@@ -11659,7 +11659,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan."
                                 }
                             }
                         },

@@ -3206,6 +3206,22 @@
     "The attachment exceeds the limit of %d bytes." : "O anexo excede o limite de %d bytes.",
     "The source file stays in place. Anyone who can read the page may see the attachment." : "O arquivo de origem permanece no lugar. Quem puder ler a página poderá ver o anexo.",
     "Attach **%s** to page **%s** (%d bytes)." : "Anexar **%s** à página **%s** (%d bytes).",
-    "The attachment may be incomplete. Check the page attachments before trying again." : "O anexo pode estar incompleto. Confira os anexos da página antes de tentar novamente."
+    "The attachment may be incomplete. Check the page attachments before trying again." : "O anexo pode estar incompleto. Confira os anexos da página antes de tentar novamente.",
+    "Write confirmation policies" : "Políticas de confirmação de escrita",
+    "Writes require confirmation by default. A policy allows the selected operation to run immediately for the listed users or groups, subject to their existing permissions. Prompt injection can trigger an eligible write. Each use is audited." : "Por padrão, escritas exigem confirmação. Uma política permite que a operação selecionada seja executada imediatamente para os usuários ou grupos listados, conforme suas permissões atuais. Uma injeção de prompt pode acionar uma escrita coberta. Cada uso é auditado.",
+    "User IDs (comma-separated)" : "IDs de usuários (separados por vírgulas)",
+    "Group IDs (comma-separated)" : "IDs de grupos (separados por vírgulas)",
+    "Use a folder path inside each user’s private local Files. The immediate parent of the new item must already exist." : "Use um caminho na área local e privada de Arquivos de cada usuário. A pasta que receberá o novo item precisa existir.",
+    "Maximum file size (bytes)" : "Tamanho máximo de arquivo (bytes)",
+    "Extensions (optional, comma-separated)" : "Extensões (opcionais, separadas por vírgulas)",
+    "Enable policy" : "Ativar política",
+    "Policy revoked." : "Política revogada.",
+    "Enter at least one user or group ID." : "Informe pelo menos um ID de usuário ou grupo.",
+    "Could not load confirmation policies." : "Não foi possível carregar as políticas de confirmação.",
+    "An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan." : "Uma política do administrador pode dispensar a confirmação desta operação. Use confirm: false para solicitar um plano.",
+    "Users" : "Usuários",
+    "Extensions" : "Extensões",
+    "Send true only after the user approves the plan." : "Envie true somente após a aprovação do plano pelo usuário.",
+    "Confirmation waived by policy" : "Confirmação dispensada pela política"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

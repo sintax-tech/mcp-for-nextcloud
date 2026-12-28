@@ -55,6 +55,7 @@ class ToolRegistry {
 		private ?GuestRestrictions $guests = null,
 		?CapabilityRegistry $capabilities = null,
 		private ?WriteReceiptLinks $receiptLinks = null,
+		private ?WriteGate $writeGate = null,
 	) {
 		$this->access = new ToolAccess($policy, $appManager, $userManager, $guests, $capabilities ?? new CapabilityRegistry([], $logger));
 	}
@@ -120,10 +121,8 @@ class ToolRegistry {
 	}
 
 	/**
-	 * A write without `confirm: true` answers with its plan and never reaches the module; with it, the module
-	 * runs and every guard it holds — ACL, ETag, ownership, {@see PlanState} — is checked again at that moment. A
-	 * module that finds a state other than the one its plan showed throws {@see PlanChanged} and the answer is the
-	 * new plan, in the same envelope.
+	 * A write answers with a plan unless confirmed or covered by an administrator's policy.
+	 * The module rechecks its guards and can return a new plan via {@see PlanChanged}.
 	 *
 	 * @param string $name tool name
 	 * @param array<string, mixed> $arguments raw arguments from tools/call
@@ -182,11 +181,16 @@ class ToolRegistry {
 					throw ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
 				try {
+					$invoke = fn (): array => $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
-						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
-						return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
+						$preview = fn (): array => WriteGate::plan($module, $definition, $arguments, $userId);
+						$result = $this->writeGate?->waive($name, $arguments, $userId, $preview, $invoke);
+						if ($result === null) {
+							return PlanRenderer::result($module, $name, $preview(), $chatApps, $compactChatApps);
+						}
+					} else {
+						$result = $invoke();
 					}
-					$result = $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
 					throw $e;

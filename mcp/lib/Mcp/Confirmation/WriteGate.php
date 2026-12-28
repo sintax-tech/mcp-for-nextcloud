@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Confirmation;
 
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\PathGuard;
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\PreviewsWrites;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
@@ -15,10 +17,8 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
 /**
  * The one place where "this tool changes something" is decided.
  *
- * A definition whose operation is not `read` is a write, whatever the module says: the registry adds
- * the `confirm` property to the published schema and refuses to run the call without it. The refusal is
- * a normal result carrying the plan, not an error, because the model is expected to read it, show it
- * to the user and ask.
+ * The registry publishes an optional confirmation argument on every write. A write
+ * without confirmation returns the plan unless an administrator's policy covers it.
  *
  * `confirm` is deliberately never required and never `const: true`: a call without it is the preview,
  * which is the state every write starts from. A module may implement {@see PreviewsWrites} to answer
@@ -26,12 +26,72 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
  * is and which arguments it was called with.
  */
 final class WriteGate {
-	/** Argument every writing tool accepts, and the only thing that lets it run. */
+	/** Explicit confirmation argument accepted by every writing tool. */
 	public const CONFIRM = 'confirm';
+	private const WAIVER_NOTICE = 'An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.';
 	/** The one operation that does not change anything. */
 	private const READ_OPERATION = 'read';
 
-	private function __construct() {
+	/**
+	 * @param ConfirmationPolicies $policies configured rules and live membership
+	 * @param PrivateCreationBoundary $files private parent admission in Files
+	 * @param ConfirmationAudit $audit audit sink before the effect
+	 */
+	public function __construct(
+		private ConfirmationPolicies $policies,
+		private PrivateCreationBoundary $files,
+		private ConfirmationAudit $audit,
+	) {
+	}
+
+	/**
+	 * Runs a planned write once only when a live policy covers its exact destination.
+	 *
+	 * @param string $operation validated tool name
+	 * @param array<string,mixed> $arguments validated tool arguments
+	 * @param string $actor authenticated account
+	 * @param callable(): array<string,mixed> $preview existing tool plan
+	 * @param callable(): array<string,mixed> $effect existing tool invocation
+	 * @return ?array<string,mixed> receipt or null to follow the normal planning path
+	 */
+	public function waive(string $operation, array $arguments, string $actor, callable $preview, callable $effect): ?array {
+		if (!in_array($operation, ConfirmationPolicy::OPERATIONS, true) || isset($arguments[self::CONFIRM])
+			|| ($arguments['confirm_shared'] ?? false) === true) {
+			return null;
+		}
+		$notification = $operation === 'notifications_send';
+		$target = $notification ? $actor : PathGuard::normalize($arguments['path']);
+		$bytes = $operation === 'files_create' ? strlen($arguments['content']) : 0;
+		try {
+			$matches = array_filter($this->policies->all(), fn (ConfirmationPolicy $policy): bool =>
+				$policy->operation === $operation && ($notification || $policy->covers($target, $bytes))
+				&& $this->policies->includes($policy, $actor));
+		} catch (\Throwable) {
+			return null;
+		}
+		if ($matches === []) {
+			return null;
+		}
+		$plan = $preview();
+		if (($plan['isError'] ?? false) || ($plan['requiresSharedConfirmation'] ?? false) || ($plan['shared'] ?? []) !== []
+			|| ($plan[$notification ? 'recipient' : 'path'] ?? null) !== $target) {
+			return null;
+		}
+		$apply = function () use ($matches, $effect, $operation, $target, $actor): ?array {
+			foreach ($matches as $id => $policy) {
+				try {
+					if ($this->policies->find($id) != $policy || !$this->policies->includes($policy, $actor)) {
+						continue;
+					}
+					$this->audit->record($actor, $operation, $target, $id);
+				} catch (\Throwable) {
+					return null;
+				}
+				return WaivedWriteReceipt::add($effect(), $id);
+			}
+			return null;
+		};
+		return $notification ? $apply() : $this->files->run($actor, $target, $apply);
 	}
 
 	/**
@@ -65,6 +125,11 @@ final class WriteGate {
 		$properties = (array)($schema['properties'] ?? []);
 		// The property is set, never merged: one wording for every module is what tells the model the rule once.
 		$properties[self::CONFIRM] = self::confirmProperty();
+		if (in_array($definition['name'], ConfirmationPolicy::OPERATIONS, true)) {
+			$notice = Translator::t('An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.');
+			$definition['description'] .= ' ' . self::WAIVER_NOTICE;
+			$properties[self::CONFIRM]['description'] = Translator::t('Send true only after the user approves the plan.') . ' ' . $notice;
+		}
 		$schema['properties'] = $properties === [] ? new \stdClass() : $properties;
 		if (isset($schema['required'])) {
 			$required = array_values(array_diff((array)$schema['required'], [self::CONFIRM]));

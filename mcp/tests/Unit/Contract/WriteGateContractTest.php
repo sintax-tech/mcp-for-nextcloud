@@ -179,7 +179,10 @@ final class WriteGateContractTest extends TestCase {
 				$this->assertArrayHasKey(WriteGate::CONFIRM, $properties, "$name must have 'confirm' in properties");
 				$confirm = $properties[WriteGate::CONFIRM];
 				$this->assertSame('boolean', $confirm['type'], "$name: confirm must be boolean");
-				$this->assertSame(CommonMessages::confirmParameter(), $confirm['description'], "$name: confirm must have standard message");
+				$expected = in_array($name, ['notifications_send', 'files_create', 'files_mkdir'], true)
+					? 'Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.'
+					: CommonMessages::confirmParameter();
+				$this->assertSame($expected, $confirm['description'], "$name: confirm must describe the applicable rule");
 				$this->assertArrayNotHasKey('const', $confirm, "$name: confirm must not have const");
 				$this->assertNotContains(WriteGate::CONFIRM, $listedTool['inputSchema']['required'] ?? [], "$name: confirm must never be required");
 

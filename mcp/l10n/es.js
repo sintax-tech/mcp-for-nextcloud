@@ -515,6 +515,7 @@ OC.L10N.register(
     "The file is locked: it is open in an editor or another person locked it. Close it, or ask whoever locked it to unlock it, and then try again." : "El archivo está bloqueado: está abierto en un editor u otra persona lo bloqueó. Ciérrelo, o pida a quien lo bloqueó que lo desbloquee, y vuelva a intentarlo.",
     "This upload link has already been used: once the lock ends, run a new files_checkout." : "Este enlace de subida ya se usó: cuando termine el bloqueo, ejecute un nuevo files_checkout.",
     "The original is kept in %s." : "El original se conserva en %s.",
+    "The copy in %s may not match the original. Check the versions of the file in Nextcloud before relying on it." : "Es posible que la copia en %s no coincida con el original. Compruebe las versiones del archivo en Nextcloud antes de confiar en ella.",
     "The file “%s” is locked by %s, usually because it is open there." : "El archivo “%s” está bloqueado por %s, normalmente porque está abierto allí.",
     "The file “%s” is locked, and Nextcloud does not say by whom." : "El archivo “%s” está bloqueado, y Nextcloud no indica por quién.",
     "A file inside the folder “%s” is locked." : "Un archivo dentro de la carpeta “%s” está bloqueado.",

@@ -548,6 +548,20 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		$this->assertStringContainsString('/MCP backups/Documentos/ata.md', $out);
 	}
 
+	/** A write with the same size and ETag between the read and the copy: the copy holds that write and is not announced as the original. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testACopyOfAnotherWriteIsNotAnnouncedAsTheOriginal(string $tool, array $arguments): void {
+		$this->tree->afterOpen = $this->tree->afterContentRead = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[self::FILE]['content'] = "# Ata\nolee";
+			}
+		};
+		$out = $this->failure($tool, $arguments);
+		$this->assertStringStartsWith(CommonMessages::conflict() . ' The copy in /MCP backups/Documentos/ata.md.', $out);
+		$this->assertStringContainsString('may not match the original', $out);
+		$this->assertSame("# Ata\nolee", $this->tree->nodes[self::FILE]['content']);
+	}
+
 	/** A copy that no longer holds the original when the write starts stops the write. */
 	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
 	public function testAnInvalidCopyStopsTheWrite(string $tool, array $arguments): void {

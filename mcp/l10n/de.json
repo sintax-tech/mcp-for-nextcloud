@@ -389,6 +389,7 @@
     "The file is locked: it is open in an editor or another person locked it. Close it, or ask whoever locked it to unlock it, and then try again." : "Die Datei ist gesperrt: Sie ist in einem Editor geöffnet oder wurde von einer anderen Person gesperrt. Schließe sie oder bitte um die Aufhebung der Sperre.",
     "This upload link has already been used: once the lock ends, run a new files_checkout." : "Dieser Upload-Link wurde bereits verwendet. Führe nach dem Ende der Sperre einen neuen files_checkout aus.",
     "The original is kept in %s." : "Das Original bleibt unter %s erhalten.",
+    "The copy in %s may not match the original. Check the versions of the file in Nextcloud before relying on it." : "Die Kopie unter %s stimmt möglicherweise nicht mit dem Original überein. Prüfen Sie die Versionen der Datei in Nextcloud, bevor Sie sich darauf verlassen.",
     "The file “%s” is locked by %s, usually because it is open there." : "Die Datei „%s“ ist durch %s gesperrt, meist weil sie dort geöffnet ist.",
     "The file “%s” is locked, and Nextcloud does not say by whom." : "Die Datei „%s“ ist gesperrt. Nextcloud zeigt nicht an, von wem.",
     "A file inside the folder “%s” is locked." : "Eine Datei im Ordner „%s“ ist gesperrt.",

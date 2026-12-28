@@ -11,6 +11,8 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
+use OCA\Mcp\Modules\Files\Backups\KeptCopy;
 use OCA\Mcp\Modules\Files\Editing\ReplacementRoom;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
@@ -96,7 +98,7 @@ final class VersionRestore {
 	 * @throws ToolFailure When versioning is off, the version does not exist or cannot be read, the backup fails, a
 	 *         lock refuses the write ({@see LockWriteFailure}), the file changed meanwhile, or the type policy refuses the name.
 	 *         Every failure after the backup says where the original is kept, unless the file is no longer visible
-	 *         ({@see \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure}).
+	 *         ({@see AfterCopyFailure}).
 	 */
 	public function restore(Folder $root, File $file, string $path, string $revision, string $viewerUid, \OCA\Mcp\Modules\Files\Backups\FileBackup $backup): array {
 		$user = $this->requireVersioning($viewerUid);
@@ -128,12 +130,12 @@ final class VersionRestore {
 				'access' => $this->access->describe($node, $viewerUid),
 				'backup' => $copy,
 				'version' => $revision,
-			] + ($holds ? [] : ['outcome' => 'uncertain', 'verified' => false, 'message' => EditingMessages::writeUnconfirmed($copy)]);
+			] + ($holds ? [] : ['outcome' => 'uncertain', 'verified' => false, 'message' => EditingMessages::writeUnconfirmed($copy, (new KeptCopy($root, $copy, $expected))->holds())]);
 		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (\Throwable $e) {
 			// The copy exists: nothing is rolled back or deleted, and the answer says where the original is kept.
-			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard, $written);
+			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibilityGuard, $written);
 		}
 	}
 

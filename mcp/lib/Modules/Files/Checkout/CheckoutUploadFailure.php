@@ -13,6 +13,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
+use OCA\Mcp\Modules\Files\Backups\KeptCopy;
 use OCA\Mcp\Modules\Files\Backups\UnverifiedCopy;
 use OCA\Mcp\Modules\Files\Presentation\CheckoutMessages;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
@@ -52,16 +53,15 @@ final class CheckoutUploadFailure {
 	/**
 	 * @param \Throwable $error What stopped the upload.
 	 * @param File $file The file being replaced.
-	 * @param string $copy User-relative path of the copy, empty when copies are suspended or none was taken yet.
-	 * @param bool $copied Whether the copy step finished, so a refusal must account for it.
+	 * @param KeptCopy|null $kept The copy, once that step finished, so a refusal must account for it; null before.
 	 * @param bool $written Whether the native write returned before receipt construction failed.
 	 * @return Response The refusal with its status.
 	 */
-	public function response(\Throwable $error, File $file, string $copy, bool $copied, bool $written = false): Response {
+	public function response(\Throwable $error, File $file, ?KeptCopy $kept, bool $written = false): Response {
 		if ($error instanceof PolicyUnavailable) {
 			return $this->refusals->refuseSpent(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend(), 'unavailable');
 		}
-		if ($copied) {
+		if ($kept !== null) {
 			try {
 				if (!AfterCopyFailure::stillVisible($file, $this->visibilityGuard)) {
 					return $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, CommonMessages::notFound(), 'target_unavailable');
@@ -72,7 +72,7 @@ final class CheckoutUploadFailure {
 		}
 		$written = $written || $error instanceof UncheckedWrite;
 		// A copy that does not hold the original is never called that.
-		$note = $copied && !$error instanceof UnverifiedCopy ? ' ' . EditingMessages::originalKept($copy) : '';
+		$note = $kept !== null && !$error instanceof UnverifiedCopy ? ' ' . $kept->note() : '';
 		if ($error instanceof NotFoundException) {
 			// Also raised after a write that went through, by metadata read for the receipt: not a write failure.
 			$error = new ToolFailure(CommonMessages::notFound());
@@ -80,9 +80,10 @@ final class CheckoutUploadFailure {
 		if ($error instanceof FileTypeDenied || $error instanceof FileWritePolicyUnavailable) {
 			return $this->refusals->refuseSpent(Http::STATUS_FORBIDDEN, $error->getMessage() . $note, 'type_policy');
 		}
+		[$copy, $holds] = [$kept?->path ?? '', $kept?->holds() ?? true];
 		if ($error instanceof LockedException) {
 			if ($written) {
-				return $this->refusals->refuseSpent(Http::STATUS_INTERNAL_SERVER_ERROR, EditingMessages::writeUnconfirmed($copy), 'write_failed');
+				return $this->refusals->refuseSpent(Http::STATUS_INTERNAL_SERVER_ERROR, EditingMessages::writeUnconfirmed($copy, $holds), 'write_failed');
 			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
@@ -91,7 +92,7 @@ final class CheckoutUploadFailure {
 		}
 		if ($error instanceof LockWriteFailure) {
 			// The link is spent all the same; a backup taken before the refusal holds the untouched original.
-			return $this->refusals->lockRefusal($error, $copy);
+			return $this->refusals->lockRefusal($error, $copy === '' ? '' : trim($note));
 		}
 		if ($error instanceof ToolFailure) {
 			return match ($error->getMessage()) {
@@ -104,6 +105,6 @@ final class CheckoutUploadFailure {
 			'app' => 'mcp', 'exception_class' => $error::class, 'exception_code' => ExceptionDetails::code($error),
 		]);
 		// The copy exists by now, so the message can point at the one thing that still holds the original.
-		return $this->refusals->refuseSpent(Http::STATUS_INTERNAL_SERVER_ERROR, $written ? EditingMessages::writeUnconfirmed($copy) : CheckoutMessages::uploadFailed($copy), 'write_failed');
+		return $this->refusals->refuseSpent(Http::STATUS_INTERNAL_SERVER_ERROR, $written ? EditingMessages::writeUnconfirmed($copy, $holds) : CheckoutMessages::uploadFailed($copy, $holds), 'write_failed');
 	}
 }

@@ -1154,6 +1154,22 @@ final class CheckoutControllerTest extends TestCase {
 		self::assertMatchesRegularExpression('#could not be confirmed\..* The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', (string)$response->render());
 	}
 
+	/** @return void a write with the same size and ETag between the read and the copy: the copy holds that write, so it is not announced as the original */
+	public function testACopyOfAnotherWriteIsNotAnnouncedAsTheOriginal(): void {
+		$this->checkout();
+		$this->tree->afterOpen = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->afterOpen = null;
+				$this->tree->nodes[self::FILE]['content'] = '# Eta';
+			}
+		};
+		$response = $this->controller->upload();
+		self::assertSame(409, $this->code($response));
+		self::assertMatchesRegularExpression('#^' . preg_quote(CheckoutMessages::uploadConflict(), '#')
+			. ' The copy in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak may not match the original\. Check the versions of the file in Nextcloud#', (string)$response->render());
+		self::assertSame('# Eta', $this->tree->nodes[self::FILE]['content']);
+	}
+
 	/** @return void a copy that no longer holds the original stops the upload and is not announced as the original */
 	public function testAnInvalidCopyStopsTheUpload(): void {
 		$this->checkout();

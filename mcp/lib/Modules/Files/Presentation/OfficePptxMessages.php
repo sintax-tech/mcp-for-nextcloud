@@ -274,9 +274,10 @@ final class OfficePptxMessages {
 
 	/**
 	 * @param string $backup pre-write copy path or empty string
+	 * @param bool $holds whether that copy was found to hold the original
 	 * @return string honest unconfirmed message when read-back could not confirm the new text
 	 */
-	public static function writeUnconfirmed(string $backup): string {
-		return BackupMessages::writeUnconfirmed($backup);
+	public static function writeUnconfirmed(string $backup, bool $holds = true): string {
+		return BackupMessages::writeUnconfirmed($backup, $holds);
 	}
 }

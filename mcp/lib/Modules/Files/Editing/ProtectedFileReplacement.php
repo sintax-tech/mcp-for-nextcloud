@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
+use OCA\Mcp\Modules\Files\Backups\KeptCopy;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
@@ -209,7 +210,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
+			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibility);
 		}
 		$uncertain = $this->write($root, $file, $userId, $path, $content, $expected, $copy);
 		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $expected, $uncertain);
@@ -236,9 +237,9 @@ final class ProtectedFileReplacement implements FileReplacement {
 		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (ToolFailure|LockedException $e) {
-			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
+			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibility);
 		} catch (NotEnoughSpaceException) {
-			throw AfterCopyFailure::explain(new ToolFailure(CommonMessages::insufficientQuota()), $copy, $file, $this->visibility);
+			throw AfterCopyFailure::explain(new ToolFailure(CommonMessages::insufficientQuota()), new KeptCopy($root, $copy, $expected), $file, $this->visibility);
 		} catch (Throwable $e) {
 			// Only the class: the message of a storage exception may carry the path.
 			$this->logger->error('MCP attachment replace write failed: {exception_class} (code {exception_code})', [

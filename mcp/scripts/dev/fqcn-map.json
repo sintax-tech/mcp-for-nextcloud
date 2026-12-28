@@ -2527,6 +2527,7 @@
 		{"path":"lib/Platform/FileAccess/OverwriteUnconfirmed.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\OverwriteUnconfirmed","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Platform/FileAccess/OverwriteRefused.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\OverwriteRefused","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Files/Writing/UncheckedWrite.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\UncheckedWrite","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Backups/KeptCopy.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Backups\\KeptCopy","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Backups/UnverifiedCopy.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Backups\\UnverifiedCopy","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Editing/OriginalSize.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Editing\\OriginalSize","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Editing/PlannedReplacement.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Editing\\PlannedReplacement","target":"stays","owner":"Modules\\Files","ticket":null},

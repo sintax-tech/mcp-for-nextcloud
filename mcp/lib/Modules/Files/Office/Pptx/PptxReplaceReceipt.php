@@ -64,7 +64,7 @@ final class PptxReplaceReceipt {
 				'outcome' => 'uncertain',
 				'verified' => false,
 				'contentVerified' => false,
-				'message' => OfficePptxMessages::writeUnconfirmed($backup),
+				'message' => OfficePptxMessages::writeUnconfirmed($backup, ($receipt['backupVerified'] ?? false) === true),
 			]);
 		}
 		$confirmation = $this->confirmContent($uid, (string)$built['inspect']['path'], $selected, (string)$built['analysis']['expectedParagraph']);
@@ -73,7 +73,7 @@ final class PptxReplaceReceipt {
 				'outcome' => 'uncertain',
 				'verified' => false,
 				'contentVerified' => false,
-				'message' => OfficePptxMessages::writeUnconfirmed($backup) . (is_string($confirmation) ? ' ' . $confirmation : ''),
+				'message' => OfficePptxMessages::writeUnconfirmed($backup, ($receipt['backupVerified'] ?? false) === true) . (is_string($confirmation) ? ' ' . $confirmation : ''),
 			]);
 		}
 		return array_merge($receipt, $details, [

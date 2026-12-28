@@ -515,6 +515,7 @@ OC.L10N.register(
     "The file is locked: it is open in an editor or another person locked it. Close it, or ask whoever locked it to unlock it, and then try again." : "O arquivo está travado: está aberto em um editor ou outra pessoa o travou. Feche-o, ou peça a quem o travou que o destrave, e tente novamente.",
     "This upload link has already been used: once the lock ends, run a new files_checkout." : "Este link de envio já foi usado: quando a trava terminar, faça um novo files_checkout.",
     "The original is kept in %s." : "O original está preservado em %s.",
+    "The copy in %s may not match the original. Check the versions of the file in Nextcloud before relying on it." : "A cópia em %s pode não corresponder ao original. Confira as versões do arquivo no Nextcloud antes de contar com ela.",
     "The file “%s” is locked by %s, usually because it is open there." : "O arquivo “%s” está travado pelo %s, normalmente porque está aberto nele.",
     "The file “%s” is locked, and Nextcloud does not say by whom." : "O arquivo “%s” está travado, e o Nextcloud não informa por quem.",
     "A file inside the folder “%s” is locked." : "Um arquivo dentro da pasta “%s” está travado.",

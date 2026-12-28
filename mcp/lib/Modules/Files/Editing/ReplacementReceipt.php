@@ -45,13 +45,13 @@ final class ReplacementReceipt {
 	 * @throws PolicyUnavailable When the Files scope cannot be read.
 	 */
 	public function read(Folder $root, string $userId, string $path, int $size, string $sha256, array $previous, string $copy, ExpectedFile $expected, bool $uncertain): array {
+		[$backupVerified, $backupSize] = $this->verifyCopy($root, $copy, $previous['size'], $expected);
 		$base = [
 			'path' => $path,
 			'replaced' => $previous,
 			'backup' => $copy,
-			'backupNote' => $copy === '' ? BackupMessages::copySuspended() : BackupMessages::originalKept($copy),
+			'backupNote' => $copy === '' ? BackupMessages::copySuspended() : BackupMessages::originalKept($copy, $backupVerified),
 		];
-		[$backupVerified, $backupSize] = $this->verifyCopy($root, $copy, $previous['size'], $expected);
 		// Nothing to verify in a suspension, which the administrator chose: it is said, never reported as a verified copy.
 		$suspended = $copy === '';
 		$base += ($suspended ? ['backupSuspended' => true] : []) + ['backupVerified' => $backupVerified] + ($backupSize === null ? [] : ['backupSize' => $backupSize]);

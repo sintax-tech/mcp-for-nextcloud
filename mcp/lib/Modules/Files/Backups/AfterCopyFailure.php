@@ -34,14 +34,14 @@ final class AfterCopyFailure {
 
 	/**
 	 * @param \Throwable $error What stopped the write after the copy.
-	 * @param string $copy User-relative path of the copy, or empty when copies are suspended.
+	 * @param KeptCopy $copy The copy, compared with the original before it is called that.
 	 * @param File $file The file being written, checked again for visibility.
 	 * @param FilesAccessGuard|null $guard Scope and exclusion tags; null where the surface has none.
 	 * @param bool $written The native write returned successfully before receipt construction failed.
 	 * @return ToolFailure The failure to report. It names the copy unless the file is now hidden or the copy is not the original.
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the scope cannot be read to decide whether the file is visible.
 	 */
-	public static function explain(\Throwable $error, string $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
+	public static function explain(\Throwable $error, KeptCopy $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
 		if (!self::stillVisible($file, $guard)) {
 			return new ToolFailure(CommonMessages::notFound());
 		}
@@ -49,25 +49,25 @@ final class AfterCopyFailure {
 			return $error;
 		}
 		$written = $written || $error instanceof UncheckedWrite;
-		$note = EditingMessages::originalKept($copy);
+		$note = $copy->note();
 		if ($error instanceof NotFoundException) {
 			// Also raised after a write that went through, by metadata read for the receipt: not a write failure.
 			$error = new ToolFailure(CommonMessages::notFound());
 		}
 		if ($error instanceof LockedException) {
 			if ($written) {
-				return new ToolFailure(EditingMessages::writeUnconfirmed($copy));
+				return new ToolFailure(EditingMessages::writeUnconfirmed($copy->path, $copy->holds()));
 			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
-				return new ToolFailure(EditingMessages::writeFailed($copy));
+				return new ToolFailure(EditingMessages::writeFailed($copy->path, $copy->holds()));
 			}
 		}
 		return match (true) {
-			$error instanceof FileTypeDenied, $error instanceof FileWritePolicyUnavailable => new ToolFailure(EditingMessages::writeFailed($copy)),
+			$error instanceof FileTypeDenied, $error instanceof FileWritePolicyUnavailable => new ToolFailure(EditingMessages::writeFailed($copy->path, $copy->holds())),
 			$error instanceof LockWriteFailure => $error->withNote($note),
 			$error instanceof ToolFailure => new ToolFailure($error->getMessage() . ' ' . $note),
-			default => new ToolFailure($written ? EditingMessages::writeUnconfirmed($copy) : EditingMessages::writeFailed($copy)),
+			default => new ToolFailure($written ? EditingMessages::writeUnconfirmed($copy->path, $copy->holds()) : EditingMessages::writeFailed($copy->path, $copy->holds())),
 		};
 	}
 

@@ -99,26 +99,29 @@ final class EditingMessages {
 
 	/**
 	 * @param string $backup path of the verified copy of the original
+	 * @param bool $holds whether that copy was found to hold the original
 	 * @return string a failed write, naming where the original still is
 	 */
-	public static function writeFailed(string $backup): string {
-		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::writeFailed($backup);
+	public static function writeFailed(string $backup, bool $holds = true): string {
+		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::writeFailed($backup, $holds);
 	}
 
 	/**
 	 * @param string $backup Verified pre-write copy, or empty when MCP copies are suspended.
+	 * @param bool $holds whether that copy was found to hold the original
 	 * @return string A completed write whose current state could not be confirmed.
 	 */
-	public static function writeUnconfirmed(string $backup): string {
-		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::writeUnconfirmed($backup);
+	public static function writeUnconfirmed(string $backup, bool $holds = true): string {
+		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::writeUnconfirmed($backup, $holds);
 	}
 
 	/**
 	 * @param string $backup user-relative path of the backup taken before the refused write
+	 * @param bool $holds whether that copy was found to hold the original
 	 * @return string closing sentence of a lock refusal that came after the backup
 	 */
-	public static function originalKept(string $backup): string {
-		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::originalKept($backup);
+	public static function originalKept(string $backup, bool $holds = true): string {
+		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::originalKept($backup, $holds);
 	}
 
 	/** @return string versioning is off for the user */

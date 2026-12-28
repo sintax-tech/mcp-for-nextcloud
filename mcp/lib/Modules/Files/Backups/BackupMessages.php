@@ -89,26 +89,35 @@ final class BackupMessages {
 	}
 
 	/**
-	 * @param string $backup path of the verified copy of the original
+	 * @param string $backup path of the pre-write copy, or empty
+	 * @param bool $holds whether that copy was found to hold the original
 	 * @return string a failed write, naming where the original still is
 	 */
-	public static function writeFailed(string $backup): string {
+	public static function writeFailed(string $backup, bool $holds = true): string {
+		if ($backup !== '' && !$holds) {
+			return Translator::t('Failed to write file.') . ' ' . self::originalKept($backup, false);
+		}
 		return $backup === '' ? Translator::t('Failed to write file. No MCP pre-write copy was created; native versioning follows its own policy.') : Translator::t('Failed to write file; original preserved in %s.', [$backup]);
 	}
 
 	/**
-	 * @param string $backup Verified pre-write copy, or empty when MCP copies are suspended.
+	 * @param string $backup Pre-write copy, or empty when MCP copies are suspended.
+	 * @param bool $holds Whether that copy was found to hold the original.
 	 * @return string A completed write whose receipt could not confirm the file's current state.
 	 */
-	public static function writeUnconfirmed(string $backup): string {
-		return Translator::t('The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back.') . ' ' . self::originalKept($backup);
+	public static function writeUnconfirmed(string $backup, bool $holds = true): string {
+		return Translator::t('The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back.') . ' ' . self::originalKept($backup, $holds);
 	}
 
 	/**
 	 * @param string $backup user-relative path of the backup taken before the refused write
-	 * @return string closing sentence of a lock refusal that came after the backup
+	 * @param bool $holds whether that copy was found to hold the original
+	 * @return string closing sentence of a refusal that came after the backup
 	 */
-	public static function originalKept(string $backup): string {
+	public static function originalKept(string $backup, bool $holds = true): string {
+		if ($backup !== '' && !$holds) {
+			return Translator::t('The copy in %s may not match the original. Check the versions of the file in Nextcloud before relying on it.', [$backup]);
+		}
 		return $backup === '' ? Translator::t('No MCP pre-write copy was created; native versioning follows its own policy.') : Translator::t('The original is kept in %s.', [$backup]);
 	}
 }

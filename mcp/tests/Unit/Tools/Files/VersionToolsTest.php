@@ -782,6 +782,22 @@ final class VersionToolsTest extends TestCase {
 		self::assertStringContainsString('/MCP backups/Documentos/ata.md.', $message);
 	}
 
+	/** @return void a write with the same size and ETag between the read and the copy: the copy holds that write, so it is not announced as the original */
+	public function testACopyOfAnotherWriteIsNotAnnouncedAsTheOriginal(): void {
+		$this->manager->versions[1]->withContent('old');
+		$this->tree->afterOpen = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->afterOpen = null;
+				$this->tree->nodes[self::FILE]['content'] = "# Ata\nolee";
+			}
+		};
+		$message = $this->refusedRestore($this->tools);
+		self::assertStringStartsWith(CommonMessages::conflict() . ' The copy in /MCP backups/Documentos/ata.md.', $message);
+		self::assertStringContainsString('may not match the original. Check the versions of the file in Nextcloud', $message);
+		self::assertStringNotContainsString('The original is kept', $message);
+		self::assertSame("# Ata\nolee", $this->tree->nodes[self::FILE]['content']);
+	}
+
 	/** @return void a copy that no longer holds the original stops the restore and is not announced as the original */
 	public function testAnInvalidCopyStopsTheRestore(): void {
 		$this->manager->versions[1]->withContent('old');

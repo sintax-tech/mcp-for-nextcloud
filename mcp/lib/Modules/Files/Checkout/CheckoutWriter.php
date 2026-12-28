@@ -17,6 +17,7 @@ use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
+use OCA\Mcp\Modules\Files\Backups\KeptCopy;
 use OCA\Mcp\Modules\Files\Creation\FileCreation;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\AppFramework\Http;
@@ -127,8 +128,7 @@ final class CheckoutWriter {
 		if (!$file->isUpdateable()) {
 			return $this->refusals->refuseSpent(Http::STATUS_FORBIDDEN, CommonMessages::forbidden(), 'native_permission');
 		}
-		$copy = '';
-		$copied = false;
+		$kept = null;
 		$written = false;
 		try {
 			NodeAccess::checkEtag($file, $row->etag);
@@ -136,7 +136,7 @@ final class CheckoutWriter {
 			$expected = $original($file);
 			// The copy of a file too large to be read under the lock is compared here, before it.
 			$copy = $this->backup->prepare($root, $file, $row->path, $row->userId, $row->etag, $asUser, !$expected->comparesBytes());
-			$copied = true;
+			$kept = new KeptCopy($root, $copy, $expected);
 			$this->visibilityGuard?->assertVisible($file);
 			FileWriteBoundary::check($this->fileTypes, $file->getName());
 			$this->backup->assertWritablePath($row->path);
@@ -154,7 +154,7 @@ final class CheckoutWriter {
 				'backup' => $copy,
 			]);
 		} catch (Throwable $e) {
-			return (new CheckoutUploadFailure($this->refusals, $this->logger, $this->visibilityGuard))->response($e, $file, $copy, $copied, $written);
+			return (new CheckoutUploadFailure($this->refusals, $this->logger, $this->visibilityGuard))->response($e, $file, $kept, $written);
 		}
 	}
 

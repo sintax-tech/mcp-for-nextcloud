@@ -99,7 +99,7 @@ final class ContentCommit {
 			throw $e;
 		} catch (\Throwable $e) {
 			// The copy exists: the answer says where the original is kept, unless the file is no longer visible.
-			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard, $written);
+			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, new \OCA\Mcp\Modules\Files\Backups\KeptCopy($root, $copy, $expected), $file, $this->visibilityGuard, $written);
 		}
 	}
 }

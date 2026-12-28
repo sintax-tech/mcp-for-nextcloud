@@ -36,18 +36,21 @@ use OCA\Mcp\Modules\Contacts\Importing\ImportContactPreview;
 use OCA\Mcp\Modules\Contacts\Importing\ImportTarget;
 use OCA\Mcp\Modules\Contacts\Importing\ImportWrite;
 use OCA\Mcp\Modules\Contacts\Planning\ContactChange;
+use OCA\Mcp\Modules\Contacts\Reading\ExportAddressBookHandler;
 use OCA\Mcp\Modules\Contacts\Reading\ListAddressBooksHandler;
 use OCA\Mcp\Modules\Contacts\Reading\ReadContactHandler;
 use OCA\Mcp\Modules\Contacts\Reading\SearchContactsHandler;
 use OCA\Mcp\Modules\Contacts\Tools\CreateContact;
 use OCA\Mcp\Modules\Contacts\Tools\DeleteContact;
 use OCA\Mcp\Modules\Contacts\Tools\EditContact;
+use OCA\Mcp\Modules\Contacts\Tools\ExportAddressBook;
 use OCA\Mcp\Modules\Contacts\Tools\ImportContact;
 use OCA\Mcp\Modules\Contacts\Tools\ListAddressBooks;
 use OCA\Mcp\Modules\Contacts\Tools\MoveContact;
 use OCA\Mcp\Modules\Contacts\Tools\ReadContact;
 use OCA\Mcp\Modules\Contacts\Tools\SearchContacts;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCP\Contacts\IManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
@@ -69,6 +72,7 @@ final class ContactsTestModule {
 	 * @param SystemContacts $system read-only account catalog
 	 * @param PlanState|null $states HMAC of a creation or import plan; tests that create or import pass it
 	 * @param GrantPolicy|null $grants grants an import checks, or null to allow it
+	 * @param InlineTransferLimit|null $limit size limit of an export; tests that export pass it
 	 * @return ContactsModule the module of one request
 	 */
 	public static function build(
@@ -81,6 +85,7 @@ final class ContactsTestModule {
 		SystemContacts $system,
 		?PlanState $states = null,
 		?GrantPolicy $grants = null,
+		?InlineTransferLimit $limit = null,
 	): ContactsModule {
 		$moves = new ContactMove($access, $store, $cards, $notice, $backup);
 		$changes = new ContactChange($access, $cards, $notice, $backup);
@@ -92,7 +97,8 @@ final class ContactsTestModule {
 			$import = [ImportContact::class => new ImportContact(
 				new ImportContactHandler($imports, $approval, $backup, new ImportWrite($store, $dav, new CopiedCard()), $cards), new ImportContactPreview($imports))];
 		}
-		return new ContactsModule(self::container($import + [
+		$export = $limit === null ? [] : [ExportAddressBook::class => new ExportAddressBook(new ExportAddressBookHandler($access, $store, $limit))];
+		return new ContactsModule(self::container($import + $export + [
 			ListAddressBooks::class => new ListAddressBooks(new ListAddressBooksHandler($access, $system)),
 			SearchContacts::class => new SearchContacts(new SearchContactsHandler($access, $store, $cards, $system)),
 			ReadContact::class => new ReadContact(new ReadContactHandler($access, $cards, $system)),

@@ -46,6 +46,8 @@ final class ContactsGuideNotes {
 				. 'and every property stay the same. After ' . ContactBackupText::destination() . 'the contact is created in the '
 				. 'destination. When the original cannot be removed, the receipt has in_both_addressbooks=true: tell the user, '
 				. 'and do not repeat the move.',
+			'Exporting returns the whole address book as one .vcf file inside the answer, with the number of contacts. Over the size '
+				. 'limit the administrator sets for files in an answer nothing is exported: use the Contacts app.',
 			'Importing takes the raw text of exactly one vCard 3.0 or 4.0 and stores it as sent. The UID decides: a UID the address '
 				. 'book does not have creates a contact (create permission); an existing one replaces that whole contact (edit '
 				. 'permission), so a property missing from the vCard is removed. Repeat the plan_state of the plan and, for an update, '

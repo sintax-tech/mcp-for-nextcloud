@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Contacts;
 use OCA\Mcp\Modules\Contacts\Tools\CreateContact;
 use OCA\Mcp\Modules\Contacts\Tools\DeleteContact;
 use OCA\Mcp\Modules\Contacts\Tools\EditContact;
+use OCA\Mcp\Modules\Contacts\Tools\ExportAddressBook;
 use OCA\Mcp\Modules\Contacts\Tools\ImportContact;
 use OCA\Mcp\Modules\Contacts\Tools\ListAddressBooks;
 use OCA\Mcp\Modules\Contacts\Tools\MoveContact;
@@ -28,6 +29,7 @@ final class ContactsToolCatalog {
 		DeleteContact::class,
 		MoveContact::class,
 		ImportContact::class,
+		ExportAddressBook::class,
 	];
 
 	/** Constant holder only; never instantiated. */

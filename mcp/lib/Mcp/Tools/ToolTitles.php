@@ -97,6 +97,7 @@ final class ToolTitles {
 			'contacts_delete_contact' => Translator::t('Delete contact'),
 			'contacts_move_contact' => Translator::t('Move contact to another address book'),
 			'contacts_import_contact' => Translator::t('Import contact from a vCard'),
+			'contacts_export_address_book' => Translator::t('Export address book'),
 			// Tasks
 			'tasks_list_calendars' => Translator::t('List task calendars'),
 			'tasks_list_tasks' => Translator::t('List tasks'),

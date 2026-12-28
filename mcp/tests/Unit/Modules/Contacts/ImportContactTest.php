@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Contacts\ContactsModule;
+use OCA\Mcp\Modules\Contacts\Tools\ExportAddressBook;
 use OCA\Mcp\Modules\Contacts\Tools\ImportContact;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Tests\Unit\Tools\Contacts\ContactsScene;
@@ -36,7 +37,8 @@ final class ImportContactTest extends TestCase {
 	public function testNeedsTheCreateOrTheEditGrant(): void {
 		require_once __DIR__ . '/../../../Integration/Compat/LegacyCatalogContract.php';
 		$definition = ImportContact::definition();
-		self::assertSame(LegacyCatalogContract::CONTACTS_VCARD_TOOLS_1_8_0, [$definition->name => $definition->operation]);
+		self::assertSame(LegacyCatalogContract::CONTACTS_VCARD_TOOLS_1_8_0, 
+			[$definition->name => $definition->operation, ExportAddressBook::definition()->name => ExportAddressBook::definition()->operation]);
 		self::assertSame(['create', 'edit'], $definition->grantAnyOf);
 	}
 

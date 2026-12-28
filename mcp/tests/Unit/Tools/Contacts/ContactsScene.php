@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Contacts\ContactsModule;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Tests\Unit\Contract\EffectContracts\MemoryContacts;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCP\Contacts\IManager;
 use OCP\IAddressBook;
 use OCP\IAppConfig;
@@ -77,6 +78,8 @@ final class ContactsScene {
 	/** Whether the module receives the plan state a creation needs. */
 	public bool $planned = true;
 
+	/** Size limit of an export, in bytes. */
+	public int $limit = InlineTransferLimit::DEFAULT_BYTES;
 	/** Grants an import checks, or null to allow it. */
 	public ?GrantPolicy $grants = null;
 
@@ -103,9 +106,10 @@ final class ContactsScene {
 		$users = $this->users();
 		$secret = new InMemoryConfig();
 		$secret->system['secret'] = 'characterization';
+		$secret->app['mcp'][InlineTransferLimit::KEY] = (string)$this->limit;
 		return ContactsTestModule::build(new ContactAccess($this->contacts), $this->contacts, $this->contacts, new ContactCard(),
 			new AddressBookShareNotice($users), $this->backup(),
-			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null, $this->grants);
+			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null, $this->grants, new InlineTransferLimit($secret->mock($this->test)));
 	}
 
 	/**

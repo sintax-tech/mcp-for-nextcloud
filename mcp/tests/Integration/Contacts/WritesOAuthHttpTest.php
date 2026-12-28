@@ -161,6 +161,65 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 		}
 	}
 
+	/** @return void CT-84: an exported book comes back card by card with the exact native bytes, and an import over a contact keeps its backup. */
+	public function testOAuthExportAndImportKeepTheNativeCards(): void {
+		self::assertTrue(Server::get(IAppManager::class)->isEnabledForUser('contacts', $this->user), 'Native Contacts app required; missing app is not OAuth coverage');
+		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
+		try {
+			$client = $session->mcp($session->authorize());
+			[$source, $sourcePath] = $this->book($this->uid);
+			[$target, $targetPath] = $this->book($this->uid);
+			$cards = [
+				'3f2c8b1e-7a4d-4e9b-9c55-0d1f6a7b8c92' => "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:3f2c8b1e-7a4d-4e9b-9c55-0d1f6a7b8c92\r\nFN:CT-84 Ána\r\nN:Dias;Ána;;;\r\n"
+					. "item1.TEL;TYPE=CELL:+15550100\r\nitem1.X-ABLabel:Praia\r\nX-CT84;X-P=1:keep\r\nEND:VCARD\r\n",
+				'9d41e7c3-52ab-4f60-8e17-b3c9d2a46f58' => "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:9d41e7c3-52ab-4f60-8e17-b3c9d2a46f58\r\nFN:CT-84 Bia\r\nN:Lima,Souza;Bia;;;\r\nEND:VCARD\r\n",
+			];
+			$backend = Server::get(CardDavBackend::class);
+			foreach ($cards as $uid => $card) {
+				$backend->createCard($source, $uid . '.vcf', $card);
+			}
+			$export = $client->tool('contacts_export_address_book', ['addressbook' => $sourcePath]);
+			self::assertTrue($export->ok(), $export->describe());
+			$content = $export->body['result']['content'];
+			self::assertSame(2, json_decode($content[0]['text'], true, 512, JSON_THROW_ON_ERROR)['contacts']);
+			$file = (string)base64_decode($content[1]['resource']['blob'], true);
+			preg_match_all('/BEGIN:VCARD.*?END:VCARD\r\n/s', $file, $exported);
+			self::assertEqualsCanonicalizing(array_values($cards), $exported[0]);
+
+			$snapshot = fn (): array => [$this->native($source), $this->native($target), $this->backups()];
+			$flow = new OAuthWriteLifecycle($this->uid, $client);
+			foreach ($exported[0] as $card) {
+				$receipt = $flow->confirm('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $card], 'contacts', 'create', $snapshot)->json();
+				self::assertSame(['create', 'imported'], [$receipt['import'], $receipt['outcome']]);
+			}
+			$stored = $this->native($target);
+			self::assertEquals($cards, array_combine(array_map(static fn (string $uri): string => basename($uri, '.vcf'), array_keys($stored)), array_column($stored, 'carddata')));
+
+			$uid = (string)array_key_first($cards);
+			$new = str_replace("X-CT84;X-P=1:keep\r\n", "NOTE:CT-84 revised\r\n", $cards[$uid]);
+			$receipt = $flow->confirm('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $new, 'id' => $uid,
+				'etag' => $stored[$uid . '.vcf']['etag']], 'contacts', 'edit', $snapshot)->json();
+			self::assertSame(['update', 'imported'], [$receipt['import'], $receipt['outcome']]);
+			self::assertSame($new, $this->native($target)[$uid . '.vcf']['carddata']);
+			$backup = Server::get(IRootFolder::class)->getUserFolder($this->uid)->get(ltrim($receipt['backupPath'], '/'));
+			self::assertInstanceOf(File::class, $backup);
+			self::assertSame($cards[$uid], $backup->getContent());
+
+			Server::get(GrantPolicy::class)->setGrant($this->uid, 'contacts', 'create', true);
+			$before = $snapshot();
+			foreach ([$new . $new, str_replace('END:VCARD', '', $new), str_replace($uid, '12345678', $new)] as $refused) {
+				OAuthRefusal::tool($client->tool('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $refused, 'confirm' => true]));
+			}
+			self::assertSame($before, $snapshot());
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
+		} finally {
+			$session->close($failure);
+		}
+	}
+
 	/**
 	 * A vCard 4.0 of another client, whose N and ADR components hold several values, keeps them through a partial edit.
 	 *

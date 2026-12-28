@@ -115,6 +115,8 @@ final class FakeTree {
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $beforeCreate = null;
+	/** @var (\Closure(string): void)|null Runs after the native mkdir result was reported by the signal. */
+	public ?\Closure $afterCreateDirectory = null;
 	/** @var (\Closure(string): void)|null Runs before the native pre-signal at the destination. */
 	public ?\Closure $beforeDestination = null;
 	/**
@@ -454,6 +456,7 @@ final class FakeTree {
 			$this->ops[] = "mkdir $path/$name";
 			$this->addFolder("$path/$name");
 			\OC_Hook::emit('OC_Filesystem', 'post_write', ['path' => substr("$path/$name", strlen($this->root))]);
+			($this->afterCreateDirectory)?->__invoke("$path/$name");
 			return $this->folder("$path/$name");
 		});
 		$folder->method('newFile')->willReturnCallback(function (string $name, $content = null) use ($path): File {

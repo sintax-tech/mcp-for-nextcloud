@@ -1149,7 +1149,9 @@ final class CheckoutControllerTest extends TestCase {
 	/** @return void a server that wrote without asking the check never gives a receipt */
 	public function testAWriteWithoutTheCheckIsUnconfirmed(): void {
 		$this->checkout();
-		$this->tree->writeSignal = false;
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->writeSignal = $path !== self::FILE;
+		};
 		$response = $this->controller->upload();
 		self::assertSame(500, $this->code($response));
 		self::assertMatchesRegularExpression('#could not be confirmed\..* The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', (string)$response->render());

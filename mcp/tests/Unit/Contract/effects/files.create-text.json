@@ -17,7 +17,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
+                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
                             }
                         ],
                         "structuredContent": {
@@ -46,7 +46,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval the new text file below is created."
                         }
                     }
@@ -104,7 +104,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
+                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
                             }
                         ],
                         "structuredContent": {
@@ -133,7 +133,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval the new text file below is created."
                         }
                     }
@@ -165,7 +165,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
+                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
                             }
                         ],
                         "structuredContent": {
@@ -194,7 +194,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval the new text file below is created."
                         }
                     }
@@ -288,7 +288,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo-2.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
+                                "text": "**Create text file**\n\nCreate the text file **/Documentos/novo-2.txt**.\n\n- Inside: **/Documentos**\n- Size: 29 B\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nContent:\n> primeira linha\n> segunda linha\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new text file below is created.*"
                             }
                         ],
                         "structuredContent": {
@@ -317,7 +317,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval the new text file below is created."
                         }
                     }

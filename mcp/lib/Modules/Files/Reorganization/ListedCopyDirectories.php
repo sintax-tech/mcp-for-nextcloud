@@ -15,6 +15,7 @@ use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\WriteVisibility;
 use OCP\Files\Folder;
 use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
 
 /** Keeps each listed-copy directory fixed while the View creates descendants under their own destination locks. */
 final class ListedCopyDirectories {
@@ -30,12 +31,16 @@ final class ListedCopyDirectories {
 		return NodeAccess::mutate(function () use ($parent, $name, $path, $visibility, $recheckSource): Folder {
 			$recheckSource();
 			$id = 0;
-			$folder = DestinationWrite::run($parent, $name, $visibility, fn (): Folder => $parent->newFolder($name),
-				after: static function () use ($parent, $name, &$id): void {
-					$id = (int)$parent->get($name)->getId();
-				});
-			$visibility?->assertVisible($folder);
 			try {
+				$folder = DestinationWrite::run($parent, $name, $visibility, fn (): Folder => $parent->newFolder($name),
+					after: static function () use ($parent, $name, $visibility, &$id): void {
+						$created = $parent->get($name);
+						$visibility?->assertVisible($created);
+						if ($created instanceof Folder) {
+							$id = (int)$created->getId();
+						}
+					});
+				$visibility?->assertVisible($folder);
 				$folder->lock(ILockingProvider::LOCK_SHARED);
 				$this->held[] = $folder;
 				$current = $parent->get($name);
@@ -46,8 +51,9 @@ final class ListedCopyDirectories {
 				if ($id <= 0) {
 					throw $e;
 				}
-				$reason = $e instanceof ToolFailure ? $e->getMessage() : ReorganizationMessages::moveFailed();
-				throw new ToolFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure([$path]), 0, $e);
+				$failure = $e instanceof LockedException ? NodeAccess::lockFailure($e) : $e;
+				$reason = $failure instanceof ToolFailure ? $failure->getMessage() : ReorganizationMessages::moveFailed();
+				throw new ListedCopyDirectoryFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure([$path]), 0, $e);
 			}
 			return $folder;
 		}, $visibility);

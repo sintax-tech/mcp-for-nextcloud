@@ -83,8 +83,8 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$this->assertStringContainsString('15 minutos', $body);
 		$this->assertStringContainsString('50 MB', $body);
 		$this->assertStringContainsString('nada é sobrescrito', mb_strtolower($body));
-		// M1: the promise is about a file WITH content; an empty one created in the same instant may be taken over.
-		$this->assertStringContainsString('com conteúdo', $body);
+		// An existing file is a collision regardless of its size.
+		$this->assertStringContainsString('se já existir um arquivo com esse nome, nada é gravado', $body);
 	}
 
 	/** The text of files_create is shown as a quote: a heading or a link in it stays inert and cannot open a section. */

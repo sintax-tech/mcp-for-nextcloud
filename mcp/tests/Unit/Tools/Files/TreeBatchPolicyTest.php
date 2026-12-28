@@ -124,13 +124,43 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 			}
 		};
 		try {
-			$error = $this->failure('files_copy', ['from' => '/src.php', 'to' => '/listed']);
-			self::assertStringContainsString('Folders created before the operation stopped: /listed.', $error);
+			$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+			self::assertTrue($result['partial']);
+			self::assertSame(['/listed'], $result['created']);
+			self::assertStringContainsString('Folders created before the operation stopped: /listed.', $result['conflicts'][0]['reason']);
+			self::assertContains('/listed/a.txt', $result['not_copied']);
 			self::assertArrayHasKey($target, $this->tree->nodes);
 			self::assertArrayNotHasKey($target . '/a.txt', $this->tree->nodes);
 		} finally {
 			$this->tree->locking->releaseLock($this->tree->lockKey($target), $locking);
 		}
+	}
+
+
+	/** A native failure after a confirmed mkdir still reports that directory. */
+	public function testListedCopyReportsDirectoryCreatedBeforeNativeCallFailed(): void {
+		$this->tree->afterCreateDirectory = static function (string $path): void {
+			if ($path === '/alice/files/listed') {
+				throw new \RuntimeException('test failure after mkdir');
+			}
+		};
+		$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertTrue($result['partial']);
+		self::assertSame(['/listed'], $result['created']);
+		self::assertStringContainsString('Folders created before the operation stopped: /listed.', $result['conflicts'][0]['reason']);
+		self::assertArrayNotHasKey('/alice/files/listed/a.txt', $this->tree->nodes);
+	}
+
+	/** A lock refusal on a child stops the remaining siblings and reports a partial copy. */
+	public function testListedCopyStopsBeforeSiblingsAfterChildLockRefusal(): void {
+		$this->tree->addFile('/alice/files/src.php/locked.txt', 'source bytes');
+		$this->tree->throwOnCopy['/alice/files/src.php/locked.txt'] = new \OCP\Lock\LockedException('/alice/files/listed/locked.txt');
+		$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertTrue($result['partial']);
+		self::assertSame(['/listed'], $result['created']);
+		self::assertSame('/listed/locked.txt', $result['conflicts'][0]['path']);
+		self::assertContains('/listed/a.txt', $result['not_copied']);
+		self::assertArrayNotHasKey('/alice/files/listed/a.txt', $this->tree->nodes);
 	}
 
 

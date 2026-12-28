@@ -776,7 +776,9 @@ final class VersionToolsTest extends TestCase {
 	/** @return void a server that wrote without asking the check never gives a receipt */
 	public function testARestoreWithoutTheCheckIsUnconfirmed(): void {
 		$this->manager->versions[1]->withContent('old');
-		$this->tree->writeSignal = false;
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->writeSignal = $path !== self::FILE;
+		};
 		$message = $this->refusedRestore($this->tools);
 		self::assertStringContainsString('its current state could not be confirmed', $message);
 		self::assertStringContainsString('/MCP backups/Documentos/ata.md.', $message);

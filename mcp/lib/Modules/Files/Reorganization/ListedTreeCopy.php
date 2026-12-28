@@ -14,6 +14,9 @@ use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
+use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
+use OCP\Lock\LockedException;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 
@@ -97,12 +100,18 @@ final class ListedTreeCopy {
 					$copiedRoot = $copy;
 				}
 			} catch (\Throwable $e) {
-				$conflicts[] = ['path' => $entry['to'], 'reason' => $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()];
-				$missing[] = $entry['to'];
-				if ($created === []) {
-					throw ($e instanceof ToolFailure ? $e : new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()));
+				$failure = $e instanceof LockedException ? NodeAccess::lockFailure($e) : $e;
+				$reason = $failure instanceof ToolFailure ? $failure->getMessage() : ReorganizationMessages::moveFailed();
+				$conflicts[] = ['path' => $entry['to'], 'reason' => $reason];
+				if ($e instanceof ListedCopyDirectoryFailure) {
+					$created[] = $entry['to'];
+				} else {
+					$missing[] = $entry['to'];
 				}
-				if ($bytes > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::BYTES || $this->stopsCopy($e)) {
+				if ($created === [] && !$this->isLockFailure($failure)) {
+					throw ($failure instanceof ToolFailure ? $failure : new ToolFailure($reason));
+				}
+				if ($bytes > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::BYTES || $this->stopsCopy($failure)) {
 					$missing = array_merge($missing, array_column(array_slice($entries, $index + 1), 'to'));
 					break;
 				}
@@ -120,10 +129,18 @@ final class ListedTreeCopy {
 	 */
 	private function stopsCopy(\Throwable $failure): bool {
 		// NodeAccess::run maps quota exceptions to its safe message, without retaining the exception type.
-		return $failure instanceof FileWritePolicyUnavailable
+		return $this->isLockFailure($failure)
+			|| $failure instanceof ListedCopyDirectoryFailure
+			|| $failure instanceof FileWritePolicyUnavailable
 			|| $failure instanceof \OCP\Files\NotEnoughSpaceException
 			|| !($failure instanceof ToolFailure)
 			|| $failure->getMessage() === CommonMessages::insufficientQuota();
+	}
+
+	/** Recognizes both files_lock and the mapped native transactional lock refusal. */
+	private function isLockFailure(\Throwable $failure): bool {
+		return $failure instanceof LockWriteFailure
+			|| ($failure instanceof ToolFailure && $failure->getMessage() === CommonMessages::locked());
 	}
 
 	/**

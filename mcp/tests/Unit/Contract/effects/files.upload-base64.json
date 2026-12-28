@@ -17,7 +17,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
                             }
                         ],
                         "structuredContent": {
@@ -47,7 +47,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
                         }
                     }
@@ -109,7 +109,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
                             }
                         ],
                         "structuredContent": {
@@ -139,7 +139,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
                         }
                     }
@@ -173,7 +173,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-1.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
                             }
                         ],
                         "structuredContent": {
@@ -203,7 +203,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
                         }
                     }
@@ -303,7 +303,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-2.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
+                                "text": "**Save file sent in the chat**\n\nCreate the new file **/Docs/new-2.pdf** with the content you send.\n\n- Inside: **/Docs**\n- Size: 18 B\n- Detected type: **application/pdf**\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing is written until you confirm. Confirm to create the new file with this content.\n\nNothing was changed. Confirm to execute.\n\n*Nothing is written until you confirm. Confirm to create the new file with this content.*"
                             }
                         ],
                         "structuredContent": {
@@ -333,7 +333,7 @@
                             "shared": [],
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing is written until you confirm. Confirm to create the new file with this content."
                         }
                     }

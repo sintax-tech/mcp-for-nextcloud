@@ -16,7 +16,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
+                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
                             }
                         ],
                         "structuredContent": {
@@ -45,7 +45,7 @@
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
                             "linksAfterConfirmation": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it."
                         }
                     }
@@ -111,7 +111,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
+                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
                             }
                         ],
                         "structuredContent": {
@@ -140,7 +140,7 @@
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
                             "linksAfterConfirmation": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it."
                         }
                     }
@@ -176,7 +176,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
+                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
                             }
                         ],
                         "structuredContent": {
@@ -205,7 +205,7 @@
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
                             "linksAfterConfirmation": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it."
                         }
                     }
@@ -331,7 +331,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
+                                "text": "**Upload new file**\n\nCreate the new file **/Docs/new.md** with the content you send.\n\n- Inside: **/Docs**\n- The upload link works once, for 15 minutes.\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.*"
                             }
                         ],
                         "structuredContent": {
@@ -360,7 +360,7 @@
                             "requiresSharedConfirmation": false,
                             "recoverable": true,
                             "linksAfterConfirmation": true,
-                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, nothing is written.",
                             "message": "Nothing was changed. After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it."
                         }
                     }

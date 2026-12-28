@@ -38,8 +38,10 @@ final class ReadingMessages {
 			. 'notes; macros are never run nor read). '
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
-			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
-			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.';
+			. 'Text is byte-for-byte identical to the corresponding file text only when lossless=true. '
+			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes. '
+			. 'For valid UTF-8 plain text, set limit to read a page and continue with next_offset as offset plus the returned etag as expected_etag. '
+			. 'Stop when has_more=false. A partial page is never a full file; never use it for whole-file replacement. Offsets refer to source Unicode characters, before any hidden-character markers are applied. The existing byte limit still applies.';
 	}
 
 	/** @return string description of files_tree */
@@ -144,5 +146,24 @@ final class ReadingMessages {
 	/** @return string appends to text cut by files_read */
 	public static function textTruncated(): string {
 		return Translator::t('[content truncated]');
+	}
+	/** @return string refusal of an unbound continuation */
+	public static function pageNeedsEtag(): string {
+		return Translator::t('A continuation requires expected_etag from the preceding page.');
+	}
+
+	/** @return string refusal when storage does not provide a usable revision */
+	public static function pageNeedsRevision(): string {
+		return Translator::t('The file has no usable ETag; pagination is unavailable.');
+	}
+
+	/** @return string refusal for document extraction or invalid UTF-8 */
+	public static function pageNeedsText(): string {
+		return Translator::t('Pagination is supported only for valid UTF-8 plain text files.');
+	}
+
+	/** @return string refusal of an invalid Unicode page range */
+	public static function invalidPageRange(): string {
+		return Translator::t('Invalid text page range.');
 	}
 }

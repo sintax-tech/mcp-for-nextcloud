@@ -27,7 +27,12 @@ final class ReadFile implements Tool {
 		$path = ['type' => 'string', 'minLength' => 1, 'description' => FilesMessages::path()];
 		return FilesSchema::definition(['name' => 'files_read', 'module' => 'files', 'operation' => 'read',
 				'description' => \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::readTool(),
-				'inputSchema' => FilesSchema::schema(['path' => $path], ['path']),
+				'inputSchema' => FilesSchema::schema([
+					'path' => $path,
+					'offset' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Zero-based Unicode character offset in plain UTF-8 text. Supply the previous page etag for a continuation.'],
+					'limit' => FilesSchema::limit(\OCA\Mcp\Modules\Files\Extraction\TextExtractor::MAX_CHARS, null, 'Maximum Unicode characters per page (plain UTF-8 text only).'),
+					'expected_etag' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 1024, 'description' => 'Exact etag from the preceding page. Required when offset is greater than zero.'],
+				], ['path']),
 				'ui' => new ToolUi(visibility: ['model', 'app'])]);
 	}
 

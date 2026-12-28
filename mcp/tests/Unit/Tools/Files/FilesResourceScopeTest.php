@@ -124,6 +124,10 @@ final class FilesResourceScopeTest extends FilesToolsTestCase {
 		$this->assertSame(['/Projects', '/Projects/photo.png', '/Projects/plan.md'], self::paths($tree['entries']));
 		$this->assertFalse($tree['truncated']);
 		$this->assertStringContainsString('scope', $this->tool('files_read', ['path' => '/Projects/plan.md'])['content'][0]['text']);
+		$page = $this->tool('files_read', ['path' => '/Projects/plan.md', 'limit' => 1]);
+		$this->assertSame('#', $page['content'][0]['text']);
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Other/secret plan.md', 'limit' => 1]));
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Other/secret plan.md', 'offset' => 1, 'expected_etag' => $page['structuredContent']['etag']]));
 		foreach ([['files_read', ['path' => '/Other/secret plan.md']], ['files_list', ['path' => '/Other']], ['files_list', ['path' => '/A']],
 			['files_tree', ['path' => '/Archive']], ['files_image_view', ['path' => '/Other/other.png']],
 			['files_versions_list', ['path' => '/Other/secret plan.md']], ['files_checkout', ['path' => '/Other/secret plan.md']]] as [$name, $arguments]) {

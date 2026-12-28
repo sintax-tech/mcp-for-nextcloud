@@ -137,23 +137,221 @@
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in email_details of Read contact."
                                 },
                                 "phones": {
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in phone_details of Read contact."
+                                },
+                                "addresses": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            },
+                                            "street": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Street and number. Empty when it has none."
+                                            },
+                                            "postcode": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Postal code. Empty when it has none."
+                                            },
+                                            "city": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "City. Empty when it has none."
+                                            },
+                                            "region": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "State or region. Empty when it has none."
+                                            },
+                                            "country": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Country. Empty when it has none."
+                                            },
+                                            "pobox": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Post office box. Empty when it has none."
+                                            },
+                                            "extended": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Apartment or suite. Omit to keep the stored one of the same position."
+                                            }
+                                        },
+                                        "required": [
+                                            "types",
+                                            "street",
+                                            "postcode",
+                                            "city",
+                                            "region",
+                                            "country",
+                                            "pobox"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "description": "Replace the postal addresses in order; other parameters are preserved. Omit to keep all addresses, [] to clear them."
+                                },
+                                "birthday": {
+                                    "type": "string",
+                                    "minLength": 0,
+                                    "maxLength": 10,
+                                    "description": "Birthday as YYYY-MM-DD, or --MM-DD when the year is unknown. Omit to keep it, empty to clear it."
+                                },
+                                "structured_name": {
+                                    "type": "object",
+                                    "properties": {
+                                        "family": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Family name. Omit to keep it."
+                                        },
+                                        "given": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Given name. Omit to keep it."
+                                        },
+                                        "additional": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Middle names. Omit to keep it."
+                                        },
+                                        "prefix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Title before the name. Omit to keep it."
+                                        },
+                                        "suffix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Suffix after the name. Omit to keep it."
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "description": "Parts of the name (vCard N). The display name in `name` does not change with them. Omit to keep all parts, {} to clear them."
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
@@ -228,23 +426,221 @@
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in email_details of Read contact."
                                 },
                                 "phones": {
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in phone_details of Read contact."
+                                },
+                                "addresses": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            },
+                                            "street": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Street and number. Empty when it has none."
+                                            },
+                                            "postcode": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Postal code. Empty when it has none."
+                                            },
+                                            "city": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "City. Empty when it has none."
+                                            },
+                                            "region": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "State or region. Empty when it has none."
+                                            },
+                                            "country": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Country. Empty when it has none."
+                                            },
+                                            "pobox": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Post office box. Empty when it has none."
+                                            },
+                                            "extended": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Apartment or suite. Omit to keep the stored one of the same position."
+                                            }
+                                        },
+                                        "required": [
+                                            "types",
+                                            "street",
+                                            "postcode",
+                                            "city",
+                                            "region",
+                                            "country",
+                                            "pobox"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "description": "Replace the postal addresses in order; other parameters are preserved. Omit to keep all addresses, [] to clear them."
+                                },
+                                "birthday": {
+                                    "type": "string",
+                                    "minLength": 0,
+                                    "maxLength": 10,
+                                    "description": "Birthday as YYYY-MM-DD, or --MM-DD when the year is unknown. Omit to keep it, empty to clear it."
+                                },
+                                "structured_name": {
+                                    "type": "object",
+                                    "properties": {
+                                        "family": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Family name. Omit to keep it."
+                                        },
+                                        "given": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Given name. Omit to keep it."
+                                        },
+                                        "additional": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Middle names. Omit to keep it."
+                                        },
+                                        "prefix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Title before the name. Omit to keep it."
+                                        },
+                                        "suffix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Suffix after the name. Omit to keep it."
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "description": "Parts of the name (vCard N). The display name in `name` does not change with them. Omit to keep all parts, {} to clear them."
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
@@ -299,6 +695,55 @@
                         "module": "contacts",
                         "operation": "delete",
                         "app": "contacts"
+                    },
+                    {
+                        "name": "contacts_move_contact",
+                        "description": "Move a contact to another address book you can write to, keeping its UID. A verified vCard backup is saved in your Files, the contact is created and checked in the destination, and only then removed from the source. If the removal fails, the receipt says the contact is in both address books. Returns a detailed plan without writing. Show it to the user, wait for explicit approval, then repeat with confirm=true and the optional etag from the plan. Shared collections also require confirm_shared=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "addressbook": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Address book path returned by List address books."
+                                },
+                                "uri": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Contact object URI returned by Search contacts."
+                                },
+                                "target_addressbook": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Destination address book path returned by List address books; it must be writable."
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "expected etag; if it differs, nothing is changed"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Acknowledge changing a collection owned by another person after showing the shared notice."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "addressbook",
+                                "uri",
+                                "target_addressbook"
+                            ]
+                        },
+                        "module": "contacts",
+                        "operation": "edit",
+                        "app": "contacts",
+                        "grantAllOf": [
+                            "create"
+                        ]
                     }
                 ]
             },
@@ -1096,7 +1541,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n}"
                         }
                     ]
                 }
@@ -1116,7 +1561,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-3\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\"\n}"
+                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"email_details\": [],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 91111-1111\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-3\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\"\n}"
                         }
                     ]
                 }
@@ -1351,6 +1796,31 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
+                        "email_details": [
+                            {
+                                "value": "nova@example.invalid",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "phone_details": [
+                            {
+                                "value": "+55 11 92222-2222",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -1425,7 +1895,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_create_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": null,\n    \"before\": null,\n    \"after\": {\n        \"uid\": \"MD5-8\",\n        \"name\": \"Nova Pessoa\",\n        \"organization\": \"Firma\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"nova@example.invalid\"\n        ],\n        \"phones\": [\n            \"+55 11 92222-2222\"\n        ],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"PRODID\",\n                \"group\": null,\n                \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n                \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"MD5-8\",\n                \"serialized\": \"UID:MD5-8\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Nova Pessoa\",\n                \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n            },\n            {\n                \"name\": \"ORG\",\n                \"group\": null,\n                \"value\": \"Firma\",\n                \"serialized\": \"ORG:Firma\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"nova@example.invalid\",\n                \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"TEL\",\n                \"group\": null,\n                \"value\": \"+55 11 92222-2222\",\n                \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-8\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\",\n    \"plan_state\": \"MD5-8.HMAC-2\"\n}"
+                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_create_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": null,\n    \"before\": null,\n    \"after\": {\n        \"uid\": \"MD5-8\",\n        \"name\": \"Nova Pessoa\",\n        \"organization\": \"Firma\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"nova@example.invalid\"\n        ],\n        \"phones\": [\n            \"+55 11 92222-2222\"\n        ],\n        \"email_details\": [\n            {\n                \"value\": \"nova@example.invalid\",\n                \"types\": [],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [\n            {\n                \"value\": \"+55 11 92222-2222\",\n                \"types\": [],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"PRODID\",\n                \"group\": null,\n                \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n                \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"MD5-8\",\n                \"serialized\": \"UID:MD5-8\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Nova Pessoa\",\n                \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n            },\n            {\n                \"name\": \"ORG\",\n                \"group\": null,\n                \"value\": \"Firma\",\n                \"serialized\": \"ORG:Firma\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"nova@example.invalid\",\n                \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"TEL\",\n                \"group\": null,\n                \"value\": \"+55 11 92222-2222\",\n                \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-8\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\",\n    \"plan_state\": \"MD5-8.HMAC-2\"\n}"
                         }
                     ]
                 }
@@ -1510,6 +1980,31 @@
                                 "phones": [
                                     "+55 11 92222-2222"
                                 ],
+                                "email_details": [
+                                    {
+                                        "value": "nova@example.invalid",
+                                        "types": [],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [
+                                    {
+                                        "value": "+55 11 92222-2222",
+                                        "types": [],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "",
+                                    "given": "",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -1593,7 +2088,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"MD5-7\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-7\",\n            \"serialized\": \"UID:MD5-7\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-7\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-7.vcf\",\n    \"etag\": \"\\\"MD5-9\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 201\n}"
+                            "text": "{\n    \"uid\": \"MD5-7\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"email_details\": [\n        {\n            \"value\": \"nova@example.invalid\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 92222-2222\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-7\",\n            \"serialized\": \"UID:MD5-7\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-7\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-7.vcf\",\n    \"etag\": \"\\\"MD5-9\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 201\n}"
                         }
                     ]
                 }
@@ -1782,6 +2277,31 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
+                        "email_details": [
+                            {
+                                "value": "nova@example.invalid",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "phone_details": [
+                            {
+                                "value": "+55 11 92222-2222",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -1923,7 +2443,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"MD5-11\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-11\",\n            \"serialized\": \"UID:MD5-11\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-11\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-11.vcf\",\n    \"etag\": \"\\\"MD5-12\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 201\n}"
+                            "text": "{\n    \"uid\": \"MD5-11\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"email_details\": [\n        {\n            \"value\": \"nova@example.invalid\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 92222-2222\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-11\",\n            \"serialized\": \"UID:MD5-11\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-11\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-11.vcf\",\n    \"etag\": \"\\\"MD5-12\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 201\n}"
                         }
                     ]
                 }
@@ -2001,6 +2521,31 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
+                        "email_details": [
+                            {
+                                "value": "nova@example.invalid",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "phone_details": [
+                            {
+                                "value": "+55 11 92222-2222",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2097,6 +2642,17 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
+                        "email_details": [],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2134,6 +2690,17 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
+                        "email_details": [],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2216,6 +2783,17 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
+                        "email_details": [],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2337,6 +2915,31 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
+                        "email_details": [
+                            {
+                                "value": "nova@example.invalid",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "phone_details": [
+                            {
+                                "value": "+55 11 92222-2222",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2433,6 +3036,17 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
+                        "email_details": [],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2470,6 +3084,17 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
+                        "email_details": [],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2638,7 +3263,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-15\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-15\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -2726,6 +3351,26 @@
                             "maria@example.invalid"
                         ],
                         "phones": [],
+                        "email_details": [
+                            {
+                                "value": "maria@example.invalid",
+                                "types": [
+                                    "work"
+                                ],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2769,6 +3414,17 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
+                        "email_details": [],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2818,7 +3474,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_edit_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza Lima\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza Lima\",\n                \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\"\n}"
+                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_edit_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"email_details\": [\n            {\n                \"value\": \"maria@example.invalid\",\n                \"types\": [\n                    \"work\"\n                ],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza Lima\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"email_details\": [\n            {\n                \"value\": \"maria@example.invalid\",\n                \"types\": [\n                    \"work\"\n                ],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza Lima\",\n                \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\"\n}"
                         }
                     ]
                 }
@@ -2863,7 +3519,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-16\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-16\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -2890,7 +3546,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"Nota\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 93333-3333\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"NOTE\",\n            \"group\": null,\n            \"value\": \"Nota\",\n            \"serialized\": \"NOTE:Nota\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 93333-3333\",\n            \"serialized\": \"TEL:+55 11 93333-3333\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nNOTE:Nota\\r\\nTEL:+55 11 93333-3333\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-17\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"Nota\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 93333-3333\"\n    ],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 93333-3333\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"NOTE\",\n            \"group\": null,\n            \"value\": \"Nota\",\n            \"serialized\": \"NOTE:Nota\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 93333-3333\",\n            \"serialized\": \"TEL:+55 11 93333-3333\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nNOTE:Nota\\r\\nTEL:+55 11 93333-3333\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-17\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -3022,6 +3678,24 @@
                         "phones": [
                             "+55 11 91111-1111"
                         ],
+                        "email_details": [],
+                        "phone_details": [
+                            {
+                                "value": "+55 11 91111-1111",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3061,6 +3735,24 @@
                         "phones": [
                             "+55 11 91111-1111"
                         ],
+                        "email_details": [],
+                        "phone_details": [
+                            {
+                                "value": "+55 11 91111-1111",
+                                "types": [],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3148,7 +3840,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-18\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"email_details\": [],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 91111-1111\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-18\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -3215,6 +3907,26 @@
                             "maria@example.invalid"
                         ],
                         "phones": [],
+                        "email_details": [
+                            {
+                                "value": "maria@example.invalid",
+                                "types": [
+                                    "work"
+                                ],
+                                "preferred": false,
+                                "label": ""
+                            }
+                        ],
+                        "phone_details": [],
+                        "addresses": [],
+                        "birthday": "",
+                        "structured_name": {
+                            "family": "",
+                            "given": "",
+                            "additional": "",
+                            "prefix": "",
+                            "suffix": ""
+                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3278,7 +3990,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_delete_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": null,\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"permanent\": true,\n    \"warning\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"backup\": {\n        \"required\": true,\n        \"directory\": \"MCP backups/Contacts/Contatos\",\n        \"format\": \"vcf\",\n        \"message\": \"A verified vCard copy will be saved before deletion. If the backup fails, nothing will be deleted.\"\n    }\n}"
+                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_delete_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"email_details\": [\n            {\n                \"value\": \"maria@example.invalid\",\n                \"types\": [\n                    \"work\"\n                ],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": null,\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"permanent\": true,\n    \"warning\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"backup\": {\n        \"required\": true,\n        \"directory\": \"MCP backups/Contacts/Contatos\",\n        \"format\": \"vcf\",\n        \"message\": \"A verified vCard copy will be saved before deletion. If the backup fails, nothing will be deleted.\"\n    }\n}"
                         }
                     ]
                 }

@@ -84,7 +84,7 @@ final class FilesModuleTest extends TestCase {
 		$extractor = new TextExtractor($temp, new FileReadLimit($appConfig));
 		$gate = AbsentFileTypePolicy::gate($this);
 		$shared = new SharedWriteGuard($access);
-		$commit = new ContentCommit($gate, $access);
+		$commit = new ContentCommit($gate, $access, $this->tree->unchangedWrite());
 		$plans = new ContentWritePlan($shared, $access);
 		$versionContainer = $this->createMock(\Psr\Container\ContainerInterface::class);
 		$versionBackup = new FileBackup($apps, $users, $time, $appConfig);
@@ -110,8 +110,8 @@ final class FilesModuleTest extends TestCase {
 			new CheckoutService($urls, $appConfig, $time, new TokenHasher($appConfig), $this->createMock(CheckoutTokenStore::class), $apps, $users),
 			$versions, $reorganization, $planner, $store, $time, $imageTools, new OcrSupport($apps),
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
-			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
-			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($appConfig))),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($appConfig))),
 			restoreVersion: new RestoreVersionHandler($access, $shared, $gate));
 		$this->versions = $versions;
 	}

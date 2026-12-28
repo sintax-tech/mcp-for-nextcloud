@@ -27,7 +27,7 @@ final class TransferMessages {
 	public static function replaceTool(): string {
 		return 'Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you '
 			. 'cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the '
-			. 'current etag, size and detected type and writes nothing; confirming requires that etag. The file keeps its id, a native '
+			. 'current etag, size and detected type and writes nothing; confirming requires that etag and plan_state. The file keeps its id, a native '
 			. 'version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.';
 	}
 

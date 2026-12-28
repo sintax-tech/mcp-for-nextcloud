@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Writing;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Writing\{PreWriteCheck, UnchangedWrite};
+use OCA\Mcp\Modules\Files\Backups\UnverifiedCopy;
+use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
+use OCA\Mcp\Modules\Files\Writing\{ExpectedFile, PreWriteCheck, UncheckedWrite, UnchangedWrite};
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Tests\Unit\Tools\FakeTree;
 use OCP\Files\File;
@@ -25,7 +27,7 @@ final class UnchangedWriteTest extends TestCase {
 	protected function setUp(): void {
 		$this->tree = new FakeTree($this, '/alice/files');
 		$this->tree->addFile(self::NODE, 'old');
-		$this->writes = new UnchangedWrite(new PreWriteCheck());
+		$this->writes = $this->tree->unchangedWrite();
 	}
 
 	/** @return array<string, array{bool, string, bool}> a stream or a string, what changes, and when */
@@ -49,7 +51,7 @@ final class UnchangedWriteTest extends TestCase {
 	#[DataProvider('changes')]
 	public function testAChangedFileIsNeverOverwritten(bool $stream, string $what, bool $late): void {
 		$file = $this->file();
-		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')];
+		$expected = ExpectedFile::holding($file, 'old');
 		$change = function () use ($what): void {
 			match ($what) {
 				'etag' => $this->tree->nodes[self::NODE] = ['etag' => 'theirs', 'content' => 'theirs'] + $this->tree->nodes[self::NODE],
@@ -62,7 +64,7 @@ final class UnchangedWriteTest extends TestCase {
 		$late ? $this->tree->beforeWrite = $change : $change();
 		$before = $this->tree->nodes;
 		try {
-			$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, $stream ? $this->stream('mine') : 'mine');
+			$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, $stream ? $this->stream('mine') : 'mine', '');
 			self::fail('The changed file was overwritten');
 		} catch (ToolFailure $e) {
 			self::assertSame(CommonMessages::conflict(), $e->getMessage());
@@ -74,12 +76,12 @@ final class UnchangedWriteTest extends TestCase {
 	/** @return void when the check itself fails under the lock, where the server swallows exceptions, nothing is written */
 	public function testAFailedCheckUnderTheLockRefuses(): void {
 		$file = $this->file();
-		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')];
+		$expected = ExpectedFile::holding($file, 'old');
 		$this->tree->beforeWrite = function (): void {
 			$this->tree->beforeGet = static fn () => throw new \RuntimeException('database');
 		};
 		try {
-			$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, 'mine');
+			$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, 'mine', '');
 			self::fail('Written without a check');
 		} catch (ToolFailure $e) {
 			self::assertSame(CommonMessages::conflict(), $e->getMessage());
@@ -90,11 +92,64 @@ final class UnchangedWriteTest extends TestCase {
 	/** @return void an unchanged file is written once, and the check does not stay armed for a later write */
 	public function testUnchangedFileIsWritten(): void {
 		$file = $this->file();
-		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')];
-		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, $this->stream('mine'));
+		$expected = ExpectedFile::holding($file, 'old');
+		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, $expected, $this->stream('mine'), '');
 		self::assertSame(['mine', ['write ' . self::NODE]], [$this->tree->nodes[self::NODE]['content'], $this->tree->ops]);
 		$file->putContent('a later write of someone else');
 		self::assertSame('a later write of someone else', $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/** @return void without the native locking the comparison protects nothing, so the write is refused beforehand */
+	public function testNoNativeLockingIsARefusal(): void {
+		$file = $this->file();
+		$this->writes->assertLocking($file);
+		foreach (['filelocking.enabled off' => 'fileLocking', 'storage without locks' => 'supportsLocking'] as $case => $flag) {
+			$this->tree->$flag = false;
+			try {
+				$this->writes->assertLocking($this->file());
+				self::fail($case);
+			} catch (ToolFailure $e) {
+				self::assertSame(EditingMessages::lockingUnavailable(), $e->getMessage(), $case);
+			}
+			$this->tree->$flag = true;
+		}
+	}
+
+	/** @return void a server that writes without asking the check never answers as a checked write */
+	public function testAWriteWithoutTheSignalIsNotASuccess(): void {
+		$file = $this->file();
+		$this->tree->writeSignal = false;
+		$this->expectException(UncheckedWrite::class);
+		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, ExpectedFile::holding($file, 'old'), 'mine', '');
+	}
+
+	/** @return array<string, array{string|null}> what is left of the copy when the write starts */
+	public static function brokenCopies(): array {
+		return ['other bytes' => ['dlo'], 'cut' => ['ol'], 'gone' => [null]];
+	}
+
+	/**
+	 * @param string|null $left bytes left in the copy, null when it is gone
+	 * @return void the original is kept, because nothing else would keep it
+	 */
+	#[DataProvider('brokenCopies')]
+	public function testAnInvalidCopyStopsTheWrite(?string $left): void {
+		$copy = '/alice/files/MCP backups/a.bin';
+		$this->tree->addFile($copy, 'old');
+		$file = $this->file();
+		$this->tree->beforeWrite = function () use ($copy, $left): void {
+			if ($left === null) {
+				unset($this->tree->nodes[$copy]);
+			} else {
+				$this->tree->nodes[$copy]['content'] = $left;
+			}
+		};
+		try {
+			$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, ExpectedFile::holding($file, 'old'), 'mine', '/MCP backups/a.bin');
+			self::fail('Written without a valid copy');
+		} catch (UnverifiedCopy) {
+			self::assertSame('old', $this->tree->nodes[self::NODE]['content']);
+		}
 	}
 
 	/** @return void a write of another path in the middle is not judged by this check */
@@ -110,7 +165,7 @@ final class UnchangedWriteTest extends TestCase {
 		$file = $this->file();
 		$this->tree->writeFailure = new \RuntimeException('disk');
 		$this->expectExceptionMessage('disk');
-		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag(), 'sha256' => hash('sha256', 'old')], 'mine');
+		$this->writes->put($this->tree->rootFolder(), '/Doc/a.bin', $file, ExpectedFile::holding($file, 'old'), 'mine', '');
 	}
 
 	/** @return File the file */

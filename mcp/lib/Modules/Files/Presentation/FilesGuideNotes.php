@@ -165,7 +165,7 @@ final class FilesGuideNotes {
 			new ToolGuideNote(['files_upload_base64'], 'files_upload_base64 creates a new file with files.create and never overwrites an occupied name. '
 				. 'The plan shows the decoded size, the detected type and the sha256; send the same content again with confirm: true. The receipt reads the size and hash back.'),
 			new ToolGuideNote(['files_replace_base64'], 'files_replace_base64 writes over an existing file with files.edit, keeping its id, with the Files pre-write copy, native '
-				. 'versioning, locks and confirm_shared of files_replace. Confirm with the etag of the plan.'),
+				. 'versioning, locks and confirm_shared of files_replace. Confirm with the etag and plan_state of the plan.'),
 			new ToolGuideNote(['files_download'], 'files_download returns the exact bytes of a file with files.read, as an embedded resource with `blob` and `mimeType`, '
 				. 'after its size, etag and sha256 (the same as files_hash). It refuses a file shared without download permission and a file that changes during the read.'),
 		];

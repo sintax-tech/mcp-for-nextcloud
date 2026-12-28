@@ -12,6 +12,7 @@ use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
+use OCA\Mcp\Modules\Files\Writing\UncheckedWrite;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -37,13 +38,17 @@ final class AfterCopyFailure {
 	 * @param File $file The file being written, checked again for visibility.
 	 * @param FilesAccessGuard|null $guard Scope and exclusion tags; null where the surface has none.
 	 * @param bool $written The native write returned successfully before receipt construction failed.
-	 * @return ToolFailure The failure to report. It names the copy unless the file is now hidden.
+	 * @return ToolFailure The failure to report. It names the copy unless the file is now hidden or the copy is not the original.
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the scope cannot be read to decide whether the file is visible.
 	 */
 	public static function explain(\Throwable $error, string $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
 		if (!self::stillVisible($file, $guard)) {
 			return new ToolFailure(CommonMessages::notFound());
 		}
+		if ($error instanceof UnverifiedCopy) {
+			return $error;
+		}
+		$written = $written || $error instanceof UncheckedWrite;
 		$note = EditingMessages::originalKept($copy);
 		if ($error instanceof NotFoundException) {
 			// Also raised after a write that went through, by metadata read for the receipt: not a write failure.

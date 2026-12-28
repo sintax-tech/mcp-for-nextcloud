@@ -43,6 +43,7 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 	protected AttachmentAdmission $admission;
 	protected ProtectedFileDestination $destination;
 	protected ProtectedFileReplacement $replacement;
+	protected ActorRoot $roots;
 	protected FilesAccessGuard $visibility;
 	/** @var int requests the origin received */
 	protected int $requests = 0;
@@ -81,11 +82,12 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 			$visibility, $this->creationLogger, $locks, $types, $location, $this->tree->exclusiveCreation($this->config->mock($this)));
 		$this->destination = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, $visibility, $this->createMock(LoggerInterface::class));
-		$this->replacement = new ProtectedFileReplacement(new ActorRoot($root, $session), $visibility,
+		$this->roots = new ActorRoot($root, $session);
+		$this->replacement = new ProtectedFileReplacement($this->roots, $visibility,
 			new ContentWritePlan(new SharedWriteGuard($access), $access, $locks, new BackupPlan($location, $policy)),
 			new SharedWriteGuard($access), new ContentTypeGate($types),
 			new FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this), $visibility, $locks, $location, $policy),
-			$locks, new ReplacementReceipt($visibility, $access), new \OCA\Mcp\Modules\Files\Writing\UnchangedWrite(new \OCA\Mcp\Modules\Files\Writing\PreWriteCheck()), $this->createMock(LoggerInterface::class));
+			$locks, new ReplacementReceipt($visibility, $access), $this->tree->unchangedWrite(), $this->createMock(LoggerInterface::class));
 		$config = $this->config->mock($this);
 		$transport = new ImportTransport($config);
 		$download = new AttachmentDownload($this->origin(), new AttachmentAddresses(static fn (string $host): array => ['93.184.216.34']), $transport, $this->createMock(LoggerInterface::class));

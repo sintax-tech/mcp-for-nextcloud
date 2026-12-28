@@ -13,10 +13,10 @@ use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
 use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
-use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\FileReplacement;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -76,6 +76,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 		if (!$file->isUpdateable()) {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
+		$this->writes->assertLocking($file);
 		$plan = $this->plans->describe($file, $userId, $path, ['action' => 'mail_save_attachment']);
 		return [
 			'path' => $path,
@@ -97,6 +98,22 @@ final class ProtectedFileReplacement implements FileReplacement {
 	/** {@inheritDoc} */
 	public function replace(string $userId, string $path, string $content, bool $shared, int $fileId, string $etag): array {
 		return $this->replaceWith($userId, $path, $shared, $fileId, $etag, null, $content, strlen($content), hash('sha256', $content));
+	}
+
+	/**
+	 * The replacement bound to the bytes its plan was made over, compared only under the lock of the file.
+	 *
+	 * @param string $userId Actor UID.
+	 * @param string $path Path of the existing file.
+	 * @param string $content Unmodified bytes.
+	 * @param bool $shared Shared-write confirmation.
+	 * @param ExpectedFile $expected The original of the plan.
+	 * @return array<string,mixed> Read-back receipt naming the copy or its suspension, or the shared confirmation.
+	 * @throws ToolFailure When the file refuses or is not the one of the plan.
+	 * @throws PolicyUnavailable When the Files scope cannot be read.
+	 */
+	public function replacePlanned(string $userId, string $path, #[\SensitiveParameter] string $content, bool $shared, ExpectedFile $expected): array {
+		return $this->replaceWith($userId, $path, $shared, $expected->fileId, $expected->etag, null, $content, strlen($content), hash('sha256', $content), $expected);
 	}
 
 	/**
@@ -128,9 +145,10 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 * @param mixed $content Inline bytes, null with a source.
 	 * @param int $size Inline size; the source's own otherwise.
 	 * @param string $sha256 Inline SHA-256; the source's own otherwise.
+	 * @param ExpectedFile|null $expected The original of the plan; null takes the file as found.
 	 * @return array<string,mixed> Read-back receipt or the shared confirmation.
 	 */
-	private function replaceWith(string $userId, string $path, bool $shared, int $fileId, string $etag, ?callable $source, mixed $content, int $size, string $sha256): array {
+	private function replaceWith(string $userId, string $path, bool $shared, int $fileId, string $etag, ?callable $source, mixed $content, int $size, string $sha256, ?ExpectedFile $expected = null): array {
 		[$root, $path, $file] = $this->resolve($userId, $path);
 		if ((int)$file->getId() !== $fileId) {
 			throw new ToolFailure(CommonMessages::notFound());
@@ -140,7 +158,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 			return $confirmation;
 		}
 		if ($source === null) {
-			return $this->replaceFound($root, $userId, $path, $file, $etag, $content, $size, $sha256);
+			return $this->replaceFound($root, $userId, $path, $file, $etag, $content, $size, $sha256, $expected);
 		}
 		$download = $source();
 		try {
@@ -170,15 +188,17 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 * @param string|resource $content The bytes, inline or a rewound stream.
 	 * @param int $size How many bytes they are.
 	 * @param string $sha256 Their SHA-256.
+	 * @param ExpectedFile|null $expected The original of the plan; null takes the file as found.
 	 * @return array<string,mixed> Read-back receipt naming the copy or its suspension.
 	 */
-	private function replaceFound(Folder $root, string $userId, string $path, File $file, string $etag, mixed $content, int $size, string $sha256): array {
+	private function replaceFound(Folder $root, string $userId, string $path, File $file, string $etag, mixed $content, int $size, string $sha256, ?ExpectedFile $expected = null): array {
+		$this->writes->assertLocking($file);
 		$previous = ['fileId' => (int)$file->getId(), 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag()];
-		$original = NodeAccess::run(static fn (): string => FileDigest::sha256($file));
-		// Versioning, updateable, backup folders, ETag and locks, then the verified copy or the authorized suspension.
 		// The copy takes room too: without enough for both, none is made.
 		ReplacementRoom::assert($file, $content, $size, $this->backup->copies($userId) ? ReplacementRoom::copySize($root, $file) : 0);
-		$copy = $this->backup->prepare($root, $file, $path, $userId, $etag);
+		$expected ??= NodeAccess::run(static fn (): ExpectedFile => ExpectedFile::current($file));
+		// Versioning, updateable, backup folders, ETag and locks, then the copy, compared under the lock, or the authorized suspension.
+		$copy = $this->backup->prepare($root, $file, $path, $userId, $etag, compare: false);
 		try {
 			$this->visibility->assertVisible($file);
 			// After the copy and immediately before the write. A refusal here keeps the copy.
@@ -191,8 +211,8 @@ final class ProtectedFileReplacement implements FileReplacement {
 		} catch (Throwable $e) {
 			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
 		}
-		$uncertain = $this->write($root, $file, $userId, $path, $content, $previous + ['sha256' => $original], $copy);
-		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $original, $uncertain);
+		$uncertain = $this->write($root, $file, $userId, $path, $content, $expected, $copy);
+		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $expected, $uncertain);
 	}
 
 	/**
@@ -203,15 +223,15 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 * @param string $userId Actor UID.
 	 * @param string $path Normalized actor-relative path.
 	 * @param string|resource $content Unmodified bytes, inline or a rewound stream.
-	 * @param array{fileId:int, size:int, etag:string, sha256:string} $expected The file as found right before the copy.
-	 * @param string $copy Verified copy path, or empty for the authorized suspension.
+	 * @param ExpectedFile $expected The file the write may replace.
+	 * @param string $copy Copy path, or empty for the authorized suspension.
 	 * @return bool Whether the write failed unexpectedly, leaving the file in an unknown state.
 	 * @throws ToolFailure When a lock, the quota, a change made meanwhile or a now hidden file refuses the write.
 	 * @throws PolicyUnavailable When the Files scope cannot be read.
 	 */
-	private function write(Folder $root, File $file, string $userId, string $path, mixed $content, array $expected, string $copy): bool {
+	private function write(Folder $root, File $file, string $userId, string $path, mixed $content, ExpectedFile $expected, string $copy): bool {
 		try {
-			NodeAccess::mutate(fn () => $this->locks->run(fn () => $this->writes->put($root, $path, $file, $expected, $content), $file, $userId, $path), $this->visibility);
+			NodeAccess::mutate(fn () => $this->locks->run(fn () => $this->writes->put($root, $path, $file, $expected, $content, $copy), $file, $userId, $path), $this->visibility);
 			return false;
 		} catch (PolicyUnavailable $e) {
 			throw $e;

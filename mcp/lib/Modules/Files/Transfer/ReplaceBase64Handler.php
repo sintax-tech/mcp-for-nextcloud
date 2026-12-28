@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Transfer;
 
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 
@@ -25,8 +26,9 @@ final class ReplaceBase64Handler {
 	 * @return array<string, mixed> the read-back receipt, or the shared-write confirmation
 	 */
 	public function handle(#[\SensitiveParameter] array $arguments, string $userId): array {
+		PlanState::require($arguments);
 		$bytes = Base64Content::decode((string)$arguments['content_base64'], $this->limit->bytes());
 		return ToolResult::json($this->receiver->replace($userId, (string)$arguments['path'], $bytes,
-			($arguments['confirm_shared'] ?? false) === true, (string)($arguments['etag'] ?? '')));
+			($arguments['confirm_shared'] ?? false) === true, (string)($arguments['etag'] ?? ''), (string)$arguments[PlanState::ARGUMENT]));
 	}
 }

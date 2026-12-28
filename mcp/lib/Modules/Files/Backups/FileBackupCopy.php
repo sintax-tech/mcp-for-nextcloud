@@ -35,10 +35,11 @@ final class FileBackupCopy {
 	 * @param string $stamp actor-local timestamp
 	 * @param string $userId acting user uid
 	 * @param bool $asUser whether the write runs in the actor's session
-	 * @return string verified copy path
+	 * @param bool $compare whether to compare the bytes here; false leaves it to {@see \OCA\Mcp\Modules\Files\Writing\UnchangedWrite}
+	 * @return string copy path, verified unless $compare is false
 	 * @throws ToolFailure on any copy, verification or lock failure
 	 */
-	public function copy(Folder $root, File $file, string $path, string $stamp, bool $asUser, string $userId): string {
+	public function copy(Folder $root, File $file, string $path, string $stamp, bool $asUser, string $userId, bool $compare = true): string {
 		// The node the copy was working on when it failed, so a lock refusal names the backup and not the original.
 		$target = $root;
 		try {
@@ -66,7 +67,7 @@ final class FileBackupCopy {
 					fclose($stream);
 				}
 			}
-			$valid = $copy->getSize() === $file->getSize() && hash_equals(FileDigest::sha256($file), FileDigest::sha256($copy));
+			$valid = $copy->getSize() === $file->getSize() && (!$compare || hash_equals(FileDigest::sha256($file), FileDigest::sha256($copy)));
 		} catch (LockWriteFailure $e) {
 			throw $e->withNote(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed());
 		} catch (ManuallyLockedException $e) {

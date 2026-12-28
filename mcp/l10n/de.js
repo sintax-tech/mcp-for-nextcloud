@@ -3249,6 +3249,8 @@ OC.L10N.register(
     "Nothing is written until you confirm. Confirm to write this content over the file." : "Bis zu deiner Bestätigung wird nichts geschrieben. Bestätige, um die Datei mit diesem Inhalt zu überschreiben.",
     "Replace the content of %s with the content you send." : "Den Inhalt von %s durch den gesendeten Inhalt ersetzen.",
     "New size: %s" : "Neue Größe: %s",
-    "Detected type: %s" : "Erkannter Typ: %s"
+    "Detected type: %s" : "Erkannter Typ: %s",
+    "The file being changed is larger than the read limit of %s. Nothing was written. Use files_checkout to edit it." : "Die zu ändernde Datei überschreitet das Leselimit von %s. Es wurde nichts geschrieben. Verwenden Sie files_checkout, um sie zu bearbeiten.",
+    "Changing the content of a file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Das Ändern eines Dateiinhalts erfordert die Dateisperre des Servers, die hier nicht verfügbar ist; nichts wurde geändert. Eine Administratorin oder ein Administrator kann die Dateisperre aktivieren."
 },
 "nplurals=2; plural=(n != 1);");

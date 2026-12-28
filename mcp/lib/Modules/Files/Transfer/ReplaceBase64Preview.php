@@ -11,7 +11,7 @@ use OCA\Mcp\Modules\Files\Presentation\TransferMessages;
 use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 
 /**
- * Plans files_replace_base64 without any effect: the file as it is now with the ETag to confirm, its pre-write copy or
+ * Plans files_replace_base64 without any effect: the file as it is now with the ETag and plan_state to confirm, its pre-write copy or
  * the administrator suspension of it, and the size and type of the new content.
  */
 final class ReplaceBase64Preview {
@@ -31,7 +31,7 @@ final class ReplaceBase64Preview {
 	public function plan(#[\SensitiveParameter] array $arguments, string $userId): array {
 		$limit = $this->limit->bytes();
 		$bytes = Base64Content::decode((string)$arguments['content_base64'], $limit);
-		$file = $this->receiver->inspectExisting($userId, (string)$arguments['path'], isset($arguments['etag']) ? (string)$arguments['etag'] : null);
+		$file = $this->receiver->planExisting($userId, (string)$arguments['path'], $bytes, isset($arguments['etag']) ? (string)$arguments['etag'] : null);
 		return ['action' => 'files_replace_base64', 'etag' => $file['replaces']['etag']] + $file + $this->content->describe($bytes, $limit)
 			+ ['message' => TransferMessages::planReplace()];
 	}

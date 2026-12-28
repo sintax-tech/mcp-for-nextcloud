@@ -34,6 +34,7 @@ final class EditFile implements WriteTool {
 					'content' => ['type' => 'string', 'description' => \OCA\Mcp\Modules\Files\Presentation\EditingMessages::content()],
 					'etag' => $etag,
 					'confirm_shared' => $confirmShared,
+					\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT => ['description' => \OCA\Mcp\Modules\Files\Presentation\EditingMessages::planStateParameter()] + \OCA\Mcp\Mcp\Confirmation\PlanState::property(),
 				], ['path', 'content'])]);
 	}
 

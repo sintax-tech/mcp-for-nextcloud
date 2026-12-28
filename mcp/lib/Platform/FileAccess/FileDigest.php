@@ -22,14 +22,24 @@ final class FileDigest {
 	 * @throws NotPermittedException when the stream cannot be opened
 	 */
 	public static function sha256(File $file): string {
+		return self::measure($file)['sha256'];
+	}
+
+	/**
+	 * @param File $file file to read
+	 * @param int|null $limit largest size expected, in bytes; one byte more is read, never the rest. Null reads all
+	 * @return array{sha256: string, size: int} the SHA-256 and size of what was read; a size over the limit means the file is larger
+	 * @throws NotPermittedException when the stream cannot be opened
+	 */
+	public static function measure(File $file, ?int $limit = null): array {
 		$stream = $file->fopen('r');
 		if (!is_resource($stream)) {
 			throw new NotPermittedException('File stream unavailable');
 		}
 		try {
 			$hash = hash_init('sha256');
-			hash_update_stream($hash, $stream);
-			return hash_final($hash);
+			$size = hash_update_stream($hash, $stream, $limit === null ? -1 : $limit + 1);
+			return ['sha256' => hash_final($hash), 'size' => $size];
 		} finally {
 			fclose($stream);
 		}

@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Files\Transfer;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Creation\ProtectedFileDestination;
-use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
+use OCA\Mcp\Modules\Files\Editing\PlannedReplacement;
 use OCA\Mcp\Modules\Files\Presentation\TransferMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 
@@ -19,11 +19,14 @@ use OCA\Mcp\Platform\FileAccess\NodeAccess;
  * exclusion, sharing, version, lock and backup rule stays in those two; this class adds no write of its own.
  */
 final class FileReceiver {
+	/** Tool the plan of a replacement is signed for. */
+	private const REPLACE = 'files_replace_base64';
+
 	/**
 	 * @param ProtectedFileDestination $destination the protected new-file destination
-	 * @param ProtectedFileReplacement $replacement the protected replacement of Files
+	 * @param PlannedReplacement $replacement the protected replacement of Files, bound to its plan
 	 */
-	public function __construct(private ProtectedFileDestination $destination, private ProtectedFileReplacement $replacement) {
+	public function __construct(private ProtectedFileDestination $destination, private PlannedReplacement $replacement) {
 	}
 
 	/**
@@ -52,11 +55,12 @@ final class FileReceiver {
 	/**
 	 * @param string $userId authenticated caller
 	 * @param string $path path of the existing file
+	 * @param string $bytes the new content
 	 * @param string|null $etag ETag the file must still have, when the caller gave one
-	 * @return array<string, mixed> the file that would be replaced and its backup, without any effect
+	 * @return array<string, mixed> the file that would be replaced, its backup and the plan_state, without any effect
 	 */
-	public function inspectExisting(string $userId, string $path, ?string $etag): array {
-		return NodeAccess::run(fn (): array => $this->replacement->inspect($userId, $path, $etag));
+	public function planExisting(string $userId, string $path, #[\SensitiveParameter] string $bytes, ?string $etag): array {
+		return NodeAccess::run(fn (): array => $this->replacement->plan(self::REPLACE, $userId, $path, $bytes, $etag));
 	}
 
 	/**
@@ -65,16 +69,14 @@ final class FileReceiver {
 	 * @param string $bytes the new content
 	 * @param bool $shared whether the user confirmed a write other people see
 	 * @param string $etag ETag shown in the plan
+	 * @param string $planState plan_state of the plan
 	 * @return array<string, mixed> the read-back receipt, or the shared-write confirmation
 	 * @throws ToolFailure without an ETag, or when the file changed since the plan
 	 */
-	public function replace(string $userId, string $path, #[\SensitiveParameter] string $bytes, bool $shared, string $etag): array {
+	public function replace(string $userId, string $path, #[\SensitiveParameter] string $bytes, bool $shared, string $etag, string $planState): array {
 		if ($etag === '') {
 			throw new ToolFailure(TransferMessages::etagRequired());
 		}
-		return NodeAccess::run(function () use ($userId, $path, $bytes, $shared, $etag): array {
-			$file = $this->replacement->inspect($userId, $path, $etag)['replaces'];
-			return $this->replacement->replace($userId, $file['path'], $bytes, $shared, $file['fileId'], $file['etag']);
-		});
+		return NodeAccess::run(fn (): array => $this->replacement->replace(self::REPLACE, $userId, $path, $bytes, $shared, $etag, $planState));
 	}
 }

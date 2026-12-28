@@ -148,7 +148,7 @@ final class FileContentTypePolicyTest extends TestCase {
 		$extractor = new TextExtractor($temp, new FileReadLimit($iConfig));
 		$shared = new SharedWriteGuard($access);
 		$backup = new FileBackup($apps, $users, $time, $iConfig, null, $lockService);
-		$commit = new ContentCommit($this->gate, $access, $lockService, null);
+		$commit = new ContentCommit($this->gate, $access, $this->tree->unchangedWrite(), $lockService, null);
 		$plans = new ContentWritePlan($shared, $access, $lockService);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id): ?object => $id === self::MANAGER ? $this->manager : null);
@@ -185,8 +185,8 @@ final class FileContentTypePolicyTest extends TestCase {
 			new OcrSupport($apps),
 			locks: $lockService,
 			timezone: new UserTimezone($iConfig),
-			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, $lockService, null),
-			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, $lockService, null),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($iConfig)), $lockService, null),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($iConfig)), $lockService, null),
 			restoreVersion: new RestoreVersionHandler($access, $shared, $this->gate, $lockService, null),
 		);
 	}
@@ -289,7 +289,7 @@ final class FileContentTypePolicyTest extends TestCase {
 		$before = $this->node($path);
 		$plan = $this->module->preview('files_edit', ['path' => $path, 'content' => 'beta'], 'alice');
 
-		$this->assertSame(['action', 'size', 'diff', 'message', 'path', 'etag', 'backup', 'access', 'shared', 'requiresSharedConfirmation', 'recoverable', 'consequence'], array_keys($plan));
+		$this->assertSame(['action', 'size', 'diff', 'message', 'plan_state', 'path', 'etag', 'backup', 'access', 'shared', 'requiresSharedConfirmation', 'recoverable', 'consequence'], array_keys($plan));
 		$this->assertSame('files_edit', $plan['action']);
 		$this->assertSame('/' . FileBackup::FOLDER, $plan['backup']);
 		$this->assertUntouched($path, 'alpha', $before['etag']);

@@ -7,13 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 
-use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
+use OCA\Mcp\Mcp\Confirmation\{PlanRenderer, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\FilesModule;
-use OCA\Mcp\Modules\Files\Presentation\{FilesMessages, FilesPlanRenderer, TransferMessages};
+use OCA\Mcp\Modules\Files\Presentation\{EditingMessages, FilesMessages, FilesPlanRenderer, TransferMessages};
 use OCA\Mcp\Modules\Files\Transfer\{ReplaceBase64Handler, ReplaceBase64Preview};
+use OCA\Mcp\Modules\Files\Writing\PlannedOriginal;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * files_replace_base64 through the protected replacement of Files: a plan without content or effect, a verified write
@@ -89,27 +93,97 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		self::assertSame('old content', $this->tree->nodes[$this->copies()[0]]['content']);
 	}
 
-	/** @return void a copy with the size of the original but other bytes is not a copy: nothing is written */
-	public function testCopyWithOtherBytesStopsTheReplacement(): void {
-		$this->tree->afterWrite = function (string $path): void {
-			if ($path !== self::NODE) {
-				$this->tree->nodes[$path]['content'] = strrev($this->tree->nodes[$path]['content']);
-			}
-		};
-		$this->assertRefused(FilesMessages::backupFailed(), fn () => $this->replace());
-		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	/** @return array<string, array{bool}> the copy differs since it was written, or only since the write started */
+	public static function copyChanges(): array {
+		return ['as soon as it was made' => [false], 'when the write starts' => [true]];
 	}
 
-	/** @return void a copy changed after it was made is reported, never as verified */
-	public function testCopyChangedMeanwhileIsUncertain(): void {
-		$this->tree->beforeWrite = function (string $path): void {
-			if ($path === self::NODE) {
+	/**
+	 * @param bool $late whether the copy changes only when the write starts
+	 * @return void a copy with the size of the original but other bytes is not a copy: nothing is written
+	 */
+	#[DataProvider('copyChanges')]
+	public function testCopyWithOtherBytesStopsTheReplacement(bool $late): void {
+		$corrupt = function (string $path) use ($late): void {
+			if (($path === self::NODE) === $late) {
 				$copy = $this->copies()[0];
 				$this->tree->nodes[$copy]['content'] = strrev($this->tree->nodes[$copy]['content']);
 			}
 		};
+		$late ? $this->tree->beforeWrite = $corrupt : $this->tree->afterWrite = $corrupt;
+		$this->assertRefused(FilesMessages::backupFailed(), fn () => $this->replace());
+		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/** @return void other bytes of the same size with the same ETag, as a second write in one second leaves them, are not the original of the plan */
+	public function testChangeWithTheSameEtagAfterThePlanIsAConflict(): void {
+		$state = $this->planState();
+		$this->tree->nodes[self::NODE]['content'] = 'OLD CONTENT';
+		try {
+			$this->replace(['plan_state' => $state]);
+			self::fail('Bytes nobody saw in the plan were replaced');
+		} catch (ToolFailure $e) {
+			self::assertStringStartsWith(CommonMessages::conflict() . ' ', $e->getMessage());
+		}
+		self::assertSame('OLD CONTENT', $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/** @return void the plan_state of the plan confirms, only with the content of that plan, and is required */
+	public function testPlanStateBindsTheContent(): void {
+		$plan = (new ReplaceBase64Preview($this->receiver, $this->content, $this->limit))->plan(['path' => self::PATH, 'content_base64' => base64_encode(self::BYTES)], 'alice');
+		self::assertSame($this->planState(), $plan['plan_state']);
+		$this->assertRefused(null, fn () => $this->replace(['plan_state' => $plan['plan_state'], 'content_base64' => base64_encode('other')]));
+		$this->assertRefused(CommonMessages::conflict(), fn () => $this->replace(['plan_state' => 'made up']));
+		self::assertSame([], $this->copies(), 'refused before the copy');
+		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+		try {
+			$this->replace(['plan_state' => null]);
+			self::fail('Confirmed without the plan');
+		} catch (ArgumentValidationException) {
+		}
+		self::assertSame('replaced', $this->replace(['plan_state' => $plan['plan_state']])['outcome']);
+	}
+
+	/** @return void without the native locking neither the plan nor the write goes on, and no copy is made */
+	public function testNoNativeLockingIsARefusal(): void {
+		$this->tree->fileLocking = false;
+		$this->assertRefused(EditingMessages::lockingUnavailable(), fn () => $this->replace());
+		$this->assertRefused(EditingMessages::lockingUnavailable(), fn () => $this->receiver->planExisting('alice', self::PATH, self::BYTES, null));
+		self::assertSame([[], 'old content'], [$this->copies(), $this->tree->nodes[self::NODE]['content']]);
+	}
+
+	/** @return void a server that writes without asking the check gets an uncertain receipt that names the copy, never a success */
+	public function testWriteWithoutTheCheckIsUncertain(): void {
+		$this->tree->writeSignal = false;
 		$receipt = $this->replace();
-		self::assertSame([false, false, 'uncertain'], [$receipt['backupVerified'], $receipt['verified'], $receipt['outcome']]);
+		self::assertSame([false, 'uncertain', true], [$receipt['verified'], $receipt['outcome'], $receipt['backupVerified']]);
+		self::assertSame('old content', $this->tree->nodes[$this->copies()[0]]['content']);
+	}
+
+	/** @return void the original is read once for the plan, and for the write once to copy it and once under the lock */
+	public function testTheOriginalIsNeverReadMoreThanNeeded(): void {
+		$reads = fn (): int => count(array_keys($this->tree->opened, self::NODE, true)) + count(array_keys($this->tree->contentReads, self::NODE, true));
+		$this->receiver->planExisting('alice', self::PATH, self::BYTES, null);
+		self::assertSame(1, $reads());
+		$old = 0;
+		$this->tree->afterWrite = function (string $path) use ($reads, &$old): void {
+			if ($path === self::NODE) {
+				$old = $reads();
+			}
+		};
+		$this->replace();
+		self::assertSame(3, $old, 'the plan, the copy and the comparison under the lock');
+	}
+
+	/** @return void an original over the read limit is refused before it is read, by the plan and by the write */
+	public function testOriginalOverTheReadLimitIsRefused(): void {
+		$limit = (new FileReadLimit($this->config->mock($this)))->maxBytes();
+		$this->tree->nodes[self::NODE]['size'] = $limit + 1;
+		foreach ([fn () => $this->receiver->planExisting('alice', self::PATH, self::BYTES, null), fn () => $this->replace()] as $call) {
+			$this->assertRefused(EditingMessages::originalTooLarge($limit), $call);
+		}
+		self::assertStringContainsString('files_checkout', EditingMessages::originalTooLarge($limit));
+		self::assertSame([[], [], []], [$this->tree->opened, $this->tree->contentReads, $this->copies()]);
 	}
 
 	/** @return void no room for the copy and the new bytes, or a quota that filled up after the copy, is a quota refusal and never an uncertain write */
@@ -159,8 +233,19 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 	 * @return array<string, mixed> the decoded receipt
 	 */
 	private function replace(array $extra = []): array {
-		$result = (new ReplaceBase64Handler($this->receiver, $this->limit))->handle($extra + ['path' => self::PATH,
-			'content_base64' => base64_encode(self::BYTES), 'confirm' => true, 'etag' => $this->tree->nodes[self::NODE]['etag']], 'alice');
+		$content = $extra['content_base64'] ?? base64_encode(self::BYTES);
+		$result = (new ReplaceBase64Handler($this->receiver, $this->limit))->handle($extra + ['path' => self::PATH, 'content_base64' => $content, 'confirm' => true,
+			'etag' => $this->tree->nodes[self::NODE]['etag'], 'plan_state' => $this->planState((string)base64_decode($content))], 'alice');
 		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	/**
+	 * @param string $bytes the new content
+	 * @return string the plan_state of a plan made over the file as it is now
+	 */
+	private function planState(string $bytes = self::BYTES): string {
+		$node = $this->tree->nodes[self::NODE];
+		return (new PlannedOriginal(new PlanState($this->config->mock($this))))->state('files_replace_base64', 'alice',
+			['path' => self::PATH, 'fileId' => $node['id'], 'etag' => $node['etag']], [$bytes], hash('sha256', $node['content']));
 	}
 }

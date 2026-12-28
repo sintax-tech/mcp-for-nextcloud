@@ -16,14 +16,22 @@ use OCA\Mcp\Modules\Files\Integration\VersionRestore;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\Writing\ContentCommit;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
+use OCA\Mcp\Modules\Files\Writing\PreWriteCheck;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Tests\Unit\Tools\FakeLockingStorage;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
+use OCP\Files\Storage\ILockingStorage;
+use OCP\Files\Storage\IStorage;
+use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -147,19 +155,32 @@ final class FileWriteReceiptTest extends TestCase {
 		$file->method('fopen')->willReturnCallback(fn () => fopen('data://text/plain,' . rawurlencode($this->bytes), 'r'));
 		$file->expects(self::never())->method('delete');
 		$file->expects($expectWrite ? self::once() : self::never())->method('putContent')->willReturnCallback(function ($content): void {
+			// The View asks its listeners under the shared lock, before the bytes change.
+			$run = true;
+			\OC_Hook::emit('OC_Filesystem', 'write', ['path' => '/note.txt', 'run' => &$run]);
+			self::assertTrue($run, 'the unchanged original with its copy is not vetoed');
 			$this->bytes = is_resource($content) ? stream_get_contents($content) : $content;
 			++$this->writes;
 		});
 		$owner = $this->createMock(IUser::class);
-		$file->method($method)->willReturnCallback(function () use ($error): never {
+		$storage = $this->createMock(FakeLockingStorage::class);
+		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $class === ILockingStorage::class);
+		$file->method($method)->willReturnCallback(function () use ($error, $method, $storage): IStorage {
+			if ($method === 'getStorage' && $this->writes === 0) {
+				return $storage;
+			}
 			self::assertSame(1, $this->writes, 'metadata failure is reached only after the native write');
 			throw $error;
 		});
 		if ($method === 'getStorage') {
 			$file->method('getOwner')->willReturn($owner);
+		} else {
+			$file->method('getStorage')->willReturn($storage);
 		}
 		$root = $this->createMock(Folder::class);
-		$root->method('get')->with('note.txt')->willReturn($file);
+		$kept = $this->createMock(File::class);
+		$kept->method('fopen')->willReturnCallback(fn () => fopen('data://text/plain,' . rawurlencode((string)$this->copied), 'r'));
+		$root->method('get')->willReturnMap([['note.txt', $file], [ltrim(self::COPY, '/'), $kept]]);
 		$root->expects(self::never())->method('delete');
 		$backup = $this->createMock(FileBackup::class);
 		$backup->expects(self::once())->method('prepare')->willReturnCallback(function () use ($suspended): string {
@@ -178,8 +199,8 @@ final class FileWriteReceiptTest extends TestCase {
 		$access = new NodeAccessInfo($users);
 		$types = $this->createMock(ContentTypeGate::class);
 		if ($operation === 'content') {
-			$commit = new ContentCommit($types, $access, visibilityGuard: $guard);
-			return [fn () => $commit->commit($backup, $root, 'alice', $file, '/note.txt', 'after', null, 'before'), $backup];
+			$commit = new ContentCommit($types, $access, $this->checkedWrites(), visibilityGuard: $guard);
+			return [fn () => $commit->commit($backup, $root, 'alice', $file, '/note.txt', 'after', null, 'before', ExpectedFile::holding($file, 'before')), $backup];
 		}
 		require_once dirname(__DIR__, 2) . '/Tools/Files/Stubs/versions_api.php';
 		$revision = $operation === 'restore stream' ? '2' : '1';
@@ -192,6 +213,13 @@ final class FileWriteReceiptTest extends TestCase {
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$restore = new VersionRestore($apps, $users, $types, $access, $container, visibilityGuard: $guard);
 		return [fn () => $restore->restore($root, $file, '/note.txt', $revision, 'alice', $backup), $backup];
+	}
+
+	/** @return UnchangedWrite The real conditional write, with the native locking of the server on. */
+	private function checkedWrites(): UnchangedWrite {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturn(true);
+		return new UnchangedWrite(new PreWriteCheck(), $config, $this->createMock(ILockingProvider::class));
 	}
 
 	/**

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Editing;
 
 use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -17,6 +18,8 @@ use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Modules\Files\Writing\ContentCommit;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
+use OCA\Mcp\Modules\Files\Writing\PlannedOriginal;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\FilesModule;
@@ -42,6 +45,7 @@ final class EditFileHandler {
 	 * @param ContentWritePlan $plans Shared plan fields. No backup is taken there.
 	 * @param ContentCommit $commit Backup and write. Receives the module's backup at execution time.
 	 * @param ContentTypeGate $types Current-name policy, one snapshot per boundary.
+	 * @param PlannedOriginal $planned Signature of the original the plan was made over.
 	 * @param LockAwareWrite|null $locks Refuses a locked file before any backup. Null where files_lock is not wired.
 	 * @param \OCA\Mcp\Platform\Backups\BackupLocation|null $backupLocation configured protected roots
 	 * @param FilesAccessGuard|null $visibilityGuard Scope and exclusion tags of the resolved file.
@@ -52,6 +56,7 @@ final class EditFileHandler {
 		private ContentWritePlan $plans,
 		private ContentCommit $commit,
 		private ContentTypeGate $types,
+		private PlannedOriginal $planned,
 		private ?LockAwareWrite $locks = null,
 		private ?FilesAccessGuard $visibilityGuard = null,
 		private ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
@@ -80,12 +85,15 @@ final class EditFileHandler {
 		$file = $this->file($root, $path);
 		NodeAccess::checkEtag($file, $etag);
 		$this->types->assertCurrentName($file);
-		$diff = UnifiedDiff::between($this->extractor->read($file)['text'], $content);
+		$this->commit->assertLocking($file);
+		$raw = $this->original($file);
+		$diff = UnifiedDiff::between($this->extractor->textOf($file, $raw), $content);
 		return $this->plans->describe($file, $userId, $path, [
 			'action' => 'files_edit',
 			'size' => ['before' => (int)$file->getSize(), 'after' => strlen($content)],
 			'diff' => VisibleText::markControls($diff, multiline: true),
 			'message' => EditingMessages::planEdit(),
+			PlanState::ARGUMENT => $this->state($userId, $file, $path, [$content], $raw),
 		]);
 	}
 
@@ -99,12 +107,13 @@ final class EditFileHandler {
 	 * @param string|null $etag ETag the caller read before, null to skip the check.
 	 * @param bool $confirmed Whether the caller passed confirm_shared. This does not bypass the type policy.
 	 * @param FileBackup $backup Backup service of the module executing this call.
+	 * @param string|null $planState plan_state of the plan; null writes over the file as it is now
 	 * @return array{content: list<array{type:string, text:string}>} The write report, or the shared-write confirmation.
 	 * @throws ArgumentValidationException When {@see PathGuard::normalize()} rejects '..' or a control character.
 	 * @throws NotFoundException When {@see NodeAccess::get()} does not find the path.
 	 * @throws ToolFailure For a non-text file, an oversized content, a stale ETag, a lock, a denied type or a failed write.
 	 */
-	public function execute(Folder $root, string $userId, string $path, string $content, ?string $etag, bool $confirmed, FileBackup $backup): array {
+	public function execute(Folder $root, string $userId, string $path, string $content, ?string $etag, bool $confirmed, FileBackup $backup, ?string $planState = null): array {
 		$path = PathGuard::normalize($path);
 		$this->assertEditable($root, $path);
 		if (strlen($content) > FilesModule::MAX_EDIT_BYTES) {
@@ -117,7 +126,19 @@ final class EditFileHandler {
 		if (($payload = $this->shared->guard($file, $userId, $path, $confirmed)) !== null) {
 			return ToolResult::json($payload);
 		}
-		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $content, $etag, $this->extractor->read($file)['text']));
+		$raw = $this->original($file);
+		PlannedOriginal::assertSame($planState, $this->state($userId, $file, $path, [$content], $raw));
+		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $content, $etag, $this->extractor->textOf($file, $raw), ExpectedFile::holding($file, $raw)));
+	}
+
+	/**
+	 * @param File $file The original.
+	 * @return string Its bytes, read once for the diff, the plan_state and the comparison under the lock.
+	 * @throws ToolFailure When it is over the read ceiling.
+	 */
+	private function original(File $file): string {
+		OriginalSize::assertWithin($file, $this->extractor->maxFileBytes());
+		return $this->extractor->bytes($file);
 	}
 
 	/**
@@ -135,6 +156,18 @@ final class EditFileHandler {
 		if (!TextExtractor::isText($this->file($root, $path))) {
 			throw new ToolFailure(EditingMessages::notText());
 		}
+	}
+
+	/**
+	 * @param string $userId Authenticated user.
+	 * @param File $file The original.
+	 * @param string $path Normalized user-relative path.
+	 * @param list<string> $content The texts the call sends.
+	 * @param string $raw Bytes of the original, as read.
+	 * @return string The plan_state of this change over those bytes.
+	 */
+	private function state(string $userId, File $file, string $path, array $content, string $raw): string {
+		return $this->planned->state('files_edit', $userId, ['path' => $path, 'fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag()], $content, hash('sha256', $raw));
 	}
 
 	/**

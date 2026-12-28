@@ -63,7 +63,7 @@ final class FilesBase64EffectsContractTest extends TestCase {
 			fn (): array => ['path' => self::PATH, 'etag' => $this->tree->nodes[self::NODE]['etag'], 'content_base64' => base64_encode(
 				$this->tree->nodes[self::NODE]['content'] === self::VERSIONS[0] ? self::VERSIONS[1] : self::VERSIONS[0])],
 			fn (): array => FilesEffectState::tree($this->tree)))
-			->withoutPlanChanged('files_replace_base64 is bound to the ETag of its plan: a file changed after it is refused '
+			->withoutPlanChanged('files_replace_base64 is bound to the ETag and the bytes of its plan: a file changed after it is refused '
 				. 'as a conflict, never answered with a new plan');
 		$this->hiding($flow, $this->tree->nodes[self::NODE]['id']);
 		(new FlowRunner($this, $this->gate, 'files'))->run($flow);

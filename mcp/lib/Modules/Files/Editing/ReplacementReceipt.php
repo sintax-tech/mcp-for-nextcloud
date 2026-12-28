@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Editing;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Files\Backups\BackupMessages;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
 use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -35,21 +36,21 @@ final class ReplacementReceipt {
 	 * @param int $size How many bytes were written.
 	 * @param string $sha256 SHA-256 of those bytes.
 	 * @param array{fileId:int, size:int, etag:string} $previous The file as found right before the copy.
-	 * @param string $copy Verified copy path, or empty for the authorized suspension.
-	 * @param string $original SHA-256 of the original right before the copy.
+	 * @param string $copy Copy path, or empty for the authorized suspension.
+	 * @param ExpectedFile $expected The original the copy keeps.
 	 * @param bool $uncertain Whether the write itself failed unexpectedly.
 	 * @return array<string,mixed> Path, size, etag, fileId, access and SHA-256 as read back, the previous file, the
 	 *         copy and whether all of it matches.
 	 * @throws PolicyUnavailable When the Files scope cannot be read.
 	 */
-	public function read(Folder $root, string $userId, string $path, int $size, string $sha256, array $previous, string $copy, string $original, bool $uncertain): array {
+	public function read(Folder $root, string $userId, string $path, int $size, string $sha256, array $previous, string $copy, ExpectedFile $expected, bool $uncertain): array {
 		$base = [
 			'path' => $path,
 			'replaced' => $previous,
 			'backup' => $copy,
 			'backupNote' => $copy === '' ? BackupMessages::copySuspended() : BackupMessages::originalKept($copy),
 		];
-		[$backupVerified, $backupSize] = $this->verifyCopy($root, $copy, $original);
+		[$backupVerified, $backupSize] = $this->verifyCopy($root, $copy, $previous['size'], $expected, $uncertain);
 		// Nothing to verify in a suspension, which the administrator chose: it is said, never reported as a verified copy.
 		$suspended = $copy === '';
 		$base += ($suspended ? ['backupSuspended' => true] : []) + ['backupVerified' => $backupVerified] + ($backupSize === null ? [] : ['backupSize' => $backupSize]);
@@ -83,21 +84,25 @@ final class ReplacementReceipt {
 	}
 
 	/**
-	 * The copy is read again by its path: it must still be a file with the bytes of the original. A suspension has no copy.
+	 * A write that went through compared the copy under the lock, so only its size is asked again, and its bytes are read
+	 * once more only when the write is in doubt. A suspension has no copy.
 	 *
 	 * @param Folder $root Actor root.
 	 * @param string $copy Copy path, or empty.
-	 * @param string $original SHA-256 of the original right before the copy.
+	 * @param int $size Size of the original.
+	 * @param ExpectedFile $expected The original the copy keeps.
+	 * @param bool $uncertain Whether the write failed unexpectedly.
 	 * @return array{0: bool, 1: int|null} Whether the copy matches, and its size as read back.
 	 */
-	private function verifyCopy(Folder $root, string $copy, string $original): array {
+	private function verifyCopy(Folder $root, string $copy, int $size, ExpectedFile $expected, bool $uncertain): array {
 		if ($copy === '') {
 			return [false, null];
 		}
 		try {
 			// The copy may lie outside a restricted scope; it is read by the path FileBackup returned, never listed.
 			$node = NodeAccess::requireFile($root->get(ltrim($copy, '/')));
-			return [hash_equals($original, FileDigest::sha256($node)), (int)$node->getSize()];
+			$kept = (int)$node->getSize();
+			return [$kept === $size && (!$uncertain || $expected->accepts(FileDigest::measure($node, $expected->limit))), $kept];
 		} catch (Throwable) {
 			return [false, null];
 		}

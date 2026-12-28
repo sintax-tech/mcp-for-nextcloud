@@ -69,7 +69,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Creation/ProtectedFileDestination.php#written:fopen:1' => 'read: read-back of the just-created file for the SHA-256 check, read-only mode; the write itself is FileCreationWriter, classified above',
 			'Modules/Files/Integration/BoundedSink.php#__construct:fopen:1' => 'temporary: php://temp stream of one attachment download (memory up to 256 KiB, then a PHP temporary file deleted on close), not a Files node',
 			'Modules/Files/Integration/BoundedSink.php#write:fwrite:1' => 'temporary: bounded write into that php://temp stream, refused past the administrator limit; the Files write is FileCreationWriter or ProtectedFileReplacement, classified here',
-			'Platform/FileAccess/FileDigest.php#sha256:fopen:1' => 'read: SHA-256 of a file for the check of the pre-write copy and of the replaced file, read-only mode',
+			'Platform/FileAccess/FileDigest.php#measure:fopen:1' => 'read: SHA-256 of a file for the check of the pre-write copy and of the replaced file, read-only mode',
 			'Modules/Files/Transfer/FileSender.php#content:fopen:1' => 'read: files_download streams the admitted file in read-only mode, bounded by the size limit; nothing is written',
 			'Modules/Files/Hashing/StreamDigest.php#compute:fopen:1' => 'read: files_hash streams the admitted file in read-only mode to compute md5/sha256; nothing is written',
 			'Modules/Files/Images/ImageMetadata.php#originalDimensions:fopen:1' => 'read: original image bytes',

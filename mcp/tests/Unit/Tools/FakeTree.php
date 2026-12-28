@@ -9,6 +9,8 @@ namespace OCA\Mcp\Tests\Unit\Tools;
 
 use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Modules\Files\Creation\NativeFileHooks;
+use OCA\Mcp\Modules\Files\Writing\PreWriteCheck;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\IUpdater;
@@ -73,6 +75,10 @@ final class FakeTree {
 	public int|float $freeSpace = FileInfo::SPACE_UNLIMITED;
 	/** Whether storage() advertises ILockingStorage support. */
 	public bool $supportsLocking = true;
+	/** Whether the server has filelocking.enabled on, for {@see self::unchangedWrite()}. */
+	public bool $fileLocking = true;
+	/** Whether putContent() emits the pre-write signal of the server. */
+	public bool $writeSignal = true;
 	/** In-memory native locking provider used by ExclusiveFileCreation and FakeLockingStorage. */
 	public InMemoryLockingProvider $locking;
 	/** @var list<object> Events dispatched through the default exclusiveCreation() helper. */
@@ -148,6 +154,13 @@ final class FakeTree {
 			}
 		};
 		return new ExclusiveFileCreation($locking ?? $this->locking, $config, new NativeFileHooks($events, $emit));
+	}
+
+	/** Builds the conditional overwrite over this tree's storages; {@see self::$fileLocking} turns the native locking off. */
+	public function unchangedWrite(?ILockingProvider $locking = null): UnchangedWrite {
+		$config = $this->mock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
+		return new UnchangedWrite(new PreWriteCheck(), $config, $locking ?? $this->locking);
 	}
 
 	/** Lock key this tree's storage uses in InMemoryLockingProvider for an absolute node path. */
@@ -320,7 +333,9 @@ final class FakeTree {
 			}
 			// The pre-write signal the View emits under the shared lock; a vetoed write changes nothing.
 			$run = true;
-			\OC_Hook::emit('OC_Filesystem', 'write', ['path' => substr($path, strlen($this->root)), 'run' => &$run]);
+			if ($this->writeSignal) {
+				\OC_Hook::emit('OC_Filesystem', 'write', ['path' => substr($path, strlen($this->root)), 'run' => &$run]);
+			}
 			if (!$run) {
 				array_pop($this->ops);
 				if (is_resource($data)) {

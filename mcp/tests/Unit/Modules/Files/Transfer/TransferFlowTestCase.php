@@ -7,8 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Editing\PlannedReplacement;
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\Transfer\{FileReceiver, ReceivedContentPlan};
+use OCA\Mcp\Modules\Files\Writing\PlannedOriginal;
 use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentFlowTestCase;
 use OCP\Files\IMimeTypeDetector;
@@ -24,7 +28,9 @@ abstract class TransferFlowTestCase extends AttachmentFlowTestCase {
 		parent::setUp();
 		$types = $this->createMock(IMimeTypeDetector::class);
 		$types->method('detectString')->willReturn('application/pdf');
-		$this->receiver = new FileReceiver($this->destination, $this->replacement);
+		$config = $this->config->mock($this);
+		$this->receiver = new FileReceiver($this->destination, new PlannedReplacement($this->replacement, $this->roots, $this->visibility,
+			new FileReadLimit($config), new PlannedOriginal(new PlanState($config))));
 		$this->content = new ReceivedContentPlan($types);
 		$this->limit = new InlineTransferLimit($this->config->mock($this));
 	}

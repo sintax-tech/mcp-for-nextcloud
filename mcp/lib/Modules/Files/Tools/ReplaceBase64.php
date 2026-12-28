@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Tools;
 
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
@@ -34,6 +35,7 @@ final class ReplaceBase64 implements WriteTool {
 				'content_base64' => ['type' => 'string', 'minLength' => 1, 'description' => TransferMessages::content()],
 				'etag' => ['type' => 'string', 'description' => TransferMessages::etag()],
 				'confirm_shared' => ['type' => 'boolean', 'description' => FilesMessages::confirmShared()],
+				PlanState::ARGUMENT => ['description' => \OCA\Mcp\Modules\Files\Presentation\EditingMessages::planStateParameter()] + PlanState::property(),
 			], ['path', 'content_base64'])]);
 	}
 

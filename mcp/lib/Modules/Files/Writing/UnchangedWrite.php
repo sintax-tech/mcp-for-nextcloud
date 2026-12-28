@@ -8,66 +8,112 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Writing;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Backups\UnverifiedCopy;
+use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\ExclusiveLocking;
 use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
+use OCP\IConfig;
+use OCP\Lock\ILockingProvider;
 
 /**
- * Overwrites a file only while it is still the one that was read: same id, ETag and bytes, resolved again right before
- * the write and once more under the server's lock ({@see PreWriteCheck}). The bytes are compared because Nextcloud keeps
- * the ETag of a file written twice in the same second (Scanner::scanFile() reuses it while the storage mtime is equal).
- * A change made meanwhile, for instance while the pre-write copy was taken, is a conflict and never overwritten.
+ * Overwrites a file only while it is still the expected one and its pre-write copy still holds its bytes, both read
+ * under the server's lock ({@see PreWriteCheck}). The bytes are compared because Nextcloud keeps the ETag of a file
+ * written twice in the same second (Scanner::scanFile() reuses it while the storage mtime is equal). Without the native
+ * locking of the server the comparison would protect nothing, so the write is refused.
  */
 final class UnchangedWrite {
-	/** @param PreWriteCheck $lock the check inside the server's write */
-	public function __construct(private PreWriteCheck $lock) {
+	/**
+	 * @param PreWriteCheck $signal the check inside the server's write
+	 * @param IConfig $config Nextcloud configuration, which can turn the native locking off
+	 * @param ILockingProvider $locking active locking provider
+	 */
+	public function __construct(private PreWriteCheck $signal, private IConfig $config, private ILockingProvider $locking) {
+	}
+
+	/**
+	 * @param File $file the file to overwrite
+	 * @return void
+	 * @throws ToolFailure when the server has no native locking for it
+	 */
+	public function assertLocking(File $file): void {
+		if (!ExclusiveLocking::available($this->config, $this->locking, $file->getStorage())) {
+			throw new ToolFailure(EditingMessages::lockingUnavailable());
+		}
 	}
 
 	/**
 	 * @param Folder $root actor root
 	 * @param string $path normalized actor-relative path
 	 * @param File $file the file to overwrite
-	 * @param array{fileId:int, etag:string, sha256:string} $expected the file as read before the pre-write copy
+	 * @param ExpectedFile $expected what it must still be
 	 * @param string|resource $content the bytes, inline or a rewound stream
+	 * @param string $copy actor-relative path of the pre-write copy, or empty for the authorized suspension
 	 * @return void
-	 * @throws ToolFailure a conflict, when the file is not the expected one anymore; nothing was written
+	 * @throws ToolFailure a conflict or an {@see UnverifiedCopy}; nothing was written
+	 * @throws UncheckedWrite when the server wrote without the check
 	 */
-	public function put(Folder $root, string $path, File $file, array $expected, mixed $content): void {
-		$changed = false;
-		$check = static function () use ($root, $path, $expected, &$changed): bool {
-			// Refused as changed unless the comparison completes ({@see PreWriteCheck::beforeWrite()}).
-			$changed = true;
-			return !($changed = !self::same($root, $path, $expected));
-		};
-		if (!$check()) {
+	public function put(Folder $root, string $path, File $file, ExpectedFile $expected, mixed $content, string $copy): void {
+		if (self::identified($root, $path, $expected) === null) {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
+		// Null until the signal asks, a refusal until the comparison completes, true once it passed.
+		$verdict = null;
+		$check = static function () use ($root, $path, $expected, $copy, &$verdict): bool {
+			$verdict = new ToolFailure(CommonMessages::conflict());
+			$verdict = self::refusal($root, $path, $expected, $copy) ?? true;
+			return $verdict === true;
+		};
 		try {
-			$this->lock->during($path, $check, static fn () => $file->putContent($content));
+			$this->signal->during($path, $check, static fn () => $file->putContent($content));
 		} catch (\Throwable $e) {
-			throw $changed ? new ToolFailure(CommonMessages::conflict()) : $e;
+			throw $verdict instanceof ToolFailure ? $verdict : $e;
 		}
 		// A vetoed string write returns without an error.
-		if ($changed) {
-			throw new ToolFailure(CommonMessages::conflict());
+		if ($verdict !== true) {
+			throw $verdict ?? new UncheckedWrite();
 		}
 	}
 
 	/**
 	 * @param Folder $root actor root
 	 * @param string $path normalized actor-relative path
-	 * @param array{fileId:int, etag:string, sha256:string} $expected the file as read before
-	 * @return bool whether the path still holds that file with that ETag and those bytes; the node is resolved again, never reused
+	 * @param ExpectedFile $expected what it must still be
+	 * @param string $copy path of the pre-write copy, or empty
+	 * @return ToolFailure|null why it must not be overwritten, null when it may
 	 */
-	private static function same(Folder $root, string $path, array $expected): bool {
+	private static function refusal(Folder $root, string $path, ExpectedFile $expected, string $copy): ?ToolFailure {
+		$node = self::identified($root, $path, $expected);
+		$original = $node === null ? null : FileDigest::measure($node, $expected->limit);
+		if ($original === null || !$expected->accepts($original)) {
+			return new ToolFailure(CommonMessages::conflict());
+		}
+		if ($copy === '') {
+			return null;
+		}
+		try {
+			$kept = $root->get(ltrim($copy, '/'));
+			return $kept instanceof File && FileDigest::measure($kept, $original['size']) === $original ? null : new UnverifiedCopy();
+		} catch (\Throwable) {
+			return new UnverifiedCopy();
+		}
+	}
+
+	/**
+	 * @param Folder $root actor root
+	 * @param string $path normalized actor-relative path
+	 * @param ExpectedFile $expected what it must still be
+	 * @return File|null the node resolved again, never reused, when it still has that id and ETag
+	 */
+	private static function identified(Folder $root, string $path, ExpectedFile $expected): ?File {
 		try {
 			$node = $root->get(ltrim($path, '/'));
-			return $node instanceof File && (int)$node->getId() === $expected['fileId'] && (string)$node->getEtag() === $expected['etag']
-				&& hash_equals($expected['sha256'], FileDigest::sha256($node));
+			return $node instanceof File && $expected->identifies($node) ? $node : null;
 		} catch (NotFoundException) {
-			return false;
+			return null;
 		}
 	}
 }

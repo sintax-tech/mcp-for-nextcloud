@@ -66,10 +66,10 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Controller/CheckoutController.php#inputStream:fopen:1' => 'read: php input stream',
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:copy:1' => 'render: static plan text, no Files mutation',
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:move:1' => 'render: static plan text, no Files mutation',
-			'Modules/Files/Editing/ReplacementReceipt.php#hash:fopen:1' => 'read: read-back of the replaced file for the SHA-256 check, read-only mode; the write itself is ProtectedFileReplacement, classified below',
 			'Modules/Files/Creation/ProtectedFileDestination.php#written:fopen:1' => 'read: read-back of the just-created file for the SHA-256 check, read-only mode; the write itself is FileCreationWriter, classified above',
 			'Modules/Files/Integration/BoundedSink.php#__construct:fopen:1' => 'temporary: php://temp stream of one attachment download (memory up to 256 KiB, then a PHP temporary file deleted on close), not a Files node',
 			'Modules/Files/Integration/BoundedSink.php#write:fwrite:1' => 'temporary: bounded write into that php://temp stream, refused past the administrator limit; the Files write is FileCreationWriter or ProtectedFileReplacement, classified here',
+			'Platform/FileAccess/FileDigest.php#sha256:fopen:1' => 'read: SHA-256 of a file for the check of the pre-write copy and of the replaced file, read-only mode',
 			'Modules/Files/Transfer/FileSender.php#content:fopen:1' => 'read: files_download streams the admitted file in read-only mode, bounded by the size limit; nothing is written',
 			'Modules/Files/Hashing/StreamDigest.php#compute:fopen:1' => 'read: files_hash streams the admitted file in read-only mode to compute md5/sha256; nothing is written',
 			'Modules/Files/Images/ImageMetadata.php#originalDimensions:fopen:1' => 'read: original image bytes',
@@ -105,9 +105,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Reorganization/UndoBatchHandler.php#undoBatch:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testUndoRechecksEverySinkAndKeepsOnlyRemainingMoves',
 			'Modules/Files/Reorganization/ListedTreeCopy.php#native:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testListedCopyExcludesLateChildrenAndReportsRenamedSource',
 			'Modules/Files/Reorganization/ListedTreeCopy.php#execute:newfolder:1' => 'directory: only entries of the wholly prevalidated listed tree, never a file',
-			'Modules/Files/Editing/ProtectedFileReplacement.php#write:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Mail\\MailReplaceAttachmentGuardsTest::testTypePolicyChangedAfterTheCopyRefusesAtTheSinkAndKeepsTheCopy',
-			'Modules/Files/Writing/ContentCommit.php#commit:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
-			'Modules/Files/Writing/ContentCommit.php#commit:putcontent:2' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
+			'Modules/Files/Writing/UnchangedWrite.php#put:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
 			'Modules/Files/Integration/VersionRestore.php#restore:rollback:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupOnRestoreKeepsTheOriginalAndTheBackup',
 			'Modules/Files/Integration/VersionRestore.php#writeVersion:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupOnRestoreKeepsTheOriginalAndTheBackup',
 			'Modules/Files/Reorganization/FolderCreator.php#createFolders:newfolder:1' => 'directory: type not applicable; T15-6 must preflight associated files first',
@@ -145,7 +143,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(32, $literals);
-		self::assertCount(72, array_diff($calls, $literals));
+		self::assertCount(70, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

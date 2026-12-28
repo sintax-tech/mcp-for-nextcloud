@@ -104,6 +104,7 @@ final class PptxReplaceToolTest extends TestCase {
 			$backup,
 			$locks,
 			new ReplacementReceipt($visibility, $access),
+			new \OCA\Mcp\Modules\Files\Writing\UnchangedWrite(new \OCA\Mcp\Modules\Files\Writing\PreWriteCheck()),
 			$this->createMock(LoggerInterface::class),
 		);
 		$readLimit = new FileReadLimit($config);

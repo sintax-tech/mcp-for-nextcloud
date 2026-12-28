@@ -85,7 +85,7 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 			new ContentWritePlan(new SharedWriteGuard($access), $access, $locks, new BackupPlan($location, $policy)),
 			new SharedWriteGuard($access), new ContentTypeGate($types),
 			new FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this), $visibility, $locks, $location, $policy),
-			$locks, new ReplacementReceipt($visibility, $access), $this->createMock(LoggerInterface::class));
+			$locks, new ReplacementReceipt($visibility, $access), new \OCA\Mcp\Modules\Files\Writing\UnchangedWrite(new \OCA\Mcp\Modules\Files\Writing\PreWriteCheck()), $this->createMock(LoggerInterface::class));
 		$config = $this->config->mock($this);
 		$transport = new ImportTransport($config);
 		$download = new AttachmentDownload($this->origin(), new AttachmentAddresses(static fn (string $host): array => ['93.184.216.34']), $transport, $this->createMock(LoggerInterface::class));

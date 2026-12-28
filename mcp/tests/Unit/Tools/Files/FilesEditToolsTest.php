@@ -495,6 +495,28 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		$this->assertStringNotContainsString('ata.md', $out);
 	}
 
+	/** Another client saves while the copy is being taken: files_edit and files_replace refuse and keep the other bytes. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testChangeAfterTheCopyIsNeverOverwritten(string $tool, array $arguments): void {
+		$this->tree->beforeWrite = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[self::FILE] = ['content' => 'theirs', 'etag' => 'theirs'] + $this->tree->nodes[self::FILE];
+			}
+		};
+		$out = $this->failure($tool, $arguments);
+		$this->assertStringStartsWith(CommonMessages::conflict() . ' ', $out);
+		$this->assertStringContainsString('/MCP backups/Documentos/ata.md', $out);
+		$this->assertSame('theirs', $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** @return array<string, array{string, array<string, mixed>}> confirmed writes over an existing file */
+	public static function concurrentWrites(): array {
+		return [
+			'files_edit' => ['files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo', 'confirm' => true]],
+			'files_replace' => ['files_replace', ['path' => '/Documentos/ata.md', 'old' => 'olá', 'new' => 'oi', 'confirm' => true]],
+		];
+	}
+
 	/** The content is written, but Nextcloud cannot describe the file for the receipt: the refusal still names the copy. */
 	public function testReceiptMetadataThatCannotBeReadStillNamesTheCopy(): void {
 		$access = $this->createMock(\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class);

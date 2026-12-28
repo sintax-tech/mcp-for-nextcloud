@@ -124,6 +124,7 @@ final class FakeTree {
 	private int $nextId = 100;
 
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
+		\OC_Hook::clear();
 		$this->locking = new InMemoryLockingProvider();
 		$this->addFolder($root);
 	}
@@ -316,6 +317,16 @@ final class FakeTree {
 			$this->ops[] = "write $path";
 			if ($this->beforeWrite !== null) {
 				($this->beforeWrite)($path, $data);
+			}
+			// The pre-write signal the View emits under the shared lock; a vetoed write changes nothing.
+			$run = true;
+			\OC_Hook::emit('OC_Filesystem', 'write', ['path' => substr($path, strlen($this->root)), 'run' => &$run]);
+			if (!$run) {
+				array_pop($this->ops);
+				if (is_resource($data)) {
+					throw new \OCP\Files\GenericFileException('file_put_contents failed');
+				}
+				return;
 			}
 			$isBackup = str_starts_with($path, $this->root . '/MCP backups/');
 			if (($isBackup && $this->failBackupWrite) || (!$isBackup && $this->failWrite)) {

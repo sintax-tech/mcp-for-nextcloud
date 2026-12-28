@@ -31,12 +31,14 @@ final class ContentCommit {
 	 * @param NodeAccessInfo $access Access description of the file after the write.
 	 * @param LockAwareWrite|null $locks Lock-aware write. Null uses the direct putContent branch.
 	 * @param FilesAccessGuard|null $visibilityGuard Scope and exclusion tags around the write.
+	 * @param UnchangedWrite|null $writes Write refused when the file changed after it was read.
 	 */
 	public function __construct(
 		private ContentTypeGate $types,
 		private NodeAccessInfo $access,
 		private ?LockAwareWrite $locks = null,
 		private ?FilesAccessGuard $visibilityGuard = null,
+		private ?UnchangedWrite $writes = null,
 	) {
 	}
 
@@ -61,6 +63,7 @@ final class ContentCommit {
 	public function commit(\OCA\Mcp\Modules\Files\Backups\FileBackup $backup, Folder $root, string $userId, File $file, string $path, string $content, ?string $etag, string $before): array {
 		// Before the copy: a refused name must not create a backup.
 		$this->types->assertCurrentName($file);
+		$expected = ['fileId' => (int)$file->getId(), 'etag' => (string)$file->getEtag()];
 		$copy = $backup->prepare($root, $file, $path, $userId, $etag);
 		$written = false;
 		try {
@@ -69,7 +72,8 @@ final class ContentCommit {
 			$this->types->assertCurrentName($file);
 			$backup->assertWritablePath($path);
 			// Checked again right before the write: the backup took time, and files_lock does not refuse every lock.
-			NodeAccess::mutate(fn () => $this->locks === null ? $file->putContent($content) : $this->locks->run(fn () => $file->putContent($content), $file, $userId, $path), $this->visibilityGuard);
+			$put = fn () => ($this->writes ?? new UnchangedWrite(new PreWriteCheck()))->put($root, $path, $file, $expected, $content);
+			NodeAccess::mutate(fn () => $this->locks === null ? $put() : $this->locks->run($put, $file, $userId, $path), $this->visibilityGuard);
 			$written = true;
 			$node = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
 			// Built inside the block: metadata that cannot be read after the write still names the copy.

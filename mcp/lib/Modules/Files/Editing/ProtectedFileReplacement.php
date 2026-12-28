@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\FileDigest;
@@ -50,6 +51,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 * @param FileBackup $backup Existing pre-write copy and its preconditions.
 	 * @param LockAwareWrite $locks Lock check right before the write.
 	 * @param ReplacementReceipt $receipts Read-back of the replaced file and of its copy.
+	 * @param UnchangedWrite $writes Write refused when the file changed after it was inspected.
 	 * @param LoggerInterface $logger Safe storage diagnostics.
 	 */
 	public function __construct(
@@ -61,6 +63,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 		private FileBackup $backup,
 		private LockAwareWrite $locks,
 		private ReplacementReceipt $receipts,
+		private UnchangedWrite $writes,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -184,25 +187,27 @@ final class ProtectedFileReplacement implements FileReplacement {
 		} catch (Throwable $e) {
 			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
 		}
-		$uncertain = $this->write($file, $userId, $path, $content, $copy);
+		$uncertain = $this->write($root, $file, $userId, $path, $content, $previous, $copy);
 		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $original, $uncertain);
 	}
 
 	/**
 	 * Writes the bytes once. Lock and quota refusals keep their actionable message and name the copy.
 	 *
+	 * @param Folder $root Actor root.
 	 * @param File $file The file being replaced.
 	 * @param string $userId Actor UID.
 	 * @param string $path Normalized actor-relative path.
 	 * @param string|resource $content Unmodified bytes, inline or a rewound stream.
+	 * @param array{fileId:int, size:int, etag:string} $expected The file as found right before the copy.
 	 * @param string $copy Verified copy path, or empty for the authorized suspension.
 	 * @return bool Whether the write failed unexpectedly, leaving the file in an unknown state.
-	 * @throws ToolFailure When a lock, the quota or a now hidden file refuses the write.
+	 * @throws ToolFailure When a lock, the quota, a change made meanwhile or a now hidden file refuses the write.
 	 * @throws PolicyUnavailable When the Files scope cannot be read.
 	 */
-	private function write(File $file, string $userId, string $path, mixed $content, string $copy): bool {
+	private function write(Folder $root, File $file, string $userId, string $path, mixed $content, array $expected, string $copy): bool {
 		try {
-			NodeAccess::mutate(fn () => $this->locks->run(fn () => $file->putContent($content), $file, $userId, $path), $this->visibility);
+			NodeAccess::mutate(fn () => $this->locks->run(fn () => $this->writes->put($root, $path, $file, $expected, $content), $file, $userId, $path), $this->visibility);
 			return false;
 		} catch (PolicyUnavailable $e) {
 			throw $e;

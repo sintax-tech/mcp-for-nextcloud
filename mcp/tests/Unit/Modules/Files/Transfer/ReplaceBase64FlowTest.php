@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Presentation\{FilesMessages, FilesPlanRenderer, TransferMessages};
 use OCA\Mcp\Modules\Files\Transfer\{ReplaceBase64Handler, ReplaceBase64Preview};
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
 
 /**
  * files_replace_base64 through the protected replacement of Files: a plan without content or effect, a verified write
@@ -61,6 +63,24 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		$this->assertRefused(null, fn () => $this->replace());
 		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
 		self::assertSame([], $this->copies());
+	}
+
+	/** @return void a change made after the copy is a conflict that names the copy, and the new bytes of the other client stay */
+	public function testChangeAfterTheCopyIsAConflict(): void {
+		$this->tree->beforeWrite = function (string $path): void {
+			if ($path === self::NODE) {
+				$this->tree->nodes[self::NODE] = ['content' => 'theirs', 'etag' => 'theirs'] + $this->tree->nodes[self::NODE];
+			}
+		};
+		try {
+			$this->replace();
+			self::fail('A concurrent change was overwritten');
+		} catch (ToolFailure $e) {
+			self::assertStringStartsWith(CommonMessages::conflict() . ' ', $e->getMessage());
+			self::assertStringContainsString('MCP backups', $e->getMessage());
+		}
+		self::assertSame('theirs', $this->tree->nodes[self::NODE]['content']);
+		self::assertSame('old content', $this->tree->nodes[$this->copies()[0]]['content']);
 	}
 
 	/** @return void a copy with the size of the original but other bytes is not a copy: nothing is written */

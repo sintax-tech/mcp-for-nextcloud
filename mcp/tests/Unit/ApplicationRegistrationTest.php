@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit;
 
 use OCA\Mcp\AppInfo\Application;
+use OCA\Mcp\Listener\ConfirmationPolicyCleanupListener;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarStore;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
@@ -72,15 +73,24 @@ final class ApplicationRegistrationTest extends TestCase {
 		(new \ReflectionClass(Application::class))->newInstanceWithoutConstructor()->register($context);
 		$this->assertSame([[\OCA\Mcp\OAuth\Revocation\UserRevocationListener::class, 0]], $events[\OCP\User\Events\UserChangedEvent::class]);
 		// Account deletion and group removal go through recheck causes, at the default priority (never reordered).
-		foreach ([\OCP\User\Events\BeforeUserDeletedEvent::class, \OCP\User\Events\UserDeletedEvent::class,
+		foreach ([\OCP\User\Events\BeforeUserDeletedEvent::class,
 			\OCP\Group\Events\BeforeUserRemovedEvent::class, \OCP\Group\Events\UserRemovedEvent::class] as $event) {
 			$this->assertSame([[\OCA\Mcp\Listener\UserCauseListener::class, 0]], $events[$event], $event);
 		}
 		// The GID lifecycle observes deletion and creation of groups, at the default priority.
-		foreach ([\OCP\Group\Events\BeforeGroupDeletedEvent::class, \OCP\Group\Events\GroupDeletedEvent::class,
+		foreach ([\OCP\Group\Events\BeforeGroupDeletedEvent::class,
 			\OCP\Group\Events\BeforeGroupCreatedEvent::class, \OCP\Group\Events\GroupCreatedEvent::class] as $event) {
 			$this->assertSame([[\OCA\Mcp\Listener\GroupLifecycleListener::class, 0]], $events[$event], $event);
 		}
+		// Waivers are revoked after deletion, alongside the existing lifecycle listeners.
+		$this->assertSame([
+			[ConfirmationPolicyCleanupListener::class, 0],
+			[\OCA\Mcp\Listener\UserCauseListener::class, 0],
+		], $events[\OCP\User\Events\UserDeletedEvent::class]);
+		$this->assertSame([
+			[ConfirmationPolicyCleanupListener::class, 0],
+			[\OCA\Mcp\Listener\GroupLifecycleListener::class, 0],
+		], $events[\OCP\Group\Events\GroupDeletedEvent::class]);
 		// The opportunistic flush of deferred facts runs at the entry of the app's own routes only.
 		$this->assertSame([[\OCA\Mcp\Middleware\DeferredFlushMiddleware::class, false]], $middlewares);
 	}

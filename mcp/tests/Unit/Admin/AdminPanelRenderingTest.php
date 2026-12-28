@@ -25,6 +25,8 @@ final class AdminPanelRenderingTest extends TestCase {
 		$app = dirname(__DIR__, 3);
 		$oracle = (string)file_get_contents($app . '/tests/fixtures/admin-template-before.php');
 		$this->assertSame('364899c6e7c32b86924da5ca2cf5ccaa5413b8bbec4e14e01e990e2f5f6e7fa6', hash('sha256', str_replace("dirname(__DIR__, 2) . '/templates/", "__DIR__ . '/", $oracle)));
+		$confirmationPolicies = (string)file_get_contents($app . '/tests/fixtures/admin-confirmation-policies.html');
+		$this->assertNotSame('', $confirmationPolicies);
 		$manager = $this->createMock(ITemplateManager::class);
 		$names = [];
 		$expected = [];
@@ -108,6 +110,9 @@ final class AdminPanelRenderingTest extends TestCase {
 					$newsStatus = '        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>';
 					$this->assertSame(1, substr_count($before, $matrixControls));
 					$before = str_replace($matrixControls, $newsStatus . "\n" . $matrixControls, $before);
+					$groupEditor = '    <div class="section mcp-block" id="mcp-group-editor">';
+					$this->assertSame(1, substr_count($before, $groupEditor));
+					$before = str_replace($groupEditor, $confirmationPolicies . $groupEditor, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

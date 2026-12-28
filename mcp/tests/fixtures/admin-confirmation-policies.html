@@ -1,0 +1,35 @@
+    <div class="section mcp-block" id="mcp-confirmation-policies">
+	<h2>Write confirmation policies</h2>
+	<p class="mcp-hint">Writes require confirmation by default. A policy allows the selected operation to run immediately for the listed users or groups, subject to their existing permissions. Prompt injection can trigger an eligible write. Each use is audited.</p>
+	<p class="mcp-hint">Deleting a user or group revokes the policies that reference them.</p>
+	<ul id="mcp-confirmation-policy-list" aria-label="Write confirmation policies"></ul>
+	<form id="mcp-confirmation-policy-form">
+		<p>
+			<label for="mcp-confirmation-operation">Operation</label>
+			<select id="mcp-confirmation-operation" name="operation">
+									<option value="notifications_send">Send notification to yourself</option>
+									<option value="files_create">Create text file</option>
+									<option value="files_mkdir">Create folder</option>
+							</select>
+		</p>
+		<p>
+			<label for="mcp-confirmation-users">User IDs (comma-separated)</label>
+			<input id="mcp-confirmation-users" name="users" type="text">
+			<label for="mcp-confirmation-groups">Group IDs (comma-separated)</label>
+			<input id="mcp-confirmation-groups" name="groups" type="text">
+		</p>
+		<div id="mcp-confirmation-destination" hidden>
+			<p>Use a folder path inside each user’s private local Files. The immediate parent of the new item must already exist.</p>
+			<label for="mcp-confirmation-folder">Folder</label>
+			<input id="mcp-confirmation-folder" name="folder" type="text" placeholder="/Automation" maxlength="1024">
+		</div>
+		<div id="mcp-confirmation-limits" hidden>
+			<label for="mcp-confirmation-bytes">Maximum file size (bytes)</label>
+			<input id="mcp-confirmation-bytes" name="maxBytes" type="number" min="1" max="1048576" value="65536">
+			<label for="mcp-confirmation-extensions">Extensions (optional, comma-separated)</label>
+			<input id="mcp-confirmation-extensions" name="extensions" type="text" placeholder="md, json">
+		</div>
+		<button type="submit" class="primary">Enable policy</button>
+	</form>
+	<p id="mcp-confirmation-policy-status" role="status"></p>
+</div>

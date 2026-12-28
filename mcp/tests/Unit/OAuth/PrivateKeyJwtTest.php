@@ -42,6 +42,8 @@ final class PrivateKeyJwtTest extends TestCase {
 	private int $now = self::NOW;
 	private int $downloads = 0;
 	private array $documents = [];
+	/** @var array<string,int> Temporary simulated HTTP status, or zero for a transport exception. */
+	private array $remoteFailures = [];
 	private array $cache = [];
 	private SqliteDatabase $database;
 
@@ -76,11 +78,15 @@ final class PrivateKeyJwtTest extends TestCase {
 			self::assertFalse($options['allow_redirects']);
 			self::assertTrue($options['stream']);
 			$this->downloads++;
+			$status = $this->remoteFailures[$url] ?? 200;
+			if ($status === 0) {
+				throw new \RuntimeException('Simulated network timeout');
+			}
 			$stream = fopen('php://memory', 'w+');
 			fwrite($stream, json_encode($this->documents[$url], JSON_THROW_ON_ERROR));
 			rewind($stream);
 			$response = $this->createMock(IResponse::class);
-			$response->method('getStatusCode')->willReturn(200);
+			$response->method('getStatusCode')->willReturn($status);
 			$response->method('getHeader')->with('Content-Length')->willReturn('');
 			$response->method('getBody')->willReturn($stream);
 			return $response;
@@ -181,12 +187,58 @@ final class PrivateKeyJwtTest extends TestCase {
 		self::assertSame(1, $this->downloads);
 	}
 
-	/** @return void Refuses signed authentication when Nextcloud disables native local-address filtering. */
-	public function testSsrfOverrideDoesNotPermitKeyFetch(): void {
+	/** @return void Signed authentication uses the same instance transport policy as CIMD. */
+	public function testSignedExchangeWorksWithNextcloudLocalRemoteServersEnabled(): void {
 		$this->installAuthentication(true);
 		$form = TokenEndpointRig::exchange($this->rig->code(self::CLIENT));
-		$this->assertInvalid($form + $this->assertion('unsafe-policy'));
-		self::assertSame(0, $this->downloads);
+		self::assertSame(200, $this->rig->token($form + $this->assertion('local-remote-enabled'))['status']);
+		self::assertSame(2, $this->downloads);
+	}
+
+	/** @return void CIMD timeout and its cached failure leave the original code and assertion usable. */
+	public function testCimdTimeoutThenRecovery(): void {
+		$form = TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('cimd-timeout');
+		$this->remoteFailures[self::CLIENT] = 0;
+		$this->assertUnavailable($form);
+		unset($this->remoteFailures[self::CLIENT]);
+		$this->assertUnavailable($form);
+		self::assertSame(1, $this->downloads);
+		$this->now += 30;
+		self::assertSame(200, $this->rig->token($form)['status']);
+		self::assertSame(3, $this->downloads);
+	}
+
+	/** @return void A stale key set and remote 403 leave the refresh token and assertion usable. */
+	public function testJwksFailureDuringRotationThenRecovery(): void {
+		$exchange = TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('initial');
+		$grant = $this->rig->token($exchange);
+		self::assertSame(200, $grant['status']);
+		$form = ['grant_type' => 'refresh_token', 'refresh_token' => $grant['body']['refresh_token']]
+			+ $this->assertion('rotation-retry', [], $this->replacement, 'rotated');
+		$this->remoteFailures[self::JWKS] = 403;
+		$this->assertUnavailable($form);
+		unset($this->remoteFailures[self::JWKS]);
+		$this->assertUnavailable($form);
+		self::assertSame(3, $this->downloads);
+		$this->documents[self::JWKS] = ['keys' => [self::jwk($this->replacement, 'rotated')]];
+		$this->now += 30;
+		self::assertSame(200, $this->rig->token($form)['status']);
+		self::assertSame(4, $this->downloads);
+	}
+
+	/** @return void Server error responses also produce a retryable error. */
+	public function testCimdHttpFailureIsRetryable(): void {
+		$this->remoteFailures[self::CLIENT] = 503;
+		$this->assertUnavailable(TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('cimd-503'));
+	}
+
+	/** @param array<string,mixed> $form Request. @return void Checks the retry status and absence of throttling. */
+	private function assertUnavailable(array $form): void {
+		$response = $this->rig->token($form);
+		self::assertSame(503, $response['status']);
+		self::assertSame('temporarily_unavailable', $response['body']['error']);
+		self::assertFalse($response['throttled']);
+		self::assertSame('30', $response['retryAfter']);
 	}
 
 	/** @param array<string,mixed> $form Request. @return void Checks the uniform token endpoint error. */

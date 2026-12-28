@@ -17,7 +17,7 @@ use OCP\IConfig;
 /**
  * Resolves a URL-formatted client_id (OAuth Client ID Metadata Document) into ClientMetadata.
  * Only HTTPS client_ids whose host is in the app config allowlist `oauth_client_hosts` (comma separated, default
- * claude.ai,chatgpt.com) are fetched. IClientService refuses local/private addresses (SSRF); documents are size-limited,
+ * claude.ai,chatgpt.com) are fetched. IClientService applies Nextcloud's remote-address policy; documents are size-limited,
  * downloaded within one total time budget, cached for up to an hour, and a failed download is refused at once for a
  * short time (ClientMetadataDownloader).
  */
@@ -55,11 +55,6 @@ class ClientMetadataFetcher {
 			$this->cache->set($key, $document, self::CACHE_TTL);
 		}
 		return $metadata;
-	}
-
-	/** @return bool Whether Nextcloud enforces its native SSRF policy for signing-key requests. */
-	public function protectsSigningKeyRequests(): bool {
-		return !$this->config->getSystemValueBool('allow_local_remote_servers', false);
 	}
 
 	/**

@@ -13,6 +13,7 @@ use OCA\Mcp\Db\OAuthClientsMapper;
 use OCA\Mcp\OAuth\Authorization\OAuthException;
 use OCA\Mcp\OAuth\Clients\ClientAdmission;
 use OCA\Mcp\OAuth\Clients\ClientMetadataFetcher;
+use OCA\Mcp\OAuth\Clients\ClientMetadataUnavailable;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
 use OCP\AppFramework\Utility\ITimeFactory;
 
@@ -45,12 +46,14 @@ final class TokenClientAuthentication {
 			throw ClientAssertion::invalid();
 		}
 		$generation = ClientAdmission::generation($this->clients, $client);
-		if ($generation === null || !$this->metadata->protectsSigningKeyRequests()) {
+		if ($generation === null) {
 			throw ClientAssertion::invalid();
 		}
 		try {
 			$source = $this->metadata->fetch($client)->signingKeys;
 			$verified = $source !== null && $this->keys->verifies($assertion, $source);
+		} catch (ClientMetadataUnavailable $e) {
+			throw $e;
 		} catch (OAuthException) {
 			throw ClientAssertion::invalid();
 		}

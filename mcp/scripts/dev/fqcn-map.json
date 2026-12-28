@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/OAuth/Clients/ClientMetadataUnavailable.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\ClientMetadataUnavailable","target":"stays","owner":"OAuth","ticket":null},
 		{"path":"lib/Db/ClientAssertionMapper.php","fqcn":"OCA\\Mcp\\Db\\ClientAssertionMapper","target":"stays","owner":"Db","ticket":null},
 		{"path":"lib/Migration/Version001800Date20261228000000.php","fqcn":"OCA\\Mcp\\Migration\\Version001800Date20261228000000","target":"stays","owner":"Migration","ticket":null},
 		{"path":"lib/OAuth/Clients/Assertions/ClientAssertion.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\Assertions\\ClientAssertion","target":"stays","owner":"OAuth","ticket":null},

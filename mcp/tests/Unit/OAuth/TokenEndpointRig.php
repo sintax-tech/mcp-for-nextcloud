@@ -139,14 +139,15 @@ final class TokenEndpointRig {
 	 *
 	 * @param array<string,mixed> $params the request parameters
 	 * @param string $header the raw Authorization header, '' for none
-	 * @return array{status:int, body:array<string,mixed>, throttled:bool} the HTTP status and the JSON body
+	 * @return array{status:int, body:array<string,mixed>, throttled:bool, retryAfter:?string} the HTTP status and the JSON body
 	 */
 	public function token(array $params, string $header = ''): array {
 		$this->params = $params;
 		$this->header = $header;
 		$response = $this->controller()->token();
 		$this->test->assertInstanceOf(JSONResponse::class, $response);
-		return ['status' => $response->getStatus(), 'body' => $response->getData(), 'throttled' => $response->isThrottled()];
+		return ['status' => $response->getStatus(), 'body' => $response->getData(), 'throttled' => $response->isThrottled(),
+			'retryAfter' => (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response)['Retry-After'] ?? null];
 	}
 
 	/**

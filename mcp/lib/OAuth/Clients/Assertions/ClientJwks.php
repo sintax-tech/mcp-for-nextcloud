@@ -53,9 +53,9 @@ final class ClientJwks {
 				return true;
 			}
 			if ($this->cache->get('recent-' . $key)) {
-				return false;
+				$latest = $this->cache->get($key);
+				return is_array($latest) && $latest !== $cached && $this->signature->verifies($assertion, $latest);
 			}
-			$this->cache->set('recent-' . $key, true, self::REFRESH_COOLDOWN);
 		}
 		$document = json_decode($this->downloader->download($uri), true, 16);
 		$keys = $document['keys'] ?? null;
@@ -63,6 +63,9 @@ final class ClientJwks {
 			return false;
 		}
 		$this->cache->set($key, $keys, self::TTL);
+		if (is_array($cached)) {
+			$this->cache->set('recent-' . $key, true, self::REFRESH_COOLDOWN);
+		}
 		return $this->signature->verifies($assertion, $keys);
 	}
 }

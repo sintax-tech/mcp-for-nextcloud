@@ -46,11 +46,13 @@ final class DeckCommentChanges {
 		throw new DeckRefusalException(DeckRefusalMessages::errorNotFoundOrForbidden());
 	}
 
-	/** @param int $cardId Admitted card identity.
+	/** @param string $actor Authenticated actor.
+	 * @param int $cardId Admitted card identity.
 	 * @param int $commentId Owned comment identity.
 	 * @param string|null $message New text, or null to delete.
 	 * @return void Attempts the native change once under the bound actor. */
-	public function change(int $cardId, int $commentId, ?string $message): void {
+	public function change(string $actor, int $cardId, int $commentId, ?string $message): void {
+		$this->services->bindUser($actor);
 		/** @var CommentService $native */
 		$native = $this->services->get(CommentService::class);
 		if ($message === null) {
@@ -69,6 +71,17 @@ final class DeckCommentChanges {
 			return;
 		}
 		throw new UnexpectedValueException('The deleted comment is still present');
+	}
+
+	/** @param int $parentId Parent identity from a verified reply.
+	 * @return bool Whether the original comment no longer exists. */
+	public function parentMissing(int $parentId): bool {
+		try {
+			$this->manager()->get((string)$parentId);
+		} catch (NotFoundException) {
+			return true;
+		}
+		return false;
 	}
 
 	/** @return ICommentsManager Public Nextcloud API used by the Deck service itself. */

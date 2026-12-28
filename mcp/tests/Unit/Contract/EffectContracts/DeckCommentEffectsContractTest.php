@@ -61,6 +61,9 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	private string $boardTitle = 'Board';
 	private bool $failReadback = false;
 	private int $writes = 0;
+	private bool $failBeforeChange = false;
+	private bool $failAfterChange = false;
+	private bool $leaveDeletedComment = false;
 
 	/** @return void Assemble the real MCP path around a native comment ledger. */
 	protected function setUp(): void {
@@ -156,6 +159,94 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		self::assertSame("Could not confirm whether Deck saved this change; check the card's comments in Deck before trying again.", $result['message']);
 		self::assertSame(1, $this->writes);
 		self::assertArrayNotHasKey('comment', $result);
+	}
+
+	/** @return void Freeze edit, confirmation and access refusals. */
+	public function testEditCommentFlow(): void {
+		$this->runChangeFlow('edit', static fn (): array => ['card_id' => 70, 'comment_id' => 11, 'message' => 'Now mentions @bob']);
+		self::assertSame('Now mentions @bob', $this->rows[11]['message']);
+	}
+
+	/** @return void Freeze deletion and exercise denial using another valid target afterwards. */
+	public function testDeleteCommentFlow(): void {
+		$this->runChangeFlow('delete', fn (): array => ['card_id' => 70, 'comment_id' => isset($this->rows[11]) ? 11 : 12]);
+		self::assertArrayNotHasKey(11, $this->rows);
+		self::assertArrayHasKey(12, $this->rows);
+	}
+
+	/** @param string $verb Tool and transcript verb.
+	 * @param \Closure(): array<string,mixed> $arguments Current valid target.
+	 * @return void Checks the native ledger across all confirmation and denial steps. */
+	private function runChangeFlow(string $verb, \Closure $arguments): void {
+		$flow = (new CriticalFlow(
+			$verb . '-comment', 'deck_' . $verb . '_comment', 'deck', 'comments.write', $arguments,
+			fn (): array => ['rows' => $this->rows, 'writes' => $this->writes],
+		))->changing(function (): void {
+			$this->rows[11]['message'] = 'Updated in Deck';
+		})->hiding(function (): void {
+			$this->protected = true;
+		}, function (): void {
+			$this->protected = false;
+		});
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+		self::assertSame(1, $this->writes);
+	}
+
+	/** @return void Nextcloud refuses to edit an orphaned reply before writing. */
+	public function testEditingReplyWithDeletedParentReportsUnchangedText(): void {
+		$this->rows[12]['parent'] = 404;
+		$this->failBeforeChange = true;
+		$result = $this->confirmedChange('deck_edit_comment', ['comment_id' => 12, 'message' => 'Edited']);
+		self::assertFalse($result['confirmed']);
+		self::assertSame('Nothing was changed. Nextcloud cannot edit a reply after its parent comment was deleted.', $result['message']);
+		self::assertSame('Existing reply', $this->rows[12]['message']);
+		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void The verified edit and deletion are reported with warnings when Deck throws after saving. */
+	public function testNativeExceptionsAfterSaveStillReturnVerifiedEffects(): void {
+		$this->failAfterChange = true;
+		$warning = ['The comment change was saved, but Deck reported an error.'];
+		$edit = $this->confirmedChange('deck_edit_comment', ['message' => 'Edited']);
+		self::assertTrue($edit['confirmed']);
+		self::assertSame('Edited', $edit['comment']['message']);
+		self::assertSame($warning, $edit['warnings']);
+		$delete = $this->confirmedChange('deck_delete_comment');
+		self::assertTrue($delete['confirmed']);
+		self::assertTrue($delete['deleted']);
+		self::assertSame($warning, $delete['warnings']);
+		self::assertSame(2, $this->writes);
+	}
+
+	/** @return void A native exception and an unverifiable read-back cannot claim a saved change. */
+	public function testNativeExceptionsBeforeSaveDoNotConfirmTheChange(): void {
+		$this->failBeforeChange = true;
+		$expected = ['confirmed' => false, 'message' => 'Nothing was changed. Deck reported an error.'];
+		self::assertSame($expected, $this->confirmedChange('deck_edit_comment', ['message' => 'Edited']));
+		self::assertSame($expected, $this->confirmedChange('deck_delete_comment'));
+		$this->failReadback = true;
+		$uncertain = $this->confirmedChange('deck_delete_comment');
+		self::assertFalse($uncertain['confirmed']);
+		self::assertStringContainsString('Could not confirm', $uncertain['message']);
+		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void A nominally successful delete still needs the comment to disappear. */
+	public function testDeleteIsUnconfirmedWhileTheCommentRemains(): void {
+		$this->leaveDeletedComment = true;
+		$result = $this->confirmedChange('deck_delete_comment');
+		self::assertFalse($result['confirmed']);
+		self::assertStringContainsString('Could not confirm', $result['message']);
+		self::assertArrayHasKey(11, $this->rows);
+	}
+
+	/** @param string $tool Comment mutation.
+	 * @param array<string,mixed> $fields Argument overrides.
+	 * @return array<string,mixed> Result of confirming the latest plan. */
+	private function confirmedChange(string $tool, array $fields = []): array {
+		$args = $fields + ['card_id' => 70, 'comment_id' => 11];
+		$plan = $this->gate->call($tool, $args)['body']->result->structuredContent;
+		return $this->payload($tool, $args + ['confirm' => true, 'plan_state' => $plan->plan_state]);
 	}
 
 	/** @return void Edit and delete require the exact approved plan and verify native effects. */
@@ -279,14 +370,28 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		});
 		$native->method('update')->willReturnCallback(function (int $card, int $id, string $message): DataResponse {
 			self::assertSame($card, $this->rows[$id]['card']);
+			if ($this->failBeforeChange) {
+				throw new \OCP\Comments\NotFoundException();
+			}
 			$this->rows[$id]['message'] = $message;
 			$this->writes++;
+			if ($this->failAfterChange) {
+				throw new RuntimeException('Update listener failed');
+			}
 			return new DataResponse(['id' => $id]);
 		});
 		$native->method('delete')->willReturnCallback(function (int $card, int $id): DataResponse {
 			self::assertSame($card, $this->rows[$id]['card']);
-			unset($this->rows[$id]);
-			$this->writes++;
+			if ($this->failBeforeChange) {
+				throw new RuntimeException('Native delete failed');
+			}
+			if (!$this->leaveDeletedComment) {
+				unset($this->rows[$id]);
+				$this->writes++;
+			}
+			if ($this->failAfterChange) {
+				throw new RuntimeException('Delete listener failed');
+			}
 			return new DataResponse([]);
 		});
 		$manager = $this->createMock(ICommentsManager::class);

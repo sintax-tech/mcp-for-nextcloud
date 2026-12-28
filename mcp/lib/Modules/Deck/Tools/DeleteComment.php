@@ -14,7 +14,7 @@ use OCA\Mcp\Modules\Deck\Deletion\DeleteCommentHandler;
 use OCA\Mcp\Modules\Deck\Deletion\DeleteCommentPreview;
 use OCA\Mcp\Modules\Deck\Presentation\DeckSchema;
 
-/** Changes a Deck comment owned by the caller after explicit approval. */
+/** Deletes a Deck comment owned by the caller after explicit approval. */
 final class DeleteComment implements WriteTool {
 	/** @param DeleteCommentHandler $handler Verified native change.
 	 * @param DeleteCommentPreview $preview Read-only change plan. */

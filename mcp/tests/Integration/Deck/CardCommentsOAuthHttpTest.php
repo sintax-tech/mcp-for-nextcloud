@@ -100,6 +100,14 @@ final class CardCommentsOAuthHttpTest extends OAuthDeckTestCase {
 		$comments = $this->nativeComments($card, $recipient)['comments'];
 		self::assertSame([$reply], array_column($comments, 'id'));
 		self::assertArrayNotHasKey('replyTo', $comments[0]);
+
+		$orphanEdit = ['card_id' => $card, 'comment_id' => $reply, 'message' => 'Edit after parent deletion'];
+		$plan = $client->tool('deck_edit_comment', $orphanEdit);
+		self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
+		$done = $client->tool('deck_edit_comment', $orphanEdit + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
+		self::assertFalse($done->json()['confirmed'] ?? true, $done->describe());
+		self::assertSame('Nothing was changed. Nextcloud cannot edit a reply after its parent comment was deleted.', $done->json()['message']);
+		self::assertSame($edit['message'], $this->nativeComments($card, $recipient)['comments'][0]['message']);
 	}
 
 	/** @param int $card Admitted fixture card.

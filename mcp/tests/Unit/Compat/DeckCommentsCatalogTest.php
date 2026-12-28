@@ -49,5 +49,4 @@ final class DeckCommentsCatalogTest extends TestCase {
 		}
 		self::assertSame(LegacyCatalogContract::DECK_TOOLS_1_8_0, $operations);
 	}
-
 }

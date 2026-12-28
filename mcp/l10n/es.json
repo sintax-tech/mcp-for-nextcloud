@@ -3278,6 +3278,25 @@
     "The move is incomplete: the copy stored in %s is not identical to the contact, so the contact was not removed from %s. It is now in both address books. Nothing was retried or undone. Compare both contacts before deleting one of them." : "El movimiento está incompleto: la copia guardada en %s no es idéntica al contacto, por lo que no se eliminó de %s. Ahora está en ambas libretas. No se reintentó ni se deshizo nada. Compara ambos contactos antes de eliminar uno.",
     "The result of the move could not be confirmed. Look for the contact in %s and in %s before trying again or deleting anything. Nothing was retried or undone." : "No se pudo confirmar el resultado del movimiento. Busca el contacto en %s y en %s antes de volver a intentarlo o eliminar algo. No se reintentó ni se deshizo nada.",
     "This contact is stored in an old vCard format that cannot be moved, or have these fields edited, without the risk of losing data. Nothing was changed. Open the contact in the Contacts app, save it there and try again." : "Este contacto está guardado en un formato antiguo de vCard que no se puede mover, ni editar estos campos, sin riesgo de perder datos. No se cambió nada. Abre el contacto en la aplicación Contactos, guárdalo allí e inténtalo de nuevo.",
-    "Label of %s, stored together with the one being edited: %s → %s" : "Etiqueta de %s, guardada junto con la que se está editando: %s → %s"
+    "Label of %s, stored together with the one being edited: %s → %s" : "Etiqueta de %s, guardada junto con la que se está editando: %s → %s",
+    "File size limit inside a call" : "Límite de tamaño de archivo dentro de la llamada",
+    "KiB" : "KiB",
+    "For files sent or returned inside a call, without a link. Effective limit: {size} KiB, never above the checkout limit." : "Para archivos enviados o devueltos dentro de la llamada, sin enlace. Límite efectivo: {size} KiB, nunca por encima del límite del checkout.",
+    "Enter a whole number of KiB, from 1 to {max}." : "Introduce un número entero de KiB, de 1 a {max}.",
+    "Could not save the file size limit inside a call." : "No se pudo guardar el límite de tamaño de archivo dentro de la llamada.",
+    "Save file sent in the chat" : "Guardar archivo enviado en el chat",
+    "Replace file with content sent in the chat" : "Reemplazar archivo con el contenido enviado en el chat",
+    "Download file into the chat" : "Descargar archivo en el chat",
+    "The content is not valid base64: use the standard alphabet with padding, without spaces, line breaks or a data: prefix. Nothing was written." : "El contenido no es base64 válido: usa el alfabeto estándar con relleno, sin espacios, saltos de línea ni prefijo data:. No se escribió nada.",
+    "The file is larger than the limit of %s for content sent in the call. Nothing was written. Use files_upload for a new file or files_checkout to replace one." : "El archivo supera el límite de %s para contenido enviado en la llamada. No se escribió nada. Usa files_upload para un archivo nuevo o files_checkout para reemplazar uno existente.",
+    "The file has %1$s and the limit for a download in the answer is %2$s. Use files_checkout to download it." : "El archivo tiene %1$s y el límite para descargarlo en la respuesta es %2$s. Usa files_checkout para descargarlo.",
+    "The file changed while it was read; nothing was returned. Try again." : "El archivo cambió durante la lectura; no se devolvió nada. Inténtalo de nuevo.",
+    "The person who shared this file does not allow downloading it." : "La persona que compartió este archivo no permite descargarlo.",
+    "Confirm the replacement with the ETag from its plan. Nothing was written." : "Confirma el reemplazo con el ETag de su plan. No se escribió nada.",
+    "Nothing is written until you confirm. Confirm to create the new file with this content." : "No se escribe nada hasta que confirmes. Confirma para crear el archivo nuevo con este contenido.",
+    "Nothing is written until you confirm. Confirm to write this content over the file." : "No se escribe nada hasta que confirmes. Confirma para escribir este contenido sobre el archivo.",
+    "Replace the content of %s with the content you send." : "Reemplazar el contenido de %s con el contenido que envías.",
+    "New size: %s" : "Tamaño nuevo: %s",
+    "Detected type: %s" : "Tipo detectado: %s"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

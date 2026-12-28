@@ -67,10 +67,10 @@ final class ClientJwks {
 				return true;
 			}
 			$this->downloader->checkRecentFailure($uri);
-			if ($this->cache->get($recent) === self::LOADING) {
-				throw new ClientMetadataUnavailable(ClientMetadataDownloader::UNAVAILABLE_MESSAGE);
+			if ($this->cache->get($recent) === self::REFRESHED) {
+				return false;
 			}
-			return false;
+			throw new ClientMetadataUnavailable(ClientMetadataDownloader::UNAVAILABLE_MESSAGE, retryAfter: 2);
 		}
 		$keepCooldown = false;
 		try {

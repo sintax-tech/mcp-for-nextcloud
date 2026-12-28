@@ -21,6 +21,7 @@ use OCA\Mcp\OAuth\Clients\Assertions\ClientJwks;
 use OCA\Mcp\OAuth\Clients\Assertions\RsaAssertionSignature;
 use OCA\Mcp\OAuth\Clients\Assertions\TokenClientAuthentication;
 use OCA\Mcp\OAuth\Clients\ClientMetadataFetcher;
+use OCA\Mcp\OAuth\Tokens\TokenService;
 use OCA\Mcp\Tests\Unit\SqliteDatabase;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Http\Client\IClient;
@@ -49,6 +50,7 @@ final class PrivateKeyJwtTest extends TestCase {
 	private array $remoteFailures = [];
 	private array $cache = [];
 	private ?Closure $duringJwksDownload = null;
+	private ?Closure $afterCacheRead = null;
 	private SqliteDatabase $database;
 
 	/** @return void Initializes independent endpoint, clock, JWKS documents and replay storage. */
@@ -108,6 +110,9 @@ final class PrivateKeyJwtTest extends TestCase {
 			$cache = $this->createMock(IMemcache::class);
 			$cache->method('get')->willReturnCallback(function (string $key) use ($namespace): mixed {
 				[$value, $expires] = $this->cache[$namespace][$key] ?? [null, 0];
+				if ($this->afterCacheRead !== null) {
+					($this->afterCacheRead)($namespace, $key);
+				}
 				return $this->now < $expires ? $value : null;
 			});
 			$cache->method('set')->willReturnCallback(function (string $key, mixed $value, int $ttl) use ($namespace): bool {
@@ -263,6 +268,28 @@ final class PrivateKeyJwtTest extends TestCase {
 		self::assertSame(200, $this->rig->token($refresh + $this->assertion('still-active'))['status']);
 	}
 
+	/** Expired active and spent refreshes are refused before any metadata download. */
+	public function testExpiredActiveAndSpentRefreshesCannotFetchKeys(): void {
+		$grant = $this->rig->token(TokenEndpointRig::exchange($this->rig->code(self::CLIENT))
+			+ $this->assertion('expiry-start'));
+		self::assertSame(200, $grant['status']);
+		$spent = $grant['body']['refresh_token'];
+		$rotated = $this->rig->token(['grant_type' => 'refresh_token', 'refresh_token' => $spent]
+			+ $this->assertion('expiry-rotate'));
+		self::assertSame(200, $rotated['status']);
+
+		$this->now += TokenService::REFRESH_TTL + 1;
+		$this->downloads = 0;
+		foreach ([$spent, $rotated['body']['refresh_token']] as $index => $refresh) {
+			$response = $this->rig->token(['grant_type' => 'refresh_token', 'refresh_token' => $refresh]
+				+ $this->assertion('expired-refresh-' . $index));
+			self::assertSame(400, $response['status']);
+			self::assertSame('invalid_grant', $response['body']['error']);
+			self::assertTrue($response['throttled']);
+		}
+		self::assertSame(0, $this->downloads);
+	}
+
 	/** @return void CIMD DNS failure and its cached failure leave the original code and assertion usable. */
 	public function testCimdDnsFailureThenRecovery(): void {
 		$form = TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('cimd-timeout');
@@ -303,10 +330,30 @@ final class PrivateKeyJwtTest extends TestCase {
 			+ $this->assertion('concurrent-first', [], $this->replacement, 'rotated');
 		$second = TokenEndpointRig::exchange($this->rig->code(self::CLIENT))
 			+ $this->assertion('concurrent-second', [], $this->replacement, 'rotated');
-		$this->duringJwksDownload = fn () => $this->assertUnavailable($second);
+		$this->duringJwksDownload = fn () => $this->assertUnavailable($second, 2);
 		self::assertSame(200, $this->rig->token($first)['status']);
 		self::assertSame(200, $this->rig->token($second)['status']);
 		self::assertSame(3, $this->downloads);
+	}
+
+	/** A second request can see a cache miss just before the first request publishes the initial keys. */
+	public function testInitialKeyFetchFinishesBetweenCacheAndMarkerReads(): void {
+		$namespace = 'mcp_oauth_jwks';
+		$key = hash('sha256', self::JWKS);
+		$recent = 'recent-' . $key;
+		$this->cache[$namespace][$recent] = ['loading', self::NOW + 30];
+
+		$reads = 0;
+		$this->afterCacheRead = function (string $cache, string $entry) use ($namespace, $key, $recent, &$reads): void {
+			if ($cache === $namespace && $entry === $key && ++$reads === 2) {
+				$this->cache[$namespace][$key] = [$this->documents[self::JWKS]['keys'], self::NOW + 300];
+				unset($this->cache[$namespace][$recent]);
+			}
+		};
+		$form = TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('initial-fetch-race');
+		$this->assertUnavailable($form, 2);
+		self::assertSame(200, $this->rig->token($form)['status']);
+		self::assertSame(1, $this->downloads, 'only the CIMD document was fetched by these requests');
 	}
 
 	/** @return void Server error responses also produce a retryable error. */
@@ -317,14 +364,15 @@ final class PrivateKeyJwtTest extends TestCase {
 
 	/**
 	 * @param array<string,mixed> $form Request.
+	 * @param int $retryAfter Expected retry delay in seconds.
 	 * @return void Checks the retry status and absence of throttling.
 	 */
-	private function assertUnavailable(array $form): void {
+	private function assertUnavailable(array $form, int $retryAfter = 30): void {
 		$response = $this->rig->token($form);
 		self::assertSame(503, $response['status']);
 		self::assertSame('temporarily_unavailable', $response['body']['error']);
 		self::assertFalse($response['throttled']);
-		self::assertSame('30', $response['retryAfter']);
+		self::assertSame((string)$retryAfter, $response['retryAfter']);
 	}
 
 	/**

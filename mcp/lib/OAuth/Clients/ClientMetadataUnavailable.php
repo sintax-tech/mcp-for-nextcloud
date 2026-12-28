@@ -9,10 +9,13 @@ namespace OCA\Mcp\OAuth\Clients;
 
 use OCA\Mcp\OAuth\Authorization\OAuthException;
 
-/** A transport failure, distinguished from invalid metadata by the token endpoint. */
+/** Client metadata is temporarily unavailable for validation. */
 final class ClientMetadataUnavailable extends OAuthException {
-	/** @param string $description Safe authorization-page message for the download failure. */
-	public function __construct(string $description) {
+	/**
+	 * @param string $description Safe message for the authorization page.
+	 * @param int $retryAfter Seconds before the token endpoint should be retried.
+	 */
+	public function __construct(string $description, public readonly int $retryAfter = ClientMetadataDownloader::FAILURE_TTL) {
 		parent::__construct('invalid_client', $description);
 	}
 }

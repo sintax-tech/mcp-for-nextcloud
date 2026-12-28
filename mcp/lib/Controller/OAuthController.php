@@ -10,7 +10,6 @@ namespace OCA\Mcp\Controller;
 use OCA\Mcp\OAuth\Authorization\AuthorizationRequest;
 use OCA\Mcp\OAuth\Authorization\AuthorizationValidator;
 use OCA\Mcp\OAuth\Clients\CustomClient;
-use OCA\Mcp\OAuth\Clients\ClientMetadataDownloader;
 use OCA\Mcp\OAuth\Clients\ClientMetadataUnavailable;
 use OCA\Mcp\OAuth\Clients\Assertions\ClientAssertion;
 use OCA\Mcp\OAuth\Clients\Assertions\TokenClientAuthentication;
@@ -173,7 +172,7 @@ class OAuthController extends Controller {
 		} catch (PolicyUnavailable|ClientMetadataUnavailable $e) {
 			$response = new JSONResponse(['error' => 'temporarily_unavailable',
 				'error_description' => 'The authorization server is temporarily unavailable'], 503);
-			$response->addHeader('Retry-After', $e instanceof ClientMetadataUnavailable ? (string)ClientMetadataDownloader::FAILURE_TTL : '1');
+			$response->addHeader('Retry-After', $e instanceof ClientMetadataUnavailable ? (string)$e->retryAfter : '1');
 		} catch (OAuthException $e) {
 			$response = new JSONResponse(['error' => $e->error, 'error_description' => $e->getMessage()],
 				$e->error === 'invalid_client' ? 401 : 400);

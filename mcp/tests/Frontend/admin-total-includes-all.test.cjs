@@ -42,7 +42,7 @@ test('Full is every operation of Deck, Tables and Collectives, and the popover l
 	vm.runInNewContext(manifest.levelsSource(), root)
 	root.window = root
 	vm.runInNewContext(manifest.fragment('admin/level-popover/wording.js'), root)
-	const names = { labels: 'manage board labels', 'comments.read': 'read card comments', 'comments.write': 'post card comments', delete: 'delete', read: 'read', create: 'create', edit: 'edit', move: 'move', schema: 'schema', share: 'share', 'collective.create': 'create collectives', members: 'manage members' }
+	const names = { labels: 'manage board labels', 'comments.read': 'read card comments', 'comments.write': 'post, edit and delete your own card comments', delete: 'delete', read: 'read', create: 'create', edit: 'edit', move: 'move', schema: 'schema', share: 'share', 'collective.create': 'create collectives', members: 'manage members' }
 	for (const [module, { operations }] of Object.entries(MODULES)) {
 		assert.deepEqual(plain(Levels.operationsFor(module, operations, 'full')), operations, module)
 		assert.equal(Levels.levelOf(module, operations, values(operations, operations)), 'full', module)

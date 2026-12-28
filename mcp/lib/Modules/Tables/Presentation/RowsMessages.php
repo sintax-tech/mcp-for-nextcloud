@@ -33,6 +33,8 @@ final class RowsMessages {
 		. '@datetime-date-start-of-year, @datetime-date-start-of-month, @datetime-date-start-of-week, @datetime-time-now and '
 		. '@datetime-now, plus @datetime-exact-date:YYYY-MM-DD, @datetime-days-ahead:N and @datetime-days-ago:N from Tables '
 		. '1.0.10 on: any other value starting with @ is refused. '
+		. 'To reopen an authorized row by ID without paging, call tables_list_rows with `{"table_id":7,"filter":[[{"column_id":-1,"operator":"is-equal","value":42}]]}`; '
+		. 'use view_id instead of table_id for a view, whose saved filter still applies. '
 		. 'Pages are offsets: rows edited in between can move between pages.';
 
 	/**

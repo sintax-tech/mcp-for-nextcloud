@@ -18,7 +18,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\{CheckoutCapabilityHttp, ConcurrentDavWriter, McpClient, NativeActorContext, OAuthConsentSession};
 use OCP\App\IAppManager;
 use OCP\Files\Events\Node\{BeforeNodeWrittenEvent, NodeWrittenEvent};
-use OCP\Files\{File, IRootFolder};
+use OCP\Files\{File, IRootFolder, NotFoundException};
 use OCP\{IAppConfig, IConfig, IDBConnection, Server};
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -29,6 +29,7 @@ final class ConcurrentReplacementOAuthHttpTest extends OAuthAccountTestCase {
 	private const PATH = 'concurrent-replacement/document.txt';
 	private const ORIGINAL = 'the original bytes';
 	private const THEIRS = 'from another user!';
+	private const REPLACED = 'what the restore replaces';
 	private ?OAuthConsentSession $session = null;
 	private McpClient $client;
 
@@ -113,7 +114,7 @@ final class ConcurrentReplacementOAuthHttpTest extends OAuthAccountTestCase {
 	/**
 	 * @param string $operation checkout or restore
 	 * @param int|null $ceiling read ceiling in bytes, null for the default
-	 * @return void once the write started the server refuses the other client, and the receipt is a success
+	 * @return void once the write started the server refuses the other client, the receipt is a success, and a restore leaves the previous content in the versions
 	 */
 	#[DataProvider('operations')]
 	public function testAWebDavWriteDuringTheWriteIsLockedOut(string $operation, ?int $ceiling): void {
@@ -121,6 +122,12 @@ final class ConcurrentReplacementOAuthHttpTest extends OAuthAccountTestCase {
 		$run = $this->prepared($operation);
 		$dav = null;
 		$answer = '';
+		if ($operation === 'restore') {
+			// Never written before, so only the restore can put it in the history. Versions are named by the second of the content they keep.
+			$this->file()->putContent(self::REPLACED);
+			$this->file()->touch(time() - 60);
+			self::assertNotContains(self::REPLACED, $this->storedVersions());
+		}
 		$before = time();
 		$this->during(BeforeNodeWrittenEvent::class, static fn (string $path): bool => str_ends_with($path, '/' . self::PATH),
 			function () use (&$dav): void {
@@ -132,7 +139,11 @@ final class ConcurrentReplacementOAuthHttpTest extends OAuthAccountTestCase {
 		self::assertSame(423, $dav);
 		$receipt = json_decode($answer, true, 512, JSON_THROW_ON_ERROR);
 		self::assertSame('/' . self::PATH, $receipt['path']);
+		self::assertArrayNotHasKey('outcome', $receipt, $answer);
 		self::assertSame('from the tool', $this->file()->getContent());
+		if ($operation === 'restore') {
+			self::assertContains(self::REPLACED, $this->storedVersions(), 'the content the restore replaced is a version of the file');
+		}
 		self::assertGreaterThanOrEqual($before, $this->file()->getMTime(), 'the date is the one of this write');
 	}
 
@@ -229,6 +240,25 @@ final class ConcurrentReplacementOAuthHttpTest extends OAuthAccountTestCase {
 			$revision = (string)$file->getMTime();
 			$file->putContent(self::ORIGINAL);
 			return $revision;
+		});
+	}
+
+	/** @return list<string> contents files_versions keeps for the file, without the current one, which has no stored file */
+	private function storedVersions(): array {
+		return NativeActorContext::run($this->uid, function (): array {
+			$manager = Server::get('OCA\\Files_Versions\\Versions\\IVersionManager');
+			$contents = [];
+			foreach ($manager->getVersionsForFile($this->user, $this->file()) as $version) {
+				try {
+					$stream = $manager->read($version);
+				} catch (NotFoundException) {
+					continue;
+				}
+				self::assertIsResource($stream);
+				$contents[] = (string)stream_get_contents($stream);
+				fclose($stream);
+			}
+			return $contents;
 		});
 	}
 

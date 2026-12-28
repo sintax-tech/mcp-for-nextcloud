@@ -34,6 +34,9 @@ final class LegacyCatalogContract {
 	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */
 	public const CONTACTS_FIELDS_1_8_0 = ['addresses', 'birthday', 'structured_name'];
 
+	/** @var array<string,string> DK-47 adds edit and delete under the existing Deck comment write operation. */
+	public const DECK_TOOLS_1_8_0 = ['deck_edit_comment' => 'comments.write', 'deck_delete_comment' => 'comments.write'];
+
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code
 	 * @param array<string, list<string>> $current candidate catalog

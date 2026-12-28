@@ -28,6 +28,17 @@ namespace OCA\Deck\Service {
 			throw new \LogicException('Stub: expected a PHPUnit mock.');
 		}
 
+		/** @param int $cardId Native card. @param int $commentId Comment identity. @param string $message New text.
+		 * @return DataResponse Updated comment. */
+		public function update(int $cardId, int $commentId, string $message): DataResponse {
+			throw new \LogicException('Stub: expected a PHPUnit mock.');
+		}
+
+		/** @param int $cardId Native card. @param int $commentId Comment identity. @return DataResponse Empty result. */
+		public function delete(int $cardId, int $commentId): DataResponse {
+			throw new \LogicException('Stub: expected a PHPUnit mock.');
+		}
+
 		/** @param int $cardId Native card. @param int $commentId Comment identity. @return array Formatted native row. */
 		public function getFormatted(int $cardId, int $commentId): array {
 			throw new \LogicException('Stub: expected a PHPUnit mock.');

@@ -69,7 +69,37 @@ final class CardCommentsOAuthHttpTest extends OAuthDeckTestCase {
 			$missing = $client->tool('deck_list_comments', ['card_id' => 2147483647]);
 			self::assertTrue($hidden->isError(), $hidden->describe());
 			self::assertSame($missing->fingerprint(), $hidden->fingerprint());
+			$this->changeOwnComment($client, $card, $id, $replyId, $other);
 		});
+	}
+
+	/** @param McpClient $client OAuth client for the comment author.
+	 * @param int $card Admitted fixture card.
+	 * @param int $root Original comment to edit and delete.
+	 * @param int $reply Reply expected to survive deletion.
+	 * @param string $recipient Synthetic board member mentioned in the edit.
+	 * @return void Confirms edit and deletion through an independent native read. */
+	private function changeOwnComment(McpClient $client, int $card, int $root, int $reply, string $recipient): void {
+		$target = ['card_id' => $card, 'comment_id' => $root];
+		$edit = ['card_id' => $card, 'comment_id' => $reply, 'message' => "Edited @{$recipient}"];
+		$plan = $client->tool('deck_edit_comment', $edit);
+		self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
+		self::assertSame('Reply', $plan->structured()['before_message']);
+		self::assertSame([['type' => 'user', 'id' => $recipient]], $plan->structured()['mentions']);
+		self::assertSame([], $plan->structured()['notified_mentions']);
+		$done = $client->tool('deck_edit_comment', $edit + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
+		self::assertTrue($done->json()['confirmed'] ?? false, $done->describe());
+		$native = $this->nativeComments($card, $recipient);
+		self::assertSame($edit['message'], array_column($native['comments'], 'message', 'id')[$reply]);
+		self::assertSame(0, $native['mentionNotifications']);
+
+		$plan = $client->tool('deck_delete_comment', $target);
+		self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
+		$done = $client->tool('deck_delete_comment', $target + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
+		self::assertTrue($done->json()['deleted'] ?? false, $done->describe());
+		$comments = $this->nativeComments($card, $recipient)['comments'];
+		self::assertSame([$reply], array_column($comments, 'id'));
+		self::assertArrayNotHasKey('replyTo', $comments[0]);
 	}
 
 	/** @param int $card Admitted fixture card.

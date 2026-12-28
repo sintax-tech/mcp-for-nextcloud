@@ -39,7 +39,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	#[DataProvider('cells')]
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
-		self::assertSame(['deck.dependencies', 'deck.comments'], $cap->keys());
+		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -71,10 +71,17 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			[34, '1.19.0', false], [35, '1.20.0', false], [36, '1.19.0', false], [35, '', false]] as [$major, $version, $expected]) {
 			$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
 			self::assertSame($expected, $cap->supports('deck.comments'));
+			self::assertSame($expected, $cap->supports('deck.comment-edit'));
+			self::assertSame($expected, $cap->supports('deck.comment-delete'));
 		}
 		foreach (['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment'] as $member) {
 			$cap = new DeckCapabilities($this->apps('1.19.0'), 35, static fn (string $class, string $method): bool => $method !== $member);
 			self::assertFalse($cap->supports('deck.comments'));
+		}
+		foreach (['update' => 'deck.comment-edit', 'delete' => 'deck.comment-delete'] as $method => $key) {
+			$cap = new DeckCapabilities($this->apps('1.19.0'), 35, static fn (string $class, string $member): bool => $member !== $method);
+			self::assertFalse($cap->supports($key));
+			self::assertTrue($cap->supports('deck.comments'));
 		}
 		$disabled = $this->createMock(IAppManager::class);
 		$disabled->method('getAppVersion')->willReturn('1.19.0');
@@ -103,6 +110,8 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public static function capabilityKeys(): iterable {
 		yield 'dependencies' => ['deck.dependencies'];
 		yield 'comments' => ['deck.comments'];
+		yield 'comment edit' => ['deck.comment-edit'];
+		yield 'comment delete' => ['deck.comment-delete'];
 	}
 
 	/** @param string $key Capability key. @return void An app version exception is cached as a refusal. */

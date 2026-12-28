@@ -317,6 +317,8 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
 			'deck_clone_card' => self::clonePlan(),
 			'deck_create_comment' => self::commentPlan(),
+			'deck_edit_comment' => self::commentChangePlan(),
+			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 
@@ -347,6 +349,11 @@ final class DeckPlanRendererTest extends TestCase {
 			'mentions' => [['type' => 'user', 'id' => 'pedro']],
 			'requiresSharedConfirmation' => true,
 		];
+	}
+
+	/** @return array<string,mixed> An owned comment on a received board with the signed display fields. */
+	private static function commentChangePlan(): array {
+		return ['comment_id' => 5, 'before_message' => 'Original text'] + self::commentPlan();
 	}
 
 	/** @return void Only comments with mentions show the supported Deck versions' notification limit. */
@@ -450,6 +457,8 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
 			'deck_clone_card' => self::clonePlan(),
 			'deck_create_comment' => self::commentPlan(),
+			'deck_edit_comment' => self::commentChangePlan(),
+			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Presentation;
 
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use stdClass;
 
@@ -19,13 +20,32 @@ final class DeckSchema {
 	 * @param list<string> $required Additional required arguments.
 	 * @param list<string>|null $grantAnyOf Grant overrides.
 	 * @param bool $destructive Whether publication should request the client's approval.
+	 * @param string $capability Native surface required by this tool.
 	 * @return ToolDefinition Definition for a tool requiring the native Deck comment surface. */
 	public static function commentDefinition(string $name, string $operation, string $description, array $properties,
-		array $required = [], ?array $grantAnyOf = null, bool $destructive = false): ToolDefinition {
+		array $required = [], ?array $grantAnyOf = null, bool $destructive = false, string $capability = 'deck.comments'): ToolDefinition {
 		$schema = self::schema(['card_id' => self::integer(DeckRefusalMessages::PARAM_CARD_ID, 1)] + $properties,
 			['card_id', ...$required]);
 		return new ToolDefinition($name, 'deck', $operation, $description, $schema, 'deck',
-			grantAnyOf: $grantAnyOf, destructiveHint: $destructive, requires: ['deck.comments']);
+			grantAnyOf: $grantAnyOf, destructiveHint: $destructive, requires: [$capability]);
+	}
+
+	/** @param string $name Edit or delete tool name.
+	 * @param string $description Operation and consequences.
+	 * @param string $capability Specific native write surface.
+	 * @param array<string,array<string,mixed>> $fields Additional required arguments.
+	 * @return ToolDefinition Owner-only comment change under the existing write grant. */
+	public static function commentChangeDefinition(string $name, string $description, string $capability, array $fields): ToolDefinition {
+		return self::commentDefinition($name, 'comments.write',
+			$description . ' After explicit approval, repeat with confirm:true and its plan_state.'
+				. DeckRefusalMessages::CONFIRM_SHARED_DESCRIPTION,
+			['comment_id' => self::integer('ID of your comment on this card.', 1)] + $fields + [
+				PlanState::ARGUMENT => PlanState::property(),
+				'confirm_shared' => self::confirmShared(),
+			],
+			['comment_id', ...array_keys($fields)],
+			destructive: true, capability: $capability,
+		);
 	}
 
 	/**

@@ -39,7 +39,7 @@ final class DeckCapabilities implements CapabilityProbe {
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies', 'deck.comments'];
+		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete'];
 	}
 
 	/**
@@ -51,6 +51,8 @@ final class DeckCapabilities implements CapabilityProbe {
 		return match ($key) {
 			'deck.dependencies' => $this->dependencies(),
 			'deck.comments' => $this->comments(),
+			'deck.comment-edit' => $this->commentChange('update'),
+			'deck.comment-delete' => $this->commentChange('delete'),
 			default => false,
 		};
 	}
@@ -63,6 +65,13 @@ final class DeckCapabilities implements CapabilityProbe {
 		$probe = $this->nativeProbe ?? method_exists(...);
 		return $probe(CommentService::class, 'create') && $probe(CommentService::class, 'getFormatted')
 			&& $probe(ICommentsManager::class, 'getCommentsWithVerbForObjectSinceComment');
+	}
+
+	/** @param string $method Native change method.
+	 * @return bool Whether this version exposes the requested change and read-back APIs. */
+	private function commentChange(string $method): bool {
+		$probe = $this->nativeProbe ?? method_exists(...);
+		return $this->comments() && $probe(CommentService::class, $method) && $probe(ICommentsManager::class, 'get');
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

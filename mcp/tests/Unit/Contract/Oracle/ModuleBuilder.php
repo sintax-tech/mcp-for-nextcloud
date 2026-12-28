@@ -60,7 +60,7 @@ final class ModuleBuilder {
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$native = $this->deckDependencies;
 			return new DeckCapabilities($apps, 35, static fn (string $class, string $member): bool =>
-				$native || in_array($member, ['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment'], true));
+				$native || in_array($member, ['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment', 'get', 'update', 'delete'], true));
 		}
 		if ($class === StructureCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);

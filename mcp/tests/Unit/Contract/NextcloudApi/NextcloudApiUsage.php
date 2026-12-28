@@ -105,6 +105,9 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Db\\Acl::getPermission' => ['permission'],
 		'OCA\\Deck\\Service\\CommentService::create' => ['cardId', 'message', 'replyTo'],
 		'OCA\\Deck\\Service\\CommentService::getFormatted' => ['cardId', 'commentId'],
+		'OCA\\Deck\\Service\\CommentService::update' => ['cardId', 'commentId', 'message'],
+		'OCA\\Deck\\Service\\CommentService::delete' => ['cardId', 'commentId'],
+		'OCP\\Comments\\ICommentsManager::get' => ['id'],
 		'OCP\\Comments\\ICommentsManager::getCommentsWithVerbForObjectSinceComment' => [
 			'objectType', 'objectId', 'verbs', 'lastKnownCommentId', 'sortDirection', 'limit', 'includeLastKnown',
 		],

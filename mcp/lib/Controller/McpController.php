@@ -18,6 +18,7 @@ use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Access\Policy\CauseProcessor;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -49,6 +50,7 @@ class McpController extends Controller {
 		private UserL10n $l10n,
 		private CauseProcessor $causes,
 		private GuestRestrictions $guests,
+		private InlineTransferLimit $transfers,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -70,8 +72,10 @@ class McpController extends Controller {
 				if ($contentType !== 'application/json' || !str_contains($accept, 'application/json') || !str_contains($accept, 'text/event-stream')) {
 					return new McpResponse('', 406);
 				}
-				$raw = $this->readBody();
-				if (!is_string($raw) || strlen($raw) > 1048576) {
+				$limit = $this->transfers->bodyBytes();
+				// A declared size over the limit is refused without reading anything; an undeclared one stops one byte past it.
+				$raw = (int)$this->request->getHeader('Content-Length') > $limit ? false : $this->readBody($limit + 1);
+				if (!is_string($raw) || strlen($raw) > $limit) {
 					return new McpResponse('', 413);
 				}
 				$result = $this->protocol->handle($raw, $this->request->getHeader('MCP-Protocol-Version'), $user->getUID(), [
@@ -113,10 +117,11 @@ class McpController extends Controller {
 	/**
 	 * IRequest does not expose the raw body; php://input stays readable after Nextcloud parsed JSON params.
 	 *
-	 * @return string|false at most 1 MiB + 1 byte of the body, false when unreadable
+	 * @param int $bytes largest number of bytes read, whatever the client sends
+	 * @return string|false the body up to that size, false when unreadable
 	 */
-	protected function readBody(): string|false {
-		return file_get_contents('php://input', false, null, 0, 1048577);
+	protected function readBody(int $bytes): string|false {
+		return file_get_contents('php://input', false, null, 0, $bytes);
 	}
 
 	/**

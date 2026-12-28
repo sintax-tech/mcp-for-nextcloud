@@ -2484,6 +2484,7 @@
 		{"path":"lib/Access/Policy/OptionalAppDefaultReads.php","fqcn":"OCA\\Mcp\\Access\\Policy\\OptionalAppDefaultReads","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Db/ResourceScopeRows.php","fqcn":"OCA\\Mcp\\Db\\ResourceScopeRows","target":"stays","owner":"Db","ticket":null},
 		{"path":"lib/Controller/ChatAttachmentsController.php","fqcn":"OCA\\Mcp\\Controller\\ChatAttachmentsController","target":"stays","owner":"Controller","ticket":null},
+		{"path":"lib/Platform/FileAccess/InlineTransferLimit.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\InlineTransferLimit","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentAdmission.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentAdmission","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentImportSettings.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentImportSettings","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentPlan.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentPlan","target":"stays","owner":"Modules\\Files","ticket":null},

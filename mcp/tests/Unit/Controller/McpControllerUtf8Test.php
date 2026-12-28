@@ -94,13 +94,14 @@ final class McpControllerUtf8Test extends TestCase {
 		$guests->method('apply')->willReturn(true);
 		return new class('mcp', $request, $session, $urls, $policy, $protocol, new ResourceUrl($resourceRequest),
 			$this->createMock(AccessTokenAuthenticator::class), new UserL10n(JsonL10n::wire($this->createMock(IFactory::class), ['alice' => 'en'])),
-			$this->createMock(CauseProcessor::class), $guests) extends McpController {
+			$this->createMock(CauseProcessor::class), $guests, new \OCA\Mcp\Platform\FileAccess\InlineTransferLimit($config)) extends McpController {
 			/**
 			 * The request body, as php://input would give it.
 			 *
+			 * @param int $bytes largest number of bytes read
 			 * @return string|false a tools/call request
 			 */
-			protected function readBody(): string|false {
+			protected function readBody(int $bytes): string|false {
 				return '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"files_read","arguments":{}}}';
 			}
 		};

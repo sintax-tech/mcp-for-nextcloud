@@ -17,9 +17,6 @@ use OCA\Mcp\Platform\Text\VisibleText;
 
 /** Exports every contact of one address book as a single vCard file, whole or not at all. */
 final class ExportAddressBookHandler {
-	/** Contacts read at a time. One can carry a photo of several megabytes, so few are held before the limit is checked. */
-	private const BATCH = 10;
-
 	/**
 	 * @param ContactAccess $access address books the user can see
 	 * @param ContactStore $store read-only storage port
@@ -60,17 +57,13 @@ final class ExportAddressBookHandler {
 	 */
 	private function file(int $bookId, array $uris, int $limit): string {
 		$file = '';
-		foreach (array_chunk($uris, self::BATCH) as $batch) {
-			$rows = $this->store->some($bookId, $batch);
-			if (count($rows) !== count($batch)) {
-				throw new ToolFailure(Translator::t('The address book changed while it was read; nothing was exported. Try again.'));
-			}
-			foreach ($rows as $row) {
-				$file .= self::card($row);
-				if (strlen($file) > $limit) {
-					throw new ToolFailure(Translator::t('The address book has %1$s contacts and passes the limit of %2$s KiB for a file in the answer. Nothing was exported. Export it in the Contacts app.',
-						[(string)count($uris), (string)floor($limit / 1024)]));
-				}
+		// One at a time: a card can carry a photo of several megabytes, so at most one is held over the limit.
+		foreach ($uris as $uri) {
+			$file .= self::card($this->store->card($bookId, $uri)
+				?? throw new ToolFailure(Translator::t('The address book changed while it was read; nothing was exported. Try again.')));
+			if (strlen($file) > $limit) {
+				throw new ToolFailure(Translator::t('The address book has %1$s contacts and passes the limit of %2$s KiB for a file in the answer. Nothing was exported. Export it in the Contacts app.',
+					[(string)count($uris), (string)floor($limit / 1024)]));
 			}
 		}
 		return $file;

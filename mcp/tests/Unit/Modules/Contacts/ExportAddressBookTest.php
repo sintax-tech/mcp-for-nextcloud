@@ -65,13 +65,17 @@ final class ExportAddressBookTest extends TestCase {
 		self::assertStringContainsString('dois.vcf', $this->refusal(ContactsScene::TEAM));
 	}
 
-	/** @return void a book far over the limit is refused after the first contacts, without reading the others */
+	/** @return void a book far over the limit is refused at the first contact that passes it, without reading the others */
 	public function testALargeBookIsNotLoaded(): void {
 		for ($i = 0; $i < 60; $i++) {
 			$this->scene->contacts->plant(2, "g$i.vcf", ContactsScene::card("g$i", 'Grande', 'NOTE:' . str_repeat('x', 100 * 1024)));
 		}
+		$reads = 0;
+		$this->scene->contacts->onRead = static function () use (&$reads): void {
+			$reads++;
+		};
 		self::assertStringContainsString('62 contacts', $this->refusal(ContactsScene::TEAM));
-		self::assertCount(1, $this->scene->contacts->batches);
+		self::assertSame(8, $reads, 'the two small contacts, five of 100 KiB under 512 KiB and the one that passes it');
 	}
 
 	/** @return void a contact removed while the book is read is not left out in silence */
@@ -79,7 +83,7 @@ final class ExportAddressBookTest extends TestCase {
 		$store = $this->createMock(ContactStore::class);
 		$store->method('books')->willReturn($this->scene->contacts->books);
 		$store->method('uris')->willReturn(['t1.vcf', 't2.vcf']);
-		$store->method('some')->willReturn([$this->scene->contacts->cards[2]['t1.vcf']]);
+		$store->method('card')->willReturnOnConsecutiveCalls($this->scene->contacts->cards[2]['t1.vcf'], null);
 		$config = new InMemoryConfig();
 		$this->expectExceptionMessage('changed while it was read');
 		(new ExportAddressBookHandler(new ContactAccess($store), $store, new InlineTransferLimit($config->mock($this))))->handle('alice', ['addressbook' => ContactsScene::TEAM]);

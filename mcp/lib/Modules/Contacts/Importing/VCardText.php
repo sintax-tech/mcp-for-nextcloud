@@ -126,25 +126,18 @@ final class VCardText {
 		if (base64_decode($base64, true) === false || preg_match('/;CHARSET=(?!"?UTF-8"?(?:;|$))/D', $parameters) === 1) {
 			throw self::refused(Translator::t('the encoding of line %s is broken', [(string)$number]));
 		}
-		if (in_array(strtoupper($parts['name']), self::FILES, true) && self::external(strtoupper($parts['name']), $parameters, $parts['value'])) {
-			throw self::refused(Translator::t('line %s points to a file outside the vCard; photos, logos, sounds and keys must be embedded in it', [(string)$number]));
+		if (in_array(strtoupper($parts['name']), self::FILES, true) && !self::embedded($parameters, $parts['value'])) {
+			throw self::refused(Translator::t('line %s has a photo, logo, sound or key that is not embedded in the vCard as base64 or data:', [(string)$number]));
 		}
 		return ['name' => strtoupper($parts['name']), 'parameters' => $parameters, 'value' => $parts['value']];
 	}
 
 	/**
-	 * Tells an address the server or a client would fetch from content that is in the card.
-	 *
-	 * @param string $name one of {@see self::FILES}
-	 * @param string $parameters its parameters, in capitals
+	 * @param string $parameters parameters of a file property, in capitals
 	 * @param string $value its value as sent
-	 * @return bool whether the content is somewhere else; a key may also be plain text
+	 * @return bool whether the content itself is in the card; anything else is refused without guessing what it is
 	 */
-	private static function external(string $name, string $parameters, string $value): bool {
-		$value = trim(str_replace('\\', '', $value));
-		if ($value === '' || stripos($value, 'data:') === 0 || preg_match('/;ENCODING="?(?:B|BASE64)"?(?=;|$)/D', $parameters) === 1) {
-			return false;
-		}
-		return $name !== 'KEY' || preg_match('/;VALUE="?URI"?(?=;|$)/D', $parameters) === 1 || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value) === 1;
+	private static function embedded(string $parameters, string $value): bool {
+		return stripos($value, 'data:') === 0 || preg_match('/;ENCODING="?(?:B|BASE64)"?(?=;|$)/D', $parameters) === 1;
 	}
 }

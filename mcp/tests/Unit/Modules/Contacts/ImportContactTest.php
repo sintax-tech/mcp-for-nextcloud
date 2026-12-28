@@ -143,11 +143,14 @@ final class ImportContactTest extends TestCase {
 			'U+FFFF' => [$card("NOTE:a\u{FFFF}"), 'characters'],
 			'control character' => [$card("NOTE:a\x0Bb"), 'characters'],
 			'lone surrogate' => [$card("NOTE:a\xED\xA0\x80"), 'characters'],
-			'remote photo' => [$card('PHOTO;VALUE=uri:https://example.invalid/a.jpg'), 'line 5 points to a file outside'],
-			'remote photo of another client' => [$card('item1.PHOTO;ENCODING=x;TYPE=JPEG:https\://example.invalid/a.jpg'), 'line 5 points to a file outside'],
-			'remote logo' => [$card('LOGO:http://example.invalid/a.png'), 'line 5 points to a file outside'],
-			'local sound' => [$card('SOUND:file:///etc/passwd'), 'line 5 points to a file outside'],
-			'remote key' => [$card('KEY:https://example.invalid/key.asc'), 'line 5 points to a file outside'],
+			'remote photo' => [$card('PHOTO;VALUE=uri:https://example.invalid/a.jpg'), 'line 5 has a photo, logo, sound or key'],
+			'remote photo of another client' => [$card('item1.PHOTO;ENCODING=x;TYPE=JPEG:https\://example.invalid/a.jpg'), 'line 5 has a photo, logo, sound or key'],
+			'remote logo' => [$card('LOGO:http://example.invalid/a.png'), 'line 5 has a photo, logo, sound or key'],
+			'local sound' => [$card('SOUND:file:///etc/passwd'), 'line 5 has a photo, logo, sound or key'],
+			'remote key' => [$card('KEY:https://example.invalid/key.asc'), 'line 5 has a photo, logo, sound or key'],
+			'remote key with a tab' => [$card("KEY:ht\ttps://example.invalid/key.asc"), 'line 5 has a photo, logo, sound or key'],
+			'key as text' => [$card('KEY;TYPE=PGP:texto da chave'), 'line 5 has a photo, logo, sound or key'],
+			'photo without content' => [$card('PHOTO:'), 'line 5 has a photo, logo, sound or key'],
 			'two names' => [$card('FN:Bia'), 'display name'],
 			'two UIDs' => [$card('UID:outro-uid-qualquer'), 'more than one UID'],
 			'empty UID' => [$card('NOTE:x', ''), 'is empty'],
@@ -188,9 +191,9 @@ final class ImportContactTest extends TestCase {
 		self::assertSame('b.vcf', $this->plan($vcard)['uri']);
 	}
 
-	/** @return void files inside the card, and a key as text, are accepted */
+	/** @return void files inside the card are accepted */
 	public function testEmbeddedFilesAreAccepted(): void {
-		foreach (['PHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ', 'PHOTO;VALUE=uri:data:image/jpeg;base64,/9j/4AAQ', 'KEY;TYPE=PGP:texto da chave'] as $line) {
+		foreach (['PHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ', 'PHOTO;VALUE=uri:data:image/jpeg;base64,/9j/4AAQ', 'KEY:data:application/pgp-keys;base64,/9j/4AAQ'] as $line) {
 			self::assertSame('create', $this->plan(ContactsScene::card(self::UID, 'Ana', $line))['import'], $line);
 		}
 	}

@@ -49,26 +49,6 @@
                                     "maria@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "maria@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -120,26 +100,6 @@
                                     "maria@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "maria@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -283,26 +243,6 @@
                                     "maria@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "maria@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -354,26 +294,6 @@
                                     "maria@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "maria@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -487,26 +407,6 @@
                                     "maria@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "maria@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -558,26 +458,6 @@
                                     "maria@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "maria@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -659,7 +539,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"Example Ltd\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"Souza\",\n        \"given\": \"Maria\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"N\",\n            \"group\": null,\n            \"value\": \"Souza;Maria;;;\",\n            \"serialized\": \"N:Souza;Maria;;;\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Example Ltd\",\n            \"serialized\": \"ORG:Example Ltd\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nN:Souza;Maria;;;\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nORG:Example Ltd\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"807ac2a9d47a96ee76efeb78cf22a1a3\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                                "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"Example Ltd\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"N\",\n            \"group\": null,\n            \"value\": \"Souza;Maria;;;\",\n            \"serialized\": \"N:Souza;Maria;;;\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Example Ltd\",\n            \"serialized\": \"ORG:Example Ltd\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nN:Souza;Maria;;;\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nORG:Example Ltd\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"807ac2a9d47a96ee76efeb78cf22a1a3\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                             }
                         ]
                     }

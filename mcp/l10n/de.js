@@ -3206,6 +3206,8 @@ OC.L10N.register(
     "other" : "andere",
     "Addresses" : "Adressen",
     "Birthday" : "Geburtstag",
-    "Name parts" : "Namensbestandteile"
+    "Name parts" : "Namensbestandteile",
+    "The move is incomplete: the copy stored in %s is not identical to the contact, so the contact was not removed from %s. It is now in both address books. Nothing was retried or undone. Compare both contacts before deleting one of them." : "Das Verschieben ist unvollständig: Die in %s gespeicherte Kopie ist nicht mit dem Kontakt identisch, daher wurde er nicht aus %s entfernt. Er ist jetzt in beiden Adressbüchern. Es wurde nichts wiederholt oder rückgängig gemacht. Vergleiche beide Kontakte, bevor du einen davon löschst.",
+    "The result of the move could not be confirmed. Look for the contact in %s and in %s before trying again or deleting anything. Nothing was retried or undone." : "Das Ergebnis des Verschiebens konnte nicht bestätigt werden. Suche den Kontakt in %s und in %s, bevor du es erneut versuchst oder etwas löschst. Es wurde nichts wiederholt oder rückgängig gemacht."
 },
 "nplurals=2; plural=(n != 1);");

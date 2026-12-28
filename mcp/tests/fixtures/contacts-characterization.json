@@ -1796,31 +1796,6 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
-                        "email_details": [
-                            {
-                                "value": "nova@example.invalid",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "phone_details": [
-                            {
-                                "value": "+55 11 92222-2222",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -1895,7 +1870,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_create_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": null,\n    \"before\": null,\n    \"after\": {\n        \"uid\": \"MD5-8\",\n        \"name\": \"Nova Pessoa\",\n        \"organization\": \"Firma\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"nova@example.invalid\"\n        ],\n        \"phones\": [\n            \"+55 11 92222-2222\"\n        ],\n        \"email_details\": [\n            {\n                \"value\": \"nova@example.invalid\",\n                \"types\": [],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [\n            {\n                \"value\": \"+55 11 92222-2222\",\n                \"types\": [],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"PRODID\",\n                \"group\": null,\n                \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n                \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"MD5-8\",\n                \"serialized\": \"UID:MD5-8\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Nova Pessoa\",\n                \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n            },\n            {\n                \"name\": \"ORG\",\n                \"group\": null,\n                \"value\": \"Firma\",\n                \"serialized\": \"ORG:Firma\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"nova@example.invalid\",\n                \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"TEL\",\n                \"group\": null,\n                \"value\": \"+55 11 92222-2222\",\n                \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-8\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\",\n    \"plan_state\": \"MD5-8.HMAC-2\"\n}"
+                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_create_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": null,\n    \"before\": null,\n    \"after\": {\n        \"uid\": \"MD5-8\",\n        \"name\": \"Nova Pessoa\",\n        \"organization\": \"Firma\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"nova@example.invalid\"\n        ],\n        \"phones\": [\n            \"+55 11 92222-2222\"\n        ],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"PRODID\",\n                \"group\": null,\n                \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n                \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"MD5-8\",\n                \"serialized\": \"UID:MD5-8\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Nova Pessoa\",\n                \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n            },\n            {\n                \"name\": \"ORG\",\n                \"group\": null,\n                \"value\": \"Firma\",\n                \"serialized\": \"ORG:Firma\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"nova@example.invalid\",\n                \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"TEL\",\n                \"group\": null,\n                \"value\": \"+55 11 92222-2222\",\n                \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-8\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\",\n    \"plan_state\": \"MD5-8.HMAC-2\"\n}"
                         }
                     ]
                 }
@@ -1980,31 +1955,6 @@
                                 "phones": [
                                     "+55 11 92222-2222"
                                 ],
-                                "email_details": [
-                                    {
-                                        "value": "nova@example.invalid",
-                                        "types": [],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [
-                                    {
-                                        "value": "+55 11 92222-2222",
-                                        "types": [],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "",
-                                    "given": "",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -2088,7 +2038,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"MD5-7\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"email_details\": [\n        {\n            \"value\": \"nova@example.invalid\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 92222-2222\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-7\",\n            \"serialized\": \"UID:MD5-7\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-7\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-7.vcf\",\n    \"etag\": \"\\\"MD5-9\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 201\n}"
+                            "text": "{\n    \"uid\": \"MD5-7\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-7\",\n            \"serialized\": \"UID:MD5-7\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-7\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-7.vcf\",\n    \"etag\": \"\\\"MD5-9\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 201\n}"
                         }
                     ]
                 }
@@ -2277,31 +2227,6 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
-                        "email_details": [
-                            {
-                                "value": "nova@example.invalid",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "phone_details": [
-                            {
-                                "value": "+55 11 92222-2222",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2443,7 +2368,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"MD5-11\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"email_details\": [\n        {\n            \"value\": \"nova@example.invalid\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 92222-2222\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-11\",\n            \"serialized\": \"UID:MD5-11\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-11\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-11.vcf\",\n    \"etag\": \"\\\"MD5-12\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 201\n}"
+                            "text": "{\n    \"uid\": \"MD5-11\",\n    \"name\": \"Nova Pessoa\",\n    \"organization\": \"Firma\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"nova@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 92222-2222\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"MD5-11\",\n            \"serialized\": \"UID:MD5-11\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Nova Pessoa\",\n            \"serialized\": \"FN:Nova Pessoa\\r\\n\"\n        },\n        {\n            \"name\": \"ORG\",\n            \"group\": null,\n            \"value\": \"Firma\",\n            \"serialized\": \"ORG:Firma\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"nova@example.invalid\",\n            \"serialized\": \"EMAIL:nova@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 92222-2222\",\n            \"serialized\": \"TEL:+55 11 92222-2222\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:MD5-11\\r\\nFN:Nova Pessoa\\r\\nORG:Firma\\r\\nEMAIL:nova@example.invalid\\r\\nTEL:+55 11 92222-2222\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"MD5-11.vcf\",\n    \"etag\": \"\\\"MD5-12\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 201\n}"
                         }
                     ]
                 }
@@ -2521,31 +2446,6 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
-                        "email_details": [
-                            {
-                                "value": "nova@example.invalid",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "phone_details": [
-                            {
-                                "value": "+55 11 92222-2222",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2642,17 +2542,6 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
-                        "email_details": [],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2690,17 +2579,6 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
-                        "email_details": [],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2783,17 +2661,6 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
-                        "email_details": [],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -2915,31 +2782,6 @@
                         "phones": [
                             "+55 11 92222-2222"
                         ],
-                        "email_details": [
-                            {
-                                "value": "nova@example.invalid",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "phone_details": [
-                            {
-                                "value": "+55 11 92222-2222",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3036,17 +2878,6 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
-                        "email_details": [],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3084,17 +2915,6 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
-                        "email_details": [],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3263,7 +3083,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-15\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-15\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -3351,26 +3171,6 @@
                             "maria@example.invalid"
                         ],
                         "phones": [],
-                        "email_details": [
-                            {
-                                "value": "maria@example.invalid",
-                                "types": [
-                                    "work"
-                                ],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3414,17 +3214,6 @@
                         "url": "",
                         "emails": [],
                         "phones": [],
-                        "email_details": [],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3474,7 +3263,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_edit_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"email_details\": [\n            {\n                \"value\": \"maria@example.invalid\",\n                \"types\": [\n                    \"work\"\n                ],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza Lima\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"email_details\": [\n            {\n                \"value\": \"maria@example.invalid\",\n                \"types\": [\n                    \"work\"\n                ],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza Lima\",\n                \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\"\n}"
+                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_edit_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza Lima\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza Lima\",\n                \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"Contacts have no native trash or edit history; review the changes carefully.\"\n}"
                         }
                     ]
                 }
@@ -3519,7 +3308,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-16\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-16\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -3546,7 +3335,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"Nota\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 93333-3333\"\n    ],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 93333-3333\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"NOTE\",\n            \"group\": null,\n            \"value\": \"Nota\",\n            \"serialized\": \"NOTE:Nota\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 93333-3333\",\n            \"serialized\": \"TEL:+55 11 93333-3333\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nNOTE:Nota\\r\\nTEL:+55 11 93333-3333\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-17\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"Nota\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [\n        \"+55 11 93333-3333\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza Lima\",\n            \"serialized\": \"FN:Maria Souza Lima\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        },\n        {\n            \"name\": \"NOTE\",\n            \"group\": null,\n            \"value\": \"Nota\",\n            \"serialized\": \"NOTE:Nota\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 93333-3333\",\n            \"serialized\": \"TEL:+55 11 93333-3333\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza Lima\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nNOTE:Nota\\r\\nTEL:+55 11 93333-3333\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-17\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -3678,24 +3467,6 @@
                         "phones": [
                             "+55 11 91111-1111"
                         ],
-                        "email_details": [],
-                        "phone_details": [
-                            {
-                                "value": "+55 11 91111-1111",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3735,24 +3506,6 @@
                         "phones": [
                             "+55 11 91111-1111"
                         ],
-                        "email_details": [],
-                        "phone_details": [
-                            {
-                                "value": "+55 11 91111-1111",
-                                "types": [],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3840,7 +3593,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"email_details\": [],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 91111-1111\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-18\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 204\n}"
+                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"Chefe\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        },\n        {\n            \"name\": \"TITLE\",\n            \"group\": null,\n            \"value\": \"Chefe\",\n            \"serialized\": \"TITLE:Chefe\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nTITLE:Chefe\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-18\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\",\n    \"status\": 204\n}"
                         }
                     ]
                 }
@@ -3907,26 +3660,6 @@
                             "maria@example.invalid"
                         ],
                         "phones": [],
-                        "email_details": [
-                            {
-                                "value": "maria@example.invalid",
-                                "types": [
-                                    "work"
-                                ],
-                                "preferred": false,
-                                "label": ""
-                            }
-                        ],
-                        "phone_details": [],
-                        "addresses": [],
-                        "birthday": "",
-                        "structured_name": {
-                            "family": "",
-                            "given": "",
-                            "additional": "",
-                            "prefix": "",
-                            "suffix": ""
-                        },
                         "properties": [
                             {
                                 "name": "VERSION",
@@ -3990,7 +3723,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_delete_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"email_details\": [\n            {\n                \"value\": \"maria@example.invalid\",\n                \"types\": [\n                    \"work\"\n                ],\n                \"preferred\": false,\n                \"label\": \"\"\n            }\n        ],\n        \"phone_details\": [],\n        \"addresses\": [],\n        \"birthday\": \"\",\n        \"structured_name\": {\n            \"family\": \"\",\n            \"given\": \"\",\n            \"additional\": \"\",\n            \"prefix\": \"\",\n            \"suffix\": \"\"\n        },\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": null,\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"permanent\": true,\n    \"warning\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"backup\": {\n        \"required\": true,\n        \"directory\": \"MCP backups/Contacts/Contatos\",\n        \"format\": \"vcf\",\n        \"message\": \"A verified vCard copy will be saved before deletion. If the backup fails, nothing will be deleted.\"\n    }\n}"
+                            "text": "{\n    \"requiresConfirmation\": true,\n    \"message\": \"Nothing was changed. Show this plan and ask for explicit confirmation.\",\n    \"action\": \"contacts_delete_contact\",\n    \"addressbook\": {\n        \"id\": 1,\n        \"uri\": \"personal\",\n        \"name\": \"Contatos\",\n        \"ownerId\": \"alice\",\n        \"ownerPrincipal\": \"principals/users/alice\",\n        \"writable\": true,\n        \"path\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n    },\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"before\": {\n        \"uid\": \"c1\",\n        \"name\": \"Maria Souza\",\n        \"organization\": \"\",\n        \"title\": \"\",\n        \"note\": \"\",\n        \"url\": \"\",\n        \"emails\": [\n            \"maria@example.invalid\"\n        ],\n        \"phones\": [],\n        \"properties\": [\n            {\n                \"name\": \"VERSION\",\n                \"group\": null,\n                \"value\": \"3.0\",\n                \"serialized\": \"VERSION:3.0\\r\\n\"\n            },\n            {\n                \"name\": \"UID\",\n                \"group\": null,\n                \"value\": \"c1\",\n                \"serialized\": \"UID:c1\\r\\n\"\n            },\n            {\n                \"name\": \"FN\",\n                \"group\": null,\n                \"value\": \"Maria Souza\",\n                \"serialized\": \"FN:Maria Souza\\r\\n\"\n            },\n            {\n                \"name\": \"EMAIL\",\n                \"group\": null,\n                \"value\": \"maria@example.invalid\",\n                \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n            },\n            {\n                \"name\": \"X-CUSTOM\",\n                \"group\": null,\n                \"value\": \"intocado\",\n                \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n            }\n        ],\n        \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\"\n    },\n    \"after\": null,\n    \"shared\": [],\n    \"recoverable\": false,\n    \"consequence\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"permanent\": true,\n    \"warning\": \"PERMANENT DELETION: Nextcloud has no contact trash bin.\",\n    \"backup\": {\n        \"required\": true,\n        \"directory\": \"MCP backups/Contacts/Contatos\",\n        \"format\": \"vcf\",\n        \"message\": \"A verified vCard copy will be saved before deletion. If the backup fails, nothing will be deleted.\"\n    }\n}"
                         }
                     ]
                 }

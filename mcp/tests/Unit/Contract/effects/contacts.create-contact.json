@@ -51,24 +51,6 @@
                                     "ana@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "ana@example.invalid",
-                                        "types": [],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "",
-                                    "given": "",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -196,24 +178,6 @@
                                     "ana@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "ana@example.invalid",
-                                        "types": [],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "",
-                                    "given": "",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -314,24 +278,6 @@
                                     "ana@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "ana@example.invalid",
-                                        "types": [],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "",
-                                    "given": "",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -399,7 +345,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"uid\": \"<contact-uid#3>\",\n    \"name\": \"Ana\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"ana@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"ana@example.invalid\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"<contact-uid#3>\",\n            \"serialized\": \"UID:<contact-uid#3>\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Ana\",\n            \"serialized\": \"FN:Ana\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"ana@example.invalid\",\n            \"serialized\": \"EMAIL:ana@example.invalid\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:<contact-uid#3>\\r\\nFN:Ana\\r\\nEMAIL:ana@example.invalid\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"<contact-uid#3>.vcf\",\n    \"etag\": \"\\\"<contact-etag#1>\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 201\n}"
+                                "text": "{\n    \"uid\": \"<contact-uid#3>\",\n    \"name\": \"Ana\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"ana@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"PRODID\",\n            \"group\": null,\n            \"value\": \"-//Sabre//Sabre VObject 4.5.6//EN\",\n            \"serialized\": \"PRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"<contact-uid#3>\",\n            \"serialized\": \"UID:<contact-uid#3>\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Ana\",\n            \"serialized\": \"FN:Ana\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"ana@example.invalid\",\n            \"serialized\": \"EMAIL:ana@example.invalid\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nPRODID:-//Sabre//Sabre VObject 4.5.6//EN\\r\\nUID:<contact-uid#3>\\r\\nFN:Ana\\r\\nEMAIL:ana@example.invalid\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"<contact-uid#3>.vcf\",\n    \"etag\": \"\\\"<contact-etag#1>\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"status\": 201\n}"
                             }
                         ]
                     }

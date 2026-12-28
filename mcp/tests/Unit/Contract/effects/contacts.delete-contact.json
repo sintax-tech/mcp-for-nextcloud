@@ -47,26 +47,6 @@
                                     "c1@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "c1@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -215,26 +195,6 @@
                                     "c1@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "c1@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",
@@ -352,26 +312,6 @@
                                     "c1@example.invalid"
                                 ],
                                 "phones": [],
-                                "email_details": [
-                                    {
-                                        "value": "c1@example.invalid",
-                                        "types": [
-                                            "work"
-                                        ],
-                                        "preferred": false,
-                                        "label": ""
-                                    }
-                                ],
-                                "phone_details": [],
-                                "addresses": [],
-                                "birthday": "",
-                                "structured_name": {
-                                    "family": "Souza",
-                                    "given": "Maria",
-                                    "additional": "",
-                                    "prefix": "",
-                                    "suffix": ""
-                                },
                                 "properties": [
                                     {
                                         "name": "VERSION",

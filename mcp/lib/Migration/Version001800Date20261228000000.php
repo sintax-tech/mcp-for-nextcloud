@@ -16,8 +16,11 @@ use OCP\Migration\SimpleMigrationStep;
 
 /** Adds assertion replay history and preserves client authentication across refresh rotation. */
 final class Version001800Date20261228000000 extends SimpleMigrationStep {
-	/** @param IOutput $output Migration output. @param Closure():ISchemaWrapper $schemaClosure Current schema.
-	 * @param array<string,mixed> $options Migration options. @return ISchemaWrapper|null Changed schema.
+	/**
+	 * @param IOutput $output Migration output.
+	 * @param Closure():ISchemaWrapper $schemaClosure Current schema.
+	 * @param array<string,mixed> $options Migration options.
+	 * @return ISchemaWrapper|null Changed schema.
 	 */
 	public function changeSchema(IOutput $output, Closure $schemaClosure, array $options): ?ISchemaWrapper {
 		$schema = $schemaClosure();

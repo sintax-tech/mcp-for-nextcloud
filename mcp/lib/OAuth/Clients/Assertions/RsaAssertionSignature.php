@@ -9,7 +9,9 @@ namespace OCA\Mcp\OAuth\Clients\Assertions;
 
 /** Adapts public RSA JWKs to OpenSSL SubjectPublicKeyInfo for RS256 verification. */
 final class RsaAssertionSignature {
-	/** @param ClientAssertion $assertion JWT to verify. @param list<mixed> $keys Candidate JWKs.
+	/**
+	 * @param ClientAssertion $assertion JWT to verify.
+	 * @param list<mixed> $keys Candidate JWKs.
 	 * @return bool Whether a matching signing key verifies the assertion.
 	 */
 	public function verifies(ClientAssertion $assertion, array $keys): bool {
@@ -28,7 +30,10 @@ final class RsaAssertionSignature {
 		return false;
 	}
 
-	/** @param array<string,mixed> $key RSA JWK. @return string|null PEM public key. */
+	/**
+	 * @param array<string,mixed> $key RSA JWK.
+	 * @return string|null PEM public key.
+	 */
 	private function publicKey(array $key): ?string {
 		$n = is_string($key['n'] ?? null) ? ClientAssertion::decode($key['n']) : null;
 		$e = is_string($key['e'] ?? null) ? ClientAssertion::decode($key['e']) : null;
@@ -44,12 +49,19 @@ final class RsaAssertionSignature {
 		return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($spki), 64, "\n") . "-----END PUBLIC KEY-----\n";
 	}
 
-	/** @param string $value Unsigned nonzero big-endian integer. @return string DER integer. */
+	/**
+	 * @param string $value Unsigned nonzero big-endian integer.
+	 * @return string DER integer.
+	 */
 	private static function integer(string $value): string {
 		return self::der(0x02, ord($value[0]) >= 128 ? "\0" . $value : $value);
 	}
 
-	/** @param int $tag DER tag. @param string $value DER content up to 65535 bytes. @return string Encoded value. */
+	/**
+	 * @param int $tag DER tag.
+	 * @param string $value DER content up to 65535 bytes.
+	 * @return string Encoded value.
+	 */
 	private static function der(int $tag, string $value): string {
 		$size = strlen($value);
 		if ($size < 128) {

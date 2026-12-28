@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\OAuth;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
@@ -69,7 +70,8 @@ final class TokenFlowTest extends TestCase {
 			$this->createMock(IAppConfig::class), new NullLogger(), InMemoryConfig::noCauses($this));
 		$this->clients = new ClientsTable($this);
 		$this->service = new TokenService($this->store, $hasher, $time, $gate, $writer,
-			InMemoryConfig::authUsers($appConfigMock), InMemoryConfig::processor($appConfigMock), $this->clients->mapper);
+			InMemoryConfig::authUsers($appConfigMock), InMemoryConfig::processor($appConfigMock), $this->clients->mapper,
+			new TokenGrantIssuer($this->store, $hasher, $time));
 		$this->authenticator = new AccessTokenAuthenticator($this->store, $hasher, $time, $gate,
 			InMemoryConfig::authUsers($appConfigMock), InMemoryConfig::state($appConfigMock), $this->clients->mapper);
 	}

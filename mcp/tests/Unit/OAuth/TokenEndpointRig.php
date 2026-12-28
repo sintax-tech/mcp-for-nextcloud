@@ -19,6 +19,7 @@ use OCA\Mcp\OAuth\Clients\ClientResolver;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\OAuth\Tokens\TokenOwnerGate;
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\OAuth\Tokens\TokenService;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -94,7 +95,8 @@ final class TokenEndpointRig {
 			['id' => 'bbbbbbbbbbbb', 'name' => 'Other', 'enabled' => true, 'redirectUris' => [self::OTHER_REDIRECT]],
 		]);
 		$this->service = new TokenService($this->store, $hasher, $time, $gate, $writer, InMemoryConfig::authUsers($appConfig),
-			InMemoryConfig::processor($appConfig), $clients->mapper);
+			InMemoryConfig::processor($appConfig), $clients->mapper,
+			new TokenGrantIssuer($this->store, $hasher, $time));
 		$this->authenticator = new AccessTokenAuthenticator($this->store, $hasher, $time, $gate, InMemoryConfig::authUsers($appConfig),
 			InMemoryConfig::state($appConfig), $clients->mapper);
 	}
@@ -139,15 +141,17 @@ final class TokenEndpointRig {
 	 *
 	 * @param array<string,mixed> $params the request parameters
 	 * @param string $header the raw Authorization header, '' for none
-	 * @return array{status:int, body:array<string,mixed>, throttled:bool, retryAfter:?string} the HTTP status and the JSON body
+	 * @return array{status:int, body:array<string,mixed>, throttled:bool, retryAfter:?string} the HTTP response and retry behavior
 	 */
 	public function token(array $params, string $header = ''): array {
 		$this->params = $params;
 		$this->header = $header;
 		$response = $this->controller()->token();
 		$this->test->assertInstanceOf(JSONResponse::class, $response);
+		// OCP's getHeaders() resolves the server container, which this endpoint fixture does not boot.
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
 		return ['status' => $response->getStatus(), 'body' => $response->getData(), 'throttled' => $response->isThrottled(),
-			'retryAfter' => (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response)['Retry-After'] ?? null];
+			'retryAfter' => $headers['Retry-After'] ?? null];
 	}
 
 	/**

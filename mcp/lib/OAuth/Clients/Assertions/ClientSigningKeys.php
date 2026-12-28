@@ -9,10 +9,16 @@ namespace OCA\Mcp\OAuth\Clients\Assertions;
 
 /** The key source explicitly advertised for RS256 client authentication in a CIMD document. */
 final readonly class ClientSigningKeys {
-	/** @param list<mixed>|null $inline Inline keys. @param string|null $uri Remote key set URL. */
+	/**
+	 * @param list<mixed>|null $inline Inline keys.
+	 * @param string|null $uri Remote key set URL.
+	 */
 	private function __construct(public ?array $inline, public ?string $uri) {}
 
-	/** @param array<string,mixed> $metadata Validated CIMD document. @return self|null Supported key source. */
+	/**
+	 * @param array<string,mixed> $metadata Validated CIMD document.
+	 * @return self|null Supported key source.
+	 */
 	public static function fromMetadata(array $metadata): ?self {
 		$methods = $metadata['token_endpoint_auth_methods_supported'] ?? [$metadata['token_endpoint_auth_method'] ?? 'none'];
 		if (!is_array($methods) || !in_array('private_key_jwt', $methods, true)

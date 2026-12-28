@@ -12,9 +12,16 @@ use OCA\Mcp\OAuth\Authorization\OAuthException;
 /** An RS256 compact JWT with checked claims. The signature still needs to be verified against trusted keys. */
 final readonly class ClientAssertion {
 	public const TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
+	private const MAX_LIFETIME = 3600;
+	private const CLOCK_SKEW = 60;
 
-	/** @param string $clientId Asserted client. @param string $id Unique assertion ID. @param int $expires Expiry.
-	 * @param string|null $keyId Optional key selector. @param string $input Signed bytes. @param string $signature Signature bytes.
+	/**
+	 * @param string $clientId Asserted client.
+	 * @param string $id Unique assertion ID.
+	 * @param int $expires Expiry.
+	 * @param string|null $keyId Optional key selector.
+	 * @param string $input Signed bytes.
+	 * @param string $signature Signature bytes.
 	 */
 	private function __construct(
 		public string $clientId,
@@ -25,8 +32,12 @@ final readonly class ClientAssertion {
 		public string $signature,
 	) {}
 
-	/** @param mixed $jwt Compact assertion. @param list<string> $audiences Exact server audiences.
-	 * @param int $now Current Unix time. @return self Parsed assertion. @throws OAuthException Invalid assertion.
+	/**
+	 * @param mixed $jwt Compact assertion.
+	 * @param list<string> $audiences Exact server audiences.
+	 * @param int $now Current Unix time.
+	 * @return self Parsed assertion.
+	 * @throws OAuthException Invalid assertion.
 	 */
 	public static function parse(mixed $jwt, array $audiences, int $now): self {
 		if (!is_string($jwt) || strlen($jwt) > 8192 || substr_count($jwt, '.') !== 2) {
@@ -49,21 +60,24 @@ final readonly class ClientAssertion {
 		$aud = is_string($aud) ? [$aud] : $aud;
 		if (!is_string($client) || $client === '' || ($claims->sub ?? null) !== $client
 			|| !is_string($id) || $id === '' || strlen($id) > 255
-			|| !is_int($exp) || $exp <= $now || $exp > $now + 3600
+			|| !is_int($exp) || $exp <= $now || $exp > $now + self::MAX_LIFETIME + self::CLOCK_SKEW
 			|| !is_array($aud) || $aud !== array_filter($aud, 'is_string')
 			|| !array_filter($aud, static fn (string $value): bool => in_array($value, $audiences, true))) {
 			throw self::invalid();
 		}
 		foreach (['iat', 'nbf'] as $name) {
-			if (property_exists($claims, $name) && (!is_int($claims->$name) || $claims->$name > $now + 60
-				|| $claims->$name >= $exp || ($name === 'iat' && $claims->$name < $exp - 3600))) {
+			if (property_exists($claims, $name) && (!is_int($claims->$name) || $claims->$name > $now + self::CLOCK_SKEW
+				|| $claims->$name >= $exp || ($name === 'iat' && $claims->$name < $exp - self::MAX_LIFETIME))) {
 				throw self::invalid();
 			}
 		}
 		return new self($client, $id, $exp, $headers->kid ?? null, $header . '.' . $payload, $bytes);
 	}
 
-	/** @param string $value Base64url value. @return string|null Canonically decoded bytes. */
+	/**
+	 * @param string $value Base64url value.
+	 * @return string|null Canonically decoded bytes.
+	 */
 	public static function decode(string $value): ?string {
 		if (preg_match('/\\A[A-Za-z0-9_-]+\\z/', $value) !== 1) {
 			return null;

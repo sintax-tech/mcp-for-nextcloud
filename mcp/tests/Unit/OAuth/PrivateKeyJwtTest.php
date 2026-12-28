@@ -68,7 +68,10 @@ final class PrivateKeyJwtTest extends TestCase {
 		$this->installAuthentication();
 	}
 
-	/** @param bool $allowLocal Simulates Nextcloud's global override. @return void */
+	/**
+	 * @param bool $allowLocal Simulates Nextcloud's global override.
+	 * @return void
+	 */
 	private function installAuthentication(bool $allowLocal = false): void {
 		$http = $this->createMock(IClientService::class);
 		$client = $this->createMock(IClient::class);
@@ -147,6 +150,7 @@ final class PrivateKeyJwtTest extends TestCase {
 			$this->assertion('aud', ['aud' => 'https://other.example.test/']),
 			$this->assertion('exp', ['exp' => self::NOW - 1]),
 			$this->assertion('duration', ['exp' => self::NOW + 3601]),
+			$this->assertion('expiry-skew', ['exp' => self::NOW + 3661, 'iat' => self::NOW + 60]),
 			$this->assertion('iat', ['iat' => self::NOW + 61]),
 			$this->assertion('stale-iat', ['iat' => self::NOW - 3600]),
 			['client_id' => 'other'] + $this->assertion('client-id'),
@@ -159,7 +163,20 @@ final class PrivateKeyJwtTest extends TestCase {
 			$this->assertInvalid($form + $assertion);
 		}
 		self::assertSame([], $this->database->dbal->fetchAllAssociative('SELECT * FROM mcp_oauth_assertions'));
-		self::assertSame(200, $this->rig->token($form + $this->assertion('valid', ['nbf' => self::NOW + 60, 'iat' => self::NOW + 60]))['status']);
+		self::assertSame(200, $this->rig->token($form + $this->assertion('valid', ['nbf' => self::NOW + 60, 'iat' => self::NOW + 60, 'exp' => self::NOW + 3660]))['status']);
+	}
+
+	/** @return void Unadvertised algorithms, unknown key IDs and undersized RSA keys are refused. */
+	public function testUnsupportedAlgorithmsAndKeysAreRejected(): void {
+		$weak = openssl_pkey_new(['private_key_bits' => 1024, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+		$this->documents[self::JWKS]['keys'][] = self::jwk($weak, 'weak');
+		$form = TokenEndpointRig::exchange($this->rig->code(self::CLIENT));
+		foreach (['none', 'HS256', 'RS512'] as $algorithm) {
+			$this->assertInvalid($form + $this->assertion($algorithm, algorithm: $algorithm));
+		}
+		$this->assertInvalid($form + $this->assertion('unknown-key', kid: 'unknown'));
+		$this->assertInvalid($form + $this->assertion('weak-key', key: $weak, kid: 'weak'));
+		self::assertSame(200, $this->rig->token($form + $this->assertion('valid'))['status']);
 	}
 
 	/** @return void The server never downloads keys from another host, even if it is also allowed for CIMD. */
@@ -232,7 +249,10 @@ final class PrivateKeyJwtTest extends TestCase {
 		$this->assertUnavailable(TokenEndpointRig::exchange($this->rig->code(self::CLIENT)) + $this->assertion('cimd-503'));
 	}
 
-	/** @param array<string,mixed> $form Request. @return void Checks the retry status and absence of throttling. */
+	/**
+	 * @param array<string,mixed> $form Request.
+	 * @return void Checks the retry status and absence of throttling.
+	 */
 	private function assertUnavailable(array $form): void {
 		$response = $this->rig->token($form);
 		self::assertSame(503, $response['status']);
@@ -241,7 +261,10 @@ final class PrivateKeyJwtTest extends TestCase {
 		self::assertSame('30', $response['retryAfter']);
 	}
 
-	/** @param array<string,mixed> $form Request. @return void Checks the uniform token endpoint error. */
+	/**
+	 * @param array<string,mixed> $form Request.
+	 * @return void Checks the uniform token endpoint error.
+	 */
 	private function assertInvalid(array $form): void {
 		$response = $this->rig->token($form);
 		self::assertSame(401, $response['status']);
@@ -249,27 +272,46 @@ final class PrivateKeyJwtTest extends TestCase {
 		self::assertTrue($response['throttled']);
 	}
 
-	/** @param string $id Assertion ID. @param array<string,mixed> $claims Claim overrides. @param OpenSSLAsymmetricKey|null $key
-	 * Signing key. @param string $kid Key ID. @return array<string,string> Standard token form parameters.
+	/**
+	 * @param string $id Assertion ID.
+	 * @param array<string,mixed> $claims Claim overrides.
+	 * @param OpenSSLAsymmetricKey|null $key Signing key.
+	 * @param string $kid Key ID.
+	 * @param string $algorithm Algorithm in the header.
+	 * @return array<string,string> Standard token form parameters.
 	 */
-	private function assertion(string $id, array $claims = [], ?OpenSSLAsymmetricKey $key = null, string $kid = 'initial'): array {
+	private function assertion(string $id, array $claims = [], ?OpenSSLAsymmetricKey $key = null,
+		string $kid = 'initial', string $algorithm = 'RS256'): array {
 		$encode = static fn (array $data): string => self::base64url(json_encode($data, JSON_THROW_ON_ERROR));
-		$input = $encode(['typ' => 'JWT', 'alg' => 'RS256', 'kid' => $kid]) . '.' . $encode($claims + [
+		$input = $encode(['typ' => 'JWT', 'alg' => $algorithm, 'kid' => $kid]) . '.' . $encode($claims + [
 			'iss' => self::CLIENT, 'sub' => self::CLIENT, 'aud' => rtrim(TokenEndpointRig::RESOURCE, '/'),
 			'iat' => $this->now, 'exp' => $this->now + 120, 'jti' => $id,
 		]);
-		self::assertTrue(openssl_sign($input, $signature, $key ?? $this->key, OPENSSL_ALGO_SHA256));
+		$signature = '';
+		if ($algorithm === 'HS256') {
+			$signature = hash_hmac('sha256', $input, openssl_pkey_get_details($this->key)['key'], true);
+		} elseif ($algorithm !== 'none') {
+			self::assertTrue(openssl_sign($input, $signature, $key ?? $this->key,
+				$algorithm === 'RS512' ? OPENSSL_ALGO_SHA512 : OPENSSL_ALGO_SHA256));
+		}
 		return ['client_assertion_type' => ClientAssertion::TYPE, 'client_assertion' => $input . '.' . self::base64url($signature)];
 	}
 
-	/** @param OpenSSLAsymmetricKey $key Test key. @param string $kid Key ID. @return array<string,string> Public JWK. */
+	/**
+	 * @param OpenSSLAsymmetricKey $key Test key.
+	 * @param string $kid Key ID.
+	 * @return array<string,string> Public JWK.
+	 */
 	private static function jwk(OpenSSLAsymmetricKey $key, string $kid): array {
 		$details = openssl_pkey_get_details($key);
 		return ['kty' => 'RSA', 'kid' => $kid, 'alg' => 'RS256', 'use' => 'sig',
 			'n' => self::base64url($details['rsa']['n']), 'e' => self::base64url($details['rsa']['e'])];
 	}
 
-	/** @param string $bytes Bytes. @return string Unpadded base64url. */
+	/**
+	 * @param string $bytes Bytes.
+	 * @return string Unpadded base64url.
+	 */
 	private static function base64url(string $bytes): string {
 		return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
 	}

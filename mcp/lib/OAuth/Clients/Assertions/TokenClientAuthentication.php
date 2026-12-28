@@ -19,9 +19,13 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Authenticates CIMD clients before credential storage can consume an OAuth grant. */
 final class TokenClientAuthentication {
-	/** @param ClientMetadataFetcher $metadata CIMD resolver. @param ClientJwks $keys Client-owned signing key lookup.
-	 * @param OAuthClientsMapper $clients Authoritative host admission. @param ClientAssertionMapper $replay Assertion history.
-	 * @param PolicyWriter $writer Serializes assertion claims. @param ITimeFactory $time Server clock.
+	/**
+	 * @param ClientMetadataFetcher $metadata CIMD resolver.
+	 * @param ClientJwks $keys Client-owned signing key lookup.
+	 * @param OAuthClientsMapper $clients Authoritative host admission.
+	 * @param ClientAssertionMapper $replay Assertion history.
+	 * @param PolicyWriter $writer Serializes assertion claims.
+	 * @param ITimeFactory $time Server clock.
 	 */
 	public function __construct(
 		private ClientMetadataFetcher $metadata,
@@ -32,8 +36,11 @@ final class TokenClientAuthentication {
 		private ITimeFactory $time,
 	) {}
 
-	/** @param array<string,mixed> $params Token form. @param ResourceUrl $urls Exact issuer and token endpoint.
-	 * @return array{clientId:string,generation:string} Authenticated identity and admission generation. @throws OAuthException Generic invalid_client on assertion failure.
+	/**
+	 * @param array<string,mixed> $params Token form.
+	 * @param ResourceUrl $urls Exact issuer and token endpoint.
+	 * @return array{clientId:string,generation:string} Authenticated identity and admission generation.
+	 * @throws OAuthException Generic invalid_client on assertion failure.
 	 */
 	public function authenticate(array $params, ResourceUrl $urls): array {
 		if (($params['client_assertion_type'] ?? null) !== ClientAssertion::TYPE) {

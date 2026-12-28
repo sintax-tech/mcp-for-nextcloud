@@ -41,6 +41,7 @@ class TokenService {
 		private AuthUsersMapper $authUsers,
 		private PolicyEventProcessor $events,
 		private OAuthClientsMapper $clients,
+		private TokenGrantIssuer $issuer,
 	) {}
 
 	/**
@@ -122,7 +123,7 @@ class TokenService {
 				$error = new \OCA\Mcp\OAuth\Authorization\OAuthException('invalid_grant', 'This client is disabled');
 				return;
 			}
-			$body = (new TokenGrantIssuer($this->store, $this->hasher, $this->time))->issue(
+			$body = $this->issuer->issue(
 				$uid, (string)$row['client_id'], (string)$row['resource'], (string)$row['scope'],
 				(string)$row['auth_gen'], $state['auth_epoch'], (string)($row['client_gen'] ?? '1'), $assertionGeneration !== null);
 		});

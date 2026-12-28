@@ -14,7 +14,11 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Issues the first token pair of a grant and formats token endpoint responses. */
 final class TokenGrantIssuer {
-	/** @param OAuthStore $store Token persistence. @param TokenHasher $hasher Credential hasher. @param ITimeFactory $time Clock. */
+	/**
+	 * @param OAuthStore $store Token persistence.
+	 * @param TokenHasher $hasher Credential hasher.
+	 * @param ITimeFactory $time Clock.
+	 */
 	public function __construct(private OAuthStore $store, private TokenHasher $hasher, private ITimeFactory $time) {}
 
 	/**
@@ -50,7 +54,10 @@ final class TokenGrantIssuer {
 		return self::body($access, $refresh, $scope);
 	}
 
-	/** @param string $access Access token. @param string $refresh Refresh token. @param string $scope Granted scope.
+	/**
+	 * @param string $access Access token.
+	 * @param string $refresh Refresh token.
+	 * @param string $scope Granted scope.
 	 * @return array<string,string|int> Token response.
 	 */
 	public static function body(string $access, string $refresh, string $scope): array {

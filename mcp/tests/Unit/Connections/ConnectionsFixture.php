@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Connections;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\OAuth\Tokens\TokenOwnerGate;
 use OCA\Mcp\OAuth\Tokens\TokenService;
@@ -68,8 +69,10 @@ $writer = InMemoryConfig::writer($config, $this->store);
 		$gate = new TokenOwnerGate($users, InMemoryConfig::policy($config, $this->store), $writer,
 			$this->mock(\OCP\Config\IUserConfig::class), $this->mock(\OCP\IAppConfig::class), new \Psr\Log\NullLogger(),
 			$this->mock(\OCA\Mcp\Access\Policy\CauseProcessor::class));
-		$tokens = new TokenService($this->store, new TokenHasher($system), $time, $gate, $writer,
-			InMemoryConfig::authUsers($config), InMemoryConfig::processor($config), $this->clients->mapper);
+		$hasher = new TokenHasher($system);
+		$tokens = new TokenService($this->store, $hasher, $time, $gate, $writer,
+			InMemoryConfig::authUsers($config), InMemoryConfig::processor($config), $this->clients->mapper,
+			new TokenGrantIssuer($this->store, $hasher, $time));
 		return new ConnectionList($this->store, $tokens, $users, $time, $this->clients->mapper);
 	}
 

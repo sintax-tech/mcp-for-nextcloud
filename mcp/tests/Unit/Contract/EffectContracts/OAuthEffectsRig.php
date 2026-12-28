@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\Controller\ConnectionsController;
 use OCA\Mcp\Controller\MyConnectionsController;
 use OCA\Mcp\Controller\OAuthController;
@@ -107,7 +108,8 @@ final class OAuthEffectsRig {
 		$this->clients = new ClientsTable($test);
 		$this->clients->custom([['id' => 'aaaaaaaaaaaa', 'name' => 'Synthetic', 'enabled' => true, 'redirectUris' => [self::REDIRECT]]]);
 		$this->tokens = new TokenService($this->store, $this->hasher, $time, $gate, $this->writer, InMemoryConfig::authUsers($config),
-			InMemoryConfig::processor($config), $this->clients->mapper);
+			InMemoryConfig::processor($config), $this->clients->mapper,
+			new TokenGrantIssuer($this->store, $this->hasher, $time));
 		$this->authenticator = new AccessTokenAuthenticator($this->store, $this->hasher, $time, $gate, InMemoryConfig::authUsers($config),
 			InMemoryConfig::state($config), $this->clients->mapper);
 		$this->connections = new ConnectionList($this->store, $this->tokens, $this->users, $time, $this->clients->mapper);

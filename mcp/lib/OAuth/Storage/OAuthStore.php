@@ -322,8 +322,7 @@ class OAuthStore {
 	}
 
 	/**
-	 * Expired codes, grants whose refresh token expired and expired spent records: housekeeping of the cleanup job,
-	 * which issuance also does on insert.
+	 * Removes expired codes, grants, spent refresh hashes and assertion IDs for the cleanup job.
 	 *
 	 * @param int $now current time
 	 */
@@ -332,6 +331,7 @@ class OAuthStore {
 			$qb = $this->db->getQueryBuilder();
 			$qb->delete($table)->where($qb->expr()->lt($column, $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)))->executeStatement();
 		}
+		(new \OCA\Mcp\Db\ClientAssertionMapper($this->db))->purgeExpired($now);
 	}
 
 	/** Deletes every grant, pending code and spent-refresh record of one client, for all users. */

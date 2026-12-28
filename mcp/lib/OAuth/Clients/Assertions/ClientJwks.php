@@ -21,8 +21,11 @@ final class ClientJwks {
 	private ICache $cache;
 	private ClientMetadataDownloader $downloader;
 
-	/** @param IClientService $http Nextcloud SSRF-protected client. @param ICacheFactory $caches Distributed cache factory.
-	 * @param ClientMetadataFetcher $metadata Shared HTTPS host policy. @param RsaAssertionSignature $signature RS256 verifier.
+	/**
+	 * @param IClientService $http Nextcloud SSRF-protected client.
+	 * @param ICacheFactory $caches Distributed cache factory.
+	 * @param ClientMetadataFetcher $metadata Shared HTTPS host policy.
+	 * @param RsaAssertionSignature $signature RS256 verifier.
 	 */
 	public function __construct(
 		IClientService $http,
@@ -34,7 +37,9 @@ final class ClientJwks {
 		$this->downloader = new ClientMetadataDownloader($http, $this->cache);
 	}
 
-	/** @param ClientAssertion $assertion Parsed assertion. @param ClientSigningKeys $source Trusted key source.
+	/**
+	 * @param ClientAssertion $assertion Parsed assertion.
+	 * @param ClientSigningKeys $source Trusted key source.
 	 * @return bool Whether its signature verifies, allowing a cache refresh for key rotation.
 	 */
 	public function verifies(ClientAssertion $assertion, ClientSigningKeys $source): bool {

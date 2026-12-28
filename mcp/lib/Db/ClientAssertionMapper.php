@@ -17,8 +17,11 @@ final class ClientAssertionMapper {
 	/** @param IDBConnection $db Connection shared with the policy transaction. */
 	public function __construct(private IDBConnection $db) {}
 
-	/** @param string $digest Digest of the client ID and assertion ID. @param int $expires Assertion expiry.
-	 * @param int $now Current time under the policy mutex. @return bool Whether the ID was recorded.
+	/**
+	 * @param string $digest Digest of the client ID and assertion ID.
+	 * @param int $expires Assertion expiry.
+	 * @param int $now Current time under the policy mutex.
+	 * @return bool Whether the ID was recorded.
 	 */
 	public function claim(string $digest, int $expires, int $now): bool {
 		if (!$this->db->inTransaction()) {
@@ -27,10 +30,7 @@ final class ClientAssertionMapper {
 		if ($expires <= $now) {
 			return false;
 		}
-		$purge = $this->db->getQueryBuilder();
-		$purge->delete(self::TABLE)
-			->where($purge->expr()->lte('expires_at', $purge->createNamedParameter($now, IQueryBuilder::PARAM_INT)))
-			->executeStatement();
+		$this->purgeExpired($now);
 		$read = $this->db->getQueryBuilder();
 		$result = $read->select('assertion_key')->from(self::TABLE)
 			->where($read->expr()->eq('assertion_key', $read->createNamedParameter($digest)))->executeQuery();
@@ -46,5 +46,16 @@ final class ClientAssertionMapper {
 			->setValue('assertion_key', $insert->createNamedParameter($digest))
 			->setValue('expires_at', $insert->createNamedParameter($expires, IQueryBuilder::PARAM_INT))
 			->executeStatement() === 1;
+	}
+
+	/**
+	 * @param int $now Current Unix time.
+	 * @return void
+	 */
+	public function purgeExpired(int $now): void {
+		$purge = $this->db->getQueryBuilder();
+		$purge->delete(self::TABLE)
+			->where($purge->expr()->lte('expires_at', $purge->createNamedParameter($now, IQueryBuilder::PARAM_INT)))
+			->executeStatement();
 	}
 }

@@ -8,6 +8,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Contacts;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
+use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
+use OCA\Mcp\Modules\Contacts\Reading\ExportAddressBookHandler;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\Tools\Contacts\ContactsScene;
 use PHPUnit\Framework\TestCase;
 
@@ -39,7 +44,7 @@ final class ExportAddressBookTest extends TestCase {
 		self::assertStringContainsString('"contacts": 0', $this->export(ContactsScene::TEAM)[0]['text']);
 	}
 
-	/** @return void one byte over the limit is refused with the count and both sizes; the exact limit passes */
+	/** @return void one byte over the limit is refused with the count and the limit; the exact limit passes */
 	public function testTheLimitRefusesTheWholeExport(): void {
 		$size = json_decode($this->export(ContactsScene::TEAM)[0]['text'], true, 512, JSON_THROW_ON_ERROR)['size'];
 		$this->scene->limit = $size;
@@ -52,6 +57,32 @@ final class ExportAddressBookTest extends TestCase {
 	public function testADamagedContactIsNamed(): void {
 		$this->scene->contacts->plant(2, 'quebrado.vcf', "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:X\r\n");
 		self::assertStringContainsString('quebrado.vcf', $this->refusal(ContactsScene::TEAM));
+	}
+
+	/** @return void a stored object with two cards would make the count wrong */
+	public function testAnObjectWithTwoCardsIsNamed(): void {
+		$this->scene->contacts->plant(2, 'dois.vcf', ContactsScene::card('d1', 'Um', 'NOTE:x') . ContactsScene::card('d2', 'Dois', 'NOTE:x'));
+		self::assertStringContainsString('dois.vcf', $this->refusal(ContactsScene::TEAM));
+	}
+
+	/** @return void a book far over the limit is refused after the first contacts, without reading the others */
+	public function testALargeBookIsNotLoaded(): void {
+		for ($i = 0; $i < 60; $i++) {
+			$this->scene->contacts->plant(2, "g$i.vcf", ContactsScene::card("g$i", 'Grande', 'NOTE:' . str_repeat('x', 100 * 1024)));
+		}
+		self::assertStringContainsString('62 contacts', $this->refusal(ContactsScene::TEAM));
+		self::assertCount(1, $this->scene->contacts->batches);
+	}
+
+	/** @return void a contact removed while the book is read is not left out in silence */
+	public function testAContactRemovedMeanwhileStopsTheExport(): void {
+		$store = $this->createMock(ContactStore::class);
+		$store->method('books')->willReturn($this->scene->contacts->books);
+		$store->method('uris')->willReturn(['t1.vcf', 't2.vcf']);
+		$store->method('some')->willReturn([$this->scene->contacts->cards[2]['t1.vcf']]);
+		$config = new InMemoryConfig();
+		$this->expectExceptionMessage('changed while it was read');
+		(new ExportAddressBookHandler(new ContactAccess($store), $store, new InlineTransferLimit($config->mock($this))))->handle('alice', ['addressbook' => ContactsScene::TEAM]);
 	}
 
 	/** @return void books the user cannot see, system books and the accounts catalog are refused */

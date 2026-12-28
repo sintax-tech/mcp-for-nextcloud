@@ -66,6 +66,37 @@ class DavContactStore implements ContactStore {
 	}
 
 	/**
+	 * Lists the object URIs through the native initial sync, the only backend read that does not load the cards.
+	 *
+	 * @param int $bookId ID of an authorized address book
+	 * @return list<string> the URI of every contact
+	 * @throws ContainerExceptionInterface when the core backend cannot be resolved
+	 */
+	public function uris(int $bookId): array {
+		$uris = [];
+		$token = '';
+		do {
+			// The server answers in pages; the token of a truncated one continues it.
+			$page = $this->backend()->getChangesForAddressBook($bookId, $token, 1);
+			array_push($uris, ...array_map(strval(...), $page['added'] ?? []));
+			$token = (string)($page['syncToken'] ?? '');
+		} while (($page['result_truncated'] ?? false) === true);
+		return $uris;
+	}
+
+	/**
+	 * Reads some contacts of one authorized address book.
+	 *
+	 * @param int $bookId ID of an authorized address book
+	 * @param list<string> $uris contact object URIs
+	 * @return list<array{uri:string, etag:string, data:string}> those that still exist, in any order
+	 * @throws ContainerExceptionInterface when the core backend cannot be resolved
+	 */
+	public function some(int $bookId, array $uris): array {
+		return array_values(array_map([$this, 'row'], $this->backend()->getMultipleCards($bookId, $uris)));
+	}
+
+	/**
 	 * Reads one contact object, returning null when it no longer exists.
 	 *
 	 * @param int $bookId ID of an authorized address book

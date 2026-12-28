@@ -24,6 +24,8 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	public array $books = [];
 	/** @var array<int, array<string, array{uri:string, etag:string, data:string}>> cards by book id and URI */
 	public array $cards = [];
+	/** @var list<list<string>> contacts of every read of some of them, in order */
+	public array $batches = [];
 	/** @var list<string> write requests as "<operation> <book>/<card>", in order */
 	public array $log = [];
 	/** @var (\Closure(string): string)|null what the server does to a new card before storing it */
@@ -69,6 +71,17 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	/** {@inheritDoc} */
 	public function cards(int $bookId): array {
 		return array_values($this->cards[$bookId] ?? []);
+	}
+
+	/** {@inheritDoc} */
+	public function uris(int $bookId): array {
+		return array_map(strval(...), array_keys($this->cards[$bookId] ?? []));
+	}
+
+	/** {@inheritDoc} */
+	public function some(int $bookId, array $uris): array {
+		$this->batches[] = $uris;
+		return array_values(array_intersect_key($this->cards[$bookId] ?? [], array_flip($uris)));
 	}
 
 	/** {@inheritDoc} */

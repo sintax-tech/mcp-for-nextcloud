@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Contacts;
 
 use OCA\DAV\CardDAV\CardDavBackend;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Contacts\Integration\DavContactStore;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
@@ -16,6 +17,7 @@ use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Server;
@@ -179,6 +181,13 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			foreach ($cards as $uid => $card) {
 				$backend->createCard($source, $uid . '.vcf', $card);
 			}
+			$config = Server::get(IConfig::class);
+			$config->setSystemValue('carddav_sync_request_truncation', 1);
+			try {
+				self::assertEqualsCanonicalizing(array_keys($this->native($source)), Server::get(DavContactStore::class)->uris($source), 'the native listing is read page by page');
+			} finally {
+				$config->deleteSystemValue('carddav_sync_request_truncation');
+			}
 			$export = $client->tool('contacts_export_address_book', ['addressbook' => $sourcePath]);
 			self::assertTrue($export->ok(), $export->describe());
 			$content = $export->body['result']['content'];
@@ -194,14 +203,15 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertSame(['create', 'imported'], [$receipt['import'], $receipt['outcome']]);
 			}
 			$stored = $this->native($target);
-			self::assertEquals($cards, array_combine(array_map(static fn (string $uri): string => basename($uri, '.vcf'), array_keys($stored)), array_column($stored, 'carddata')));
+			self::assertEqualsCanonicalizing(array_values($cards), array_column($stored, 'carddata'));
 
 			$uid = (string)array_key_first($cards);
+			$uri = (string)array_search($cards[$uid], array_map(static fn (array $row): string => $row['carddata'], $stored), true);
 			$new = str_replace("X-CT84;X-P=1:keep\r\n", "NOTE:CT-84 revised\r\n", $cards[$uid]);
 			$receipt = $flow->confirm('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $new, 'id' => $uid,
-				'etag' => $stored[$uid . '.vcf']['etag']], 'contacts', 'edit', $snapshot)->json();
+				'etag' => $stored[$uri]['etag']], 'contacts', 'edit', $snapshot)->json();
 			self::assertSame(['update', 'imported'], [$receipt['import'], $receipt['outcome']]);
-			self::assertSame($new, $this->native($target)[$uid . '.vcf']['carddata']);
+			self::assertSame($new, $this->native($target)[$uri]['carddata']);
 			$backup = Server::get(IRootFolder::class)->getUserFolder($this->uid)->get(ltrim($receipt['backupPath'], '/'));
 			self::assertInstanceOf(File::class, $backup);
 			self::assertSame($cards[$uid], $backup->getContent());

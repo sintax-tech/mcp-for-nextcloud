@@ -2501,6 +2501,7 @@
 		{"path":"lib/Platform/FileAccess/FileDigest.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\FileDigest","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Files/Writing/PreWriteCheck.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\PreWriteCheck","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Writing/UnchangedWrite.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Writing\\UnchangedWrite","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Editing/ReplacementRoom.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Editing\\ReplacementRoom","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Platform/FileAccess/InlineTransferLimit.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\InlineTransferLimit","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentAdmission.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentAdmission","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Importing/AttachmentImportSettings.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Importing\\AttachmentImportSettings","target":"stays","owner":"Modules\\Files","ticket":null},

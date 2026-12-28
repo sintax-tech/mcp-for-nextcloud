@@ -176,15 +176,16 @@ final class ProtectedFileReplacement implements FileReplacement {
 		$previous = ['fileId' => (int)$file->getId(), 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag()];
 		$original = NodeAccess::run(static fn (): string => FileDigest::sha256($file));
 		// Versioning, updateable, backup folders, ETag and locks, then the verified copy or the authorized suspension.
-		self::assertRoom($file, $content, $size);
+		// The copy takes room too: without enough for both, none is made.
+		ReplacementRoom::assert($file, $content, $size, $this->backup->copies($userId) ? ReplacementRoom::copySize($root, $file) : 0);
 		$copy = $this->backup->prepare($root, $file, $path, $userId, $etag);
 		try {
 			$this->visibility->assertVisible($file);
 			// After the copy and immediately before the write. A refusal here keeps the copy.
 			$this->types->assertCurrentName($file);
 			$this->backup->assertWritablePath($path);
-			// The copy itself takes room.
-			self::assertRoom($file, $content, $size);
+			// Another write may have taken the room meanwhile.
+			ReplacementRoom::assert($file, $content, $size, 0);
 		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (Throwable $e) {
@@ -192,28 +193,6 @@ final class ProtectedFileReplacement implements FileReplacement {
 		}
 		$uncertain = $this->write($root, $file, $userId, $path, $content, $previous + ['sha256' => $original], $copy);
 		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $original, $uncertain);
-	}
-
-	/**
-	 * Whether the storage says it has no room for the new content, asked before the write: afterwards a full quota looks
-	 * like any other failure. The quota of Nextcloud gives no credit for the bytes replaced, and refuses inline content
-	 * that would fill it exactly.
-	 *
-	 * @param File $file The file being replaced.
-	 * @param string|resource $content The bytes, inline or a stream.
-	 * @param int $size How many bytes they are.
-	 * @return void
-	 * @throws ToolFailure When the known free space cannot hold them.
-	 */
-	private static function assertRoom(File $file, mixed $content, int $size): void {
-		try {
-			$free = $file->getStorage()->free_space($file->getInternalPath());
-		} catch (Throwable) {
-			return;
-		}
-		if ((is_int($free) || is_float($free)) && $free >= 0 && (is_string($content) ? $size >= $free : $size > $free)) {
-			throw new ToolFailure(CommonMessages::insufficientQuota());
-		}
 	}
 
 	/**

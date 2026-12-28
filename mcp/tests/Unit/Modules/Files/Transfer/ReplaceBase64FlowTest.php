@@ -112,12 +112,13 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 		self::assertSame([false, false, 'uncertain'], [$receipt['backupVerified'], $receipt['verified'], $receipt['outcome']]);
 	}
 
-	/** @return void no room in the quota, before or after the copy, is a quota refusal and never an uncertain write */
+	/** @return void no room for the copy and the new bytes, or a quota that filled up after the copy, is a quota refusal and never an uncertain write */
 	public function testQuotaIsRefusedBeforeTheWrite(): void {
-		$this->tree->freeSpace = strlen(self::BYTES);
+		$needed = strlen('old content') + strlen(self::BYTES);
+		$this->tree->freeSpace = $needed;
 		$this->assertRefused(CommonMessages::insufficientQuota(), fn () => $this->replace());
-		self::assertSame([], $this->copies());
-		$this->tree->freeSpace = strlen(self::BYTES) + 1;
+		self::assertSame([], $this->copies(), 'the copy counts before it is made');
+		$this->tree->freeSpace = $needed + 1;
 		$this->tree->afterWrite = function (): void {
 			$this->tree->freeSpace = 1;
 		};
@@ -128,6 +129,19 @@ final class ReplaceBase64FlowTest extends TransferFlowTestCase {
 			self::assertStringStartsWith(CommonMessages::insufficientQuota() . ' ', $e->getMessage());
 		}
 		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/**
+	 * The quota wrapper of Nextcloud gives no credit for the file being replaced (Quota.php of 34.0.4 and 35.0.1), so a
+	 * smaller content over a nearly full quota is refused there too.
+	 *
+	 * @return void 512 KiB with 64 KiB free are not replaced by 256 KiB
+	 */
+	public function testTheReplacedFileIsNoCreditInTheQuota(): void {
+		$this->tree->nodes[self::NODE]['content'] = str_repeat('o', 512 * 1024);
+		$this->tree->freeSpace = 64 * 1024;
+		$this->assertRefused(CommonMessages::insufficientQuota(), fn () => $this->replace(['content_base64' => base64_encode(str_repeat('n', 256 * 1024))]));
+		self::assertSame([[], 512 * 1024], [$this->copies(), strlen($this->tree->nodes[self::NODE]['content'])]);
 	}
 
 	/** @return void a hidden file is refused, and one other people see asks confirm_shared first */

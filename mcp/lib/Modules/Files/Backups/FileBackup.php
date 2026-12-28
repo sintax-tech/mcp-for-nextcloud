@@ -60,6 +60,14 @@ class FileBackup {
 	}
 
 	/**
+	 * @param string $userId authenticated user
+	 * @return bool whether {@see self::prepare()} makes a copy for this user, or the administrator suspended them
+	 */
+	public function copies(string $userId): bool {
+		return $this->backupCopies === null || $this->backupCopies->required($userId);
+	}
+
+	/**
 	 * Runs every precondition in order; any failure leaves the original untouched.
 	 *
 	 * @param Folder $root the user's folder

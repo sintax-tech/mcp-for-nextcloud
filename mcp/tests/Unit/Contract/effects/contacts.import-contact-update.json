@@ -1,0 +1,1139 @@
+{
+    "tool": "contacts_import_contact",
+    "grant": "contacts.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Import contact from a vCard**\n\nEditing the contact **Maria Souza** in the address book *Contatos*.\n- Name: Maria Souza → Maria Lima\n- Name parts: first name Maria, last name Souza → first name Maria, last name Lima\nThe vCard sent replaces the whole contact.\n- Properties changed: FN, N\nA copy of the current card is saved in */MCP backups/Contacts/Contatos* before the import; if that copy fails, nothing is changed.\n\n### Warnings\n\n- The UID “c1” is not a UUID, so it may not be unique. It is kept as it is.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan and ask for explicit confirmation.*\n\n*To confirm, repeat the call with etag `<etag#1>`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "contacts_import_contact",
+                            "title": "Import contact from a vCard",
+                            "before": {
+                                "uid": "c1",
+                                "name": "Maria Souza",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Souza",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Souza",
+                                        "serialized": "FN:Maria Souza\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Souza;Maria;;;",
+                                        "serialized": "N:Souza;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "changed_properties": {
+                                "added": [],
+                                "changed": [
+                                    "FN",
+                                    "N"
+                                ],
+                                "removed": []
+                            },
+                            "backup": {
+                                "required": true,
+                                "directory": "/MCP backups/Contacts/Contatos",
+                                "format": "vcf",
+                                "message": "A verified vCard copy of the current contact will be saved before the import. If the backup fails, nothing will be changed."
+                            },
+                            "message": "Nothing was changed. Show this plan and ask for explicit confirmation.",
+                            "action": "contacts_import_contact",
+                            "import": "update",
+                            "addressbook": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Contatos",
+                                "ownerId": "alice",
+                                "ownerPrincipal": "principals/users/alice",
+                                "writable": true,
+                                "path": "/remote.php/dav/addressbooks/users/alice/personal/"
+                            },
+                            "uri": "c1.vcf",
+                            "etag": "<etag#1>",
+                            "after": {
+                                "uid": "c1",
+                                "name": "Maria Lima",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Lima",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Lima",
+                                        "serialized": "FN:Maria Lima\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Lima;Maria;;;",
+                                        "serialized": "N:Lima;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "shared": [],
+                            "recoverable": false,
+                            "consequence": "Contacts have no native trash or edit history; review the changes carefully.",
+                            "warnings": [
+                                {
+                                    "message": "The UID “c1” is not a UUID, so it may not be unique. It is kept as it is."
+                                }
+                            ],
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#1>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [],
+                "backups": [],
+                "files": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#1>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [],
+                "backups": [],
+                "files": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Import contact from a vCard**\n\nEditing the contact **Maria Souza** in the address book *Contatos*.\n- Name: Maria Souza → Maria Lima\n- Name parts: first name Maria, last name Souza → first name Maria, last name Lima\nThe vCard sent replaces the whole contact.\n- Properties changed: FN, N\nA copy of the current card is saved in */MCP backups/Contacts/Contatos* before the import; if that copy fails, nothing is changed.\n\n### Warnings\n\n- The UID “c1” is not a UUID, so it may not be unique. It is kept as it is.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan and ask for explicit confirmation.*\n\n*To confirm, repeat the call with etag `<etag#1>`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "contacts_import_contact",
+                            "title": "Import contact from a vCard",
+                            "before": {
+                                "uid": "c1",
+                                "name": "Maria Souza",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Souza",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Souza",
+                                        "serialized": "FN:Maria Souza\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Souza;Maria;;;",
+                                        "serialized": "N:Souza;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "changed_properties": {
+                                "added": [],
+                                "changed": [
+                                    "FN",
+                                    "N"
+                                ],
+                                "removed": []
+                            },
+                            "backup": {
+                                "required": true,
+                                "directory": "/MCP backups/Contacts/Contatos",
+                                "format": "vcf",
+                                "message": "A verified vCard copy of the current contact will be saved before the import. If the backup fails, nothing will be changed."
+                            },
+                            "message": "Nothing was changed. Show this plan and ask for explicit confirmation.",
+                            "action": "contacts_import_contact",
+                            "import": "update",
+                            "addressbook": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Contatos",
+                                "ownerId": "alice",
+                                "ownerPrincipal": "principals/users/alice",
+                                "writable": true,
+                                "path": "/remote.php/dav/addressbooks/users/alice/personal/"
+                            },
+                            "uri": "c1.vcf",
+                            "etag": "<etag#1>",
+                            "after": {
+                                "uid": "c1",
+                                "name": "Maria Lima",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Lima",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Lima",
+                                        "serialized": "FN:Maria Lima\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Lima;Maria;;;",
+                                        "serialized": "N:Lima;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "shared": [],
+                            "recoverable": false,
+                            "consequence": "Contacts have no native trash or edit history; review the changes carefully.",
+                            "warnings": [
+                                {
+                                    "message": "The UID “c1” is not a UUID, so it may not be unique. It is kept as it is."
+                                }
+                            ],
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#1>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [],
+                "backups": [],
+                "files": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n",
+                "confirm": true,
+                "confirm_shared": true,
+                "etag": "<etag#1>",
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Import contact from a vCard**\n\nEditing the contact **Maria Souza** in the address book *Contatos*.\n- Name: Maria Souza → Maria Lima\n- Name parts: first name Maria, last name Souza → first name Maria, last name Lima\nThe vCard sent replaces the whole contact.\n- Properties changed: FN, N\nA copy of the current card is saved in */MCP backups/Contacts/Contatos* before the import; if that copy fails, nothing is changed.\nThe address book *Contatos* belongs to **Bob** and is shared with you, so the change affects other people.\n\n### Warnings\n\n- The import plan changed. Review the new plan before confirming.\n- The UID “c1” is not a UUID, so it may not be unique. It is kept as it is.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan and ask for explicit confirmation.*\n\n*To confirm, repeat the call with etag `<etag#1>`. To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "contacts_import_contact",
+                            "title": "Import contact from a vCard",
+                            "warnings": [
+                                {
+                                    "message": "The import plan changed. Review the new plan before confirming."
+                                },
+                                {
+                                    "message": "The UID “c1” is not a UUID, so it may not be unique. It is kept as it is."
+                                }
+                            ],
+                            "before": {
+                                "uid": "c1",
+                                "name": "Maria Souza",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Souza",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Souza",
+                                        "serialized": "FN:Maria Souza\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Souza;Maria;;;",
+                                        "serialized": "N:Souza;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "changed_properties": {
+                                "added": [],
+                                "changed": [
+                                    "FN",
+                                    "N"
+                                ],
+                                "removed": []
+                            },
+                            "backup": {
+                                "required": true,
+                                "directory": "/MCP backups/Contacts/Contatos",
+                                "format": "vcf",
+                                "message": "A verified vCard copy of the current contact will be saved before the import. If the backup fails, nothing will be changed."
+                            },
+                            "message": "Nothing was changed. Show this plan and ask for explicit confirmation.",
+                            "action": "contacts_import_contact",
+                            "import": "update",
+                            "addressbook": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Contatos",
+                                "ownerId": "bob",
+                                "ownerPrincipal": "principals/users/bob",
+                                "writable": true,
+                                "path": "/remote.php/dav/addressbooks/users/alice/personal/"
+                            },
+                            "uri": "c1.vcf",
+                            "etag": "<etag#1>",
+                            "after": {
+                                "uid": "c1",
+                                "name": "Maria Lima",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Lima",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Lima",
+                                        "serialized": "FN:Maria Lima\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Lima;Maria;;;",
+                                        "serialized": "N:Lima;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "shared": [
+                                {
+                                    "requiresConfirmation": true,
+                                    "scope": "shared",
+                                    "owner": "bob",
+                                    "ownerDisplayName": "Bob",
+                                    "resource": "Contatos",
+                                    "message": "The calendar 'Contatos' belongs to Bob and is shared with you. Changes affect other people. Confirm with the user before continuing and repeat the call with confirm_shared: true."
+                                }
+                            ],
+                            "recoverable": false,
+                            "consequence": "Contacts have no native trash or edit history; review the changes carefully.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#1>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [],
+                "backups": [],
+                "files": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Import contact from a vCard**\n\nEditing the contact **Maria Souza** in the address book *Contatos*.\n- Name: Maria Souza → Maria Lima\n- Name parts: first name Maria, last name Souza → first name Maria, last name Lima\nThe vCard sent replaces the whole contact.\n- Properties changed: FN, N\nA copy of the current card is saved in */MCP backups/Contacts/Contatos* before the import; if that copy fails, nothing is changed.\nThe address book *Contatos* belongs to **Bob** and is shared with you, so the change affects other people.\n\n### Warnings\n\n- The UID “c1” is not a UUID, so it may not be unique. It is kept as it is.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan and ask for explicit confirmation.*\n\n*To confirm, repeat the call with etag `<etag#1>`. To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "contacts_import_contact",
+                            "title": "Import contact from a vCard",
+                            "before": {
+                                "uid": "c1",
+                                "name": "Maria Souza",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Souza",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Souza",
+                                        "serialized": "FN:Maria Souza\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Souza;Maria;;;",
+                                        "serialized": "N:Souza;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "changed_properties": {
+                                "added": [],
+                                "changed": [
+                                    "FN",
+                                    "N"
+                                ],
+                                "removed": []
+                            },
+                            "backup": {
+                                "required": true,
+                                "directory": "/MCP backups/Contacts/Contatos",
+                                "format": "vcf",
+                                "message": "A verified vCard copy of the current contact will be saved before the import. If the backup fails, nothing will be changed."
+                            },
+                            "message": "Nothing was changed. Show this plan and ask for explicit confirmation.",
+                            "action": "contacts_import_contact",
+                            "import": "update",
+                            "addressbook": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Contatos",
+                                "ownerId": "bob",
+                                "ownerPrincipal": "principals/users/bob",
+                                "writable": true,
+                                "path": "/remote.php/dav/addressbooks/users/alice/personal/"
+                            },
+                            "uri": "c1.vcf",
+                            "etag": "<etag#1>",
+                            "after": {
+                                "uid": "c1",
+                                "name": "Maria Lima",
+                                "organization": "",
+                                "title": "",
+                                "note": "",
+                                "url": "",
+                                "emails": [
+                                    "c1@example.invalid"
+                                ],
+                                "phones": [],
+                                "email_details": [
+                                    {
+                                        "value": "c1@example.invalid",
+                                        "types": [
+                                            "work"
+                                        ],
+                                        "preferred": false,
+                                        "label": ""
+                                    }
+                                ],
+                                "phone_details": [],
+                                "addresses": [],
+                                "birthday": "",
+                                "structured_name": {
+                                    "family": "Lima",
+                                    "given": "Maria",
+                                    "additional": "",
+                                    "prefix": "",
+                                    "suffix": ""
+                                },
+                                "properties": [
+                                    {
+                                        "name": "VERSION",
+                                        "group": null,
+                                        "value": "3.0",
+                                        "serialized": "VERSION:3.0\r\n"
+                                    },
+                                    {
+                                        "name": "UID",
+                                        "group": null,
+                                        "value": "c1",
+                                        "serialized": "UID:c1\r\n"
+                                    },
+                                    {
+                                        "name": "FN",
+                                        "group": null,
+                                        "value": "Maria Lima",
+                                        "serialized": "FN:Maria Lima\r\n"
+                                    },
+                                    {
+                                        "name": "N",
+                                        "group": null,
+                                        "value": "Lima;Maria;;;",
+                                        "serialized": "N:Lima;Maria;;;\r\n"
+                                    },
+                                    {
+                                        "name": "EMAIL",
+                                        "group": null,
+                                        "value": "c1@example.invalid",
+                                        "serialized": "EMAIL;TYPE=WORK:c1@example.invalid\r\n"
+                                    },
+                                    {
+                                        "name": "X-CUSTOM",
+                                        "group": null,
+                                        "value": "intocado",
+                                        "serialized": "X-CUSTOM;X-PARAM=keep:intocado\r\n"
+                                    }
+                                ],
+                                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                            },
+                            "shared": [
+                                {
+                                    "requiresConfirmation": true,
+                                    "scope": "shared",
+                                    "owner": "bob",
+                                    "ownerDisplayName": "Bob",
+                                    "resource": "Contatos",
+                                    "message": "The calendar 'Contatos' belongs to Bob and is shared with you. Changes affect other people. Confirm with the user before continuing and repeat the call with confirm_shared: true."
+                                }
+                            ],
+                            "recoverable": false,
+                            "consequence": "Contacts have no native trash or edit history; review the changes carefully.",
+                            "warnings": [
+                                {
+                                    "message": "The UID “c1” is not a UUID, so it may not be unique. It is kept as it is."
+                                }
+                            ],
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#1>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [],
+                "backups": [],
+                "files": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n",
+                "confirm": true,
+                "confirm_shared": true,
+                "etag": "<etag#1>",
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Lima\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"c1@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"c1@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"Lima\",\n        \"given\": \"Maria\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Lima\",\n            \"serialized\": \"FN:Maria Lima\\r\\n\"\n        },\n        {\n            \"name\": \"N\",\n            \"group\": null,\n            \"value\": \"Lima;Maria;;;\",\n            \"serialized\": \"N:Lima;Maria;;;\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"c1@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:c1@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Lima\\r\\nN:Lima;Maria;;;\\r\\nEMAIL;TYPE=WORK:c1@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"194e417ee239f125446024241a676f6d\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\",\n    \"import\": \"update\",\n    \"outcome\": \"imported\",\n    \"message\": \"The contact was imported into Contatos.\",\n    \"backupPath\": \"/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#2>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [
+                    "update personal/c1.vcf"
+                ],
+                "backups": [
+                    {
+                        "path": "/alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf",
+                        "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "files": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Contacts",
+                    "mkdir /alice/files/MCP backups/Contacts/Contatos",
+                    "create /alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n",
+                "confirm": true,
+                "confirm_shared": true,
+                "etag": "<etag#2>",
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#2>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [
+                    "update personal/c1.vcf"
+                ],
+                "backups": [
+                    {
+                        "path": "/alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf",
+                        "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "files": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Contacts",
+                    "mkdir /alice/files/MCP backups/Contacts/Contatos",
+                    "create /alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#2>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [
+                    "update personal/c1.vcf"
+                ],
+                "backups": [
+                    {
+                        "path": "/alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf",
+                        "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "files": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Contacts",
+                    "mkdir /alice/files/MCP backups/Contacts/Contatos",
+                    "create /alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "addressbook": "/remote.php/dav/addressbooks/users/alice/personal/",
+                "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n",
+                "confirm": true,
+                "confirm_shared": true,
+                "etag": "<etag#2>",
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "cards": [
+                    {
+                        "uri": "c1.vcf",
+                        "etag": "<etag#2>",
+                        "data": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Lima\r\nN:Lima;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "dav": [
+                    "update personal/c1.vcf"
+                ],
+                "backups": [
+                    {
+                        "path": "/alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf",
+                        "vcard": "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:c1\r\nFN:Maria Souza\r\nN:Souza;Maria;;;\r\nEMAIL;TYPE=WORK:c1@example.invalid\r\nX-CUSTOM;X-PARAM=keep:intocado\r\nEND:VCARD\r\n"
+                    }
+                ],
+                "files": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Contacts",
+                    "mkdir /alice/files/MCP backups/Contacts/Contatos",
+                    "create /alice/files/MCP backups/Contacts/Contatos/Maria Souza.20260310-090000-<random-backup-suffix#1>.vcf"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "Contacts are CardDAV objects, not Files nodes: no system tag or excluded folder can hide an address book or a card from MCP. Foreign and read-only books are permission refusals."
+        }
+    ]
+}

@@ -4263,6 +4263,109 @@
             }
         },
         {
+            "name": "contacts_import_contact",
+            "title": "Import contact from a vCard",
+            "description": "Import exactly one raw vCard (3.0 or 4.0) into a writable address book. A UID the address book does not have creates a contact; an existing UID replaces that whole contact, properties missing from the vCard included, after a verified backup. A damaged card, several cards or an id of another contact are refused. Confirm with the plan_state and, for an update, the etag of the plan. Returns a detailed plan without writing. Show it to the user, wait for explicit approval, then repeat with confirm=true and the optional etag from the plan. Shared collections also require confirm_shared=true.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "addressbook": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "Address book path returned by List address books."
+                    },
+                    "vcard": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 524288,
+                        "description": "Raw text of exactly one vCard, from BEGIN:VCARD to END:VCARD, with its line breaks. It is stored as sent; without a UID it receives a new one."
+                    },
+                    "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "description": "Optional UID or contact object URI of the contact the vCard belongs to. A UID in the vCard of another contact is refused."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "expected etag; if it differs, nothing is changed"
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Acknowledge changing a collection owned by another person after showing the shared notice."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "addressbook",
+                    "vcard"
+                ]
+            },
+            "annotations": {
+                "title": "Import contact from a vCard",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://mcp/write-plan-v1.html",
+                    "visibility": [
+                        "model"
+                    ]
+                },
+                "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+            }
+        },
+        {
+            "name": "contacts_export_address_book",
+            "title": "Export address book",
+            "description": "Export every contact of one address book as a single .vcf file, returned as an embedded resource with the number of contacts. An address book over the size limit is refused, never exported in part. The accounts catalog cannot be exported.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "addressbook": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "description": "Address book path returned by List address books."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "addressbook"
+                ]
+            },
+            "annotations": {
+                "title": "Export address book",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "visibility": [
+                        "model"
+                    ]
+                }
+            }
+        },
+        {
             "name": "tasks_list_calendars",
             "title": "List task calendars",
             "description": "List your own and shared calendars supporting tasks (VTODO).",

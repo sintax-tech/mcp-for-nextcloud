@@ -7,25 +7,29 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Confirmation;
 
+use OCA\Mcp\Access\Policy\MembershipReader;
+use OCP\Exceptions\AppConfigTypeConflictException;
 use OCP\IAppConfig;
-use OCP\IGroupManager;
+use OCP\IUserManager;
 
 /** Stores each policy under its own key so revoking a row cannot overwrite another administrator's change. */
 final class ConfirmationPolicies {
 	public const PREFIX = 'confirmation_policy_';
 
-	/** @param IAppConfig $config native app configuration @param IGroupManager $groups live group directory */
-	public function __construct(private IAppConfig $config, private IGroupManager $groups) {}
+	/**
+	 * @param IAppConfig $config native app configuration
+	 * @param IUserManager $users native account directory
+	 * @param MembershipReader $memberships exact live group IDs
+	 */
+	public function __construct(private IAppConfig $config, private IUserManager $users, private MembershipReader $memberships) {}
 
-	/** @return array<string,ConfirmationPolicy> valid policies keyed by ID */
+	/** @return array<string,?ConfirmationPolicy> rows keyed by ID, with invalid rows visible to the administrator */
 	public function all(): array {
 		$policies = [];
 		foreach ($this->config->getKeys('mcp') as $key) {
 			if (str_starts_with($key, self::PREFIX)) {
 				$id = substr($key, strlen(self::PREFIX));
-				if (($policy = $this->find($id)) !== null) {
-					$policies[$id] = $policy;
-				}
+				$policies[$id] = $this->find($id);
 			}
 		}
 		return $policies;
@@ -49,7 +53,7 @@ final class ConfirmationPolicies {
 	public function find(string $id): ?ConfirmationPolicy {
 		try {
 			return ConfirmationPolicy::fromArray($this->config->getValueArray('mcp', self::key($id)));
-		} catch (\InvalidArgumentException) {
+		} catch (\InvalidArgumentException|AppConfigTypeConflictException|\JsonException|\TypeError) {
 			return null;
 		}
 	}
@@ -59,12 +63,31 @@ final class ConfirmationPolicies {
 		if (in_array($actor, $policy->users, true)) {
 			return true;
 		}
+		if ($policy->groups === [] || ($user = $this->users->get($actor)) === null || $user->getUID() !== $actor) {
+			return false;
+		}
+		$memberships = $this->memberships->read($user);
 		foreach ($policy->groups as $group) {
-			if ($this->groups->isInGroup($actor, $group) === true) {
+			if (in_array($group, $memberships, true)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Revoke a whole matching rule so cleanup cannot recreate a policy another administrator just revoked.
+	 *
+	 * @param string $subject exact UID or GID deleted by Nextcloud
+	 * @param bool $group whether the subject is a group
+	 * @return void
+	 */
+	public function revokeForDeletedSubject(string $subject, bool $group): void {
+		foreach ($this->all() as $id => $policy) {
+			if ($policy !== null && in_array($subject, $group ? $policy->groups : $policy->users, true)) {
+				$this->revoke($id);
+			}
+		}
 	}
 
 	/** @param string $id policy ID @return string config key */

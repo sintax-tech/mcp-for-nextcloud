@@ -58,7 +58,11 @@ final class PrivateFileCreation implements PrivateCreationBoundary {
 			return $effect();
 		} finally {
 			if ($locked) {
-				$parent->unlock(ILockingProvider::LOCK_SHARED);
+				try {
+					$parent->unlock(ILockingProvider::LOCK_SHARED);
+				} catch (\Throwable) {
+					// A native unlock failure cannot replace the write result.
+				}
 			}
 		}
 	}

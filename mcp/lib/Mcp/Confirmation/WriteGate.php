@@ -10,6 +10,7 @@ namespace OCA\Mcp\Mcp\Confirmation;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\PreviewsWrites;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
@@ -63,8 +64,8 @@ final class WriteGate {
 		$target = $notification ? $actor : PathGuard::normalize($arguments['path']);
 		$bytes = $operation === 'files_create' ? strlen($arguments['content']) : 0;
 		try {
-			$matches = array_filter($this->policies->all(), fn (ConfirmationPolicy $policy): bool =>
-				$policy->operation === $operation && ($notification || $policy->covers($target, $bytes))
+			$matches = array_filter($this->policies->all(), fn (?ConfirmationPolicy $policy): bool =>
+				$policy?->operation === $operation && ($notification || $policy->covers($target, $bytes))
 				&& $this->policies->includes($policy, $actor));
 		} catch (\Throwable) {
 			return null;
@@ -87,7 +88,11 @@ final class WriteGate {
 				} catch (\Throwable) {
 					return null;
 				}
-				return WaivedWriteReceipt::add($effect(), $id);
+				try {
+					return WaivedWriteReceipt::add($effect(), $id);
+				} catch (PartialWriteFailure $failure) {
+					return WaivedWriteReceipt::failed($failure, $id);
+				}
 			}
 			return null;
 		};

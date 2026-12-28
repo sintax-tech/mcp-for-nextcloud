@@ -18,7 +18,7 @@ declare(strict_types=1);
 			<label for="mcp-confirmation-operation"><?php p($l->t('Operation')); ?></label>
 			<select id="mcp-confirmation-operation" name="operation">
 				<?php foreach (\OCA\Mcp\Mcp\Confirmation\ConfirmationPolicy::OPERATIONS as $operation) { ?>
-					<option value="<?php p($operation); ?>"><?php p($operation); ?></option>
+					<option value="<?php p($operation); ?>"><?php p(\OCA\Mcp\Mcp\Tools\ToolPresentation::title($operation)); ?></option>
 				<?php } ?>
 			</select>
 		</p>

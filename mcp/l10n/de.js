@@ -3174,6 +3174,8 @@ OC.L10N.register(
     "Users" : "Benutzer",
     "Extensions" : "Dateiendungen",
     "Send true only after the user approves the plan." : "Senden Sie true erst, nachdem der Benutzer den Plan genehmigt hat.",
-    "Confirmation waived by policy" : "Bestätigung durch Richtlinie ausgesetzt"
+    "Confirmation waived by policy" : "Bestätigung durch Richtlinie ausgesetzt",
+    "Confirmation was waived by policy %s." : "Die Bestätigung wurde durch die Richtlinie %s ausgesetzt.",
+    "Invalid confirmation policy" : "Ungültige Bestätigungsrichtlinie"
 },
 "nplurals=2; plural=(n != 1);");

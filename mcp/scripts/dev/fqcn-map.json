@@ -12,6 +12,8 @@
 		{"path":"lib/OAuth/Clients/Assertions/RsaAssertionSignature.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\Assertions\\RsaAssertionSignature","target":"stays","owner":"OAuth","ticket":null},
 		{"path":"lib/OAuth/Clients/Assertions/TokenClientAuthentication.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\Assertions\\TokenClientAuthentication","target":"stays","owner":"OAuth","ticket":null},
 		{"path":"lib/OAuth/Tokens/TokenGrantIssuer.php","fqcn":"OCA\\Mcp\\OAuth\\Tokens\\TokenGrantIssuer","target":"stays","owner":"OAuth","ticket":null},
+		{"path":"lib/Listener/ConfirmationPolicyCleanupListener.php","fqcn":"OCA\\Mcp\\Listener\\ConfirmationPolicyCleanupListener","target":"stays","owner":"Listener","ticket":null},
+		{"path":"lib/Mcp/Tools/Results/PartialWriteFailure.php","fqcn":"OCA\\Mcp\\Mcp\\Tools\\Results\\PartialWriteFailure","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Controller/ConfirmationPoliciesController.php","fqcn":"OCA\\Mcp\\Controller\\ConfirmationPoliciesController","target":"stays","owner":"Controller","ticket":null},
 		{"path":"lib/Mcp/Confirmation/ConfirmationAudit.php","fqcn":"OCA\\Mcp\\Mcp\\Confirmation\\ConfirmationAudit","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Mcp/Confirmation/ConfirmationPolicies.php","fqcn":"OCA\\Mcp\\Mcp\\Confirmation\\ConfirmationPolicies","target":"stays","owner":"Mcp","ticket":null},

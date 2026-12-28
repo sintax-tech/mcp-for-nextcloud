@@ -3224,6 +3224,8 @@ OC.L10N.register(
     "Users" : "Usuarios",
     "Extensions" : "Extensiones",
     "Send true only after the user approves the plan." : "Envía true solo después de que el usuario apruebe el plan.",
-    "Confirmation waived by policy" : "Confirmación omitida por la política"
+    "Confirmation waived by policy" : "Confirmación omitida por la política",
+    "Confirmation was waived by policy %s." : "La confirmación se omitió por la política %s.",
+    "Invalid confirmation policy" : "Política de confirmación no válida"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

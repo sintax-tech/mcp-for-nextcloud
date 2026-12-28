@@ -7,11 +7,19 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Mcp\Confirmation;
 
+use OCA\Mcp\Access\Policy\MembershipReader;
+use OCA\Mcp\Listener\ConfirmationPolicyCleanupListener;
 use OCA\Mcp\Mcp\Confirmation\{ConfirmationAudit, ConfirmationPolicies, ConfirmationPolicy, PrivateCreationBoundary, WriteGate};
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Modules\Files\Creation\FileCreationFailure;
 use OCP\EventDispatcher\IEventDispatcher;
+use OCP\Group\Events\GroupDeletedEvent;
 use OCP\IAppConfig;
-use OCP\IGroupManager;
+use OCP\IGroup;
+use OCP\IUser;
+use OCP\IUserManager;
+use OCP\User\Events\UserDeletedEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -32,10 +40,13 @@ final class ConfirmationPolicyTest extends TestCase {
 		$config->method('deleteKey')->willReturnCallback(function (string $app, string $key): void {
 			unset($this->values[$key]);
 		});
-		$groups = $this->createMock(IGroupManager::class);
-		$groups->method('isInGroup')->willReturnCallback(static fn (string $user, string $group): bool =>
-			$user === 'alice' && $group === 'automation');
-		return new ConfirmationPolicies($config, $groups);
+		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnMap([['alice', $user], ['bob', null]]);
+		$memberships = $this->createStub(MembershipReader::class);
+		$memberships->method('read')->willReturn(['automation', '01']);
+		return new ConfirmationPolicies($config, $users, $memberships);
 	}
 
 	/** @return void authorized notification uses one plan, one audit without contents, and one effect */
@@ -92,5 +103,49 @@ final class ConfirmationPolicyTest extends TestCase {
 		self::assertSame($id, json_decode($receipt['content'][0]['text'], true)['confirmationWaivedBy']);
 		$this->expectException(\InvalidArgumentException::class);
 		$gate->waive('files_create', ['path' => '/Automation/../private.md', 'content' => '1234'], 'alice', $plan, static fn () => self::fail());
+	}
+
+	/** @return void native deletion revokes only policies that name the exact deleted subject */
+	public function testExactMembershipAndDeletedSubjects(): void {
+		$policies = $this->policies();
+		$groupRule = ConfirmationPolicy::fromArray(['operation' => 'notifications_send', 'groups' => ['1']]);
+		self::assertFalse($policies->includes($groupRule, 'alice'));
+		$otherGroup = $policies->add($groupRule);
+		$matchedGroup = ConfirmationPolicy::fromArray(['operation' => 'notifications_send', 'groups' => ['01'], 'users' => ['bob']]);
+		self::assertTrue($policies->includes($matchedGroup, 'alice'));
+		$groupId = $policies->add($matchedGroup);
+		$userId = $policies->add(ConfirmationPolicy::fromArray(['operation' => 'notifications_send', 'users' => ['alice']]));
+		$listener = new ConfirmationPolicyCleanupListener($policies, $this->createMock(LoggerInterface::class));
+		$group = $this->createStub(IGroup::class);
+		$group->method('getGID')->willReturn('01');
+		$listener->handle(new GroupDeletedEvent($group));
+		self::assertNull($policies->find($groupId));
+		self::assertNotNull($policies->find($otherGroup));
+		self::assertNotNull($policies->find($userId));
+		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$listener->handle(new UserDeletedEvent($user));
+		self::assertNull($policies->find($userId));
+		self::assertNotNull($policies->find($otherGroup));
+	}
+
+	/** @return void a failed receipt after opening a file retains both the error and the applied waiver */
+	public function testPartialWriteKeepsPolicyAndError(): void {
+		$policies = $this->policies();
+		$id = $policies->add(ConfirmationPolicy::fromArray([
+			'operation' => 'files_create', 'folder' => '/Work', 'users' => ['alice'], 'maxBytes' => 10,
+		]));
+		$files = $this->createStub(PrivateCreationBoundary::class);
+		$files->method('run')->willReturnCallback(static fn (string $actor, string $path, callable $effect): ?array => $effect());
+		$gate = new WriteGate($policies, $files, new ConfirmationAudit($this->createStub(IEventDispatcher::class), $this->createStub(LoggerInterface::class)));
+		$args = ['path' => '/Work/file.md', 'content' => 'work'];
+		$plan = static fn (): array => ['path' => $args['path']];
+		$result = $gate->waive('files_create', $args, 'alice', $plan, static fn () => throw new FileCreationFailure('The file was left in place.'));
+		self::assertTrue($result['isError']);
+		self::assertSame(['confirmationWaivedBy' => $id, 'outcome' => 'uncertain'], $result['structuredContent']);
+		self::assertStringContainsString('The file was left in place.', $result['content'][0]['text']);
+		self::assertStringContainsString($id, $result['content'][0]['text']);
+		$this->expectException(ToolFailure::class);
+		$gate->waive('files_create', $args, 'alice', $plan, static fn () => throw new ToolFailure('Refused before creation.'));
 	}
 }

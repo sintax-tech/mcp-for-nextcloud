@@ -3959,17 +3959,19 @@
 		function addRow(id, policy) {
 			const row = document.createElement('li')
 			const details = document.createElement('span')
-			const values = [policy.operation, id]
-			if (policy.users.length) values.push(t('mcp', 'Users') + ' — ' + policy.users.join(', '))
-			if (policy.groups.length) values.push(t('mcp', 'Groups') + ' — ' + policy.groups.join(', '))
-			if (policy.folder) values.push(t('mcp', 'Folder') + ' — ' + policy.folder)
-			if (policy.maxBytes) values.push(t('mcp', 'Maximum file size (bytes)') + ' — ' + policy.maxBytes)
-			if (policy.extensions.length) values.push(t('mcp', 'Extensions') + ' — ' + policy.extensions.join(', '))
+			const selected = Array.from(operation.options).find(option => option.value === policy?.operation)
+			const title = selected?.textContent ?? t('mcp', 'Invalid confirmation policy')
+			const values = [title, id]
+			if (policy?.users.length) values.push(t('mcp', 'Users') + ' — ' + policy.users.join(', '))
+			if (policy?.groups.length) values.push(t('mcp', 'Groups') + ' — ' + policy.groups.join(', '))
+			if (policy?.folder) values.push(t('mcp', 'Folder') + ' — ' + policy.folder)
+			if (policy?.maxBytes) values.push(t('mcp', 'Maximum file size (bytes)') + ' — ' + policy.maxBytes)
+			if (policy?.extensions.length) values.push(t('mcp', 'Extensions') + ' — ' + policy.extensions.join(', '))
 			details.textContent = values.join(' · ') + ' '
 			const revoke = document.createElement('button')
 			revoke.type = 'button'
 			revoke.textContent = t('mcp', 'Revoke')
-			revoke.setAttribute('aria-label', revoke.textContent + ' ' + policy.operation + ' ' + id)
+			revoke.setAttribute('aria-label', revoke.textContent + ' ' + title + ' ' + id)
 			revoke.addEventListener('click', async () => {
 				revoke.disabled = true
 				try {

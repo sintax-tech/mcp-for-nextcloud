@@ -29,7 +29,7 @@ final class NoteReadContentTest extends TestCase {
 		$root->method('getUserFolder')->willReturnCallback(fn () => $tree->rootFolder());
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $tree->shareManager());
 		$module = NotesTestModule::build(new NotesRepository($root, (new InMemoryConfig())->mock($this)),
-			$this->createMock(IAppManager::class), $this->createMock(IUserManager::class), new SharedWriteGuard($access), $access);
+			$this->createMock(IAppManager::class), $this->createMock(IUserManager::class), new SharedWriteGuard($access), $access, writes: $tree->contentOverwrite());
 		$result = $module->call('notes_read', ['id' => $id], 'alice');
 		$this->assertSame([['type' => 'text', 'text' => $bytes]], $result['content']);
 		$data = $result['structuredContent'];

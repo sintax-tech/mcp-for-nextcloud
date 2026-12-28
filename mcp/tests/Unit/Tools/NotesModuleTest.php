@@ -51,7 +51,7 @@ final class NotesModuleTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this)), $apps, $users,
-			new SharedWriteGuard($access), $access);
+			new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 	}
 
 	private function tool(string $name, array $arguments = []): array {
@@ -461,6 +461,7 @@ final class NotesModuleTest extends TestCase {
 			new SharedWriteGuard($access),
 			$access,
 			$guard,
+			writes: $this->tree->contentOverwrite(),
 		);
 
 		$def = array_column($module->definitions(), null, 'name')['notes_search'];
@@ -483,7 +484,7 @@ final class NotesModuleTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$repo = new NotesRepository($root, $this->config->mock($this), $guard);
-		$module = NotesTestModule::build($repo, $apps, $users, new SharedWriteGuard($access), $access);
+		$module = NotesTestModule::build($repo, $apps, $users, new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 
 		$list = json_decode($module->call('notes_list', [], 'alice')['content'][0]['text'], true);
 		$ids = array_column($list, 'id');
@@ -586,7 +587,7 @@ final class NotesModuleTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		return NotesTestModule::build(new NotesRepository($root, $this->config->mock($this), $guard), $apps, $users,
-			new SharedWriteGuard($access), $access, $guard);
+			new SharedWriteGuard($access), $access, $guard, writes: $this->tree->contentOverwrite());
 	}
 
 	private function callOn(NotesModule $module, string $name, array $arguments = []): array {

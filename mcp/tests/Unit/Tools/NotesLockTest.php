@@ -50,7 +50,7 @@ final class NotesLockTest extends TestCase {
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$this->locks = new FakeLockManager();
 		$this->module = NotesTestModule::build(new NotesRepository($root, (new InMemoryConfig())->mock($this)), $apps, $users,
-			new SharedWriteGuard($access), $access, null, $this->locks->service($this));
+			new SharedWriteGuard($access), $access, null, $this->locks->service($this), writes: $this->tree->contentOverwrite());
 	}
 
 	private function call(string $name, array $arguments): array {

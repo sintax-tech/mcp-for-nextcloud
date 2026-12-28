@@ -47,7 +47,6 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Collectives/Moving/MovePagePlan.php#build:literal-move:1' => 'label: collectives.move grant of the plan permission check',
 			'Modules/Collectives/Moving/MovePagePlan.php#build:literal-move:2' => 'label: collectives.move grant of the plan tree read',
 			'Modules/Collectives/Tools/MovePage.php#definition:literal-move:1' => 'label: collectives_move operation metadata',
-			'Modules/Collectives/Editing/EditPageHandler.php#handle:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Collectives\\CollectivesFileTypeBoundaryTest::testFilesKeepsTheAllowlistWhileCollectivesWritesMarkdown',
 			'Modules/Notes/Tools/MoveNote.php#definition:literal-move:1' => 'label: notes_move operation metadata',
 			'Modules/Files/Tools/MoveFile.php#definition:literal-move:1' => 'label: files_move operation metadata',
 			'Modules/Files/Tools/MoveBatch.php#definition:literal-move:1' => 'label: files_move_batch operation metadata',
@@ -91,7 +90,6 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Calendar/Editing/UpdateEventDraft.php#prepare:touch:1' => 'DAV: update an in-memory event timestamp, not Files touch',
 			'Access/FileTypes/FileWritePolicy.php#recoverStringType:rollback:1' => 'database: rollback owned configuration repair, not Files',
 
-			'Modules/Files/Checkout/CheckoutWriter.php#write:putcontent:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testPolicyChangeDuringBackupRefusesContentSinkAndKeepsOriginalAndBackup',
 			'Modules/Files/Creation/ExclusiveFileCreation.php#create:fopen:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
 			'Modules/Files/Creation/UnlockedFileCreation.php#create:newfile:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
 			'Modules/Files/Creation/UnlockedFileCreation.php#create:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
@@ -106,15 +104,11 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Reorganization/ListedTreeCopy.php#native:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testListedCopyExcludesLateChildrenAndReportsRenamedSource',
 			'Modules/Files/Reorganization/ListedTreeCopy.php#execute:newfolder:1' => 'directory: only entries of the wholly prevalidated listed tree, never a file',
 			'Modules/Files/Writing/UnchangedWrite.php#put:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
-			'Modules/Files/Integration/VersionRestore.php#restore:rollback:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupOnRestoreKeepsTheOriginalAndTheBackup',
-			'Modules/Files/Integration/VersionRestore.php#writeVersion:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupOnRestoreKeepsTheOriginalAndTheBackup',
 			'Modules/Files/Reorganization/FolderCreator.php#createFolders:newfolder:1' => 'directory: type not applicable; T15-6 must preflight associated files first',
 			'Platform/FileAccess/NodeAccess.php#ensureFolder:newfolder:1' => 'directory: auxiliary folder, not a file; callers preflight associated files',
 			'Modules/Notes/Creation/CreateNoteHandler.php#handle:newfile:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Notes\\NoteTypePolicyTest::testCreateRefusesBeforeCreatingACategory',
 			'Modules/Notes/Editing/EditNoteHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Notes\\NoteTypePolicyTest::testWholeEditRefusesADeniedTitleBeforeWritingContent',
 			'Modules/Notes/Moving/MoveNoteHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Notes\\NoteTypePolicyTest::testMoveRefusesBeforeCreatingACategory',
-			'Modules/Notes/Editing/NoteContentSink.php#whole:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Notes\\NoteTypePolicyTest::testWholeEditRefusesADeniedTitleBeforeWritingContent',
-			'Modules/Notes/Editing/NoteContentSink.php#partial:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Notes\\NoteTypePolicyTest::testPartialWriterRefusesBeforePutContent',
 			'Modules/Files/Backups/FileBackup.php#copy:copy:1' => 'D3: delegates to the verified internal recovery copier; never reads file type policy',
 			'Modules/Files/Backups/FileBackup.php#prepare:copy:1' => 'D3: internal verified backup delegation; never reads policy',
 			'Modules/Files/Backups/FileBackupCopy.php#copy:newfile:1' => 'D3: mandatory internal backup creation; never reads policy',
@@ -143,7 +137,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(32, $literals);
-		self::assertCount(70, array_diff($calls, $literals));
+		self::assertCount(64, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

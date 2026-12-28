@@ -56,6 +56,7 @@ final class NotesPlanRendererTest extends TestCase {
 			null,
 			null,
 			new \OCA\Mcp\Mcp\Confirmation\PlanState($this->config->mock($this)),
+			writes: $this->tree->contentOverwrite(),
 		);
 		$this->renderer = new NotesPlanRenderer();
 	}

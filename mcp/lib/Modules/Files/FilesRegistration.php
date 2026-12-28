@@ -12,7 +12,7 @@ use OCA\Mcp\Platform\Dav\MetadataServer;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
-/** Registers the protected file creation and replacement ports, the lazy Files resource text port, the embedded DAV server for comments and system tags, the Files protection DAV listener and the attachment import probe. */
+/** Registers the protected file creation, replacement and overwrite ports, the lazy Files resource text port, the embedded DAV server for comments and system tags, the Files protection DAV listener and the attachment import probe. */
 final class FilesRegistration implements ModuleRegistration {
 	/** @param IRegistrationContext $context app registration context @return void */
 	public function register(IRegistrationContext $context): void {
@@ -20,6 +20,7 @@ final class FilesRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\AttachmentFiles::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\AttachmentFiles => $c->get(Reading\FilesAttachmentSource::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\NewFileDestination::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\NewFileDestination => $c->get(Creation\ProtectedFileDestination::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\FileReplacement::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\FileReplacement => $c->get(Editing\ProtectedFileReplacement::class));
+		$context->registerService(\OCA\Mcp\Platform\FileAccess\ContentOverwrite::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\ContentOverwrite => $c->get(Writing\UncopiedOverwrite::class));
 		$context->registerService(FileTextResource::class, static fn (ContainerInterface $c): FileTextResource => $c->get(Extraction\ExtractedFileText::class));
 		$context->registerService(MetadataServer::class, static fn (): MetadataServer => new Integration\EmbeddedMetadataDavServer());
 		Integration\ProtectionDavListener::register($context);

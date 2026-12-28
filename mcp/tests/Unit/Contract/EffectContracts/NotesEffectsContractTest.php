@@ -69,7 +69,7 @@ final class NotesEffectsContractTest extends TestCase {
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		return NotesTestModule::build(new NotesRepository($root, $this->gate->config(), $guard), $apps, $users,
 			new SharedWriteGuard($access), $access, $guard, (new FakeLockManager())->service($this),
-			new PlanState($this->gate->config()), FileTypePolicyFixture::off($this));
+			new PlanState($this->gate->config()), FileTypePolicyFixture::off($this), writes: $this->tree->contentOverwrite());
 	}
 
 	/** @return void notes_edit appending to a note: plan, strict confirm, PlanChanged, effect and every refusal */

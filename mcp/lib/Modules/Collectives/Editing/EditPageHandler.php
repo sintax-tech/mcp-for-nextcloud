@@ -15,7 +15,9 @@ use OCA\Mcp\Modules\Collectives\Locating\PageTreeLoader;
 use OCA\Mcp\Modules\Collectives\Presentation\CollectivesMessages;
 use OCA\Mcp\Modules\Collectives\Writing\PageReceipt;
 use OCA\Mcp\Modules\Collectives\Writing\PlanConfirmation;
+use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
+use OCA\Mcp\Platform\FileAccess\OverwriteRefused;
 use OCP\Files\File;
 use Throwable;
 
@@ -23,7 +25,8 @@ use Throwable;
  * The confirmed `collectives_edit`: the plan is rebuilt from a fresh read, the etag and the plan state must still be
  * the approved ones, the native edit permission is read again right before the write, and the `.md` is written once
  * through the user's mount under the lock check, so Collectives' own listener updates links, author and notifications.
- * The receipt compares the Markdown read back with the one asked for; there is no compare-and-swap with an open editor.
+ * The receipt compares the Markdown read back with the one asked for; an open editor is not coordinated with,
+ * but the page is compared with the plan once more under the server's lock.
  */
 class EditPageHandler {
 	/**
@@ -32,6 +35,7 @@ class EditPageHandler {
 	 * @param CollectivesGateway $gateway native edit permission, read again
 	 * @param LockAwareWrite $locks the lock check around the write
 	 * @param PageTreeLoader $trees the page, read again for the receipt
+	 * @param ContentOverwrite $writes overwrite refused when the page is no longer the one of the plan
 	 */
 	public function __construct(
 		private EditPagePlan $plans,
@@ -39,6 +43,7 @@ class EditPageHandler {
 		private CollectivesGateway $gateway,
 		private LockAwareWrite $locks,
 		private PageTreeLoader $trees,
+		private ContentOverwrite $writes,
 	) {
 	}
 
@@ -47,7 +52,7 @@ class EditPageHandler {
 	 * @param array<string, mixed> $arguments validated collectives_edit arguments
 	 * @return array<string, mixed> the receipt
 	 * @throws PlanChanged when the content changed since the plan under the same etag: nothing was written
-	 * @throws ToolFailure when the etag is missing or stale, or the call is refused before the attempt
+	 * @throws ToolFailure when the etag is missing or stale, the page changed right before the write, or the call is refused before the attempt
 	 */
 	public function handle(string $uid, array $arguments): array {
 		$etag = PageChange::etag($arguments);
@@ -66,7 +71,10 @@ class EditPageHandler {
 		$error = null;
 		$this->locks->assertWritable($file, $uid);
 		try {
-			$this->locks->capture(static fn () => $file->putContent($built['updated']), $file, $uid);
+			$this->locks->capture(fn () => $this->writes->overwrite($uid, $file, $built['read'], $built['updated']), $file, $uid);
+		} catch (OverwriteRefused $e) {
+			// Not an attempt that may have failed halfway: the message says what happened.
+			throw $e;
 		} catch (Throwable $e) {
 			$error = CollectivesGateway::failure($e)->getMessage();
 		}

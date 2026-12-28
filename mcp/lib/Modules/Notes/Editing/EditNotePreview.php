@@ -59,7 +59,9 @@ final class EditNotePreview {
 		$root = $this->notes->folder($userId, false);
 		$mode = NoteChange::mode($arguments);
 		if (NoteChange::isPartial($mode)) {
-			return (new NoteChangePreview($this->notes, $this->accessInfo, $this->states, $this->locks, $this->types))->plan($root, $userId, $arguments, $mode);
+			$plan = (new NoteChangePreview($this->notes, $this->accessInfo, $this->states, $this->locks, $this->types))->plan($root, $userId, $arguments, $mode);
+			$this->edits->assertPlanned($this->notes->find($root, $arguments['id']), $arguments);
+			return $plan;
 		}
 		$note = $this->notes->find($root, $arguments['id']);
 		if (isset($arguments['content'])) {

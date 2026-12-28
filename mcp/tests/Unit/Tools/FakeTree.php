@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Modules\Files\Creation\NativeFileHooks;
 use OCA\Mcp\Modules\Files\Writing\PreWriteCheck;
 use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
+use OCA\Mcp\Modules\Files\Writing\UncopiedOverwrite;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\IUpdater;
@@ -163,6 +164,11 @@ final class FakeTree {
 		$config = $this->mock(IConfig::class);
 		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
 		return new UnchangedWrite(new PreWriteCheck(), $config, $locking ?? $this->locking);
+	}
+
+	/** Builds the overwrite port of Notes and Collectives over this tree, with the real check. */
+	public function contentOverwrite(): UncopiedOverwrite {
+		return new UncopiedOverwrite($this->filesystemRoot(), $this->unchangedWrite());
 	}
 
 	/** Lock key this tree's storage uses in InMemoryLockingProvider for an absolute node path. */

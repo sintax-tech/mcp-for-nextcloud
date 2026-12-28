@@ -51,7 +51,7 @@ final class NotesPreviewTest extends TestCase {
 		$this->users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this)), $apps, $this->users,
-			new SharedWriteGuard($access), $access);
+			new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 		$this->before = $this->tree->nodes;
 	}
 

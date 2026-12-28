@@ -114,4 +114,25 @@ final class CollectivesStaleEditTest extends TestCase {
 		$raw = json_encode($reply['body'], JSON_THROW_ON_ERROR);
 		return new ToolReply($reply['status'], json_decode($raw, true, flags: JSON_THROW_ON_ERROR), $raw);
 	}
+
+	/** @return void A change between the last read and the write, with the same etag, is refused and kept; it is not reported as an attempt that may have failed halfway. */
+	public function testAChangeRightBeforeTheWriteIsNeverOverwritten(): void {
+		$args = $this->arguments();
+		$plan = $this->call($args)->structured();
+		CollectivesScene::$tree->beforeWrite = static fn () => CollectivesScene::$tree->nodes[self::PATH]['content'] = self::CONCURRENT;
+		$reply = $this->call($args + ['confirm' => true, 'etag' => $plan['etag'], 'plan_state' => $plan['plan_state']]);
+		OAuthRefusal::toolText($reply, \OCA\Mcp\Platform\FileAccess\CommonMessages::conflict());
+		self::assertSame([self::CONCURRENT, []], [CollectivesScene::$tree->nodes[self::PATH]['content'], CollectivesScene::$tree->ops]);
+	}
+
+	/** @return void Without the server's locking the plan and the confirmed call refuse alike. */
+	public function testWithoutNativeLockingNothingIsPlannedOrWritten(): void {
+		$args = $this->arguments();
+		$plan = $this->call($args)->structured();
+		CollectivesScene::$tree->fileLocking = false;
+		foreach ([[], ['confirm' => true, 'etag' => $plan['etag'], 'plan_state' => $plan['plan_state']]] as $extra) {
+			OAuthRefusal::toolText($this->call($args + $extra), \OCA\Mcp\Modules\Files\Presentation\EditingMessages::lockingUnavailable());
+		}
+		self::assertSame([self::ORIGINAL, []], [CollectivesScene::$tree->nodes[self::PATH]['content'], CollectivesScene::$tree->ops]);
+	}
 }

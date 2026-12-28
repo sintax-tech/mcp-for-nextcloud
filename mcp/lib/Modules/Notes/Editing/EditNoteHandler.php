@@ -13,7 +13,11 @@ use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
+use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
+use OCA\Mcp\Platform\FileAccess\FileDigest;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
+use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Modules\Notes\Locating\NoteNames;
@@ -30,7 +34,7 @@ use Throwable;
  *
  * Every basename the call would leave behind is checked on one snapshot before the shared-folder confirmation and
  * before the first byte is written. The content step, after the partial plan is reread, takes one fresh snapshot
- * of that same set and only then stores bytes. The rename checks its destination again on its own snapshot.
+ * of that same set and only then stores bytes, once the note was compared with what was read under its lock. The rename checks its destination again on its own snapshot.
  */
 final class EditNoteHandler {
 	/**
@@ -39,6 +43,7 @@ final class EditNoteHandler {
 	 * @param NotesRepository $notes Note lookup, reads and naming.
 	 * @param SharedWriteGuard $guard Confirmation a note outside the personal folder needs.
 	 * @param NodeAccessInfo $accessInfo Who owns the note and who else it reaches.
+	 * @param ContentOverwrite $writes Overwrite refused when the note changed after it was read.
 	 * @param VisibilityGuard|null $visibilityGuard Administrator exclusions, null when none apply.
 	 * @param LockAwareWrite|null $locks The files_lock check, null when the app is not there.
 	 * @param PlanState|null $states Plan states of append and replace. Required when the call is partial.
@@ -49,6 +54,7 @@ final class EditNoteHandler {
 		private NotesRepository $notes,
 		private SharedWriteGuard $guard,
 		private NodeAccessInfo $accessInfo,
+		private ContentOverwrite $writes,
 		private ?VisibilityGuard $visibilityGuard,
 		private ?LockAwareWrite $locks,
 		private ?PlanState $states,
@@ -71,20 +77,24 @@ final class EditNoteHandler {
 		$mode = NoteChange::mode($arguments);
 		$note = $this->notes->find($root, $arguments['id']);
 		$partial = null;
+		$read = null;
 		if (NoteChange::isPartial($mode)) {
 			if (!$this->states instanceof PlanState || !is_string($mode)) {
 				throw new LogicException('Plan state is required for a partial note edit.');
 			}
-			$partial = new NoteChangeConfirmation($this->notes, $this->accessInfo, $this->states, $this->locks, $this->types);
+			$partial = new NoteChangeConfirmation($this->notes, $this->accessInfo, $this->states, $this->writes, $this->locks, $this->types);
 			$content = $partial->content($root, $userId, $note, $arguments, $mode);
 		} else {
 			$content = isset($arguments['content']) ? (string)$arguments['content'] : null;
+			// A received note without download may still be rewritten; its content is not read, not even to compare it.
+			$read = $content === null || !DownloadPermission::allows($note) ? null : NodeAccess::run(static fn (): array => FileDigest::measure($note));
 		}
 		$write = $this->checks();
 		$write->assertWritable($note, $arguments);
 		$this->locks?->assertWritable($note, $userId);
 		if ($content !== null) {
 			NoteWrite::checkSize($content);
+			$this->writes->assertLocking($note);
 		}
 		$rename = isset($arguments['title'])
 			? (new NoteChangeTitle($this->notes))->target($note, (string)$arguments['title'])
@@ -97,9 +107,8 @@ final class EditNoteHandler {
 		}
 		$saved = false;
 		if ($content !== null) {
-			$sink = new NoteContentSink($this->types);
 			$operation = $partial === null || !is_string($mode)
-				? $sink->whole($note, $content, $names)
+				? (new NoteContentSink($this->types, $this->writes))->whole($userId, $note, $content, $read, $names)
 				: $partial->writer($root, $userId, $note, $arguments, $mode, $content, $names);
 			$write->locked($operation, $note, $userId);
 			$saved = true;
@@ -118,9 +127,9 @@ final class EditNoteHandler {
 	}
 
 	/**
-	 * Refuses a whole-content or title plan the write would refuse.
+	 * Refuses a whole-content or title plan the write would refuse, and any content plan without the server's locking.
 	 *
-	 * Append and replace plans are refused by the partial plan itself. An empty name list writes nothing and does
+	 * The names of append and replace plans are refused by the partial plan itself. An empty name list writes nothing and does
 	 * not read the policy.
 	 *
 	 * @param File $note Note the plan describes.
@@ -130,10 +139,17 @@ final class EditNoteHandler {
 	 * @throws FileWritePolicyUnavailable When the policy cannot be read.
 	 */
 	public function assertPlanned(File $note, array $arguments): void {
+		if (NoteChange::isPartial(NoteChange::mode($arguments))) {
+			$this->writes->assertLocking($note);
+			return;
+		}
 		$content = isset($arguments['content']) ? (string)$arguments['content'] : null;
 		$rename = isset($arguments['title'])
 			? (new NoteChangeTitle($this->notes))->target($note, (string)$arguments['title'])
 			: null;
+		if ($content !== null) {
+			$this->writes->assertLocking($note);
+		}
 		$this->assertNames($this->projected($note, $content, $rename));
 	}
 

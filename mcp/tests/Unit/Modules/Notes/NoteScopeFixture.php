@@ -85,7 +85,7 @@ final class NoteScopeFixture {
 		$users = \OCA\Mcp\Tests\Unit\Tools\FakeUsers::manager($test, \OCA\Mcp\Tests\Unit\Tools\FakeUsers::DEFAULTS);
 		$access = new \OCA\Mcp\Platform\FileAccess\NodeAccessInfo($users, $this->tree->shareManager());
 		return \OCA\Mcp\Tests\Unit\Tools\Notes\NotesTestModule::build($this->notes, $apps, $users,
-			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($access), $access, $this->visibility);
+			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($access), $access, $this->visibility, writes: $this->tree->contentOverwrite());
 	}
 
 	/** @param string $relative Folder relative to Notes. @return string Persisted native fileId. */

@@ -25,6 +25,7 @@ use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCP\App\IAppManager;
 use OCP\Files\IRootFolder;
@@ -65,7 +66,7 @@ final class NotesPartialEditTest extends TestCase {
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$this->locks = new FakeLockManager();
 		$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this)), $apps, $users,
-			new SharedWriteGuard($access), $access, null, $this->locks->service($this), new PlanState($this->config->mock($this)));
+			new SharedWriteGuard($access), $access, null, $this->locks->service($this), new PlanState($this->config->mock($this)), writes: $this->tree->contentOverwrite());
 	}
 
 	/**
@@ -534,7 +535,7 @@ final class NotesPartialEditTest extends TestCase {
 		$root->method('getUserFolder')->willReturnCallback(fn () => $this->tree->rootFolder());
 		$notes = new NotesRepository($root, $this->config->mock($this));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
-		$confirmation = new \OCA\Mcp\Modules\Notes\Editing\NoteChangeConfirmation($notes, $access, new PlanState($this->config->mock($this)));
+		$confirmation = new \OCA\Mcp\Modules\Notes\Editing\NoteChangeConfirmation($notes, $access, new PlanState($this->config->mock($this)), $this->tree->contentOverwrite());
 		$folder = $notes->folder('alice', false);
 		$note = $notes->find($folder, $this->id);
 
@@ -555,5 +556,75 @@ final class NotesPartialEditTest extends TestCase {
 		$this->assertSame('/Notes/Chamados/Outubro.md', $read['path']);
 		$this->assertSame($this->etag(), $read['etag']);
 		$this->assertSame("# Chamados\n- 101 aberto\n", $read['content']);
+	}
+
+	/** @return array<string, array{array<string, string>}> the three ways to change the content */
+	public static function contentEdits(): array {
+		return ['whole' => [['content' => 'mine']], 'append' => [['append' => 'mine']], 'replace' => [['old' => 'aberto', 'new' => 'mine']]];
+	}
+
+	/**
+	 * @param array<string, string> $change the edit
+	 * @return void a change that lands after the last read, even with the same ETag, is a conflict and is kept
+	 */
+	#[DataProvider('contentEdits')]
+	public function testAChangeRightBeforeTheWriteIsNeverOverwritten(array $change): void {
+		$confirm = $this->confirmed(['id' => $this->id] + $change);
+		$this->tree->beforeWrite = fn () => $this->tree->nodes[self::PATH]['content'] = 'theirs';
+		self::assertSame(CommonMessages::conflict(), $this->refusal(fn () => $this->write($confirm)));
+		self::assertSame('theirs', $this->content());
+		self::assertSame([], $this->tree->ops);
+	}
+
+	/**
+	 * @param array<string, string> $change the edit
+	 * @return void without native locking both the plan and the write refuse, and a partial edit of a share without download too
+	 */
+	#[DataProvider('contentEdits')]
+	public function testWhatTheWriteCannotCompareIsRefusedInThePlanToo(array $change): void {
+		$arguments = ['id' => $this->id] + $change;
+		$confirm = $this->confirmed($arguments);
+		$before = $this->tree->nodes;
+		$this->tree->fileLocking = false;
+		foreach ([fn () => $this->plan($arguments), fn () => $this->write($confirm)] as $call) {
+			self::assertSame(\OCA\Mcp\Modules\Files\Presentation\EditingMessages::lockingUnavailable(), $this->refusal($call));
+		}
+		$this->tree->fileLocking = true;
+		self::assertSame([], $this->tree->ops);
+		if (isset($change['content'])) {
+			return;
+		}
+		$this->tree->nodes[self::PATH] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[self::PATH];
+		foreach ([fn () => $this->plan($arguments), fn () => $this->write($confirm + ['confirm_shared' => true])] as $call) {
+			self::assertSame('Downloading the contents of this item is not allowed.', $this->refusal($call));
+		}
+		self::assertSame($before[self::PATH]['content'], $this->content());
+		self::assertSame([], $this->tree->ops);
+	}
+
+	/**
+	 * @param array<string, mixed> $arguments the edit
+	 * @return array<string, mixed> the same with the etag and, where the plan signs one, its plan_state
+	 */
+	private function confirmed(array $arguments): array {
+		$plan = $this->plan($arguments);
+		return $arguments + ['etag' => $this->etag()] + array_intersect_key($plan, [PlanState::ARGUMENT => true]);
+	}
+
+	/** @return void a whole rewrite of a note without download never reads it: the metadata tells a change under the lock */
+	public function testARestrictedNoteIsRewrittenWithoutBeingRead(): void {
+		$this->tree->nodes[self::PATH] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[self::PATH];
+		$arguments = ['id' => $this->id, 'content' => 'mine', 'confirm_shared' => true];
+		$this->tree->beforeWrite = fn () => $this->tree->nodes[self::PATH]['etag'] .= '+';
+		self::assertSame(CommonMessages::conflict(), $this->refusal(fn () => $this->write($arguments)));
+		$this->tree->beforeWrite = null;
+		$this->write($arguments);
+		self::assertSame(['mine', [], []], [$this->content(), $this->tree->contentReads, $this->tree->opened]);
+	}
+
+	/** @return void a server that wrote without asking the check is told as unconfirmed */
+	public function testAWriteWithoutTheCheckIsUnconfirmed(): void {
+		$this->tree->writeSignal = false;
+		self::assertStringContainsString('its current state could not be confirmed', $this->refusal(fn () => $this->approve(['id' => $this->id, 'append' => 'mine'])));
 	}
 }

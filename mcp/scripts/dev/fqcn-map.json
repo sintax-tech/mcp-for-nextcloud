@@ -2,6 +2,10 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Files/Reorganization/ListedCopyDirectories.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Reorganization\\ListedCopyDirectories","target":"stays","owner":"Files","ticket":null},
+		{"path":"lib/Platform/FileAccess/DestinationWriteCheck.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\DestinationWriteCheck","target":"stays","owner":"Platform","ticket":null},
+		{"path":"lib/Platform/FileAccess/DestinationWrite.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\DestinationWrite","target":"stays","owner":"Platform","ticket":null},
+		{"path":"lib/Platform/FileAccess/DestinationAbsence.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\DestinationAbsence","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Mcp/Resources/FileResourceContent.php","fqcn":"OCA\\Mcp\\Mcp\\Resources\\FileResourceContent","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Platform/FileAccess/DownloadPermission.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\DownloadPermission","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/OAuth/Clients/Assertions/AssertionGrantLookup.php","fqcn":"OCA\\Mcp\\OAuth\\Clients\\Assertions\\AssertionGrantLookup","target":"stays","owner":"OAuth","ticket":null},
@@ -2553,7 +2557,6 @@
 		{"path":"lib/Modules/Files/Tools/ImportAttachment.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Tools\\ImportAttachment","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Tools/ReplaceWithAttachment.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Tools\\ReplaceWithAttachment","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Creation/ExclusiveFileCreation.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\ExclusiveFileCreation","target":"stays","owner":"Modules\\Files","ticket":null},
-		{"path":"lib/Modules/Files/Creation/UnlockedFileCreation.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\UnlockedFileCreation","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Creation/NativeFileHooks.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\NativeFileHooks","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Creation/NewFileBytes.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\NewFileBytes","target":"stays","owner":"Modules\\Files","ticket":null}
 	],

@@ -52,7 +52,7 @@ final class MoveHandler {
 		$versionsBefore = $check->crossStorage ? $crossPlan['metadataBefore']['versions'] : $this->context->versions($check->source, $userId);
 		$sharesBefore = $this->context->report->shares($check->source, $userId);
 		try {
-			$moved = $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $check->source->move($this->context->absolute($root, $check->to))), $check->source, $userId);
+			$moved = $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $this->context->moveTo($root, $check->source, $check->to)), $check->source, $userId);
 		} catch (ToolFailure|\OCA\Mcp\Access\Policy\PolicyUnavailable $e) {
 			throw $e;
 		} catch (\Throwable $e) {

@@ -12,6 +12,7 @@ use OCA\Mcp\Modules\Files\Creation\NativeFileHooks;
 use OCA\Mcp\Modules\Files\Writing\PreWriteCheck;
 use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Modules\Files\Writing\UncopiedOverwrite;
+use OCA\Mcp\Platform\FileAccess\DestinationWriteCheck;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\IUpdater;
@@ -114,6 +115,8 @@ final class FakeTree {
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $beforeCreate = null;
+	/** @var (\Closure(string): void)|null Runs before the native pre-signal at the destination. */
+	public ?\Closure $beforeDestination = null;
 	/**
 	 * Runs right after the node appears on storage (inside fopen/newFile), with its absolute path.
 	 *
@@ -135,6 +138,24 @@ final class FakeTree {
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
 		\OC_Hook::clear();
 		$this->locking = new InMemoryLockingProvider();
+		\OC\Files\Filesystem::$root = $root;
+		$config = $this->mock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
+		\OC::$server = new class ($config, $this->locking) {
+			private DestinationWriteCheck $destinations;
+
+			public function __construct(private IConfig $config, private ILockingProvider $locking) {
+				$this->destinations = new DestinationWriteCheck();
+			}
+
+			public function get(string $service): object {
+				return match ($service) {
+					IConfig::class => $this->config,
+					ILockingProvider::class => $this->locking,
+					DestinationWriteCheck::class => $this->destinations,
+				};
+			}
+		};
 		$this->addFolder($root);
 	}
 
@@ -268,6 +289,7 @@ final class FakeTree {
 			if (in_array($path, $this->failMove, true)) {
 				throw new NotPermittedException();
 			}
+			$this->beforeDestinationWrite('rename', $target, $path);
 			$this->reparent($path, $target);
 			if ($this->afterMove !== null) {
 				($this->afterMove)($path, $target);
@@ -282,9 +304,23 @@ final class FakeTree {
 			if (in_array($path, $this->failCopy, true)) {
 				throw new NotPermittedException();
 			}
+			$this->beforeDestinationWrite('copy', $target, $path);
 			$this->duplicate($path, $target);
 			return $this->node($target);
 		});
+	}
+
+	/** Emits the View's pre-signal immediately before mutating the in-memory namespace. */
+	private function beforeDestinationWrite(string $signal, string $target, ?string $source = null): void {
+		($this->beforeDestination)?->__invoke($target);
+		$run = true;
+		$path = substr($target, strlen($this->root));
+		$event = $source === null ? ['path' => $path] : ['oldpath' => substr($source, strlen($this->root)), 'newpath' => $path];
+		$event['run'] = &$run;
+		\OC_Hook::emit('OC_Filesystem', $signal, $event);
+		if (!$run) {
+			throw new NotPermittedException();
+		}
 	}
 
 	/**
@@ -414,14 +450,17 @@ final class FakeTree {
 		});
 		$folder->method('getRelativePath')->willReturnCallback(fn (string $abs) => $abs === $path ? '/' : (str_starts_with($abs, $path . '/') ? substr($abs, strlen($path)) : null));
 		$folder->method('newFolder')->willReturnCallback(function (string $name) use ($path): Folder {
+			$this->beforeDestinationWrite('write', "$path/$name");
 			$this->ops[] = "mkdir $path/$name";
 			$this->addFolder("$path/$name");
+			\OC_Hook::emit('OC_Filesystem', 'post_write', ['path' => substr("$path/$name", strlen($this->root))]);
 			return $this->folder("$path/$name");
 		});
 		$folder->method('newFile')->willReturnCallback(function (string $name, $content = null) use ($path): File {
 			if ($this->beforeCreate !== null) {
 				($this->beforeCreate)("$path/$name");
 			}
+			$this->beforeDestinationWrite('write', "$path/$name");
 			$this->ops[] = "create $path/$name";
 			// Like the View, newFile() without content is a touch: a file that is already there keeps its bytes.
 			if ($content !== null || !isset($this->nodes["$path/$name"])) {
@@ -430,6 +469,7 @@ final class FakeTree {
 			if ($this->afterCreate !== null) {
 				($this->afterCreate)("$path/$name");
 			}
+			\OC_Hook::emit('OC_Filesystem', 'post_write', ['path' => substr("$path/$name", strlen($this->root))]);
 			return $this->file("$path/$name");
 		});
 		$folder->method('search')->willReturnCallback(function ($query) use ($path): array {

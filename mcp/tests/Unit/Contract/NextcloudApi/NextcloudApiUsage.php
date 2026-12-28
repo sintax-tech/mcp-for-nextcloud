@@ -673,6 +673,7 @@ final class NextcloudApiUsage {
 	 * @var array<string, string> "Class::method" => the call it really is
 	 */
 	public const NAME_CLASHES = [
+		'OC\\Files\\Filesystem::reset' => 'Translator::reset and CapturingSapi::reset, app-local static methods',
 		'OCA\\Deck\\Service\\PermissionService::getUserId' => 'OCA\\Circles\\Model\\Member::getUserId, in Tools/Deck/DeckRecipientDirectory',
 		'OCP\\Files\\Node::getLastActivity' => 'OCA\\Talk\\Room::getLastActivity, in Tools/Talk/ConversationReader',
 		'OCP\\Files\\File::getLastActivity' => 'OCA\\Talk\\Room::getLastActivity, in Tools/Talk/ConversationReader',

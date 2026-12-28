@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Notes\Writing\NoteTypeBoundary;
 use OCA\Mcp\Modules\Notes\Writing\NoteWrite;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\File;
 use OCP\Files\Folder;
 
@@ -80,7 +81,7 @@ final class CreateNoteHandler {
 			if ($this->types !== null) {
 				$this->types->snapshot()->assertWritableName($actual);
 			}
-			return $folder->newFile($actual, $content);
+			return DestinationWrite::run($folder, $actual, $this->visibilityGuard, fn (): File => $folder->newFile($actual, $content));
 		}, $this->visibilityGuard);
 		if (!$created instanceof File) {
 			throw new ToolFailure(CommonMessages::notFound());

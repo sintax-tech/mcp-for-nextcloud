@@ -13,6 +13,7 @@ use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 
@@ -182,6 +183,19 @@ final class CopyMoveContext {
 	 */
 	public function absolute(Folder $root, string $path): string {
 		return $this->reorganization->absolute($root, $path);
+	}
+
+	/**
+	 * @param Folder $root User root.
+	 * @param Node $node Source of the native move.
+	 * @param string $to User-relative destination.
+	 * @return Node The moved node.
+	 */
+	public function moveTo(Folder $root, Node $node, string $to): Node {
+		$parent = $this->destination($root, $to);
+		$absolute = $this->absolute($root, $to);
+		return DestinationWrite::run($parent, basename($absolute), $this->visibilityGuard,
+			fn (): Node => $node->move($absolute), 'rename', $node->getPath());
 	}
 
 	/**

@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 
@@ -149,7 +150,15 @@ final class FolderCreator {
 					}
 					continue;
 				}
-				$folder = NodeAccess::run(fn () => NodeAccess::mutate(fn () => $root->newFolder($below), $this->visibilityGuard));
+				$parentPath = dirname($below);
+				$parent = $parentPath === '.' ? $root : NodeAccess::run(fn () => $root->get($parentPath));
+				if (!$parent instanceof Folder) {
+					throw new ToolFailure(CommonMessages::notFound());
+				}
+				$folder = NodeAccess::run(fn () => NodeAccess::mutate(
+					fn () => DestinationWrite::run($parent, $segment, $this->visibilityGuard, fn (): Folder => $parent->newFolder($segment)),
+					$this->visibilityGuard,
+				));
 				$this->visibilityGuard?->assertVisible($folder);
 				$created[] = '/' . $below;
 			}

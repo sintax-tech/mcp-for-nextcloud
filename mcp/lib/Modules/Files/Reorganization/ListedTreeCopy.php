@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 
@@ -43,17 +44,32 @@ final class ListedTreeCopy {
 			$node = $this->native($root, $source, $this->context->absolute($root, $to), $userId, $to);
 			return ['node' => $node, 'listed' => false, 'partial' => false, 'created' => [$to], 'conflicts' => [], 'not_copied' => []];
 		}
-		// Fresh complete check before the first effect, using only names from the original list.
+		// A native tree copy holds the root exclusively until the backend finishes. A listed copy
+		// creates each directory under its native lock, then keeps it fixed with a shared lock so
+		// that the View can acquire its own shared ancestor locks for each descendant write.
 		foreach ($manifest['entries'] as $entry) {
 			if (!$entry['folder']) {
 				$snapshot->assertWritableName($this->name($entry['to']));
 			}
 		}
+		$directories = new ListedCopyDirectories();
+		try {
+			return $this->copyEntries($root, $userId, $to, $manifest['entries'], $directories);
+		} finally {
+			$directories->release();
+		}
+	}
+
+	/**
+	 * @param array<array{to:string,source:string,id:int,folder:bool}> $entries Preflight manifest in depth-first order.
+	 * @return array{node:Node|null,listed:bool,partial:bool,created:list<string>,conflicts:list<array{path:string,reason:string}>,not_copied:list<string>}
+	 */
+	private function copyEntries(Folder $root, string $userId, string $to, array $entries, ListedCopyDirectories $directories): array {
 		$created = $conflicts = $missing = [];
 		$copiedRoot = null;
 		$bytes = 0;
 		$failedFolder = null;
-		foreach ($manifest['entries'] as $index => $entry) {
+		foreach ($entries as $index => $entry) {
 			// DFS keeps descendants contiguous; skipping a failed subtree is linear, with no live lookup.
 			if ($failedFolder !== null && str_starts_with($entry['to'], $failedFolder . '/')) {
 				$missing[] = $entry['to'];
@@ -66,10 +82,8 @@ final class ListedTreeCopy {
 				$parent = $this->context->destination($root, $entry['to']);
 				if ($entry['folder']) {
 					$this->context->policy()->snapshot();
-					$copy = NodeAccess::mutate(function () use ($root, $entry, $parent): Folder {
-						$this->listed($root, $entry);
-						return $parent->newFolder($this->name($entry['to']));
-					}, $this->context->visibilityGuard);
+					$copy = $directories->create($parent, $this->name($entry['to']), $this->context->visibilityGuard,
+						fn () => $this->listed($root, $entry));
 				} else {
 					$bytes += max(0, (int)$node->getSize());
 					if ($bytes > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::BYTES) {
@@ -89,7 +103,7 @@ final class ListedTreeCopy {
 					throw ($e instanceof ToolFailure ? $e : new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()));
 				}
 				if ($bytes > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::BYTES || $this->stopsCopy($e)) {
-					$missing = array_merge($missing, array_column(array_slice($manifest['entries'], $index + 1), 'to'));
+					$missing = array_merge($missing, array_column(array_slice($entries, $index + 1), 'to'));
 					break;
 				}
 				if ($entry['folder']) {
@@ -150,14 +164,16 @@ final class ListedTreeCopy {
 	 * @return Node Result of the official node copy, preserving the existing lock-capture behavior.
 	 */
 	private function native(Folder $root, Node $source, string $absolute, string $userId, string $to, ?array $identity = null): Node {
-		$copy = function () use ($root, $source, $absolute, $identity): Node {
+		$copy = function () use ($root, $source, $absolute, $identity, $to): Node {
 			$current = $identity === null ? $source : $this->listed($root, $identity);
 			if ($current instanceof Folder) {
 				$this->context->reorganization->measure($current);
 			} else {
 				DownloadPermission::assertAllowed($current);
 			}
-			return $current->copy($absolute);
+			$parent = $this->context->destination($root, $to);
+			return DestinationWrite::run($parent, $this->name($to), $this->context->visibilityGuard,
+				fn (): Node => $current->copy($absolute), 'copy', $current->getPath());
 		};
 		$write = function () use ($source, $to, $copy): Node {
 			if ($source instanceof Folder) {

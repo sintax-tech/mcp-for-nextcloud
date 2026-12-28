@@ -79,6 +79,30 @@ final class NotesModuleTest extends TestCase {
 		}
 	}
 
+	/** @return iterable<string, array{string, array<string, mixed>, string}> */
+	public static function destinationWrites(): iterable {
+		yield 'create' => ['notes_create', ['title' => 'Nova', 'content' => 'MCP'], '/Notes/Nova.md'];
+		yield 'rename' => ['notes_edit', ['title' => 'Nova'], '/Notes/Reuniões/Nova.md'];
+		yield 'move' => ['notes_move', ['category' => 'Arquivo'], '/Notes/Arquivo/Ata.md'];
+	}
+
+	/** The note chosen by preflight or naming wins no race against a completed peer write. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('destinationWrites')]
+	public function testNoteDestinationAppearingAtNativeWriteIsPreserved(string $tool, array $args, string $path): void {
+		$target = '/alice/files' . $path;
+		$this->tree->beforeDestination = function (string $candidate) use ($target): void {
+			if ($candidate === $target) {
+				$this->tree->addFile($target, 'WebDAV');
+			}
+		};
+		if ($tool !== 'notes_create') {
+			$args['id'] = $this->ata;
+		}
+		self::assertStringContainsString('already exists', $this->failure($tool, $args + ['confirm' => true]));
+		self::assertSame('WebDAV', $this->tree->nodes[$target]['content']);
+		self::assertSame($this->ata, $this->tree->nodes['/alice/files/Notes/Reuniões/Ata.md']['id']);
+	}
+
 	public function testDefinitionsRequireNotesAppAndMatchGrants(): void {
 		$defs = $this->module->definitions();
 		$this->assertSame(['notes_list', 'notes_search', 'notes_read', 'notes_create', 'notes_edit', 'notes_move', 'notes_delete'], array_column($defs, 'name'));

@@ -328,8 +328,8 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 		}
 	}
 
-	/** The native node API preserves text creation, capability PUT and binary attachment creation without locking. */
-	public function testAllThreeCreationPathsWorkWithNativeFileLockingDisabled(): void {
+	/** All creation entry points refuse without native file locking. */
+	public function testAllThreeCreationPathsRefuseWithNativeFileLockingDisabled(): void {
 		$config = Server::get(IConfig::class);
 		$previous = $config->getSystemValue('filelocking.enabled', null);
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
@@ -342,8 +342,9 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			$folder = Server::get(IRootFolder::class)->getUserFolder($this->uid)->newFolder('locking-off');
 
 			$create = $client->write('files_create', ['path' => '/locking-off/inline.txt', 'content' => 'inline text']);
-			self::assertFalse($create->isError(), $create->describe());
-			self::assertSame('inline text', $folder->get('inline.txt')->getContent());
+			self::assertTrue($create->isError(), $create->describe());
+			self::assertStringContainsString('file locking', $create->text());
+			self::assertFalse($folder->nodeExists('inline.txt'));
 
 			$bytes = "fixture\0\xff";
 			$issued = (new OAuthWriteLifecycle($this->uid, $client))->confirm(
@@ -354,23 +355,26 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 				static fn (): array => [],
 			);
 			$upload = CheckoutCapabilityHttp::request('PUT', CheckoutCapabilityHttp::url($issued->json(), 'uploadUrl'), $bytes);
-			self::assertSame(201, $upload['status'], $upload['body']);
-			self::assertSame($bytes, $folder->get('upload.bin')->getContent());
+			self::assertSame(503, $upload['status'], $upload['body']);
+			self::assertFalse($folder->nodeExists('upload.bin'));
 
 			$sha = hash('sha256', $bytes);
-			$receipt = $this->withinFileOperation(function () use ($bytes, $sha): array {
-				$destination = Server::get(ProtectedFileDestination::class);
-				$plan = $destination->inspect($this->uid, '/locking-off/attachment.bin');
-				return $destination->createFrom($this->uid, $plan['path'], static function () use ($bytes, $sha): DownloadedAttachment {
-					$stream = fopen('php://temp', 'w+b');
-					fwrite($stream, $bytes);
-					rewind($stream);
-					return new DownloadedAttachment($stream, strlen($bytes), $sha);
-				}, false, $plan['folderId']);
-			});
-			self::assertTrue($receipt['verified']);
-			self::assertSame($sha, $receipt['sha256']);
-			self::assertSame($bytes, $folder->get('attachment.bin')->getContent());
+			try {
+				$this->withinFileOperation(function () use ($bytes, $sha): array {
+					$destination = Server::get(ProtectedFileDestination::class);
+					$plan = $destination->inspect($this->uid, '/locking-off/attachment.bin');
+					return $destination->createFrom($this->uid, $plan['path'], static function () use ($bytes, $sha): DownloadedAttachment {
+						$stream = fopen('php://temp', 'w+b');
+						fwrite($stream, $bytes);
+						rewind($stream);
+						return new DownloadedAttachment($stream, strlen($bytes), $sha);
+					}, false, $plan['folderId']);
+				});
+				self::fail('The attachment was created without native locking');
+			} catch (ToolFailure $e) {
+				self::assertStringContainsString('file locking', $e->getMessage());
+			}
+			self::assertFalse($folder->nodeExists('attachment.bin'));
 
 			$emptyId = $folder->newFile('occupied.txt')->getId();
 			$occupied = $client->write('files_create', ['path' => '/locking-off/occupied.txt', 'content' => 'untouched']);

@@ -23,12 +23,14 @@ final class ContactBackupTest extends TestCase {
 	private const CARD = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Name\r\nUID:c1\r\nX-SECRET:retain\r\nEND:VCARD\r\n";
 	private ContactBackup $backup;
 	private bool $collision = false;
+	private bool $lateCollision = false;
 	private int $attempt = 0;
 	private Folder $folder;
 	private File $copy;
 	private ILockingProvider $locks;
 
 	protected function setUp(): void {
+		$tree = new \OCA\Mcp\Tests\Unit\Tools\FakeTree($this);
 		$roots = $this->createMock(IRootFolder::class);
 		$root = $this->createMock(Folder::class);
 		$this->folder = $this->createMock(Folder::class);
@@ -41,11 +43,15 @@ final class ContactBackupTest extends TestCase {
 				if (!str_ends_with($name, '.vcf')) {
 					return true;
 				}
-				return $this->collision && ++$this->attempt === 1;
+				return $this->lateCollision || ($this->collision && ++$this->attempt === 1);
 			}
 		);
 		$this->folder->method('get')->willReturn($this->folder);
-		$this->folder->method('getPath')->willReturn('/alice/files/MCP backups/Contacts/Team');
+		$path = '/alice/files/MCP backups/Contacts/Team';
+		$tree->addFolder($path);
+		$this->folder->method('getPath')->willReturn($path);
+		$this->folder->method('getInternalPath')->willReturn(ltrim($path, '/'));
+		$this->folder->method('getStorage')->willReturn($tree->node($path)->getStorage());
 		$this->copy->method('getPath')->willReturn('/alice/files/MCP backups/Contacts/Team/copy.vcf');
 		$root->method('getRelativePath')->willReturn('MCP backups/Contacts/Team/copy.vcf');
 		$time = $this->createMock(ITimeFactory::class);
@@ -56,12 +62,22 @@ final class ContactBackupTest extends TestCase {
 		$this->backup = new ContactBackup($roots, $time, $config, $this->locks);
 	}
 
+	/** Emits the native pre-write signal before the test contact backup is returned. */
+	private function nativeCreate(string $name): File {
+		$run = true;
+		\OC_Hook::emit('OC_Filesystem', 'write', ['path' => '/MCP backups/Contacts/Team/' . $name, 'run' => &$run]);
+		if (!$run) {
+			throw new \OCP\Files\NotPermittedException();
+		}
+		return $this->copy;
+	}
+
 	public function testFullVcardIsReadBackAndUniqueNameUsesAccountTimezone(): void {
 		$this->copy->method('getContent')->willReturn(self::CARD);
 		$this->folder->expects(self::once())->method('newFile')->with(
 			self::matchesRegularExpression('/^Name\.20261001-090000-[a-f0-9]{16}\.vcf$/'),
 			self::CARD
-		)->willReturn($this->copy);
+		)->willReturnCallback($this->nativeCreate(...));
 		$this->locks->expects(self::once())->method('acquireLock')->with(
 			self::stringStartsWith('mcp-contact-backup/'),
 			ILockingProvider::LOCK_EXCLUSIVE
@@ -75,7 +91,7 @@ final class ContactBackupTest extends TestCase {
 
 	public function testVerificationFailureFailsClosedAndReleasesMutex(): void {
 		$this->copy->method('getContent')->willReturn('truncated');
-		$this->folder->method('newFile')->willReturn($this->copy);
+		$this->folder->method('newFile')->willReturnCallback($this->nativeCreate(...));
 		$this->locks->expects(self::once())->method('releaseLock');
 		$this->expectException(ToolFailure::class);
 		$this->backup->save('alice', 'Team', 'Name', self::CARD);
@@ -102,13 +118,25 @@ final class ContactBackupTest extends TestCase {
 		self::assertSame('/MCP backups/Contacts/contact', $this->backup->directory('..'));
 	}
 
+	/** A peer occupying the chosen vCard name before the View hook prevents deletion of the contact. */
+	public function testLateCollisionVetoesBackup(): void {
+		$this->copy->expects(self::never())->method('getContent');
+		$this->folder->method('newFile')->willReturnCallback(function (string $name): File {
+			$this->lateCollision = true;
+			return $this->nativeCreate($name);
+		});
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('The contact backup could not be saved and verified; the contact was not deleted.');
+		$this->backup->save('alice', 'Team', 'Name', self::CARD);
+	}
+
 	public function testCollisionUsesAnotherNameAndNeverOverwrites(): void {
 		$this->copy->method('getContent')->willReturn(self::CARD);
 		$this->collision = true;
 		$this->folder->expects(self::once())
 			->method('newFile')
 			->with(self::matchesRegularExpression('/-2\.vcf$/'), self::CARD)
-			->willReturn($this->copy);
+			->willReturnCallback($this->nativeCreate(...));
 		$this->backup->save('alice', 'Team', 'Name', self::CARD);
 	}
 }

@@ -80,6 +80,22 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 		self::assertSame([], array_filter($this->tree->ops, static fn ($op) => str_starts_with($op, 'delete')));
 	}
 
+	/** A child put in the new destination tree by a peer is preserved and omitted from the copy receipt. */
+	public function testListedCopyReportsConcurrentChildWithoutOverwritingIt(): void {
+		$this->tree->beforeDestination = function (string $path): void {
+			if ($path === '/alice/files/listed/a.txt') {
+				$this->tree->addFile($path, 'peer bytes');
+			}
+		};
+		$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertTrue($result['partial']);
+		self::assertContains('/listed/a.txt', $result['not_copied']);
+		self::assertStringContainsString('already exists', $result['conflicts'][0]['reason']);
+		self::assertSame('peer bytes', $this->tree->nodes['/alice/files/listed/a.txt']['content']);
+		self::assertSame('beta', $this->tree->nodes['/alice/files/listed/sub/b.txt']['content']);
+	}
+
+
 	/** A file-id replacement at the same listed path is never accepted as the listed source.
 	 * @return void
 	 */

@@ -56,6 +56,7 @@ final class ContactsGuideNotes {
 				. 'Only the chosen address book is searched for the UID: the same contact in another one is not reported. Photos, logos, '
 				. 'sounds and keys must be embedded. Nextcloud checks the etag before it writes, not in the same step, so an edit another '
 				. 'client saves at that very moment can still be replaced and is not in the backup.',
+			'Contact backups need native Nextcloud file locking and refuse if the chosen file name becomes occupied.',
 			'Contact deletion is PERMANENT in Nextcloud: there is no contact trash. After '
 				. ContactBackupText::destination()
 				. 'native CardDAV DELETE. Backup failure prevents deletion; the result gives the backup '

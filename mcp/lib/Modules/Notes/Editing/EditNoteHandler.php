@@ -25,6 +25,7 @@ use OCA\Mcp\Modules\Notes\Writing\NoteTypeBoundary;
 use OCA\Mcp\Modules\Notes\Writing\NoteWrite;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use Throwable;
@@ -117,7 +118,8 @@ final class EditNoteHandler {
 			try {
 				$write->locked(function () use ($note, $rename): void {
 					(new NoteRenameSink($this->types))->assertTarget($rename);
-					$note->move($rename);
+					DestinationWrite::run($note->getParent(), NoteNames::leaf($rename), $this->visibilityGuard,
+						fn () => $note->move($rename), 'rename', $note->getPath());
 				}, $note, $userId, !$saved);
 			} catch (Throwable $e) {
 				throw $saved ? NoteWrite::partialEdit($e) : $e;

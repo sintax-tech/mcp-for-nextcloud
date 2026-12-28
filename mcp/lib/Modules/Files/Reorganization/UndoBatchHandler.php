@@ -76,7 +76,7 @@ final class UndoBatchHandler {
 					throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
 				}
 				FolderExposureGate::assertMove($root, $node, $move['from'], $this->context->visibilityGuard);
-				NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($node, $move['from'], fn (): Node => $node->move($this->context->absolute($root, $move['from']))), $node, $userId));
+				NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($node, $move['from'], fn (): Node => $this->context->moveTo($root, $node, $move['from'])), $node, $userId));
 				$undone++;
 				$this->context->reorganization->assertPathsVisible($root, [$move['to'], $move['from']]);
 			} catch (\Throwable $e) {

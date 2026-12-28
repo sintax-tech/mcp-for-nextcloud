@@ -36,7 +36,7 @@ final class FilesGuideNotes {
 				. 'a file by sending a visible chat message when the client supports it, with model context as a fallback. The browser uses the same file access checks and preview limits as the tools.', requiresChatApps: true),
 			'Reorganization is the only way files change places: a copy is capped at ' . ReorganizationLimits::NODES
 				. ' items and ' . intdiv(ReorganizationLimits::BYTES, 1024 ** 3) . ' GiB, a batch takes at most '
-				. ReorganizationLimits::BATCH_ITEMS . ' moves, and nothing overwrites the destination.',
+				. ReorganizationLimits::BATCH_ITEMS . ' moves. Copy, move and undo refuse if a destination becomes occupied before the write.',
 			'Pass `etag` when changing what was just read: a different etag aborts the write instead of dropping '
 				. 'the change someone else made in the meantime.',
 			'Anything outside the personal folder is refused on a write until the user has been asked and the call '
@@ -50,10 +50,8 @@ final class FilesGuideNotes {
 				. 'send the bytes with curl -sS -T /tmp/file -X PUT -H "Content-Type: application/octet-stream" "$UPLOAD_URL" '
 				. 'to the single-use uploadUrl it returns (' . (int)(CheckoutService::UPLOAD_TTL / 60) . ' minutes, the same '
 				. 'limit as files_checkout). For a small text file (.md, .txt, .csv, .json, .html, .xml, .yaml) use '
-				. 'files_create with the content inline, up to 1 MB. Neither ever overwrites a file with content: to replace an existing file '
-				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create and the files_upload PUT, '
-				. 'if Nextcloud file locking is disabled, creation still checks for an occupied '
-				. 'name and rechecks the new empty file identity before writing. Protection against concurrent creation is reduced.',
+				. 'files_create with the content inline, up to 1 MB. Both refuse an occupied name, including an empty file. '
+				. 'The folder must already exist (files_mkdir). Creating a file, copying, moving and undoing a move require native Nextcloud file locking.',
 			new ToolGuideNote(['files_read'], 'For valid UTF-8 plain text, call files_read with limit (up to 100,000 source characters). '
 				. 'While has_more is true, pass next_offset as offset and the returned etag as expected_etag. '
 				. 'If the file changes, start again at offset 0. Each page still uses the configured file byte limit. '

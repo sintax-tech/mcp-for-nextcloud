@@ -23,6 +23,7 @@ use OCA\Mcp\Modules\Notes\Writing\NoteWrite;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\File;
 use OCP\Files\Folder;
 
@@ -87,11 +88,13 @@ final class MoveNoteHandler {
 				throw new ToolFailure(NotesMessages::titleExistsInTargetCategory());
 			}
 			$destination = $target->getPath() . '/' . $note->getName();
-			$write->locked(function () use ($note, $destination, $root, $arguments, $userId): void {
+			$write->locked(function () use ($note, $target, $destination, $root, $arguments, $userId): void {
 				(new NoteRenameSink($this->types))->assertTarget($destination);
 				$this->notes->assertCategoryVisible($root, $arguments['category']);
 				$this->assertDownloadForMove($note, $this->notes->existingAncestor($userId, $arguments['category']));
-				$note->move($destination);
+				DestinationWrite::run($target, $note->getName(), $this->visibilityGuard,
+					fn () => $note->move($destination), 'rename', $note->getPath(),
+					static fn (): ToolFailure => new ToolFailure(NotesMessages::titleExistsInTargetCategory()));
 			}, $note, $userId);
 		}
 		return $write->described($root, $userId, $arguments);

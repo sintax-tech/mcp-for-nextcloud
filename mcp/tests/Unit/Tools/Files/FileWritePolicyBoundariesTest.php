@@ -158,9 +158,7 @@ final class FileWritePolicyBoundariesTest extends FilesToolsTestCase {
 	}
 
 	/** A changed policy after empty creation refuses putContent, preserving the existing no-deletion contract. */
-	#[DataProvider('fileLocking')]
-	public function testCreationRechecksBeforePutContentWithoutDeletingEmptyFile(bool $locking): void {
-		$this->config->system['filelocking.enabled'] = $locking;
+	public function testCreationRechecksBeforePutContentWithoutDeletingEmptyFile(): void {
 		$this->types->allow(['txt']);
 		$this->tree->afterCreate = fn () => $this->types->allow([]);
 		try {
@@ -171,6 +169,21 @@ final class FileWritePolicyBoundariesTest extends FilesToolsTestCase {
 			self::assertInstanceOf(FileTypeDenied::class, $e->getPrevious());
 			self::assertSame('/Documentos/empty.txt', $e->path);
 			self::assertSame('', $this->tree->rootFolder()->get('Documentos')->get('empty.txt')->getContent());
+		}
+	}
+
+	/** Disabled locking refuses creation before any native sink can adopt a peer's empty node. */
+	public function testCreationWithoutNativeLockingRefusesBeforeCreatingOrAdopting(): void {
+		$this->config->system['filelocking.enabled'] = false;
+		$path = '/alice/files/Documentos/peer.txt';
+		$this->tree->beforeCreate = fn () => $this->tree->addFile($path, '');
+		try {
+			$this->creation->write($this->tree->rootFolder()->get('Documentos'), 'peer.txt', 'bytes', 'alice');
+			self::fail('Creation accepted without native locking');
+		} catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $e) {
+			self::assertStringContainsString('file locking', $e->getMessage());
+			self::assertArrayNotHasKey($path, $this->tree->nodes);
+			self::assertSame([], $this->tree->ops);
 		}
 	}
 

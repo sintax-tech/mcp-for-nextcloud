@@ -78,7 +78,7 @@ final class MoveBatchHandler {
 			try {
 				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to'], userId: $userId);
 				FolderExposureGate::assertMove($root, $check->source, $check->to, $this->context->visibilityGuard);
-				$movedNode = NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $check->source->move($this->context->absolute($root, $check->to))), $check->source, $userId));
+				$movedNode = NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $this->context->moveTo($root, $check->source, $check->to)), $check->source, $userId));
 				$moved[] = ['from' => $item['from'], 'to' => $check->to, 'toId' => (int)$movedNode->getId()]
 					+ ($check->crossStorage ? ['crossStorage' => true, 'undoSupported' => false] : []);
 				$this->context->visibilityGuard?->assertVisible($movedNode);

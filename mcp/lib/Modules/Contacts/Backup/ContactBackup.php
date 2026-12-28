@@ -14,6 +14,7 @@ use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use OCP\Lock\ILockingProvider;
@@ -77,7 +78,7 @@ class ContactBackup {
 			for ($i = 2; $folder->nodeExists($filename); $i++) {
 				$filename = $base . '-' . $i . '.vcf';
 			}
-			$copy = $folder->newFile($filename, $data);
+			$copy = DestinationWrite::run($folder, $filename, null, fn () => $folder->newFile($filename, $data));
 			// Read-back equality proves that every original property was captured, not merely its size.
 			if ($copy->getContent() !== $data) {
 				throw new RuntimeException('Contact backup verification failed');

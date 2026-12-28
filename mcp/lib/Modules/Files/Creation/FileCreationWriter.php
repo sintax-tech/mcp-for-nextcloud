@@ -58,10 +58,6 @@ final class FileCreationWriter {
 		try {
 			$onOpenFailure = fn (Throwable $e): Throwable => $this->reconciled($folder, $name, $userId, self::mapNative($e));
 			$onAfterOpen = fn (Throwable $e, ?File $file, ?int $fileId): FileCreationFailure => $this->failedAfterCreation($folder, $name, $file, $fileId, $userId, $e);
-			if (!$this->exclusive->enabled()) {
-				return (new UnlockedFileCreation($this->visibilityGuard, $this->locks, $this->fileTypes))
-					->create($folder, $name, $content, $userId, $asUser, $onOpenFailure, $onAfterOpen);
-			}
 			return $this->exclusive->create(
 				$folder,
 				$name,

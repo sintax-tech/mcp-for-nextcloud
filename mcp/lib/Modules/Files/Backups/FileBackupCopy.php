@@ -53,7 +53,18 @@ final class FileBackupCopy {
 				$name = $base . '-' . $i . '.bak';
 			}
 			// Establish privacy while the new backup contains no sensitive bytes.
-			$copy = NodeAccess::mutate(fn () => $folder->newFile($name), $this->visibilityGuard);
+			$copyId = null;
+			$copy = NodeAccess::mutate(function () use ($folder, $name, &$copyId): File {
+				return \OCA\Mcp\Platform\FileAccess\DestinationWrite::run(
+					$folder, $name, null, fn () => $folder->newFile($name, ''),
+					after: static function () use ($folder, $name, &$copyId): void {
+						$copyId = (int)$folder->get($name)->getId();
+					},
+				);
+			}, $this->visibilityGuard);
+			if ($copyId === null || $copyId <= 0 || $copyId !== (int)$copy->getId()) {
+				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed());
+			}
 			$target = $copy;
 			$this->visibilityGuard?->copyHiddenTags($file, $copy);
 			$stream = $file->fopen('rb');
@@ -62,7 +73,9 @@ final class FileBackupCopy {
 			}
 			try {
 				// The new copy is checked right before the original goes into it: a WebDAV client may have locked it.
-				$put = static fn () => $copy->putContent($stream);
+				$put = static fn () => \OCA\Mcp\Platform\FileAccess\DestinationWrite::fillEmpty(
+					$folder, $name, $copyId, static fn () => $copy->putContent($stream),
+				);
 				NodeAccess::mutate(fn () => $this->locks === null ? $put() : $this->locks->run($put, $copy, $userId, null, $asUser), $this->visibilityGuard);
 			} finally {
 				if (is_resource($stream)) {

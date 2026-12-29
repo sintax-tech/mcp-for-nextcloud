@@ -153,6 +153,18 @@ final class ApplicationFrontierTest extends TestCase {
 		self::assertSame(['table'], array_column($outcome['application']['items'], 'type'));
 	}
 
+	public function testAnImportedOrphanCannotHaveItsPermissionsChanged(): void {
+		$rig = new ApplicationHarness();
+		$rig->setNodes([['id' => 7, 'type' => 1, 'permissions' => 5]]);
+		$rig->missingViews = [7];
+		[$preview] = $this->flow($rig);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(ApplicationMessages::refused());
+		$preview->preview(['application_id' => 5, 'changes' => [
+			['action' => 'set_permissions', 'type' => 'view', 'id' => 7, 'permissions' => ['read']],
+		]], 'alice', ApplicationSchema::ITEMS);
+	}
+
 	public function testOtherMapperFailuresStillRefuseTheList(): void {
 		$rig = new ApplicationHarness();
 		$rig->setNodes([['id' => 9, 'type' => 1, 'permissions' => 1]]);

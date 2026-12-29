@@ -34,6 +34,8 @@ final class ShareHarness extends ShareNative {
 	public bool $allowed = true;
 	public bool $audienceAllowed = true;
 	public bool $folderAllowed = true;
+	public ?bool $uploadShared = null;
+	public bool $nativeUploadFails = false;
 	public bool $archived = false;
 	public ?int $fileId = null;
 	public bool $unlinkSpreadsheet = false;
@@ -72,6 +74,9 @@ final class ShareHarness extends ShareNative {
 		} else {
 			$this->rows[$id] = ['id' => $id] + $change['after'];
 		}
+		if ($this->uploadShared !== null) {
+			$this->uploadShared = !$this->nativeUploadFails && in_array('results', $change['after']['permissions'] ?? [], true);
+		}
 		if ($this->unlinkSpreadsheet) {
 			$this->fileId = null;
 		}
@@ -89,8 +94,7 @@ final class ShareHarness extends ShareNative {
 			if (!$this->audienceAllowed) { throw new ToolFailure(ShareMessages::instanceDenied()); }
 		});
 		$uploads = $test->getMockBuilder(ShareUploads::class)->disableOriginalConstructor()->getMock();
-		$uploads->method('inspect')->willReturnCallback(function (array $state, array $recipient, bool $granting): array {
-			if ($granting && !$this->folderAllowed) { throw new ToolFailure(ShareMessages::uploads()); }
+		$uploads->method('inspect')->willReturnCallback(function (array $state, array $recipient, bool $results, bool $readback = false): array {
 			$ids = [];
 			foreach ($this->rows as $row) {
 				if ($row['shareType'] === $recipient['shareType'] && $row['shareWith'] === $recipient['shareWith']
@@ -98,7 +102,14 @@ final class ShareHarness extends ShareNative {
 					$ids[] = (string)$row['id'];
 				}
 			}
-			return ['parent' => $granting ? 1 : null, 'target' => $granting ? 2 : null, 'matches' => [2 => $ids]];
+			if ($this->uploadShared === false) {
+				$ids = [];
+			}
+			if ($results && !$readback && $ids === [] && !$this->folderAllowed) {
+				throw new ToolFailure(ShareMessages::uploads());
+			}
+			return ['parent' => $results && !$readback && $ids === [] ? 1 : null,
+				'target' => $results ? 2 : null, 'matches' => [2 => $ids]];
 		});
 		return new Sharing\ShareFlow($this, $audience, $uploads, new Sharing\ShareReadback($uploads), $tokens);
 	}

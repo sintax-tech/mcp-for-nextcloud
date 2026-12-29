@@ -210,14 +210,14 @@ final class ShareFlow {
 			$notes[] = ShareMessages::results();
 		}
 		$change = ['before' => $before, 'after' => $after, 'members' => $members, 'noChange' => $noChange,
-			'expands' => $expands, 'upload' => null];
-		if ($reduces || (!$noChange && $tool === self::UPDATE && !$hasResults)) {
+			'upload' => null];
+		if ($tool === self::REMOVE || ($hadResults && !$hasResults)) {
 			$notes[] = ShareMessages::revoke();
 			$notes[] = ShareMessages::spreadsheet();
 			$change['fileLink'] = ['before' => $state['form']->getFileId()];
 		}
 		if (!$noChange && ($hasResults || $hadResults)) {
-			$change['upload'] = $this->uploads->inspect($state, $recipient, $expands && $hasResults);
+			$change['upload'] = $this->uploads->inspect($state, $recipient, $hasResults);
 		}
 		return $change + ['notes' => $notes];
 	}
@@ -233,11 +233,12 @@ final class ShareFlow {
 		if ($access['showToAllUsers'] && !$access['permitAllUsers']) {
 			throw new ToolFailure(ShareMessages::instanceDenied());
 		}
-		if (array_diff_assoc(array_filter($access), $state['access']) !== []) {
+		$noChange = $state['access'] === $access;
+		if (!$noChange && $access['permitAllUsers']) {
 			$this->audience->instance($actor, $state['config'], $access);
 		}
 		return ['access' => $access, 'before' => $state['access'], 'after' => $access,
-			'notes' => $access['permitAllUsers'] ? [ShareMessages::everyone()] : [ShareMessages::revoke()], 'noChange' => $state['access'] === $access];
+			'notes' => $access['permitAllUsers'] ? [ShareMessages::everyone()] : [], 'noChange' => $noChange];
 	}
 
 	/**

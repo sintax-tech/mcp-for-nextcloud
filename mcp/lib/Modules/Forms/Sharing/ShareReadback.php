@@ -50,15 +50,15 @@ final class ShareReadback {
 			return null;
 		}
 		if ($change['upload'] !== null) {
-			$files = $this->uploads->inspect($observed, $after ?? $change['before'], false);
 			$hasResults = in_array('results', $after['permissions'] ?? [], true);
+			$files = $this->uploads->inspect($observed, $after ?? $change['before'], $hasResults, readback: true);
 			$matches = array_filter($files['matches']);
 			$plannedTarget = $change['upload']['target'];
 			if (!$hasResults && $matches !== []) {
 				return null;
 			}
-			if ($hasResults && $change['expands']
-				&& ($plannedTarget === null ? count($files['matches']) !== 1 || $matches === [] : !isset($matches[$plannedTarget]))) {
+			if ($hasResults && ($files['target'] === null || !isset($matches[$files['target']])
+				|| ($plannedTarget !== null && $plannedTarget !== $files['target']))) {
 				return null;
 			}
 		}

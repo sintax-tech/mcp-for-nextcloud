@@ -8,11 +8,14 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Forms\Sharing;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Tests\Integration\Forms\Editing\EditAppSettings;
 use OCA\Mcp\Tests\Integration\Forms\{FormsApiScene, FormsResultsScene, FormsScene};
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Http, LoginFactory, McpClient, ServiceSwitchFixture};
 use OCP\Server;
+use OCP\Share\{IManager, IShare};
+use OCP\SystemTag\ISystemTagManager;
 use PHPUnit\Framework\Attributes\Group;
 
 /** Proves the admitted Forms ACL and its results effects over real OAuth and native OCS. */
@@ -59,7 +62,7 @@ final class McpFormSharesTest extends IntegrationTestCase {
 			self::assertSame(404, $this->readerDav('PROPFIND', $mount)['status']);
 
 			$updated = $this->confirm($owner, 'forms_update_share', ['form_id' => $id, 'share_id' => $share['shareId'],
-				'permissions' => ['submit', 'results']]);
+				'permissions' => ['submit', 'edit', 'results']]);
 			self::assertSame($share['shareId'], $updated['shareId']);
 			$answer = $reader->tool('forms_list_submissions', ['form_id' => $id]);
 			self::assertTrue($answer->ok(), $answer->describe());
@@ -67,12 +70,13 @@ final class McpFormSharesTest extends IntegrationTestCase {
 			$listed = $owner->tool('forms_list_shares', ['form_id' => $id])->json();
 			$rows = array_column($listed['shares'], null, 'shareId');
 			self::assertSame(['edit', 'submit'], $rows[$other['id']]['permissions']);
-			self::assertSame(['results', 'submit'], $rows[$share['shareId']]['permissions']);
+			self::assertSame(['edit', 'results', 'submit'], $rows[$share['shareId']]['permissions']);
 			self::assertSame(207, $this->readerDav('PROPFIND', $mount)['status']);
 			$download = $this->readerDav('GET', $child);
 			self::assertSame(200, $download['status'], $download['body']);
 			self::assertSame(FormsResultsScene::CONTENT, $download['body']);
 
+			$this->reduceWithAnUnsharedUploadFolder($id, $share['shareId'], $owner, $mount, $child);
 			$this->confirm($owner, 'forms_unshare', ['form_id' => $id, 'share_id' => $share['shareId']]);
 			self::assertTrue($reader->tool('forms_read_form', ['form_id' => $id])->isError());
 			self::assertTrue($reader->tool('forms_list_submissions', ['form_id' => $id])->isError());
@@ -81,6 +85,40 @@ final class McpFormSharesTest extends IntegrationTestCase {
 			self::assertSame(404, $this->readerDav('PROPFIND', $mount)['status']);
 			self::assertSame(404, $this->readerDav('GET', $child)['status']);
 		});
+	}
+
+	/** @return void A results-preserving reduction cannot restore a missing upload share against exclusion policy. */
+	private function reduceWithAnUnsharedUploadFolder(int $id, int $shareId, McpClient $owner, string $mount, string $child): void {
+		$paths = Server::get(\OCA\Forms\Helper\FilePathHelper::class);
+		[$folder] = $paths->getAllFormFoldersById($id, FormsScene::OWNER);
+		$manager = Server::get(IManager::class);
+		$links = array_values(array_filter($manager->getSharesBy(FormsScene::OWNER, IShare::TYPE_USER, $folder, false, -1),
+			static fn (IShare $share): bool => $share->getSharedWith() === FormsScene::READER));
+		self::assertCount(1, $links);
+		$manager->deleteShare($links[0]);
+		self::assertSame(404, $this->readerDav('PROPFIND', $mount)['status']);
+
+		$args = ['form_id' => $id, 'share_id' => $shareId, 'permissions' => ['submit', 'results']];
+		$tags = Server::get(ISystemTagManager::class);
+		$visibility = Server::get(VisibilityGuard::class);
+		$oldTags = $visibility->getHiddenTagIds();
+		$tag = $tags->createTag('fm48e-folder-gate-' . $id, true, true)->getId();
+		try {
+			$visibility->setHiddenTagIds([...$oldTags, $tag]);
+			$denied = $owner->tool('forms_update_share', $args);
+			self::assertTrue($denied->isError());
+			self::assertStringContainsString('Excluded from MCP access', $denied->text());
+			self::assertSame(404, $this->readerDav('PROPFIND', $mount)['status']);
+		} finally {
+			$visibility->setHiddenTagIds($oldTags);
+			$tags->deleteTags([$tag]);
+		}
+
+		$reduced = $this->confirm($owner, 'forms_update_share', $args);
+		self::assertSame($shareId, $reduced['shareId']);
+		self::assertSame(['results', 'submit'], $reduced['permissions']);
+		self::assertSame(207, $this->readerDav('PROPFIND', $mount)['status']);
+		self::assertSame(FormsResultsScene::CONTENT, $this->readerDav('GET', $child)['body']);
 	}
 
 	/** @return void Native Forms administrator configuration gates instance access even for the owner. */

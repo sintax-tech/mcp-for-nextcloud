@@ -89,7 +89,7 @@ final class ShareFlowTest extends TestCase {
 	}
 
 	/** @return void Reducing edit access while retaining results requires no new grant to the upload destination. */
-	public function testReductionThatKeepsResultsSkipsFolderAndAudienceGrantChecks(): void {
+	public function testReductionKeepingResultsAndExistingShareSkipsGrantChecks(): void {
 		$rig = new ShareHarness();
 		$rig->rows[11]['permissions'] = ['edit', 'results', 'submit'];
 		$rig->folderAllowed = $rig->audienceAllowed = false;
@@ -97,8 +97,64 @@ final class ShareFlowTest extends TestCase {
 		$args = ['form_id' => 1, 'share_id' => 11, 'permissions' => ['submit', 'results']];
 		$plan = $flow->preview(ShareFlow::UPDATE, $args, 'alice');
 		$result = $flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
-		self::assertStringContainsString('"resultsSpreadsheetUnlinked": false', $result['content'][0]['text']);
+		self::assertNotContains(ShareMessages::spreadsheet(), $plan['notes']);
+		self::assertNotContains(ShareMessages::revoke(), $plan['notes']);
+		self::assertStringNotContainsString('resultsSpreadsheetUnlinked', $result['content'][0]['text']);
+		self::assertStringContainsString('"status": "applied"', $result['content'][0]['text']);
 		self::assertSame([[11, ['results', 'submit']]], $rig->calls);
+	}
+
+	/** @return void A missing file share on an unchanged results ACL requires the grant checks again. */
+	public function testReductionKeepingResultsChecksNewFolderExposureAndReadback(): void {
+		$rig = new ShareHarness();
+		$rig->rows[11]['permissions'] = ['edit', 'results', 'submit'];
+		$rig->uploadShared = false;
+		$rig->folderAllowed = false;
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'share_id' => 11, 'permissions' => ['submit', 'results']];
+		try {
+			$flow->preview(ShareFlow::UPDATE, $args, 'alice');
+			self::fail('Expanding Files visibility must go through the folder gate');
+		} catch (ToolFailure $error) {
+			self::assertSame(ShareMessages::uploads(), $error->getMessage());
+		}
+		self::assertSame([], $rig->calls);
+
+		$rig->folderAllowed = true;
+		$plan = $flow->preview(ShareFlow::UPDATE, $args, 'alice');
+		$rig->nativeUploadFails = true;
+		$result = $flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertTrue($result['isError']);
+		self::assertSame(ShareMessages::uncertain(), $result['content'][0]['text']);
+		self::assertSame([[11, ['results', 'submit']]], $rig->calls);
+	}
+
+	/** @return void Losing the verified Files share between preview and confirmation forces a new preflight. */
+	public function testReductionRechecksFolderShareBeforeTheNativeCall(): void {
+		$rig = new ShareHarness();
+		$rig->rows[11]['permissions'] = ['edit', 'results', 'submit'];
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'share_id' => 11, 'permissions' => ['submit', 'results']];
+		$plan = $flow->preview(ShareFlow::UPDATE, $args, 'alice');
+		$rig->uploadShared = false;
+		$rig->folderAllowed = false;
+		try {
+			$flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+			self::fail('The earlier folder share cannot authorize confirmation');
+		} catch (ToolFailure $error) {
+			self::assertSame(ShareMessages::uploads(), $error->getMessage());
+		}
+		self::assertSame([], $rig->calls);
+	}
+
+	/** @return void Removing instance discoverability keeps the participation flag subject to administrator rules. */
+	public function testHidingAnInstanceFormStillRequiresAllowedParticipation(): void {
+		$rig = new ShareHarness();
+		$rig->access = ['permitAllUsers' => true, 'showToAllUsers' => true];
+		$rig->audienceAllowed = false;
+		$this->expectExceptionMessage(ShareMessages::instanceDenied());
+		$this->flow($rig)->preview(ShareFlow::INSTANCE,
+			['form_id' => 1, 'permit_all_users' => true, 'show_to_all_users' => false], 'alice');
 	}
 
 	/** @return void The Team route sends the exact chosen identity to the native ACL. */

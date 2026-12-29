@@ -14,7 +14,6 @@ use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCA\Mcp\Platform\Text\UnifiedDiff;
@@ -97,7 +96,7 @@ final class ContentCommit {
 				'diff' => VisibleText::markControls(UnifiedDiff::between($before, $content), multiline: true),
 			];
 		} catch (PolicyUnavailable $e) {
-			return $written ? UncertainWriteFailure::after(static fn (): array => throw $e) : throw $e;
+			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::unavailable($e, $copy, $written);
 		} catch (\Throwable $e) {
 			// The copy exists: the answer says where the original is kept, unless the file is no longer visible.
 			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, new \OCA\Mcp\Modules\Files\Backups\KeptCopy($root, $copy, $expected), $file, $this->visibilityGuard, $written);

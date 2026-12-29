@@ -209,7 +209,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 			// Another write may have taken the room meanwhile.
 			ReplacementRoom::assert($file, $content, $size, 0);
 		} catch (PolicyUnavailable $e) {
-			throw $e;
+			throw AfterCopyFailure::unavailable($e, $copy);
 		} catch (Throwable $e) {
 			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibility);
 		}
@@ -236,7 +236,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 			NodeAccess::mutate(fn () => $this->locks->run(fn () => $this->writes->put($root, $path, $file, $expected, $content, $copy), $file, $userId, $path), $this->visibility);
 			return false;
 		} catch (PolicyUnavailable $e) {
-			throw $e;
+			throw AfterCopyFailure::unavailable($e, $copy);
 		} catch (ToolFailure|LockedException $e) {
 			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibility);
 		} catch (NotEnoughSpaceException) {

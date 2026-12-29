@@ -11,6 +11,8 @@ use OCA\Files_Versions\Versions\FakeVersion;
 use OCA\Files_Versions\Versions\FakeVersionManager;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Integration\VersionRestore;
@@ -115,6 +117,28 @@ final class FileWriteReceiptTest extends TestCase {
 			self::assertSame(['Policy', true], [$failure->getMessage(), $failure->uncertain]);
 		}
 		self::assertSame(1, $this->writes);
+	}
+
+	/**
+	 * The copy already exists when the scope stops being readable before the write: still a 503, marked as an effect.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testAnUnreadablePolicyAfterTheCopyIsMarked(string $operation): void {
+		foreach ([false, true] as $suspended) {
+			$this->copied = null;
+			[$run, $backup] = $this->operation($operation, 'getOwner', new RuntimeException('unused'), $suspended, expectWrite: false);
+			$backup->method('assertWritablePath')->willThrowException(new PolicyUnavailable('Policy'));
+			try {
+				$run();
+				self::fail('the policy failure was lost');
+			} catch (PolicyUnavailable $failure) {
+				self::assertSame(['Policy', 503, !$suspended], [$failure->getMessage(), $failure->getCode(), $failure->uncertain]);
+				self::assertSame($suspended ? WriteOutcome::Nothing : WriteOutcome::Incomplete, (new WriteOutcomeReader())->failure($failure));
+			}
+			self::assertSame(0, $this->writes);
+		}
 	}
 
 	/** @return iterable<string,array{string}> All effect paths share the receipt-failure policy. */

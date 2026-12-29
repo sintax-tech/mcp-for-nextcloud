@@ -347,6 +347,7 @@ final class PptxReplaceToolTest extends TestCase {
 	}
 
 	/** Whichever read after the write finds the scope unreadable, the 503 is marked as coming after it. */
+	#[TestWith([0], 'copy made, nothing written yet')]
 	#[TestWith([1], 'receipt of the write')]
 	#[TestWith([3], 'read-back of the presentation')]
 	public function testAnUnreadableScopeAfterTheWriteIsMarked(int $nth): void {
@@ -354,7 +355,8 @@ final class PptxReplaceToolTest extends TestCase {
 		$original = $this->tree->nodes[self::NODE]['content'];
 		$reads = 0;
 		$this->tree->beforeGet = function (string $asked) use ($nth, $original, &$reads): void {
-			if ($asked === self::NODE && $this->tree->nodes[self::NODE]['content'] !== $original && ++$reads === $nth) {
+			$copied = array_filter(array_keys($this->tree->nodes), static fn (string $path): bool => str_ends_with($path, '.bak')) !== [];
+			if ($asked === self::NODE && ($nth === 0 ? $copied : $this->tree->nodes[self::NODE]['content'] !== $original && ++$reads === $nth)) {
 				throw new PolicyUnavailable('Policy');
 			}
 		};
@@ -363,7 +365,8 @@ final class PptxReplaceToolTest extends TestCase {
 			self::fail("read $nth never happened");
 		} catch (PolicyUnavailable $failure) {
 			self::assertSame(['Policy', true], [$failure->getMessage(), $failure->uncertain]);
-			self::assertStringContainsString($nth === 1 ? 'ReplacementReceipt' : 'PptxReplaceReceipt', $failure->getPrevious()?->getTraceAsString() ?? '');
+			self::assertSame($nth === 0, $this->tree->nodes[self::NODE]['content'] === $original);
+			self::assertStringContainsString(['UnchangedWrite', 'ReplacementReceipt', 2 => '', 3 => 'PptxReplaceReceipt'][$nth], $failure->getPrevious()?->getTraceAsString() ?? '');
 		}
 	}
 

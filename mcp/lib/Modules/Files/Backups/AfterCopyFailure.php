@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Backups;
 
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -41,15 +42,19 @@ final class AfterCopyFailure {
 	 * @param FilesAccessGuard|null $guard Scope and exclusion tags; null where the surface has none.
 	 * @param bool $written The native write returned successfully before receipt construction failed.
 	 * @return ToolFailure The failure to report. It names the copy unless the file is now hidden or the copy is not the original.
-	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the scope cannot be read to decide whether the file is visible.
+	 * @throws PolicyUnavailable When the scope cannot be read to decide whether the file is visible.
 	 */
 	public static function explain(\Throwable $error, KeptCopy $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
 		$written = $written || $error instanceof UncheckedWrite;
 		// Anything that is not a refusal may have come in the middle of the write.
 		$refused = $error instanceof LockedException || $error instanceof NotFoundException
 			|| ($error instanceof ToolFailure && !$error instanceof PartialWriteFailure);
-		$visible = static fn (): bool => self::stillVisible($file, $guard);
-		if (!($written || !$refused ? UncertainWriteFailure::after($visible) : $visible())) {
+		try {
+			$visible = self::stillVisible($file, $guard);
+		} catch (PolicyUnavailable $e) {
+			throw self::unavailable($e, $copy->path, $written || !$refused);
+		}
+		if (!$visible) {
 			return self::failure(CommonMessages::notFound(), $written || !$refused);
 		}
 		if ($error instanceof UnverifiedCopy) {
@@ -79,6 +84,16 @@ final class AfterCopyFailure {
 	}
 
 	/**
+	 * @param PolicyUnavailable $error the scope that could not be read, still answered with a 503
+	 * @param string $copy path of the pre-write copy, empty when copies are suspended
+	 * @param bool $written whether the file was, or may have been, written
+	 * @return PolicyUnavailable marked as coming after an effect when there is a copy or a write
+	 */
+	public static function unavailable(PolicyUnavailable $error, string $copy, bool $written = false): PolicyUnavailable {
+		return $copy !== '' || $written ? new PolicyUnavailable($error->getMessage(), true, $error) : $error;
+	}
+
+	/**
 	 * @param string $message what the person reads
 	 * @param bool $written whether the file was, or may have been, written
 	 * @return ToolFailure a refusal, or a write whose result is not known
@@ -93,7 +108,7 @@ final class AfterCopyFailure {
 	 * @param File $file The file being written.
 	 * @param FilesAccessGuard|null $guard Scope and exclusion tags.
 	 * @return bool Whether the file may still be shown; a check that fails for another reason counts as hidden.
-	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the scope cannot be read.
+	 * @throws PolicyUnavailable When the scope cannot be read.
 	 */
 	public static function stillVisible(File $file, ?FilesAccessGuard $guard): bool {
 		if ($guard === null) {
@@ -102,7 +117,7 @@ final class AfterCopyFailure {
 		$guard->clearCache();
 		try {
 			return $guard->isVisible($file);
-		} catch (\OCA\Mcp\Access\Policy\PolicyUnavailable $e) {
+		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (\Throwable) {
 			return false;

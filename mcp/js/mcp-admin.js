@@ -9811,6 +9811,7 @@
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),
+				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),
 				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
@@ -10079,13 +10080,13 @@
 				}, undefined, { escape: false }) : ''
 				const tools = capability?.tools?.length && !general
 					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
-						tools: capability.tools.join(', '), reason: context.gateText(capability.code, module),
+						tools: capability.tools.join(', '), reason: context.gateText(capability.toolReason || capability.code, module),
 					}, undefined, { escape: false }) : ''
 				const also = capability?.also?.tools?.length && !general
 					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
 						tools: capability.also.tools.join(', '), reason: context.gateText(capability.also.code, module),
 					}, undefined, { escape: false }) : ''
-				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, also].filter(Boolean).join(' — ')
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', also].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)

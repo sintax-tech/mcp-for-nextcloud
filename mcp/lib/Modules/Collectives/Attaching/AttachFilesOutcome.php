@@ -76,7 +76,8 @@ final class AttachFilesOutcome {
 		}
 		if ($review === null) {
 			$this->receipt->conceal(null);
-			return $this->receipt->toArray();
+			// A folder this call asked for is its own effect, so it is told even when the page is not.
+			return $this->receipt->toArray(in_array($this->folder, [self::CREATED, self::UNCERTAIN], true) ? ['attachment_folder' => $this->folder] : []);
 		}
 		$this->receipt->conceal($review['hidden']);
 		return $this->receipt->toArray($facts + ['attachment_folder' => $this->folder,

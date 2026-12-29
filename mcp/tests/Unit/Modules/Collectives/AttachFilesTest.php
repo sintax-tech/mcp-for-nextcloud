@@ -7,8 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Collectives;
 
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanChanged};
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Attaching\AttachmentBudget;
@@ -183,9 +186,10 @@ final class AttachFilesTest extends TestCase {
 				$this->assertSame($receipt['stopped'], $receipt['not_attempted'][1]['reason']);
 				continue;
 			}
-			$this->assertSame(['batch', 'message', 'stopped', 'applied', 'failed', 'uncertain', 'not_attempted'], array_keys($receipt));
+			$this->assertSame(['batch', 'message', 'stopped', 'attachment_folder', 'applied', 'failed', 'uncertain', 'not_attempted'], array_keys($receipt));
 			$this->assertSame([[['index' => 0]], [['index' => 1], ['index' => 2]]], [$receipt['applied'], $receipt['not_attempted']],
-				'a page hidden meanwhile leaves only counts and positions');
+				'a page hidden meanwhile leaves only counts, positions and the folder this call made');
+			$this->assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->result(ToolResult::json($receipt)));
 		}
 	}
 
@@ -525,5 +529,23 @@ final class AttachFilesTest extends TestCase {
 			return $changed->plan;
 		}
 		$this->fail('A stale plan was executed');
+	}
+
+	/** @return void a page hidden before any copy or folder was made leaves a receipt that says nothing was done */
+	public function testAPageHiddenBeforeAnyCopyIsReadAsNothingDone(): void {
+		$arguments = $this->arguments($this->ports->photos(2));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->ports->afterRead = function (string $path): void {
+			if ($path === '/Photos/photo-1.png') {
+				$this->ports->unreadable = [$path];
+				return;
+			}
+			$this->ports->hidden = CollectivesScene::$ids['Guide.md'];
+		};
+		$receipt = $this->confirm($arguments, $plan);
+		$this->assertSame(['total' => 2, 'applied' => 0, 'failed' => 1, 'uncertain' => 0, 'not_attempted' => 1], $receipt['batch']);
+		$this->assertSame([['index' => 0]], $receipt['failed']);
+		$this->assertArrayNotHasKey('attachment_folder', $receipt);
+		$this->assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->result(ToolResult::json($receipt)));
 	}
 }

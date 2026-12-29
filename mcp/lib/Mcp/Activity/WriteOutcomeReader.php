@@ -131,20 +131,15 @@ final class WriteOutcomeReader {
 	}
 
 	/**
-	 * A list whose items were all refused or never tried changed nothing, unless the folder for them was made. When the
-	 * items may no longer be shown the receipt cannot tell about the folder either, so it proves nothing.
+	 * A list whose items were all refused or never tried changed nothing, unless the folder for them was made.
 	 *
 	 * @param array<string, mixed> $data receipt of a batch, see {@see BatchReceipt::toArray()}
 	 * @return bool whether it says nothing was changed
 	 */
 	private static function batchChangedNothing(array $data): bool {
 		$counts = $data[BatchReceipt::KEY];
-		if (($counts[BatchReceipt::APPLIED] ?? null) !== 0 || ($counts[BatchReceipt::UNCERTAIN] ?? null) !== 0
-			|| in_array($data['attachment_folder'] ?? null, ['created', 'uncertain'], true)) {
-			return false;
-		}
-		$items = [...($data[BatchReceipt::FAILED] ?? []), ...($data[BatchReceipt::NOT_ATTEMPTED] ?? [])];
-		return count(array_column($items, 'label')) === count($items);
+		return ($counts[BatchReceipt::APPLIED] ?? null) === 0 && ($counts[BatchReceipt::UNCERTAIN] ?? null) === 0
+			&& !in_array($data['attachment_folder'] ?? null, ['created', 'uncertain'], true);
 	}
 
 	/**

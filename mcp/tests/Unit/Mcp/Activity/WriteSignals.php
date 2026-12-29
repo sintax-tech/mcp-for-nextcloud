@@ -34,7 +34,7 @@ final class WriteSignals {
 		'nothing-to-do' => [WriteOutcome::Nothing, ['changed' => false, 'outcome' => 'nothing_to_do']],
 		'refused' => [WriteOutcome::Nothing, ['status' => 'refused']],
 		'mail-not-sent' => [WriteOutcome::Nothing, ['outcome' => 'notSent', 'sent' => false]],
-		'send-refused' => [WriteOutcome::Nothing, ['outcome' => 'refused']],
+		'outcome-refused' => [WriteOutcome::Nothing, ['outcome' => 'refused']],
 		'preserved' => [WriteOutcome::Nothing, ['status' => 'preserved']],
 		'absent' => [WriteOutcome::Nothing, ['outcome' => 'absent', 'partial' => false]],
 		'undone-none' => [WriteOutcome::Nothing, ['undone' => 0, 'conflicts' => [['from' => '/a']]]],
@@ -100,7 +100,7 @@ final class WriteSignals {
 	];
 
 	private const OFFICE = ['shared', 'uncertain', 'unverified'];
-	private const SEND = ['send-refused', 'mail-not-sent', 'uncertain', 'sent-not-copied', 'not-sent-waits', 'waits-in-outbox'];
+	private const SEND = ['outcome-refused', 'mail-not-sent', 'uncertain', 'sent-not-copied', 'not-sent-waits', 'waits-in-outbox'];
 	private const SCHEMA = ['shared', 'noop', 'unverified-status', 'different'];
 	private const PAGE = ['not-attempted', 'partial-status', 'uncertain-status'];
 	private const FORM = ['shared', ...self::PAGE];
@@ -113,7 +113,7 @@ final class WriteSignals {
 		'files_mkdir' => ['shared', 'after-write', 'policy-after-write'],
 		'files_copy' => ['shared', 'partial'],
 		'files_move' => ['shared', 'cross-storage', 'after-write'],
-		'files_move_batch' => ['shared', 'failed', 'after-write'],
+		'files_move_batch' => ['shared', 'outcome-refused', 'failed', 'after-write'],
 		'files_undo_batch' => ['undone-none', 'undone-part', 'partial', 'after-write'],
 		'files_edit' => ['shared', 'after-write'],
 		'files_replace' => ['shared', 'after-write'],
@@ -183,7 +183,7 @@ final class WriteSignals {
 		'talk_attach_file' => ['caption-lost', 'after-write'],
 		'talk_quote_file' => ['after-write'],
 		'talk_message_user' => ['after-write'],
-		'talk_send_batch' => ['failed'],
+		'talk_send_batch' => ['outcome-refused', 'failed'],
 		'talk_create_group' => ['invitations-failed'],
 		'talk_initialize_file_conversation' => ['concurrent', 'unverified-status', 'uncertain-status'],
 		'talk_join_file_conversation' => ['partial', 'unverified-status', 'uncertain-status'],

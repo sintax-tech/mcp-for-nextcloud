@@ -103,7 +103,7 @@ final class WriteOutcomeReaderTest extends TestCase {
 		yield 'batch refused whole' => [WriteOutcome::Nothing, $receipt($refused)];
 		yield 'batch refused whole after its folder was made' => [WriteOutcome::Incomplete, $receipt($refused, ['attachment_folder' => 'created'])];
 		yield 'batch refused whole with a folder nobody confirmed' => [WriteOutcome::Incomplete, $receipt($refused, ['attachment_folder' => 'uncertain'])];
-		yield 'batch that may no longer be shown' => [WriteOutcome::Incomplete, $receipt(static function (BatchReceipt $batch) use ($refused): void {
+		yield 'batch refused whole that may no longer be shown' => [WriteOutcome::Nothing, $receipt(static function (BatchReceipt $batch) use ($refused): void {
 			$refused($batch);
 			$batch->conceal(null);
 		}, [])];

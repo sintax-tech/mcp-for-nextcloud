@@ -92,7 +92,8 @@
             "results",
             "create",
             "edit",
-            "settings"
+            "settings",
+            "share"
         ],
         "polls": [
             "read",

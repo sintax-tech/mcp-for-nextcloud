@@ -177,7 +177,8 @@
                             "results": false,
                             "create": false,
                             "edit": false,
-                            "settings": false
+                            "settings": false,
+                            "share": false
                         },
                         "polls": {
                             "read": true,
@@ -529,6 +530,10 @@
                                     "groupIds": []
                                 },
                                 "settings": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "share": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -908,7 +913,8 @@
                             "results": false,
                             "create": false,
                             "edit": false,
-                            "settings": false
+                            "settings": false,
+                            "share": false
                         },
                         "polls": {
                             "read": true,
@@ -1260,6 +1266,10 @@
                                     "groupIds": []
                                 },
                                 "settings": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "share": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2342,7 +2352,8 @@
                                         "results": false,
                                         "create": false,
                                         "edit": false,
-                                        "settings": false
+                                        "settings": false,
+                                        "share": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -2694,6 +2705,10 @@
                                                 "groupIds": []
                                             },
                                             "settings": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3375,7 +3390,8 @@
                             "results": false,
                             "create": false,
                             "edit": false,
-                            "settings": false
+                            "settings": false,
+                            "share": false
                         },
                         "polls": {
                             "read": true,
@@ -3727,6 +3743,10 @@
                                     "groupIds": []
                                 },
                                 "settings": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "share": {
                                     "source": "default",
                                     "groupIds": []
                                 }

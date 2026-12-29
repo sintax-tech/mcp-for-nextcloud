@@ -605,7 +605,7 @@
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			forms_write: t('mcp', 'Read and write forms'),
-			forms_write_results: t('mcp', 'Read responses, write forms, close and archive them, and configure confirmation emails'),
+			forms_write_results: t('mcp', 'Read responses, write and share forms, close and archive them, and configure confirmation emails'),
 			modify: t('mcp', 'Modify'),
 			draft: t('mcp', 'Draft'),
 			send: t('mcp', 'Send'),
@@ -941,7 +941,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings']]
+	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings', 'share']]
 	catalog.tierNames.forms = ['read', 'forms_write', 'forms_write_results']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
@@ -1475,6 +1475,9 @@
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
+			}
+			if (module === 'forms' && operation === 'share') {
+				return t('mcp', 'List or manage user, group and Team shares and instance access on forms you own. Off by default.')
 			}
 			if (module === 'forms' && operation === 'settings') {
 				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')

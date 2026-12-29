@@ -165,6 +165,7 @@ final class RoutesTest extends TestCase {
 			'checkout_limit#show' => [], 'checkout_limit#update' => [],
 			'file_read_limit#show' => [], 'file_read_limit#update' => [],
 			'chat_apps#update' => [],
+			'write_activity#update' => [],
 			'confirmation_policies#index' => [], 'confirmation_policies#create' => [],
 			'confirmation_policies#revokeById' => [], 'confirmation_policies#revoke' => [],
 			'chat_attachments#show' => [], 'chat_attachments#update' => [],

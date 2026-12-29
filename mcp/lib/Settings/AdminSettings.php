@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Logs\LogsAccess;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Settings\Review\ReviewNotices;
+use OCA\Mcp\Mcp\Activity\WriteActivitySetting;
 use OCA\Mcp\Mcp\Apps\ChatAppsSetting;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCP\App\IAppManager;
@@ -43,6 +44,7 @@ class AdminSettings implements ISettings {
 	 * @param ReviewNotices|null $reviewNotices notices the administrator must review once; the container always supplies it
 	 * @param GrantFoldGate|null $grantFoldGate reports modules paused by a pending permission migration
 	 * @param ChatAppsSetting|null $chatApps the installation-wide setting for chat views
+	 * @param WriteActivitySetting|null $writeActivity the installation-wide setting for publishing MCP writes to Activity
 	 */
 	public function __construct(
 		private GrantPolicy $policy,
@@ -55,6 +57,7 @@ class AdminSettings implements ISettings {
 		private ?ReviewNotices $reviewNotices = null,
 		private ?GrantFoldGate $grantFoldGate = null,
 		private ?ChatAppsSetting $chatApps = null,
+		private ?WriteActivitySetting $writeActivity = null,
 	) {}
 
 	/** @return TemplateResponse the rendered settings section */
@@ -72,6 +75,7 @@ class AdminSettings implements ISettings {
 			'endpoint' => $this->urlGenerator->linkToRouteAbsolute('mcp.mcp.post'),
 			'serviceEnabled' => $this->policy->globalEnabled(),
 			'chatAppsEnabled' => $this->chatApps?->enabled() ?? true,
+			'writeActivityEnabled' => $this->writeActivity?->enabled() ?? false,
 			'ocrActive' => $this->ocr->isActive(),
 			'ocrUrl' => OcrSupport::APP_URL,
 			'version' => $this->appManager->getAppVersion('mcp'),

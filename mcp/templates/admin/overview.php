@@ -38,6 +38,15 @@ declare(strict_types=1);
                 </span>
             </div>
             <div class="mcp-card">
+                <span class="mcp-card-label"><?php p($l->t('Activity')); ?></span>
+                <span>
+                    <input type="checkbox" class="checkbox" id="mcp-write-activity" aria-describedby="mcp-write-activity-hint mcp-write-activity-status" <?php if ($_['writeActivityEnabled']) { print_unescaped('checked'); } ?>>
+                    <label for="mcp-write-activity"><?php p($l->t('Show actions through MCP in Activity')); ?></label>
+                    <span class="mcp-status" id="mcp-write-activity-status" role="status"></span>
+                </span>
+                <span class="mcp-hint" id="mcp-write-activity-hint"><?php p($l->t('Each user sees only their own actions, with the tool and the app, never titles or content.')); ?></span>
+            </div>
+            <div class="mcp-card">
                 <span class="mcp-card-label"><?php p($l->t('App version')); ?></span>
                 <span class="mcp-card-value"><?php p($_['version']); ?></span>
             </div>

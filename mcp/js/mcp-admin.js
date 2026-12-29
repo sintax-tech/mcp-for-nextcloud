@@ -1410,6 +1410,7 @@
 				quote: t('mcp', 'quote'),
 				share: module === 'deck' ? t('mcp', 'manage Deck board access') : t('mcp', 'share'),
 				link: t('mcp', 'link'),
+				boards: t('mcp', 'edit Deck boards and lists'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
@@ -1423,6 +1424,9 @@
 		 * @return {string} description
 		 */
 		function operationHint(module, operation) {
+			if (module === 'deck' && operation === 'boards') {
+				return t('mcp', 'Edit Deck board names and colors, archive or reactivate boards, and rename or reorder lists after confirmation; starts off')
+			}
 			if (module === 'deck' && operation === 'share') {
 				return t('mcp', 'Add members, change permissions or remove access from Deck boards after confirmation; starts off')
 			}
@@ -9751,6 +9755,7 @@
 				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
 				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
 				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				deck_board_edit_api: t('mcp', 'The installed Deck app does not provide the required board editing API.'),
 				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),
 				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),

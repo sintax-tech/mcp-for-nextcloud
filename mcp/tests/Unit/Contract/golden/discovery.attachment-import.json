@@ -7221,6 +7221,242 @@
                         }
                     },
                     {
+                        "name": "deck_edit_board",
+                        "title": "Edit Deck board",
+                        "description": "Change the title or color of a Deck board you manage. Preview first. After approval, repeat with confirm:true and plan_state. Include confirm_shared:true when the plan requires it.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "description": "New title.",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                },
+                                "color": {
+                                    "type": "string",
+                                    "description": "Six hexadecimal digits, optionally prefixed with #.",
+                                    "minLength": 6,
+                                    "maxLength": 7
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Approval to change a shared board or one owned by someone else."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "board_id"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Edit Deck board",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "deck_set_board_archived",
+                        "title": "Set Deck board archive state",
+                        "description": "Archive or reactivate a Deck board you manage, for all members. Preview first. After approval, repeat with confirm:true and plan_state. Include confirm_shared:true when the plan requires it.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "archived": {
+                                    "type": "boolean",
+                                    "description": "True to archive; false to reactivate."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Approval to change a shared board or one owned by someone else."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "board_id",
+                                "archived"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Set Deck board archive state",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "deck_edit_stack",
+                        "title": "Rename Deck list",
+                        "description": "Rename a Deck list on an active board you manage. Preview first. After approval, repeat with confirm:true and plan_state. Include confirm_shared:true when the plan requires it.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "stack_id": {
+                                    "type": "integer",
+                                    "description": "Deck list ID.",
+                                    "minimum": 1
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "description": "New title.",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Approval to change a shared board or one owned by someone else."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "board_id",
+                                "stack_id",
+                                "title"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Rename Deck list",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "deck_reorder_stacks",
+                        "title": "Reorder Deck lists",
+                        "description": "Set the full list order on an active Deck board you manage. Preview first. After approval, repeat with confirm:true and plan_state. Include confirm_shared:true when the plan requires it.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "stack_ids": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "integer",
+                                        "description": "Deck list ID.",
+                                        "minimum": 1
+                                    },
+                                    "description": "Every current list ID, exactly once, in the desired order."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Approval to change a shared board or one owned by someone else."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "board_id",
+                                "stack_ids"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Reorder Deck lists",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

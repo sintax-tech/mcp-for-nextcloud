@@ -32,7 +32,8 @@
             "labels",
             "comments.read",
             "comments.write",
-            "share"
+            "share",
+            "boards"
         ],
         "contacts": [
             "read",

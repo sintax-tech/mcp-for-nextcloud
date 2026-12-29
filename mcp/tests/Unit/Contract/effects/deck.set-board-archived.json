@@ -1,0 +1,556 @@
+{
+    "tool": "deck_set_board_archived",
+    "grant": "deck.boards",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "board_id": 7,
+                "archived": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set Deck board archive state**\n\nDeck board *Work�board* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_board_archived",
+                            "title": "Set Deck board archive state",
+                            "action": "deck_set_board_archived",
+                            "board": {
+                                "id": 7,
+                                "title": "Work�board",
+                                "color": "111111",
+                                "archived": false,
+                                "owner": "alice",
+                                "owner_name": "alice"
+                            },
+                            "before": {
+                                "archived": false
+                            },
+                            "after": {
+                                "archived": true
+                            },
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Work‮board",
+                    "color": "111111",
+                    "archived": false,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Work‮board",
+                    "color": "111111",
+                    "archived": false,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set Deck board archive state**\n\nDeck board *Work�board* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_board_archived",
+                            "title": "Set Deck board archive state",
+                            "action": "deck_set_board_archived",
+                            "board": {
+                                "id": 7,
+                                "title": "Work�board",
+                                "color": "111111",
+                                "archived": false,
+                                "owner": "alice",
+                                "owner_name": "alice"
+                            },
+                            "before": {
+                                "archived": false
+                            },
+                            "after": {
+                                "archived": true
+                            },
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Work‮board",
+                    "color": "111111",
+                    "archived": false,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set Deck board archive state**\n\nDeck board *Changed* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_board_archived",
+                            "title": "Set Deck board archive state",
+                            "action": "deck_set_board_archived",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed",
+                                "color": "111111",
+                                "archived": false,
+                                "owner": "alice",
+                                "owner_name": "alice"
+                            },
+                            "before": {
+                                "archived": false
+                            },
+                            "after": {
+                                "archived": true
+                            },
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": false,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "board_id": 7,
+                "archived": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set Deck board archive state**\n\nDeck board *Changed* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_board_archived",
+                            "title": "Set Deck board archive state",
+                            "action": "deck_set_board_archived",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed",
+                                "color": "111111",
+                                "archived": false,
+                                "owner": "alice",
+                                "owner_name": "alice"
+                            },
+                            "before": {
+                                "archived": false
+                            },
+                            "after": {
+                                "archived": true
+                            },
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": false,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"board\": {\n        \"id\": 7,\n        \"title\": \"Changed\",\n        \"color\": \"111111\",\n        \"archived\": true,\n        \"owner\": \"alice\",\n        \"owner_name\": \"alice\"\n    },\n    \"lists\": [],\n    \"untrusted_content\": true,\n    \"message\": \"Deck confirmed the board state.\"\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "confirmed": true,
+                            "partial": false,
+                            "board": {
+                                "id": 7,
+                                "title": "Changed",
+                                "color": "111111",
+                                "archived": true,
+                                "owner": "alice",
+                                "owner_name": "alice"
+                            },
+                            "lists": [],
+                            "untrusted_content": true,
+                            "message": "Deck confirmed the board state."
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": true,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": true,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "board_id": 7,
+                "archived": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": true,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": true,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "board_id": 7,
+                "archived": true,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Changed",
+                    "color": "111111",
+                    "archived": true,
+                    "owner": "alice"
+                },
+                {
+                    "10": "Inbox",
+                    "11": "Ready",
+                    "12": "Doing",
+                    "13": "Done"
+                },
+                [
+                    10,
+                    11,
+                    12,
+                    13
+                ]
+            ]
+        }
+    ]
+}

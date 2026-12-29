@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Integration\Activity;
 use OCA\Mcp\Access\Grants\{GrantCatalog, GrantPolicy};
 use OCA\Mcp\Mcp\Activity\{WriteActivity, WriteActivitySetting};
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, UncertainWriteFailure};
-use OCA\Mcp\Mcp\Tools\{ToolModule, ToolRegistry};
+use OCA\Mcp\Mcp\Tools\{ToolModule, ToolRegistry, WriteRecords};
 use OCA\Mcp\Tests\Integration\Forms\OAuthFormsFixture;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{AdminWebSession, Credential, Http, LoginFactory, McpClient, NativeAppConfigSnapshot, ToolReply};
@@ -229,6 +229,6 @@ final class WriteActivityHttpTest extends IntegrationTestCase {
 			}
 		};
 		return new ToolRegistry([$module], Server::get(GrantPolicy::class), Server::get(IAppManager::class), Server::get(IUserManager::class),
-			Server::get(LoggerInterface::class), activity: Server::get(WriteActivity::class));
+			Server::get(LoggerInterface::class), records: Server::get(WriteRecords::class));
 	}
 }

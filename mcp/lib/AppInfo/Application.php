@@ -129,7 +129,7 @@ class Application extends App implements IBootstrap {
 			$c->get(CapabilityRegistry::class),
 			$c->get(WriteReceiptLinks::class),
 			$c->get(\OCA\Mcp\Mcp\Confirmation\WriteGate::class),
-			$c->get(\OCA\Mcp\Mcp\Activity\WriteActivity::class),
+			$c->get(\OCA\Mcp\Mcp\Tools\WriteRecords::class),
 		));
 		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
 			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));

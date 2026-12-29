@@ -12,12 +12,15 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Activity\WriteActivity;
 use OCA\Mcp\Mcp\Activity\WriteActivitySetting;
 use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
+use OCA\Mcp\Mcp\Audit\WriteAudit;
+use OCA\Mcp\Mcp\Audit\WriteAuditSetting;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
+use OCA\Mcp\Mcp\Tools\WriteRecords;
 use OCA\Mcp\Tests\Unit\InMemoryAppConfig;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -25,9 +28,11 @@ use OCP\Activity\IEvent;
 use OCP\Activity\IManager;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Lock\LockedException;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -35,7 +40,10 @@ use Psr\Log\LoggerInterface;
 final class WritePublicationTest extends TestCase {
 	/** @var list<string> subjects of the published events, in order */
 	private array $published = [];
+	/** @var list<string> results in the audit log, in order */
+	private array $audited = [];
 	private bool $broken = false;
+	private bool $auditBroken = false;
 	private int $writes = 0;
 	private GrantPolicy $policy;
 
@@ -96,7 +104,19 @@ final class WritePublicationTest extends TestCase {
 		$this->broken = true;
 		self::assertEquals($receipt, $this->call(static fn (): array => ToolResult::json(['id' => 1])));
 		self::assertSame(['written'], $this->published);
-		self::assertSame(2, $this->writes);
+		self::assertSame(['written', 'written'], $this->audited, 'the audit log does not depend on Activity');
+		$this->broken = false;
+		$this->auditBroken = true;
+		self::assertEquals($receipt, $this->call(static fn (): array => ToolResult::json(['id' => 1])));
+		self::assertSame(['written', 'written'], $this->published, 'Activity does not depend on the audit log');
+		self::assertSame(3, $this->writes);
+	}
+
+	/** Both records keep the same writes, and only them. */
+	protected function assertPostConditions(): void {
+		if (!$this->broken && !$this->auditBroken) {
+			self::assertSame($this->published, $this->audited);
+		}
 	}
 
 	/**
@@ -126,7 +146,7 @@ final class WritePublicationTest extends TestCase {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		return (new ToolRegistry([$module], $this->policy, $this->createMock(IAppManager::class), $users,
-			$this->createMock(LoggerInterface::class), activity: $this->activity()))->call($tool, $arguments, 'alice');
+			$this->createMock(LoggerInterface::class), records: new WriteRecords($this->activity(), $this->audit())))->call($tool, $arguments, 'alice');
 	}
 
 	private function activity(): WriteActivity {
@@ -148,6 +168,19 @@ final class WritePublicationTest extends TestCase {
 			return $event;
 		});
 		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $this->appsWithActivity(), $this->createMock(ITimeFactory::class), $this->createMock(LoggerInterface::class));
+	}
+
+	private function audit(): WriteAudit {
+		$setting = new WriteAuditSetting((new InMemoryAppConfig())->worker($this));
+		$setting->setEnabled(true);
+		$events = $this->createMock(IEventDispatcher::class);
+		$events->method('dispatchTyped')->willReturnCallback(function (CriticalActionPerformedEvent $event): void {
+			if ($this->auditBroken) {
+				throw new \RuntimeException('The audit log is broken');
+			}
+			$this->audited[] = $event->getParameters()['result'];
+		});
+		return new WriteAudit($setting, new WriteOutcomeReader(), $events, $this->createMock(LoggerInterface::class));
 	}
 
 	private function appsWithActivity(): IAppManager {

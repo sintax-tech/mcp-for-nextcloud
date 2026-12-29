@@ -10,7 +10,6 @@ namespace OCA\Mcp\Mcp\Tools;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use InvalidArgumentException;
-use OCA\Mcp\Mcp\Activity\WriteActivity;
 use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -43,7 +42,7 @@ class ToolRegistry {
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
 	 * @param CapabilityRegistry|null $capabilities installation and client capabilities; null only in tests
 	 * @param WriteReceiptLinks|null $receiptLinks optional native targets for chat receipts
-	 * @param WriteActivity|null $activity publishes the writes that ran; null only in tests
+	 * @param WriteRecords|null $records keeps the records of the writes that ran; null only in tests
 	 */
 	public function __construct(
 		private array $modules,
@@ -55,7 +54,7 @@ class ToolRegistry {
 		?CapabilityRegistry $capabilities = null,
 		private ?WriteReceiptLinks $receiptLinks = null,
 		private ?WriteGate $writeGate = null,
-		private ?WriteActivity $activity = null,
+		private ?WriteRecords $records = null,
 	) {
 		$this->access = new ToolAccess($policy, $appManager, $userManager, $guests, $capabilities ?? new CapabilityRegistry([], $logger));
 	}
@@ -169,7 +168,7 @@ class ToolRegistry {
 				$started = false;
 				$publish = function (array|\Throwable $answer) use ($definition, $userId, &$started): void {
 					if ($started) {
-						$this->activity?->record($definition, $userId, $answer);
+						$this->records?->record($definition, $userId, $answer);
 					}
 				};
 				try {

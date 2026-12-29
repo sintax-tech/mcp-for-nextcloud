@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Cloning;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Confirmation\PlanText;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Deck\Integration\{DeckMemberEffects, DeckServiceContext};
 
@@ -19,13 +21,12 @@ final class BoardCloneAudience {
 
 	/** @param string $actor New owner. @param list<array<string,mixed>> $entries Source ACLs.
 	 * @param array<int,list<array<string,mixed>>> $lists Copied cards by list.
-	 * @return array{access:list<array<string,mixed>>,board_notices:list<array{id:string,display_name:string}>,assignment_notices:list<array{id:string,display_name:string}>} Complete verified audience. */
+	 * @return array{access:list<array<string,mixed>>,board_notices:list<string>,assignment_notices:list<string>,people:list<array{id:string,display_name:string}>} Complete verified audience. */
 	public function read(string $actor, array $entries, array $lists): array {
 		$access = $eligible = $boardNotices = $assignmentNotices = [];
 		$eligible['user'][$actor] = true;
 		foreach ($entries as $entry) {
 			$this->requireLocal($entry);
-			$this->members->requireEnabled($entry);
 			$uids = $this->members->audience($actor, $entry);
 			$eligible[$entry['type']][$entry['participant_id']] = true;
 			foreach ($uids as $uid) {
@@ -34,7 +35,7 @@ final class BoardCloneAudience {
 					$boardNotices[] = $uid;
 				}
 			}
-			$access[] = $entry + ['display_name' => $this->members->displayName($entry), 'accounts' => $this->people($uids)];
+			$access[] = $entry + ['display_name' => $this->members->displayName($entry), 'accounts' => $uids];
 		}
 		foreach ($lists as $cards) {
 			foreach ($cards as $card) {
@@ -42,18 +43,32 @@ final class BoardCloneAudience {
 					$this->requireLocal($recipient);
 					$type = $recipient['type'];
 					$uid = $recipient['participant_id'];
-					if (!isset($eligible[$type][$uid])) {
-						throw new ToolFailure(Translator::t('A copied card is assigned to a recipient who would lack access to the new Deck board.'));
-					}
-					$this->members->requireEnabled($recipient);
+					$this->requireAssignee($recipient, $card, isset($eligible[$type][$uid]));
 					if ($type === 'user' && $uid !== $actor) {
 						$assignmentNotices[] = $uid;
 					}
 				}
 			}
 		}
-		return ['access' => $access, 'board_notices' => $this->people($boardNotices),
-			'assignment_notices' => $this->people($assignmentNotices)];
+		foreach ($entries as $entry) {
+			$this->members->requireEnabled($entry);
+		}
+		return ['access' => $access, 'board_notices' => array_values(array_unique($boardNotices)),
+			'assignment_notices' => array_values(array_unique($assignmentNotices)),
+			'people' => $this->people(array_map(strval(...), array_keys($eligible['user'])))];
+	}
+
+	/** @param array<string,mixed> $recipient Native assignee. @param array<string,mixed> $card Authorized source card.
+	 * @param bool $eligible Whether the assignee will have access. @return void Refuse unusable assignments. */
+	private function requireAssignee(array $recipient, array $card, bool $eligible): void {
+		$disabled = $this->members->isDisabled($recipient);
+		if ($disabled || !$eligible) {
+			$name = PlanText::inline(VisibleText::markControls($this->members->displayName($recipient)));
+			$title = PlanText::inline(VisibleText::markControls($card['title']));
+			throw new ToolFailure($disabled
+				? Translator::t('The account %1$s assigned to card %2$s is disabled. Set with_assignments: false to duplicate without assignments.', [$name, $title])
+				: Translator::t('%1$s, assigned to card %2$s, would lack access to the copy. Set with_assignments: false to duplicate without assignments.', [$name, $title]));
+		}
 	}
 
 	/** @param array<string,mixed> $recipient ACL or card assignment. @return void Refuse external/unknown recipients before any write. */

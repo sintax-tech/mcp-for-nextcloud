@@ -32,6 +32,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
+require_once __DIR__ . '/../../Tools/Deck/Stubs/recipient_circle.php';
 
 /** Exercises confirmed MCP calls with observable native state and notification doubles. */
 final class DeckBoardCloneEffectsContractTest extends TestCase {
@@ -48,6 +49,9 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 	private bool $skipLabels = false;
 	private bool $readbackUnavailable = false;
 	private array $groupUsers = ['carol'];
+	private string $assignee = 'bob';
+	private bool $extraCards = false;
+	private bool $varyListOrder = false;
 	private array $source = ['id' => 7, 'title' => "Project\u{202E} template", 'owner' => 'alice', 'color' => 'abcdef'];
 	private array $acls = [
 		['id' => 1, 'type' => 0, 'participant' => 'bob', 'permissionEdit' => true],
@@ -63,6 +67,7 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('1.19.4');
 		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$apps->method('isEnabledForUser')->willReturn(true);
 		$capability = new DeckCapabilities($apps, 35);
 		$this->gate->serve(fn (): array => [$this->module($apps, $capability)],
 			static fn (): CapabilityRegistry => new CapabilityRegistry([$capability], new NullLogger()));
@@ -86,8 +91,11 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 		$plan = $this->preview();
 		self::assertStringContainsString('Project� template* (#7)', $plan->content[0]->text);
 		self::assertSame(2, $plan->structuredContent->card_count);
-		self::assertSame(['bob', 'carol'], array_column($plan->structuredContent->board_notices, 'id'));
-		self::assertSame(['bob'], array_column($plan->structuredContent->assignment_notices, 'id'));
+		self::assertSame(1, $plan->structuredContent->active_card_count);
+		self::assertSame(1, $plan->structuredContent->archived_card_count);
+		self::assertStringContainsString('card colors and start dates', $plan->content[0]->text);
+		self::assertSame(['bob', 'carol'], array_column(array_filter($plan->structuredContent->people, fn (object $p) => $p->board_notice), 'id'));
+		self::assertSame(['bob'], array_column(array_filter($plan->structuredContent->people, fn (object $p) => $p->assignment_notice), 'id'));
 		$confirm = self::INPUT + ['confirm' => true, 'plan_state' => $plan->structuredContent->plan_state];
 		self::assertTrue($this->gate->call(self::TOOL, $confirm)['body']->result->structuredContent->requiresConfirmation);
 		$confirm['confirm_shared'] = true;
@@ -131,18 +139,26 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 
 	/** @return void A verified result needs both the native ID and matching cloned state. */
 	public function testVerifiedCopyAndPartialResults(): void {
+		$this->varyListOrder = true;
 		$confirm = $this->approval();
 		$success = $this->gate->call(self::TOOL, $confirm)['body']->result->structuredContent;
 		self::assertTrue($success->confirmed);
+		self::assertStringContainsString('Card colors and start dates are omitted', $success->message);
 		self::assertSame(80, $success->board_id);
 		$this->skipLabels = true;
 		$mismatch = $this->gate->call(self::TOOL, $confirm)['body']->result->structuredContent;
 		self::assertFalse($mismatch->confirmed);
 		self::assertSame(81, $mismatch->board_id);
+		self::assertFalse($mismatch->copy_checks->labels);
+		self::assertTrue($mismatch->copy_checks->access);
+		self::assertTrue($mismatch->copy_checks->lists);
+		self::assertTrue($mismatch->copy_checks->cards);
+		self::assertStringContainsString('Different or unverified: labels.', $mismatch->message);
 		$this->interrupt = true;
 		$partial = $this->gate->call(self::TOOL, $confirm)['body']->result->structuredContent;
 		self::assertFalse($partial->confirmed);
 		self::assertSame(82, $partial->possible_board_id);
+		self::assertFalse($partial->copy_checks->access);
 		self::assertSame([80, 81, 82], array_keys($this->copies));
 	}
 
@@ -164,11 +180,44 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 		$args = ['board_id' => 7, 'with_assignments' => true, 'with_labels' => true, 'with_due_date' => true];
 		$plan = $this->gate->call(self::TOOL, $args)['body']->result->structuredContent;
 		self::assertSame(0, $plan->card_count);
+		self::assertTrue($plan->original_owner_loses_access);
 		self::assertTrue($plan->requiresSharedConfirmation);
 		$approval = $args + ['confirm' => true, 'plan_state' => $plan->plan_state];
 		self::assertTrue($this->gate->call(self::TOOL, $approval)['body']->result->structuredContent->requiresConfirmation);
 		self::assertTrue($this->gate->call(self::TOOL, $approval + ['confirm_shared' => true])['body']->result->structuredContent->confirmed);
 		self::assertSame(array_fill(0, 6, false), $this->options);
+	}
+
+	/** @return void Copied teams count as access, with a single capped audience and no board notice for team-only accounts. */
+	public function testTeamAndGroupAudience(): void {
+		$this->source['owner'] = 'dana';
+		$this->acls[] = ['id' => 3, 'type' => Acl::PERMISSION_TYPE_CIRCLE, 'participant' => 'team'];
+		$plan = $this->preview()->structuredContent;
+		$dana = array_column($plan->people, null, 'id')['dana'];
+		self::assertFalse($dana->board_notice);
+		self::assertFalse($plan->original_owner_loses_access);
+		self::assertSame('team', $plan->access[2]->type);
+		$this->groupUsers = array_map(static fn (int $id): string => 'member-' . $id, range(1, 30));
+		$plan = $this->preview();
+		self::assertCount(25, $plan->structuredContent->people);
+		self::assertSame(32, $plan->structuredContent->people_count);
+		self::assertStringContainsString('Showing 25 of 32 people', $plan->content[0]->text);
+		self::assertObjectNotHasProperty('accounts', $plan->structuredContent->access[1]);
+	}
+
+	/** @return void Authorization and volume failures are actionable before writing. */
+	public function testAssignmentAndVolumeRefusals(): void {
+		foreach (['dana' => 'would lack access', 'disabled' => 'is disabled'] as $uid => $message) {
+			$this->assignee = $uid;
+			$text = $this->preview()->content[0]->text;
+			self::assertStringContainsString(ucfirst($uid), $text);
+			self::assertStringContainsString('First', $text);
+			self::assertStringContainsString($message, $text);
+			self::assertStringContainsString('with_assignments: false', $text);
+		}
+		$this->extraCards = true;
+		self::assertStringContainsString('at most 500 cards', $this->preview()->content[0]->text);
+		self::assertSame([], $this->copies);
 	}
 
 	/** @return object Protocol preview of the full card copy. */
@@ -196,7 +245,7 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 		$server->method('allowGroupSharing')->willReturn($this->allowGroups);
 		$server->method('shareWithGroupMembersOnly')->willReturn($this->onlyOwnGroups);
 		$container = $this->createStub(ContainerInterface::class);
-		$container->method('get')->willReturnMap([...$this->native(), [IUserManager::class, $directory]]);
+		$container->method('get')->willReturnMap([...$this->native(), [IUserManager::class, $directory], [\OCA\Deck\Service\CirclesService::class, new BoardCloneTestTeam()]]);
 		$services = new DeckServiceContext($container);
 		$exclusions = $this->createStub(CollectionExclusions::class);
 		$protections = $this->createStub(CardProtections::class);
@@ -237,8 +286,13 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 		$acls->method('findAll')->willReturnCallback(fn (int $id): array => array_map(static fn (array $acl): Acl => new Acl($acl),
 			$id === 7 ? $this->acls : $this->copies[$id]['acls']));
 		$lists = $this->createStub(StackMapper::class);
-		$lists->method('findAll')->willReturnCallback(static fn (int $board): array =>
-			[new Stack(['id' => $board * 10, 'title' => 'Inbox', 'order' => 0])]);
+		$lists->method('findAll')->willReturnCallback(function (int $board): array {
+			$rows = [new Stack(['id' => $board * 10, 'title' => 'Inbox', 'order' => 0])];
+			if ($this->varyListOrder) {
+				$rows[] = new Stack(['id' => $board * 10 + 1, 'title' => 'Later', 'order' => 0]);
+			}
+			return $board === 7 ? $rows : array_reverse($rows);
+		});
 		$labels = $this->createStub(LabelMapper::class);
 		$label = new Label(['id' => 5, 'title' => 'Plan', 'color' => 'aabbcc']);
 		$labels->method('findAll')->willReturnCallback(fn (int $id): array => $id === 7 || !$this->skipLabels ? [$label] : []);
@@ -246,7 +300,7 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 			$id === 70 || ($id % 10 === 0 && $this->options[2]) ? [$label] : []);
 		$assignments = $this->createStub(AssignmentMapper::class);
 		$assignments->method('findAll')->willReturnCallback(fn (int $id): array =>
-			$id === 70 || ($id % 10 === 0 && $this->options[1]) ? [new Assignment(['participant' => 'bob'])] : []);
+			$id === 70 || ($id % 10 === 0 && $this->options[1]) ? [new Assignment(['participant' => $this->assignee])] : []);
 		$cards = $this->createStub(CardMapper::class);
 		$cards->method('findAllForStacks')->willReturnCallback(fn (array $ids): array => $this->cards($ids[0], false));
 		$cards->method('findAllArchivedForStacks')->willReturnCallback(fn (array $ids): array => $this->cards($ids[0], true));
@@ -283,6 +337,7 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 		if (!$options[0]) {
 			return [];
 		}
+		if ($this->extraCards && !$archived) { return [$stack => array_fill(0, 500, new Card())]; }
 		return [$stack => [new Card(['id' => $stack + (int)$archived, 'title' => $archived ? 'Hidden card' : 'First',
 			'archived' => $archived, 'owner' => 'alice', 'duedate' => $options[3] ? new \DateTime('2027-03-01T12:00:00Z') : null])]];
 	}
@@ -291,8 +346,20 @@ final class DeckBoardCloneEffectsContractTest extends TestCase {
 	private function user(string $uid): IUser {
 		$user = $this->createStub(IUser::class);
 		$user->method('getUID')->willReturn($uid);
-		$user->method('isEnabled')->willReturn(true);
+		$user->method('isEnabled')->willReturn($uid !== 'disabled');
 		$user->method('getDisplayName')->willReturn(ucfirst($uid));
 		return $user;
 	}
+}
+
+/** Native team service, circle and inherited member fixture. */
+final class BoardCloneTestTeam {
+	public function isCirclesEnabled(): bool { return true; }
+	public function getCircle(string $id): self { return $this; }
+	public function getDisplayName(): string { return 'Team'; }
+	public function isLocal(): bool { return true; }
+	public function getInheritedMembers(bool $detailed): array { return [$this]; }
+	public function getLevel(): int { return \OCA\Circles\Model\Member::LEVEL_MEMBER; }
+	public function getUserId(): string { return 'dana'; }
+	public function getUserType(): int { return \OCA\Circles\Model\Member::TYPE_USER; }
 }

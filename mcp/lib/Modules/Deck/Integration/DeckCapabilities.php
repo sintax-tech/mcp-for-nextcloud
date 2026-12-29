@@ -49,7 +49,7 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 	 */
 	public function supports(string $key): bool {
 		return match ($key) {
-			BoardCloneApi::KEY => $this->supportsVersion() && version_compare((string)$this->apps->getAppVersion('deck'), '1.19.4', '==')
+			BoardCloneApi::KEY => $this->supportsVersion()
 				&& BoardCloneApi::supports($this->nativeProbe ?? method_exists(...))
 				&& ($this->nativeProbe !== null || BoardCloneApi::signature()),
 			'deck.dependencies' => $this->dependencies(),

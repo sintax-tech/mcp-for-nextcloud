@@ -36,29 +36,43 @@ final class BoardCloneHandler {
 			throw new PlanChanged($plan);
 		}
 		$id = $candidate = null;
-		$confirmed = false;
+		$checks = array_fill_keys(['board', 'access', 'labels', 'lists', 'cards'], null);
 		try {
 			$id = $this->native->duplicate($actor, $args['board_id'], $state['options']);
-			$confirmed = $id > 0 && $this->receipts->matches($actor, $id, $state);
 		} catch (\Throwable $error) {
-			// Authorization failures in prepare() are still raised before starting the native write.
-			$this->logger->warning('MCP Deck clone or read-back interrupted: {exception}', ['exception' => $error::class]);
+			$this->logger->warning('MCP Deck clone interrupted: {exception}', ['exception' => $error::class]);
 		}
-		if (!$confirmed && ($id ?? 0) < 1) {
-			try {
+		try {
+			if (($id ?? 0) < 1) {
 				$candidate = $this->native->candidate($actor, $before, $state['identity']);
-			} catch (\Throwable $error) {
-				$this->logger->warning('MCP Deck clone candidate lookup interrupted: {exception}', ['exception' => $error::class]);
 			}
+			$observed = ($id ?? 0) > 0 ? $id : $candidate;
+			if ($observed !== null) {
+				$checks = $this->receipts->checks($actor, $observed, $state);
+			}
+		} catch (\Throwable $error) {
+			$this->logger->warning('MCP Deck clone read-back interrupted: {exception}', ['exception' => $error::class]);
 		}
+		$confirmed = ($id ?? 0) > 0 && !in_array(false, $checks, true) && !in_array(null, $checks, true);
 		$result = ['confirmed' => $confirmed, 'source_board_id' => $args['board_id']];
 		if (($id ?? 0) > 0) {
 			$result['board_id'] = $id;
 		} elseif ($candidate !== null) {
 			$result['possible_board_id'] = $candidate;
 		}
-		$result['message'] = $confirmed ? Translator::t('Deck confirmed the new board and its copied content and access.')
-			: Translator::t('Deck could not verify a complete copy. A partial copy may exist. Check your boards before trying again.');
+		$result['copy_checks'] = $checks;
+		$result['message'] = $confirmed
+			? Translator::t('Deck confirmed the requested copy. Card colors and start dates are omitted.')
+			: self::incomplete($checks);
 		return ToolResult::structured(ToolResult::encode($result), $result);
+	}
+
+	/** @param array<string,bool|null> $checks Native read-back per section. @return string What differs or could not be read. */
+	private static function incomplete(array $checks): string {
+		$labels = ['board' => Translator::t('board details'), 'access' => Translator::t('access'),
+			'labels' => Translator::t('labels'), 'lists' => Translator::t('lists'), 'cards' => Translator::t('cards')];
+		$missing = array_intersect_key($labels, array_filter($checks, static fn (?bool $state): bool => $state !== true));
+		$message = Translator::t('Deck could not verify a complete copy. A partial copy may exist. Check your boards before trying again.');
+		return $missing === [] ? $message : $message . ' ' . Translator::t('Different or unverified: %s.', [implode(', ', $missing)]);
 	}
 }

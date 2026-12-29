@@ -9,9 +9,14 @@ namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\{AssignmentMapper, Card, CardMapper, Label, LabelMapper, Stack, StackMapper};
 use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /** Reads the same active lists, board labels and active/archived cards as native cloning. */
 final class BoardCloneContents {
+	/** Maximum card count accepted for one native board clone. */
+	public const MAX_CARDS = 500;
+
 	/** @param DeckServiceContext $services Native mappers resolved in the current caller context. */
 	public function __construct(private DeckServiceContext $services) {}
 
@@ -33,6 +38,10 @@ final class BoardCloneContents {
 			$mapper = $this->services->get(CardMapper::class);
 			$active = DeckActiveCards::inStacks($mapper, $ids);
 			$archived = $mapper->findAllArchivedForStacks($ids);
+			$count = static fn (?array $rows): int => count($rows ?? []);
+			if (array_sum(array_map($count, $active)) + array_sum(array_map($count, $archived)) > self::MAX_CARDS) {
+				throw new ToolFailure(Translator::t('A Deck board copy can include at most %s cards. Set with_cards: false to copy only the board structure.', [(string)self::MAX_CARDS]));
+			}
 			foreach ($ids as $stack) {
 				$cards[$stack] = [];
 				foreach (array_merge($active[$stack] ?? [], $archived[$stack] ?? []) as $card) {

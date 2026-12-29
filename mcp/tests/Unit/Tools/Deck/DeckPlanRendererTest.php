@@ -480,7 +480,9 @@ final class DeckPlanRendererTest extends TestCase {
 			'options' => ['with_labels' => false, 'with_assignments' => true, 'with_due_date' => false],
 			'access' => [['type' => 'user', 'participant_id' => 'bob', 'display_name' => 'Bob', 'accounts' => $people,
 				'permissions' => ['edit' => true, 'manage' => false, 'share' => false]]],
-			'board_notices' => $people, 'assignment_notices' => $people, 'requiresSharedConfirmation' => true,
+			'people' => [$people[0] + ['board_notice' => true, 'assignment_notice' => true]],
+			'people_count' => 1, 'requiresSharedConfirmation' => true, 'original_owner_loses_access' => false,
+			'active_card_count' => 1, 'archived_card_count' => 1,
 		];
 	}
 

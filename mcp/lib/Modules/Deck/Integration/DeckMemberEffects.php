@@ -84,9 +84,14 @@ final class DeckMemberEffects {
 	/** @param array<string,mixed> $member A local ACL.
 	 * @return void Refuse granting or updating access for a disabled account. */
 	public function requireEnabled(array $member): void {
-		if ($member['type'] === 'user' && $this->users->get($member['participant_id'])?->isEnabled() === false) {
+		if ($this->isDisabled($member)) {
 			throw new ToolFailure(Translator::t('This Deck board recipient account is disabled.'));
 		}
+	}
+
+	/** @param array<string,mixed> $member Local ACL or assignee. @return bool Whether the direct account is disabled. */
+	public function isDisabled(array $member): bool {
+		return $member['type'] === 'user' && $this->users->get($member['participant_id'])?->isEnabled() === false;
 	}
 
 	/** @param array<string,mixed> $member Visible ACL or proposed local recipient.

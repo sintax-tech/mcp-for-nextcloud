@@ -18,26 +18,36 @@ final class BoardCloneReceipt {
 
 	/** @param string $actor Expected new owner. @param int $id Exact ID returned by Deck.
 	 * @param array<string,mixed> $state Approved source.
-	 * @return bool Whether board, ACLs, labels, lists, and copied cards match the plan. */
-	public function matches(string $actor, int $id, array $state): bool {
+	 * @return array{board:bool,access:bool,labels:bool,lists:bool,cards:bool} What matches the approved clone. */
+	public function checks(string $actor, int $id, array $state): array {
 		$actual = $this->boards->read($actor, $id);
-		if ($actual['owner'] !== $actor || $actual['title'] !== $state['identity']['title']
-			|| $this->native->identity($actor, $id)['color'] !== $state['identity']['color']
-			|| $this->rows($actual['members'], 'acl_id') !== $this->rows($state['board']['members'], 'acl_id')) {
-			return false;
-		}
 		$contents = $this->contents->read($actor, $id, array_fill_keys(array_keys($state['options']), true), null);
-		return $this->projection($contents) === $this->projection($state['contents']);
+		[$expectedLists, $expectedCards] = $this->ordered($state['contents']);
+		[$actualLists, $actualCards] = $this->ordered($contents);
+		return [
+			'board' => $actual['owner'] === $actor && $actual['title'] === $state['identity']['title']
+				&& $this->native->identity($actor, $id)['color'] === $state['identity']['color'],
+			'access' => $this->rows($actual['members'], 'acl_id') === $this->rows($state['board']['members'], 'acl_id'),
+			'labels' => $this->rows($contents['labels'], 'id') === $this->rows($state['contents']['labels'], 'id'),
+			'lists' => $actualLists === $expectedLists,
+			'cards' => $actualCards === $expectedCards,
+		];
 	}
 
-	/** @param array<string,mixed> $contents Source or copy content. @return array<string,mixed> Content without new native identities. */
-	private function projection(array $contents): array {
-		$lists = [];
-		foreach ($contents['lists'] as $list) {
-			$lists[] = ['title' => $list['title'], 'order' => $list['order'] ?? 999,
-				'cards' => $this->rows($contents['cards'][$list['id']] ?? [], 'id')];
+	/** @param array<string,mixed> $contents Source or copy content. @return array{array,array} Lists and grouped cards without new identities. */
+	private function ordered(array $contents): array {
+		$rows = $contents['lists'];
+		usort($rows, static fn (array $a, array $b): int =>
+			[$a['order'] ?? 999, $a['id']] <=> [$b['order'] ?? 999, $b['id']]);
+		$lists = $cards = [];
+		foreach ($rows as $list) {
+			$lists[] = ['title' => $list['title'], 'order' => $list['order'] ?? 999];
+			$members = $this->rows($contents['cards'][$list['id']] ?? [], 'id');
+			if ($members !== []) {
+				$cards[] = [$lists[array_key_last($lists)], $members];
+			}
 		}
-		return ['lists' => $lists, 'labels' => $this->rows($contents['labels'], 'id')];
+		return [$lists, $cards];
 	}
 
 	/** @param list<array<string,mixed>> $rows Native rows. @param string $id Replaced identity field.

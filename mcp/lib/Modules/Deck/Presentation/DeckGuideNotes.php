@@ -78,7 +78,7 @@ final class DeckGuideNotes {
 			'Duplicate a board with deck.create and deck.share. Deck copies its lists, labels and existing access. '
 			. 'Copy active and archived cards with with_cards; with_labels, with_assignments and with_due_date are optional. '
 			. 'Review the people gaining access and receiving notices, then send confirm:true, plan_state and confirm_shared:true when required. '
-			. 'Deck does not copy comments or attachments. Deck can leave a partial copy, and native edits after the last check can affect the result. Check your boards before trying again.');
+			. 'Deck omits card colors, start dates, comments and attachments. Deck can leave a partial copy, and native edits after the last check can affect the result. Check your boards before trying again.');
 		return $notes;
 	}
 

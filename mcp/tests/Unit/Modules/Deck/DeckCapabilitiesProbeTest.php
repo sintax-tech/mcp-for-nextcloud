@@ -162,8 +162,10 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		}
 		$complete = new DeckCapabilities($this->apps('1.19.4'), 35, static fn (): bool => true);
 		self::assertTrue($complete->supports('deck.board-clone'));
-		$older = new DeckCapabilities($this->apps('1.19.3'), 35, static fn (): bool => true);
-		self::assertFalse($older->supports('deck.board-clone'));
+		foreach ([[34, '1.18.5', true], [35, '1.19.3', true], [34, '1.18.0', false], [35, '1.20.0', false]] as [$major, $version, $expected]) {
+			$probe = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
+			self::assertSame($expected, $probe->supports('deck.board-clone'));
+		}
 	}
 
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */

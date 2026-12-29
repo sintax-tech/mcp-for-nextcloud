@@ -13,6 +13,9 @@ use OCA\Mcp\Platform\Text\VisibleText;
 
 /** Shows the source, inherited access, notification audience and copy limitations before approval. */
 final class BoardCloneText {
+	/** Maximum number of people shown in the single recipient list. */
+	private const MAX_PEOPLE = 25;
+
 	/** @param array<string,mixed> $state Exact native source and signed effects. @param string $actor New owner.
 	 * @return array<string,mixed> Display-safe plan fields and exact reusable IDs. */
 	public static function plan(array $state, string $actor): array {
@@ -20,38 +23,42 @@ final class BoardCloneText {
 		$contents = $state['contents'];
 		$audience = $state['audience'];
 		$access = array_map(static function (array $row): array {
-			unset($row['acl_id']);
-			$row['accounts'] = self::safePeople($row['accounts']);
+			// The per-entry identities stay in the signature, while the plan has one recipient list.
+			unset($row['acl_id'], $row['accounts']);
 			return VisibleText::fields($row, ['display_name']);
 		}, $audience['access']);
+		$cards = array_merge([], ...array_values($contents['cards']));
+		$archived = count(array_filter($cards, static fn (array $card): bool => $card['archived']));
+		$people = array_map(static fn (array $person): array => VisibleText::fields($person, ['display_name']) + [
+			'board_notice' => in_array($person['id'], $audience['board_notices'], true),
+			'assignment_notice' => in_array($person['id'], $audience['assignment_notices'], true),
+		], $audience['people']);
+		$people = array_values(array_filter($people, static fn (array $person): bool => $person['id'] !== $actor));
 		return [
 			'board' => BoardEditText::board(['id' => $board['board_id']] + $board),
 			'copy_title' => VisibleText::markControls($state['identity']['title']),
 			'copy_owner' => $actor,
 			'lists' => BoardEditText::lists($contents['lists']),
 			'label_count' => count($contents['labels']),
-			'card_count' => array_sum(array_map(count(...), $contents['cards'])),
+			'card_count' => count($cards),
+			'active_card_count' => count($cards) - $archived,
+			'archived_card_count' => $archived,
 			'options' => $state['options'],
 			'access' => $access,
-			'board_notices' => self::safePeople($audience['board_notices']),
-			'assignment_notices' => self::safePeople($audience['assignment_notices']),
+			'people' => array_slice($people, 0, self::MAX_PEOPLE),
+			'people_count' => count($people),
+			'original_owner_loses_access' => $board['owner'] !== $actor && !in_array($board['owner'], array_column($people, 'id'), true),
 			'requiresSharedConfirmation' => $access !== [] || $board['owner'] !== $actor,
 			'untrusted_content' => true,
 		];
-	}
-
-	/** @param list<array{id:string,display_name:string}> $people Raw accounts.
-	 * @return list<array<string,mixed>> Display names with invisible controls marked. */
-	private static function safePeople(array $people): array {
-		return array_map(static fn (array $person): array => VisibleText::fields($person, ['display_name']), $people);
 	}
 
 	/** @param array<string,mixed> $plan Display-safe clone plan. @return string Readable and escaped confirmation. */
 	public static function render(array $plan): string {
 		$board = $plan['board'];
 		$lists = array_map(static fn (array $list): string => PlanText::inline($list['title']) . ' (#' . $list['id'] . ')', $plan['lists']);
-		$content = Translator::t('Lists: %1$s. Board labels: %2$s. Cards to copy: %3$s.',
-			[$lists === [] ? '—' : implode(', ', $lists), (string)$plan['label_count'], (string)$plan['card_count']]);
+		$content = Translator::t('Lists: %1$s. Board labels: %2$s. Active cards: %3$s. Archived cards: %4$s.',
+			[$lists === [] ? '—' : implode(', ', $lists), (string)$plan['label_count'], (string)$plan['active_card_count'], (string)$plan['archived_card_count']]);
 		$options = $plan['options'];
 		$optionalFields = array_values(array_filter([
 			$options['with_labels'] ? Translator::t('attached labels') : null,
@@ -65,19 +72,21 @@ final class BoardCloneText {
 			$content,
 			Translator::t('Optional card fields copied: %s.', [$optionalFields === [] ? '—' : implode(', ', $optionalFields)]),
 			Translator::t('Inherited access: %s', [$plan['access'] === [] ? '—' : "\n" . implode("\n", array_map(self::entry(...), $plan['access']))]),
-			Translator::t('Board share notices: %s.', [self::peopleText($plan['board_notices'])]),
-			Translator::t('Card assignment notices: %s.', [self::peopleText($plan['assignment_notices'])]),
+			self::peopleText($plan['people'], $plan['people_count']),
 			Translator::t('Deck gives copied teams access without a board share notice.'),
-			Translator::t('Deck skips deleted items, comments, attachments, card dependencies and completion status.'),
+			Translator::t('Deck skips deleted items, comments, attachments, card dependencies, completion status, card colors and start dates.'),
 			Translator::t('If copying stops partway, Deck can leave an incomplete board. Check your boards before trying again.'),
 		];
+		if ($plan['original_owner_loses_access']) {
+			$lines[] = Translator::t('The original owner will have no access to this copy.');
+		}
 		if ($plan['requiresSharedConfirmation']) {
 			$lines[] = Translator::t('Repeat with confirm_shared: true after explicit approval.');
 		}
 		return implode("\n\n", $lines);
 	}
 
-	/** @param array<string,mixed> $entry Approved inherited ACL. @return string Escaped recipient, rights and current members. */
+	/** @param array<string,mixed> $entry Approved inherited ACL. @return string Escaped recipient and rights. */
 	private static function entry(array $entry): string {
 		$type = match ($entry['type']) {
 			'user' => Translator::t('User'),
@@ -91,12 +100,24 @@ final class BoardCloneText {
 			}
 		}
 		return '- ' . $type . ' ' . PlanText::inline($entry['display_name']) . ' (' . PlanText::inline($entry['participant_id']) . ')'
-			. ' [' . implode(', ', $rights) . '] → ' . self::peopleText($entry['accounts']);
+			. ' [' . implode(', ', $rights) . ']';
 	}
 
-	/** @param list<array<string,mixed>> $people Current local recipients. @return string Escaped display names and exact IDs. */
-	private static function peopleText(array $people): string {
-		return $people === [] ? '—' : implode(', ', array_map(static fn (array $person): string =>
-			PlanText::inline($person['display_name']) . ' (' . PlanText::inline($person['id']) . ')', $people));
+	/** @param list<array<string,mixed>> $people Visible portion of the eligible accounts. @param int $total Full account count.
+	 * @return string One escaped list with notice types and an explicit truncation count. */
+	private static function peopleText(array $people, int $total): string {
+		$rows = [];
+		foreach ($people as $person) {
+			$name = PlanText::inline($person['display_name']) . ' (' . PlanText::inline($person['id']) . ')';
+			$notices = array_filter([
+				$person['board_notice'] ? Translator::t('board share notice') : null,
+				$person['assignment_notice'] ? Translator::t('card assignment notice') : null,
+			]);
+			$rows[] = '- ' . $name . ($notices === [] ? '' : ' — ' . implode(', ', $notices));
+		}
+		if (count($people) < $total) {
+			$rows[] = Translator::t('Showing %1$s of %2$s people.', [(string)count($people), (string)$total]);
+		}
+		return Translator::t('People gaining access: %s', [$rows === [] ? '—' : "\n" . implode("\n", $rows)]);
 	}
 }

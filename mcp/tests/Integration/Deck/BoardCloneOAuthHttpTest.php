@@ -14,11 +14,11 @@ use PHPUnit\Framework\Attributes\Group;
 /** Verifies native structure, audience, notifications and OAuth grant discovery. */
 #[Group('deck')]
 final class BoardCloneOAuthHttpTest extends OAuthDeckTestCase {
-	/** @return void Prove the audited Deck 1.19.4 clone through the app's ordinary OAuth endpoint. */
+	/** @return void Prove the Deck clone through the app's ordinary OAuth endpoint. */
 	public function testNativeBoardCopy(): void {
 		$version = Server::get(\OCP\App\IAppManager::class)->getAppVersion('deck');
-		if ($version !== '1.19.4') {
-			self::markTestSkipped('Deck 1.19.4 native clone proof');
+		if (version_compare($version, '1.18.5', '<')) {
+			self::markTestSkipped('Native proof requires Deck 1.18.5 or later');
 		}
 		$this->withDeck(function (McpClient $client, array $own, array $other, \Closure $snapshot): void {
 			$direct = $snapshot()[1]['boards'][$other['boardId']]['owner'];
@@ -41,8 +41,8 @@ final class BoardCloneOAuthHttpTest extends OAuthDeckTestCase {
 			self::assertSame(count($source['labels']), $plan->structured()['label_count']);
 			self::assertSame(['Q3 inbox', 'Q3 target'], array_column($plan->structured()['lists'], 'title'));
 			$recipients = [$direct, 'mcp-it-deck-editor', 'mcp-it-deck-reader'];
-			self::assertEqualsCanonicalizing($recipients, array_column($plan->structured()['board_notices'], 'id'));
-			self::assertSame([$direct], array_column($plan->structured()['assignment_notices'], 'id'));
+			self::assertEqualsCanonicalizing($recipients, array_column(array_filter($plan->structured()['people'], static fn (array $p): bool => $p['board_notice']), 'id'));
+			self::assertSame([$direct], array_column(array_filter($plan->structured()['people'], static fn (array $p): bool => $p['assignment_notice']), 'id'));
 			$approval = $input + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']];
 			$shared = $client->tool($tool, $approval);
 			self::assertTrue($shared->structured()['requiresConfirmation'] ?? false, $shared->describe());
@@ -66,6 +66,17 @@ final class BoardCloneOAuthHttpTest extends OAuthDeckTestCase {
 			self::assertSame($sourceRows['labels'], array_intersect_key($after['labels'], $sourceRows['labels']));
 			self::assertSame($sourceRows['dependencies'], $after['dependencies']);
 			self::assertSame($sourceRows['links'], $after['links']);
+			DeckFixture::run($direct, 'oauth-owned-share-read', $other + ['with' => $this->uid]);
+			$foreign = ['board_id' => $other['boardId']];
+			$plan = $client->tool($tool, $foreign);
+			self::assertTrue($plan->structured()['original_owner_loses_access'] ?? false, $plan->describe());
+			$receipt = $client->tool($tool, $foreign + ['confirm' => true, 'confirm_shared' => true,
+				'plan_state' => $plan->structured()['plan_state']]);
+			self::assertTrue($receipt->structured()['confirmed'] ?? false, $receipt->describe());
+			$access = DeckFixture::run($this->uid, 'oauth-owned-members-read', [
+				'boardId' => $receipt->structured()['board_id'], 'recipient' => $direct,
+			]);
+			self::assertFalse($access['readable']);
 		});
 	}
 }

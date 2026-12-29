@@ -83,6 +83,25 @@ final class ImapProbe {
 	}
 
 	/**
+	 * Changes the flags of messages as another mail program would, and optionally expunges the ones marked \Deleted.
+	 *
+	 * @param string $name folder name
+	 * @param string $uids UID set, as in 1:* or 3,4
+	 * @param string $change STORE item with its flags, as in -FLAGS.SILENT (\Seen)
+	 * @param bool $expunge whether to expunge afterwards
+	 * @return void
+	 * @throws RuntimeException when the server refuses
+	 */
+	public function store(string $name, string $uids, string $change, bool $expunge = false): void {
+		$this->command('SELECT ' . self::quote($name));
+		$this->command("UID STORE $uids $change");
+		if ($expunge) {
+			$this->command('EXPUNGE');
+		}
+		$this->command('UNSELECT');
+	}
+
+	/**
 	 * The state of every folder, read without changing anything: attributes, message count, UID validity, next UID,
 	 * highest modification sequence and the flags of every message by UID.
 	 *

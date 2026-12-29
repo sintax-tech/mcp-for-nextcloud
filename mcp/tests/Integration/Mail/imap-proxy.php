@@ -1,0 +1,65 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+/*
+ * A loopback TCP proxy to the throwaway IMAP server of a Mail cell, started by ImapProxy: it logs each connection and
+ * each UID STORE, and can lose the connection at one of them, after the server answered and before the client hears it.
+ *
+ * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none>
+ */
+[, $port, $host, $imapPort, $log, $cutAt] = $argv;
+$write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
+$server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
+$write('ready');
+$peers = [];
+$sockets = [];
+$stores = 0;
+$drop = static function (int $id) use (&$peers, &$sockets): void {
+	foreach ([$id, $peers[$id]] as $end) {
+		fclose($sockets[$end]);
+		unset($sockets[$end], $peers[$end]);
+	}
+};
+while (true) {
+	$ready = [$server, ...array_values($sockets)];
+	$none = null;
+	if (stream_select($ready, $none, $none, 60) === false) {
+		exit(1);
+	}
+	foreach ($ready as $socket) {
+		if ($socket === $server) {
+			$client = stream_socket_accept($server);
+			$upstream = stream_socket_client("tcp://$host:$imapPort");
+			$sockets[(int)$client] = $client;
+			$sockets[(int)$upstream] = $upstream;
+			$peers[(int)$client] = (int)$upstream;
+			$peers[(int)$upstream] = (int)$client;
+			$fromClient[(int)$client] = true;
+			$write('connect');
+			continue;
+		}
+		$id = (int)$socket;
+		if (!isset($sockets[$id])) {
+			continue;
+		}
+		$data = fread($socket, 65536);
+		if ($data === '' || $data === false) {
+			$drop($id);
+			continue;
+		}
+		fwrite($sockets[$peers[$id]], $data);
+		if (isset($fromClient[$id]) && preg_match('/^\S+ UID STORE /m', $data) === 1) {
+			$write('store');
+			if (++$stores === (int)$cutAt) {
+				// The server has done it once it answers; the client never hears that.
+				fread($sockets[$peers[$id]], 65536);
+				$write('cut');
+				$drop($id);
+			}
+		}
+	}
+}

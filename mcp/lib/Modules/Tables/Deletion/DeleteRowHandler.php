@@ -37,9 +37,8 @@ final class DeleteRowHandler {
 			$plan['warnings'] = [['message' => DeletionMessages::rowChanged()], ...$plan['warnings'] ?? []];
 			throw new PlanChanged($plan);
 		}
-		$shared = TablesSharedGuard::confirm($prepared, $plan['target']);
-		if ($shared !== null) {
-			return $shared;
+		if (isset($plan['shared']) && !$prepared->request->confirmShared) {
+			return TablesSharedGuard::request($plan['target'], DeletionMessages::shared($prepared->target->ownedByCaller));
 		}
 		$whole = $this->remover->remove($prepared, $userId);
 		return ToolResult::json(['status' => 'deleted', 'target' => $plan['target'], 'recoverable' => false]

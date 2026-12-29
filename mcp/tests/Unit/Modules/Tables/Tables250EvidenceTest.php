@@ -59,11 +59,11 @@ final class Tables250EvidenceTest extends TestCase {
 		}
 	}
 
-	/** @return void The deletion calls, their files and their signatures are the ones read in the 2.4.0 and 2.5.0 releases. */
+	/** @return void The calls of the deletions and of the total, their files and their signatures are the ones read in the 2.4.0 and 2.5.0 releases. */
 	public function testPinnedSourceHasTheDeletionCalls(): void {
 		$reference = self::fixture('tables-2.4.0');
 		$release = self::fixture('tables-2.5.0');
-		foreach (DeletionApiShape::MEMBERS as [$class, $method, $parameters]) {
+		foreach ([...DeletionApiShape::MEMBERS, ...TablesWriteCapabilities::TOTAL_MEMBERS] as [$class, $method, $parameters]) {
 			$names = array_map(static fn (array $parameter): string => $parameter['name'] . ($parameter['optional'] ? '?' : ''), $parameters);
 			foreach ([$reference['surfaces'][$class], array_replace($reference['surfaces'][$class], $release['surfaceChanges'][$class] ?? [])] as $surface) {
 				self::assertSame($names, $surface['methods'][$method], $class . '::' . $method);
@@ -77,7 +77,7 @@ final class Tables250EvidenceTest extends TestCase {
 	public function testOlderReleasesHaveTheSameCallsOrStayClosed(): void {
 		$server = static fn (string $major): array => (require __DIR__ . '/../../../fixtures/nextcloud-api/' . $major . '.php')['classes'];
 		$surfaces = $server('35') + self::fixture('schema-api-surfaces')['pins']['2.2.2']['surfaces'];
-		foreach (DeletionApiShape::MEMBERS as [$class, $method, $parameters]) {
+		foreach ([...DeletionApiShape::MEMBERS, ...TablesWriteCapabilities::TOTAL_MEMBERS] as [$class, $method, $parameters]) {
 			self::assertSame(array_map(static fn (array $parameter): string => $parameter['name'] . ($parameter['optional'] ? '?' : ''), $parameters), $surfaces[$class]['methods'][$method], $class . '::' . $method);
 			self::assertSame(array_column($parameters, 'type'), $surfaces[$class]['types'][$method], $class . '::' . $method);
 		}

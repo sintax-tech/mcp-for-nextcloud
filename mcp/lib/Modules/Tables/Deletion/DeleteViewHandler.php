@@ -38,8 +38,8 @@ final class DeleteViewHandler {
 			$plan['warnings'] = [['message' => DeletionMessages::viewChanged()], ...$plan['warnings'] ?? []];
 			throw new PlanChanged($plan);
 		}
-		if (!$owned && ($arguments['confirm_shared'] ?? false) !== true) {
-			return TablesSharedGuard::request($plan['target']);
+		if (isset($plan['shared']) && ($arguments['confirm_shared'] ?? false) !== true) {
+			return TablesSharedGuard::request($plan['target'], DeletionMessages::shared($owned));
 		}
 		$whole = $this->remover->remove($viewId, $userId);
 		return ToolResult::json(['status' => 'deleted', 'target' => $plan['target'], 'table' => $plan['table'], 'recoverable' => false,

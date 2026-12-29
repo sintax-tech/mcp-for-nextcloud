@@ -26,6 +26,9 @@ trait FakeTablesDeletions {
 	/** @var bool nothing can be read back once a deletion ran */
 	public bool $blindAfterDeletion = false;
 
+	/** @var bool a read of the row with every column of its table fails */
+	public bool $wholeRowFails = false;
+
 	/** @var \Throwable|null what the metadata of a deleted object throws */
 	private ?\Throwable $blind = null;
 

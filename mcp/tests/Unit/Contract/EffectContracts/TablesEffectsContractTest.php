@@ -169,6 +169,8 @@ final class TablesEffectsContractTest extends TestCase {
 			->changing(function (): void {
 				$this->app->sharing('view', WriteScene::VIEW, 'user', 'frank', 'read');
 			})
+			->confirmingWith(static fn (object $body, array $args): array => $args + ['confirm' => true, 'confirm_shared' => true,
+				'plan_state' => $body->result->structuredContent->plan_state])
 			->withoutVisibility('Tables views live in the Tables database, not in Files: no system tag or excluded folder can hide a view from MCP');
 		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
 	}

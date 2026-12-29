@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Tables\Checking\TableReferences;
 use OCA\Mcp\Modules\Tables\Deletion\{DeleteRowHandler, DeleteRowPreview, DeleteViewHandler, DeleteViewPreview, RowDeletionPlan, ViewDeletionPlan};
-use OCA\Mcp\Modules\Tables\Integration\{NativeTableParents, NativeViewCandidates, RowBatchReader, RowRemover, SchemaServices, SchemaTargetReader, TableMetadataServices, ViewDependents, ViewRemover};
+use OCA\Mcp\Modules\Tables\Integration\{NativeTableParents, NativeViewCandidates, NodeAudience, RowBatchReader, RowCounter, RowFingerprint, RowRemover, SavedViewFilter, SchemaServices, SchemaTargetReader, TableMetadataServices, ViewDependents, ViewRemover};
 use OCA\Mcp\Modules\Tables\Reading\{ColumnLookup, RelationUses, RowReader, RowTotal, TablesDiscovery};
 use OCA\Mcp\Modules\Tables\Writing\RowWriteFlow;
 use OCA\Mcp\Tests\Unit\Modules\Tables\TableScopeScene;
@@ -63,13 +63,14 @@ final class DeletionRig {
 		$reader = new RowReader($app, $columns, $session, $states);
 		$uses = new RelationUses(new TablesDiscovery($app), new NativeViewCandidates($app, $metadata), $columns, $reader, $references, $parents);
 		$targets = new SchemaTargetReader($schema);
-		$rows = new RowDeletionPlan($part($flow, 'preflight'), $part($flow, 'plans'), new RowBatchReader($app), $uses, $states);
-		$views = new ViewDeletionPlan($targets, $schema, new ViewDependents($targets, $app), $uses, TablesScene::links($test), $states);
+		$audience = new NodeAudience($targets, $schema);
+		$rows = new RowDeletionPlan($part($flow, 'preflight'), $part($flow, 'plans'), new RowBatchReader($app), $uses, $audience, new RowFingerprint($app, $session), $states);
+		$views = new ViewDeletionPlan($targets, $schema, $audience, new SavedViewFilter($columns), new ViewDependents($targets, $app), $uses, TablesScene::links($test), $states);
 		$this->row = new DeleteRowHandler($rows, new RowRemover($app, $session, $references, $parents));
 		$this->rowPreview = new DeleteRowPreview($rows);
 		$this->view = new DeleteViewHandler($views, new ViewRemover($schema, $references, $parents));
 		$this->viewPreview = new DeleteViewPreview($views);
-		$this->total = new RowTotal($app, $session, $columns, $reader);
+		$this->total = new RowTotal(new RowCounter($app, $session, TablesRowsWiring::capabilities($app->version())), $columns, $reader);
 	}
 
 	/** @return list<object> the handlers and previews, for the container of a module */

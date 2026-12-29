@@ -16,18 +16,18 @@ final class DeletionMessages {
 		. 'native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view '
 		. 'does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of '
 		. 'other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its '
-		. 'plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.';
+		. 'plan_state. A row that changed since the plan is not deleted. When the plan says shared, it also needs confirm_shared: true.';
 
 	/** Description of tables_delete_view in tools/list. */
 	public const TOOL_VIEW = 'Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, '
 		. 'filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the '
-		. 'answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and '
-		. 'repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned '
-		. 'by somebody else also needs confirm_shared: true.';
+		. 'answer is the plan with the saved filter, the shares that go with it, who loses access, and the applications the user can see that show the view; show it, ask, and '
+		. 'repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. When the plan '
+		. 'says shared, it also needs confirm_shared: true.';
 
 	/** Description of confirm_shared. */
-	public const CONFIRM_SHARED = 'Set to true, after the user agreed, to delete from a table owned by somebody else; the change is '
-		. 'seen by everybody the table is shared with.';
+	public const CONFIRM_SHARED = 'Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or '
+		. 'its owner shared it or the view. Everybody with access sees the deletion.';
 
 	/** Guide note of the deletions. */
 	public const GUIDE_NOTE = 'tables_delete_row deletes one row and tables_delete_view one view per call, for good: Tables has no trash. '
@@ -37,6 +37,26 @@ final class DeletionMessages {
 	/** Prevents construction of these static messages. */
 	private function __construct() {
 	}
+
+	/** @param bool $owned whether the table is the user's own @return string who else sees the deletion */
+	public static function shared(bool $owned): string {
+		return $owned ? Translator::t('Other people have access through a share: the deletion is seen by everybody it is shared with.') : RowWriteMessages::shared();
+	}
+
+	/** @param int $group group of rules, from 1 @param string $rules its inert rules @return string one group of the saved filter */
+	public static function filter(int $group, string $rules): string { return Translator::t('Saved filter, group %1$s: %2$s', [(string)$group, $rules]); }
+
+	/** @return string how the groups of a filter combine */
+	public static function filterGroups(): string { return Translator::t('A row is in the view when it meets every rule of at least one group of the saved filter.'); }
+
+	/** @return string a rule on a column the user cannot see */
+	public static function hiddenRule(): string { return Translator::t('a rule you cannot see'); }
+
+	/** @param string $who inert receiver @return string a share that goes, with no proof that the access goes too */
+	public static function mayLoseAccess(string $who): string { return Translator::t('Share removed, may lose access: %s', [$who]); }
+
+	/** @param string $who inert receiver @return string a share that goes, for who has the table or another view */
+	public static function keepsAccess(string $who): string { return Translator::t('Share removed, still has access another way: %s', [$who]); }
 
 	/** @return string message of a row plan */
 	public static function rowPlan(): string { return Translator::t('Nothing was deleted yet. Tables has no trash: once deleted, this row cannot be restored.'); }

@@ -43,14 +43,15 @@ final class TablesSharedGuard {
 
 	/**
 	 * @param array<string, mixed> $target the target as the plan shows it
+	 * @param string|null $message who else sees the change, null for a table shared with the user
 	 * @return array{content: list<array{type:string, text:string}>} the answer that asks for the shared confirmation
 	 */
-	public static function request(array $target): array {
+	public static function request(array $target, ?string $message = null): array {
 		return ToolResult::json([
 			'requiresConfirmation' => true,
 			'scope' => 'shared',
 			'target' => $target,
-			'message' => RowWriteMessages::shared(),
+			'message' => $message ?? RowWriteMessages::shared(),
 			'advice' => CommonMessages::confirmAdvice(),
 		]);
 	}

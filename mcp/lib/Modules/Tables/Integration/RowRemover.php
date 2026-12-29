@@ -19,7 +19,7 @@ use OCA\Mcp\Modules\Tables\Writing\{RowWritePrepared, RowWriteRefusal};
  * database transaction and only then tells its listeners, so an error may come after the row is gone. The row is looked
  * for again in every case, and its own absence decides the answer.
  */
-class RowRemover {
+final class RowRemover {
 	/**
 	 * @param TablesServices $services resolver of the Tables services
 	 * @param TablesSessionGuard $session checks the session is the caller's, which Tables uses for the right to delete through a view

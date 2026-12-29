@@ -16,7 +16,7 @@ use OCA\Mcp\Modules\Tables\Presentation\DeletionMessages;
  * applications before the view itself, each on its own, so a view that is still there after an error may already have
  * lost them. The rows belong to the table and are not touched.
  */
-class ViewRemover {
+final class ViewRemover {
 	/**
 	 * @param SchemaServices $services native services behind the session check
 	 * @param TableReferences $references scope of the user

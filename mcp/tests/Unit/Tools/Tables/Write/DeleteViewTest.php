@@ -39,20 +39,31 @@ final class DeleteViewTest extends TestCase {
 		$plan = $rig->viewPreview->preview(['view_id' => 41], 'alice');
 		$this->assertSame([], $this->app->callsOf('ViewService', 'delete'), 'the plan deletes nothing');
 		$this->assertSame([['viewId' => 41, 'url' => TablesScene::BASE . '#/view/41', 'title' => 'View 41'], ['tableId' => 1, 'title' => 'Table 1']], [$plan['target'], $plan['table']]);
-		// Carol opens the whole table and sales has it shared: neither loses it.
-		$this->assertSame([['type' => 'user', 'id' => 'bob', 'name' => 'Bob'], ['type' => 'group', 'id' => 'staff', 'name' => 'Staff'], ['type' => 'link']], $plan['losesAccess']);
+		// Carol opens the whole table and sales has it shared: neither loses it. The members of staff may have another way.
+		$this->assertSame([
+			['type' => 'user', 'id' => 'bob', 'name' => 'Bob', 'access' => 'lost'], ['type' => 'user', 'id' => 'carol', 'name' => 'Carol', 'access' => 'kept'],
+			['type' => 'group', 'id' => 'staff', 'name' => 'Staff', 'access' => 'unknown'], ['type' => 'group', 'id' => 'sales', 'name' => 'Sales', 'access' => 'kept'],
+			['type' => 'link', 'access' => 'lost'],
+		], $plan['sharesRemoved']);
+		$this->assertSame([[['columnId' => 14, 'column' => 'Secret', 'operator' => 'is-equal', 'value' => 'ok']]], $plan['filter']);
 		$this->assertSame([['id' => 8, 'name' => 'Portal']], $plan['applications']);
 		$this->assertSame([['type' => 'table', 'id' => 3, 'title' => 'Table 3', 'columnId' => 51, 'column' => 'Client']], $plan['usedBy']);
-		$this->assertSame([DeletionMessages::rowsStay(), DeletionMessages::applicationsVisibleOnly(), DeletionMessages::viewUsesVisibleOnly()], $plan['notes']);
+		$this->assertSame([DeletionMessages::rowsStay(), DeletionMessages::applicationsVisibleOnly(), DeletionMessages::viewUsesVisibleOnly(), DeletionMessages::shared(true)], $plan['notes']);
 		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), 'tables_delete_view', $plan);
-		foreach (['`view 41` View 41', 'Loses access: Bob (`bob`)', 'Loses access: group Staff (`staff`)', 'Loses access: ' . DeletionMessages::publicLink(),
+		foreach (['`view 41` View 41', 'Loses access: Bob (`bob`)', 'Share removed, may lose access: group Staff (`staff`)', 'Share removed, still has access another way: Carol (`carol`)',
+			'Saved filter, group 1: **Secret** `is-equal` ok', 'Loses access: ' . DeletionMessages::publicLink(),
 			'Leaves the application: Portal', DeletionMessages::viewPlan(), DeletionMessages::viewUsed()] as $shown) {
 			$this->assertStringContainsString($shown, $text);
 		}
 		$this->assertStringNotContainsString('secret-token', (string)json_encode($plan));
 		$this->assertStringNotContainsString('Private', (string)json_encode($plan));
 
-		$receipt = $this->json($rig->view->handle(['view_id' => 41, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+		$confirmed = ['view_id' => 41, 'confirm' => true, 'plan_state' => $plan['plan_state']];
+		$this->assertTrue($plan['shared']);
+		$asked = $this->json($rig->view->handle($confirmed, 'alice'));
+		$this->assertSame(['shared', DeletionMessages::shared(true)], [$asked['scope'], $asked['message']]);
+		$this->assertTrue($this->app->hasView(41));
+		$receipt = $this->json($rig->view->handle($confirmed + ['confirm_shared' => true], 'alice'));
 		$this->assertSame(['deleted', $plan['target'], $plan['table'], [DeletionMessages::rowsStay()]], [$receipt['status'], $receipt['target'], $receipt['table'], $receipt['notes']]);
 		$this->assertFalse($this->app->hasView(41));
 		$this->assertSame([5, 6], $this->app->rowIds(1));
@@ -64,7 +75,9 @@ final class DeleteViewTest extends TestCase {
 		$this->app->grant('erin', 'view', 41, 'manage');
 		$rig = DeletionRig::of($this, $this->app, 'erin');
 		$plan = $rig->viewPreview->preview(['view_id' => 41], 'erin');
-		$this->assertSame(['bob', 'carol', 'staff', 'sales', null], array_map(static fn (array $r): ?string => $r['id'] ?? null, $plan['losesAccess']));
+		$this->assertSame([['bob', 'unknown'], ['carol', 'unknown'], ['staff', 'unknown'], ['sales', 'unknown'], [null, 'lost']],
+			array_map(static fn (array $share): array => [$share['id'] ?? null, $share['access']], $plan['sharesRemoved']));
+		$this->assertSame([[['hidden' => true]]], $plan['filter'], 'a rule on a column the view hides');
 		$this->assertTrue($plan['shared']);
 		$this->assertContains(DeletionMessages::tableAccessUnknown(), $plan['notes']);
 		$this->assertContains(RowWriteMessages::shared(), $plan['notes']);
@@ -86,12 +99,52 @@ final class DeleteViewTest extends TestCase {
 		}
 	}
 
+	/** @return void a view nobody else has needs one confirmation, and its table being shared does not change that */
+	public function testAPrivateViewNeedsOneConfirmation(): void {
+		$this->app->withView(42, 1, [11]);
+		$rig = DeletionRig::of($this, $this->app);
+		$plan = $rig->viewPreview->preview(['view_id' => 42], 'alice');
+		$this->assertSame([[], [], false], [$plan['filter'], $plan['sharesRemoved'], isset($plan['shared'])]);
+		$this->assertSame('deleted', $this->json($rig->view->handle(['view_id' => 42, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'))['status']);
+	}
+
+	/** @return void a person with another view of the table keeps an access */
+	public function testAnotherViewOfTheTableIsAnAccess(): void {
+		$this->app->withView(42, 1, [11])->grant('bob', 'view', 42, 'read');
+		$plan = DeletionRig::of($this, $this->app)->viewPreview->preview(['view_id' => 41], 'alice');
+		$this->assertSame(['bob', 'kept'], [$plan['sharesRemoved'][0]['id'], $plan['sharesRemoved'][0]['access']]);
+	}
+
+	/** @return void the saved filter is shown whole, with the label of an option, and text of others stays inert */
+	public function testTheSavedFilterIsShownInert(): void {
+		$this->app->withView(41, 1, [11, 13], [], json_encode([
+			[['columnId' => 11, 'operator' => 'contains', 'value' => "[x](https://evil.example)\n# Title"], ['columnId' => 13, 'operator' => 'is-equal', 'value' => '@selection-id-2']],
+			[['columnId' => -4, 'operator' => 'is-lower-than', 'value' => '2026-01-01']],
+		]));
+		$plan = DeletionRig::of($this, $this->app)->viewPreview->preview(['view_id' => 41], 'alice');
+		$this->assertSame(['Status', 'Closed'], [$plan['filter'][0][1]['column'], $plan['filter'][0][1]['value']]);
+		$this->assertContains(DeletionMessages::filterGroups(), $plan['notes']);
+		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), 'tables_delete_view', $plan);
+		$this->assertStringContainsString('Saved filter, group 2: **created at** `is-lower-than` 2026-01-01', $text);
+		$this->assertStringContainsString('**Status** `is-equal` Closed', $text);
+		$this->assertStringNotContainsString('[x](https://evil.example)', $text);
+		$this->assertStringNotContainsString("\n# Title", $text);
+	}
+
+	/** @return void a stored filter Tables cannot read is announced, not shown as none */
+	public function testAnUnreadableFilterIsAnnounced(): void {
+		$this->app->withView(41, 1, [11], [], '{broken', null, []);
+		$plan = DeletionRig::of($this, $this->app)->viewPreview->preview(['view_id' => 41], 'alice');
+		$this->assertSame([[['hidden' => true]]], $plan['filter']);
+	}
+
 	/** @return void a new share, application or filter since the plan gives a new plan and keeps the view */
 	public function testAChangeSinceThePlanDeletesNothing(): void {
 		foreach ([
 			fn () => $this->app->sharing('view', 41, 'user', 'frank', 'read'),
 			fn () => $this->app->withApplication(11, 'New', ['alice'], [41]),
 			fn () => $this->app->withView(41, 1, [11, 12]),
+			fn () => $this->app->sharing('table', 1, 'group', 'staff', 'read'),
 		] as $change) {
 			$this->setUp();
 			$rig = DeletionRig::of($this, $this->app);
@@ -116,7 +169,7 @@ final class DeleteViewTest extends TestCase {
 			$this->app->blindAfterDeletion = $case === 'blind';
 			$this->app->deletion = $case === 'blind' ? 'ok' : $case;
 			try {
-				$answer = $this->json($rig->view->handle(['view_id' => 41, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+				$answer = $this->json($rig->view->handle(['view_id' => 41, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice'));
 				$this->assertNull($message, $case);
 				$this->assertSame([DeletionMessages::rowsStay(), DeletionMessages::deletedThenFailed()], $answer['notes']);
 			} catch (UncertainWriteFailure $failure) {

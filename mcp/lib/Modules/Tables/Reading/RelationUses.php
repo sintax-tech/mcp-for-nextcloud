@@ -16,10 +16,10 @@ use OCA\Mcp\Modules\Tables\Presentation\TablesText;
  * keeps such a relation when its target is deleted, and it then leads nowhere. This never proves that nothing else uses
  * the target: other people's tables stay unseen, and the search is bounded.
  */
-class RelationUses {
+final class RelationUses {
 	/** Most tables and views whose columns are read. */
 	private const MAX_NODES = 200;
-	/** Most relation columns whose rows are counted. */
+	/** Most places a relation column is shown in whose rows are counted. */
 	private const MAX_COLUMNS = 20;
 
 	/**
@@ -70,13 +70,17 @@ class RelationUses {
 	 */
 	public function ofView(int $viewId, string $userId): array {
 		$found = $this->columns($userId, static fn (array $settings): bool => ($settings['relationType'] ?? null) === 'view' && (int)($settings['targetId'] ?? 0) === $viewId);
-		return ['uses' => $found['columns'], 'complete' => $found['complete']];
+		$once = [];
+		foreach ($found['columns'] as $column) {
+			$once[$column['columnId']] ??= $column;
+		}
+		return ['uses' => array_values($once), 'complete' => $found['complete']];
 	}
 
 	/**
 	 * @param string $userId authenticated user UID
 	 * @param \Closure(array<string, mixed>): bool $points whether the settings of a relation column point to the target
-	 * @return array{columns:list<array{type:string, id:int, title:string, columnId:int, column:string}>, complete:bool} matching columns, each once
+	 * @return array{columns:list<array{type:string, id:int, title:string, columnId:int, column:string}>, complete:bool} matching columns, once for each table or view that shows them: two views may show different rows
 	 */
 	private function columns(string $userId, \Closure $points): array {
 		$columns = [];
@@ -98,8 +102,8 @@ class RelationUses {
 				foreach ($native as $column) {
 					$data = (array)$column->jsonSerialize();
 					$columnId = (int)($data['id'] ?? 0);
-					if (($data['type'] ?? '') === 'relation' && !isset($columns[$columnId]) && $points((array)($data['customSettings'] ?? []))) {
-						$columns[$columnId] = ['type' => $type, 'id' => $id, 'title' => TablesText::display($node->getTitle()),
+					if (($data['type'] ?? '') === 'relation' && $points((array)($data['customSettings'] ?? []))) {
+						$columns[] = ['type' => $type, 'id' => $id, 'title' => TablesText::display($node->getTitle()),
 							'columnId' => $columnId, 'column' => TablesText::display($data['title'] ?? '')];
 					}
 				}
@@ -107,6 +111,6 @@ class RelationUses {
 				$complete = false;
 			}
 		}
-		return ['columns' => array_values($columns), 'complete' => $complete && count($nodes) <= self::MAX_NODES];
+		return ['columns' => $columns, 'complete' => $complete && count($nodes) <= self::MAX_NODES];
 	}
 }

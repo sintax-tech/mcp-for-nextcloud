@@ -39,4 +39,13 @@ final class CellPlanText {
 		$shown = PlanText::inline($text, self::SHOWN);
 		return PlanText::isPlain($text) ? $shown : PlanText::inexact($shown);
 	}
+
+	/** @param string $name column name @return string the name in bold and inert; the card marks one it cuts or flattens */
+	public static function name(string $name): string {
+		if (!PlanText::onCard()) {
+			return PlanText::strongIdentifier($name);
+		}
+		$shown = PlanText::strong($name);
+		return PlanText::isPlain($name) && mb_strlen($name) <= PlanText::INLINE_MAX ? $shown : PlanText::inexact($shown);
+	}
 }

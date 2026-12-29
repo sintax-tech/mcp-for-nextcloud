@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
-use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanChanged, PlanRenderer};
+use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanCard, PlanChanged, PlanRenderer};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Tables\Checking\TableScopeRefusal;
 use OCA\Mcp\Modules\Tables\Presentation\{DeletionMessages, RowWriteMessages, TablesMessages};
@@ -101,6 +101,67 @@ final class DeleteRowTest extends TestCase {
 		$this->assertSame('deleted', self::json($rig->row->handle($confirmed + ['confirm_shared' => true], 'carol'))['status']);
 	}
 
+	/** @return void an own table that others have, whole or through a view, waits for the shared confirmation as well */
+	public function testAnOwnSharedTableNeedsTheSharedConfirmation(): void {
+		foreach ([['table', 1, 'user', 'bob'], ['table', 1, 'group', 'staff'], ['view', 41, 'user', 'bob'], ['view', 41, 'link', 'secret-token']] as [$type, $id, $kind, $receiver]) {
+			$this->setUp();
+			$this->app->sharing($type, $id, $kind, $receiver, 'read');
+			$rig = DeletionRig::of($this, $this->app);
+			$arguments = ['table_id' => 1, 'row_id' => 5];
+			$plan = $rig->rowPreview->preview($arguments, 'alice');
+			$this->assertTrue($plan['shared'], "$type $kind");
+			$this->assertContains(DeletionMessages::shared(true), $plan['notes']);
+			$confirmed = $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']];
+			$answer = self::json($rig->row->handle($confirmed, 'alice'));
+			$this->assertSame([true, 'shared', DeletionMessages::shared(true)], [$answer['requiresConfirmation'], $answer['scope'], $answer['message']]);
+			$this->assertSame([], $this->app->callsOf('RowService', 'delete'));
+			$this->assertSame('deleted', self::json($rig->row->handle($confirmed + ['confirm_shared' => true], 'alice'))['status']);
+		}
+	}
+
+	/** @return void a column the view hides, changed in the same second as the last edit, still voids the plan and is never shown */
+	public function testAHiddenColumnChangedInTheSameSecondDeletesNothing(): void {
+		$this->app->grant('erin', 'view', 41, 'delete')->withRow(1, 5, [11 => 'Alpha', 12 => 10.0, 14 => 'ok', 23 => 'hidden-before']);
+		$rig = DeletionRig::of($this, $this->app, 'erin');
+		$arguments = ['view_id' => 41, 'row_id' => 5];
+		$plan = $rig->rowPreview->preview($arguments, 'erin');
+		$this->app->withRow(1, 5, [11 => 'Alpha', 12 => 10.0, 14 => 'ok', 23 => 'hidden-after']);
+		try {
+			$rig->row->handle($arguments + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'erin');
+			$this->fail('an old plan deleted the row');
+		} catch (PlanChanged $changed) {
+			$this->assertNotSame($plan['plan_state'], $changed->plan['plan_state']);
+			$this->assertStringNotContainsString('hidden-', (string)json_encode([$plan, $changed->plan]));
+		}
+		$this->assertSame([], $this->app->callsOf('RowService', 'delete'));
+		$this->assertSame([5, 6], $this->app->rowIds(1));
+	}
+
+	/** @return void a row whose hidden cells cannot be read gets no plan */
+	public function testARowThatCannotBeReadWholeIsRefused(): void {
+		$this->app->grant('erin', 'view', 41, 'delete');
+		$rig = DeletionRig::of($this, $this->app, 'erin');
+		$this->app->wholeRowFails = true;
+		$this->refusal(fn () => $rig->rowPreview->preview(['view_id' => 41, 'row_id' => 5], 'erin'));
+		$this->assertSame([], $this->app->callsOf('RowService', 'delete'));
+	}
+
+	/** @return void a value or column name the card cuts is marked, so the whole plan is repeated in the chat */
+	public function testACutValueOrColumnNameGoesToTheChat(): void {
+		$long = str_repeat('á', 650);
+		$module = TablesHandlers::module($this, TablesScene::app());
+		$chat = function () use ($module): bool {
+			$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+			return PlanRenderer::result($module, 'tables_delete_row', $plan, true, false)['structuredContent'][PlanCard::KEY]['replyInChat'] ?? false;
+		};
+		$this->assertFalse($chat(), 'a short row fits the card');
+		$this->app->withRow(1, 5, [11 => $long, 14 => 'ok']);
+		$this->assertTrue($chat(), 'value cut by bytes');
+		$this->setUp();
+		$this->app->withColumn(['id' => 24, 'tableId' => 1, 'title' => str_repeat('n', 201)]);
+		$this->assertTrue($chat(), 'column name cut');
+	}
+
 	/** @return void a value, the title or a new relation since the plan gives a new plan and keeps the row */
 	public function testAChangeSinceThePlanDeletesNothing(): void {
 		foreach ([
@@ -136,6 +197,17 @@ final class DeleteRowTest extends TestCase {
 		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), 'tables_delete_row', $plan);
 		$this->assertStringContainsString('Related rows in `table 3` Table 3, column Client: 2', $text);
 		$this->assertStringNotContainsString('table 4', $text);
+	}
+
+	/** @return void two views show the same relation column but not the same rows: each one is asked */
+	public function testEveryViewThatShowsTheRelationIsAsked(): void {
+		$this->app->withTable(3, 'bob')->withColumn($this->relation(51, 3))->withColumn(['id' => 52, 'tableId' => 3])
+			->withRow(3, 9, [51 => 5, 52 => 'second'])
+			->withView(43, 3, [51, 52], [], '[[{"columnId":52,"operator":"is-equal","value":"first"}]]')
+			->withView(44, 3, [51, 52], [], '[[{"columnId":52,"operator":"is-equal","value":"second"}]]')
+			->grant('alice', 'view', 43, 'read')->grant('alice', 'view', 44, 'read');
+		$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+		$this->assertSame([['view', 44, 51, 1]], array_map(static fn (array $use): array => [$use['type'], $use['id'], $use['columnId'], $use['rows']], $plan['usedBy']));
 	}
 
 	/** @return void a table outside the tables chosen for the account is refused with the plan and with the confirmation */

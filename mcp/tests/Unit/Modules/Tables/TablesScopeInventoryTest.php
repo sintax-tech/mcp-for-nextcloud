@@ -48,6 +48,10 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\SchemaServices::class => ['get', 'version'],
 		Native\RowRemover::class => ['remove'],
 		Native\ViewRemover::class => ['remove'],
+		Native\RowCounter::class => ['count'],
+		Native\RowFingerprint::class => ['of'],
+		Native\NodeAudience::class => ['shared', 'table'],
+		Native\SavedViewFilter::class => ['of'],
 		Native\ViewDependents::class => ['access', 'applications'],
 		Native\ScopeNativeServices::class => ['get'],
 		Native\NativeTableParents::class => ['tableOf'],
@@ -135,8 +139,8 @@ final class TablesScopeInventoryTest extends TestCase {
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowRemover.php', 'Integration/ViewDependents.php',
-			'Reading/ColumnLookup.php', 'Reading/RowReader.php', 'Reading/RowTotal.php',
+			'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',
 		], $consumers, 'New raw reader/sink consumer needs a scope route and behavioral regression');

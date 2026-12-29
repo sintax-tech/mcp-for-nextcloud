@@ -11,6 +11,8 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient};
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -131,6 +133,45 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 		$this->assertSame('deleted', $this->confirmed('tables_delete_row', $arguments, $again)['status']);
 	}
 
+	/** @return void a column the view hides, changed with the same edit time, voids the plan; its value is never shown */
+	public function testAHiddenColumnChangedInTheSameSecondKeepsTheRow(): void {
+		$view = $this->view([], ['title']);
+		$this->share('view', $view, WriteCellScene::EDITOR, ['permissionDelete' => true]);
+		$arguments = ['view_id' => $view, 'row_id' => $this->rows[1]];
+		$plan = $this->plan('tables_delete_row', $arguments, WriteCellScene::EDITOR);
+		$this->assertSame([$this->columns['title']], array_column($plan['values'], 'columnId'));
+		$same = $this->plan('tables_delete_row', $arguments, WriteCellScene::EDITOR);
+		$this->assertSame($plan['plan_state'], $same['plan_state'], 'an unchanged row keeps its plan');
+		$edited = $this->editTime($this->rows[1]);
+		$this->api('PUT', '/rows/' . $this->rows[1], ['viewId' => null, 'data' => [(string)$this->columns['amount'] => 987654]]);
+		$this->editTime($this->rows[1], $edited);
+		$again = $this->confirmed('tables_delete_row', $arguments + ['confirm_shared' => true], $plan, WriteCellScene::EDITOR);
+		$this->assertTrue($again['requiresConfirmation'] ?? false, json_encode($again));
+		$this->assertNotSame($plan['plan_state'], $again['plan_state']);
+		$this->assertStringNotContainsString('987654', json_encode($again));
+		$this->assertSame($this->rows, $this->stored());
+		$this->observe('hidden column changed at the same edit time ' . $edited . ': new plan, row kept');
+	}
+
+	/** @return void a table only its views were shared of: the rows each view shows are counted, not only the first one's */
+	public function testEveryViewThatShowsTheRelationIsAsked(): void {
+		$other = (int)$this->api('POST', '/tables', ['title' => 'TB-49b visits', 'emoji' => null])['id'];
+		$this->created[] = "/tables/$other";
+		$new = fn (array $fields): int => (int)$this->api('POST', "/tables/$other/columns", $fields + ['mandatory' => false, 'description' => ''])['id'];
+		$kind = $new(['title' => 'Kind', 'type' => 'text', 'subtype' => 'line']);
+		$client = $new(['title' => 'Client', 'type' => 'relation', 'subtype' => '',
+			'customSettings' => ['relationType' => 'table', 'targetId' => $this->table, 'labelColumn' => $this->columns['title']]]);
+		$this->row($other, [$kind => 'second', $client => $this->rows[0]]);
+		$views = [];
+		foreach (['first', 'second'] as $value) {
+			$views[] = $view = $this->view([['columnId' => $kind, 'operator' => 'is-equal', 'value' => $value]], [$kind, $client], $other);
+			$this->share('view', $view, WriteCellScene::EDITOR);
+		}
+		$this->share('table', $this->table, WriteCellScene::EDITOR, ['permissionDelete' => true]);
+		$used = $this->plan('tables_delete_row', ['table_id' => $this->table, 'row_id' => $this->rows[0]], WriteCellScene::EDITOR)['usedBy'];
+		$this->assertSame([['view', $views[1], $client, 1]], array_map(static fn (array $use): array => [$use['type'], $use['id'], $use['columnId'], $use['rows']], $used), json_encode($used));
+	}
+
 	/** @return void rows of another table that point to the row, and relations that use a view, are in the plan */
 	public function testTheRelationsTheAccountSeesAreInThePlan(): void {
 		$view = $this->view([]);
@@ -158,9 +199,15 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 		$context = $this->context($view);
 		try {
 			$plan = $this->plan('tables_delete_view', ['view_id' => $view]);
-			$this->assertSame([WriteCellScene::VIEWER], array_column($plan['losesAccess'], 'id'), json_encode($plan));
+			$access = array_column($plan['sharesRemoved'], 'access', 'id');
+			ksort($access);
+			$expected = [WriteCellScene::VIEWER => 'lost', WriteCellScene::READER => 'kept'];
+			ksort($expected);
+			$this->assertSame($expected, $access, json_encode($plan));
+			$this->assertSame([['Amount', 'is-greater-than', '10']], array_map(static fn (array $rule): array => [$rule['column'], $rule['operator'], (string)$rule['value']], $plan['filter'][0]));
 			$this->assertSame([['id' => $context, 'name' => 'TB-49b portal']], $plan['applications']);
-			$receipt = $this->confirmed('tables_delete_view', ['view_id' => $view], $plan);
+			$this->assertSame('shared', $this->confirmed('tables_delete_view', ['view_id' => $view], $plan)['scope'], 'an own shared view asks as well');
+			$receipt = $this->confirmed('tables_delete_view', ['view_id' => $view, 'confirm_shared' => true], $plan);
 			$this->assertSame('deleted', $receipt['status'], json_encode($receipt));
 			$this->assertCount(1, $receipt['notes'], 'Tables reported no error');
 		} finally {
@@ -206,10 +253,10 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 		return $reply->structured() ?: json_decode($reply->text(), true, 512, JSON_THROW_ON_ERROR);
 	}
 
-	/** @param list<array<string, mixed>> $rules its saved filter, all of them together @return int a new view of the table with both columns */
-	private function view(array $rules): int {
-		$view = (int)$this->api('POST', "/tables/$this->table/views", ['title' => 'TB-49b view', 'emoji' => null])['id'];
-		$settings = array_map(static fn (int $id, int $order): array => ['columnId' => $id, 'order' => $order, 'readonly' => false, 'mandatory' => false], array_values($this->columns), [0, 1]);
+	/** @param list<array<string, mixed>> $rules its saved filter, all of them together @param list<int|string> $columns ids, or names of the columns of the table @param int|null $table its table, null for the one of the test @return int a new view */
+	private function view(array $rules, array $columns = ['title', 'amount'], ?int $table = null): int {
+		$view = (int)$this->api('POST', "/tables/" . ($table ?? $this->table) . "/views", ['title' => 'TB-49b view', 'emoji' => null])['id'];
+		$settings = array_map(fn (int|string $id, int $order): array => ['columnId' => $this->columns[$id] ?? $id, 'order' => $order, 'readonly' => false, 'mandatory' => false], $columns, array_keys($columns));
 		$this->api('PUT', "/views/$view", ['data' => ['columnSettings' => json_encode($settings, JSON_THROW_ON_ERROR)] + ($rules === [] ? [] : ['filter' => json_encode([$rules], JSON_THROW_ON_ERROR)])]);
 		return $view;
 	}
@@ -228,6 +275,20 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 	/** @param int $view view it shows @return int a new application of the owner */
 	private function context(int $view): int {
 		return (int)$this->ocs('POST', '/contexts', ['name' => 'TB-49b portal', 'iconName' => 'equalizer', 'description' => '', 'nodes' => [['id' => $view, 'type' => 1, 'permissions' => 1, 'order' => 0]]])['id'];
+	}
+
+	/** @param int $row row @param string|null $set time to put back, null to only read it @return string when Tables says it was last edited */
+	private function editTime(int $row, ?string $set = null): string {
+		$query = Server::get(IDBConnection::class)->getQueryBuilder();
+		$where = $query->expr()->eq('id', $query->createNamedParameter($row, IQueryBuilder::PARAM_INT));
+		if ($set !== null) {
+			$query->update('tables_row_sleeves')->set('last_edit_at', $query->createNamedParameter($set))->where($where)->executeStatement();
+			return $set;
+		}
+		$result = $query->select('last_edit_at')->from('tables_row_sleeves')->where($where)->executeQuery();
+		$time = (string)$result->fetchOne();
+		$result->closeCursor();
+		return $time;
 	}
 
 	/** @return list<int> the ids of the rows Tables has in the table */

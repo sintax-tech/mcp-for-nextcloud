@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Rows;
 
+use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Modules\Tables\Presentation\RowsMessages;
 use OCA\Mcp\Modules\Tables\Reading\RowsRequest;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
@@ -44,6 +45,27 @@ final class RowTotalTest extends TestCase {
 		$this->assertSame(['total' => null, 'totalUnknown' => RowsMessages::totalDenied()], DeletionRig::of($this, $app)->total->of(RowsRequest::of(['table_id' => 1]), 'alice'));
 		$other = DeletionRig::of($this, WriteScene::app(), 'bob');
 		$this->assertNull($other->total->of(RowsRequest::of(['table_id' => 1]), 'alice')['total']);
+	}
+
+	/** @return void who sees no column of the target is not told how many rows it has, and nothing is counted */
+	public function testWithoutAVisibleColumnThereIsNoTotal(): void {
+		$app = WriteScene::app()->withTable(10, 'alice')->withRow(10, 1, [])->withRow(10, 2, [])->withView(45, 1, []);
+		$unknown = ['total' => null, 'totalUnknown' => RowsMessages::totalUnconfirmed()];
+		foreach ([['table_id' => 10], ['view_id' => 45]] as $target) {
+			$this->assertSame($unknown, DeletionRig::of($this, $app)->total->of(RowsRequest::of($target), 'alice'));
+		}
+		$this->assertSame([[], []], [$app->callsOf('RowService', 'getRowsCount'), $app->callsOf('RowService', 'getViewRowsCount')]);
+	}
+
+	/** @return void a Tables version whose counts were not proven, or with another signature, is not asked */
+	public function testAVersionWithoutEvidenceIsNotCounted(): void {
+		$app = WriteScene::app('2.6.0');
+		$this->assertSame(['total' => null, 'totalUnknown' => RowsMessages::totalUnconfirmed()], DeletionRig::of($this, $app)->total->of(RowsRequest::of(['table_id' => 1]), 'alice'));
+		$this->assertSame([], $app->callsOf('RowService', 'getRowsCount'));
+		$this->assertTrue(TablesRowsWiring::capabilities('2.5.0')->countsRows());
+		foreach (TablesWriteCapabilities::TOTAL_MEMBERS as $missing) {
+			$this->assertFalse(TablesRowsWiring::capabilities('2.5.0', static fn (array $entry): bool => $entry !== $missing)->countsRows(), $missing[1]);
+		}
 	}
 
 	/** @return void a call that does not ask gets the answer it always got and counts nothing */

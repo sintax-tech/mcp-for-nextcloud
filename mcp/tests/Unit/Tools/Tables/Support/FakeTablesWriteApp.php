@@ -403,6 +403,9 @@ final class FakeTablesWriteApp extends TablesServices {
 		if ($this->rowsFail !== null) {
 			throw $this->rowsFail;
 		}
+		if ($this->wholeRowFails && count($columnIds) === count(array_filter($this->columns, static fn (array $c): bool => (int)$c['tableId'] === $tableId))) {
+			throw new \RuntimeException('hidden column unreadable');
+		}
 		$found = [];
 		foreach ($this->rows[$tableId] ?? [] as $id => $row) {
 			if ($filter === null || self::matches($id, $row['data'], $filter)) {

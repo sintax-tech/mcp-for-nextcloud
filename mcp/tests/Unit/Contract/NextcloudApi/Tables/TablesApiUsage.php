@@ -94,7 +94,7 @@ final class TablesApiUsage {
 		'OCA\\Tables\\Service\\RowService::create' => ['tableId', 'viewId', 'data'],
 		'OCA\\Tables\\Service\\RowService::updateSet' => ['id', 'viewId', 'data', 'userId', 'tableId'],
 		// Deleting one row or one view (RowRemover, ViewRemover), what depends on the view (ViewDependents) and the total of
-		// tables_list_rows (RowTotal).
+		// tables_list_rows (RowCounter).
 		'OCA\\Tables\\Service\\RowService::getViewRowsCount' => ['view', 'userId'],
 		'OCA\\Tables\\Service\\PermissionsService::canDeleteRowsByViewId' => ['viewId', 'userId'],
 		'OCA\\Tables\\Service\\PermissionsService::canDeleteRowsByTableId' => ['tableId', 'userId'],

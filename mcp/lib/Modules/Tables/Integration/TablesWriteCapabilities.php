@@ -29,6 +29,14 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** @var array{code:string, operations:list<string>, tools:list<string>} It hides one tool; the create operation stays usable. */
 	private const ROW_BATCH_MISSING = ['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']];
 
+	/** @var list<array{0:string, 1:string, 2:list<array{name:string, type:string, optional:bool}>, 3:string}> Native counts of the total of tables_list_rows. */
+	public const TOTAL_MEMBERS = [
+		['OCA\\Tables\\Service\\RowService', 'getRowsCount', [['name' => 'tableId', 'type' => 'int', 'optional' => false]], 'int'],
+		['OCA\\Tables\\Service\\RowService', 'getViewRowsCount', [['name' => 'view', 'type' => 'OCA\\Tables\\Db\\View', 'optional' => false],
+			['name' => 'userId', 'type' => 'string', 'optional' => false]], 'int'],
+		['OCA\\Tables\\Db\\ViewMapper', 'find', [['name' => 'id', 'type' => 'int', 'optional' => false]], 'OCA\\Tables\\Db\\View'],
+	];
+
 	/** @var list<array{0:string, 1:string, 2:list<array{name:string, type:string, optional:bool}>, 3:string}> Native members of a list, equal from Tables 2.2.2 to 2.5.0. */
 	private const ROW_BATCH_MEMBERS = [
 		['OCA\\Tables\\Service\\RowService', 'getRowsCount', [['name' => 'tableId', 'type' => 'int', 'optional' => false]], 'int'],
@@ -124,6 +132,9 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 		$profile = $this->profile();
 		return $profile !== null && $this->matchesProfile($key, $profile);
 	}
+
+	/** @return bool Whether the native counts are the ones read in the proven versions; not a capability, since the total is optional. */
+	public function countsRows(): bool { return $this->profile() !== null && $this->hasAll(self::TOTAL_MEMBERS); }
 
 	/**
 	 * @param string $key Known capability key.

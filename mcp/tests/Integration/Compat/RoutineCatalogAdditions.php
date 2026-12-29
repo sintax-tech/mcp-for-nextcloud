@@ -37,7 +37,7 @@ final class RoutineCatalogAdditions {
 	/** @var array<string,list<string>> Exact denied additions from 1.4.0 through 1.8.0, in matrix order. */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit', 'import_url'],
-		'deck' => ['labels', 'comments.read', 'comments.write', 'share'],
+		'deck' => ['labels', 'comments.read', 'comments.write', 'share', 'boards'],
 		'calendar' => ['availability', 'external_guests'],
 		'mail' => ['tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],

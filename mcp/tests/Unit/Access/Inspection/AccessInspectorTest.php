@@ -139,7 +139,10 @@ final class AccessInspectorTest extends TestCase {
 		$version = '5.5.3';
 		$apps->method('getAppVersion')->willReturnCallback(static function () use (&$version): string { return $version; });
 		$apps->method('isEnabledForAnyone')->willReturn(true);
-		$probe = new StructureCapabilities($apps, 35, static fn (): bool => true);
+		$hasStructureApi = true;
+		$probe = new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static function () use (&$hasStructureApi): bool {
+			return $hasStructureApi;
+		});
 		$this->inspector = $this->inspector(forms: $probe);
 		foreach (['read', 'results', 'create', 'edit'] as $operation) {
 			$this->fx->config->user['alice']['mcp']['grant_forms_' . $operation] = '1';
@@ -165,6 +168,15 @@ final class AccessInspectorTest extends TestCase {
 		$version = '5.5.2';
 		self::assertArrayNotHasKey('forms', $this->inspector->effective('alice')['capabilityReasons'] ?? []);
 		self::assertTrue($probe->supports(StructureCapabilities::KEY));
+
+		$hasStructureApi = false;
+		$data = $this->inspector->effective('alice');
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit']], $data['capabilityReasons']['forms']);
+		$rows = $this->effective();
+		self::assertSame('forms_capability_unknown', $rows['forms.edit']['blockingGate']);
+		foreach (['read', 'results', 'create'] as $operation) {
+			self::assertTrue($rows['forms.' . $operation]['allowed']);
+		}
 	}
 
 	public function testT9EveryCatalogOperationHasItsFirstGateAndItsResolvedGrant(): void {

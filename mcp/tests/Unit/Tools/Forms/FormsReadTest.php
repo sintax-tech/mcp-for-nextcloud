@@ -74,6 +74,37 @@ final class FormsReadTest extends TestCase {
 		}
 	}
 
+	/** Keeps date poll settings, rating icons, and timestamps in the authorized read projection. */
+	public function testModernQuestionSettingsAndScheduledForm(): void {
+		$service = new FormsFixture('bob');
+		$form = FormsFixture::form(5, 'alice');
+		$service->forms[5] = $form;
+		$service->grants[5] = ['submit'];
+		$service->shared = [$form];
+		$form->data['opens'] = 1893456000;
+		// The native response for a submit-only user before opening omits the questions.
+		$form->data['questions'] = [];
+		$reader = new ReadFormHandler($this->services($service), $this->shape());
+		$scheduled = $this->json($reader->handle(['form_id' => 5], 'bob'))['untrusted']['form'];
+		self::assertSame(1893456000, $scheduled['opens']);
+		self::assertSame([], $scheduled['questions']);
+		$list = $this->json($this->list($service)->handle(['limit' => 1], 'bob'));
+		self::assertSame(1893456000, $list['untrusted']['forms'][0]['opens']);
+
+		$poll = ['allowMaybe' => true, 'yesLimitPerPerson' => 2, 'yesLimitPerSlot' => 5, 'timeZone' => 'Europe/Berlin'];
+		$rating = ['questionType' => 'rating', 'ratingIcon' => 'star'];
+		$service->grants[5] = ['edit'];
+		$form->data['questions'] = [
+			['id' => 10, 'order' => 1, 'type' => 'datepoll', 'extraSettings' => $poll + ['private' => 'secret'],
+				'options' => [['id' => 20, 'order' => 1, 'text' => '1893456000', 'optionType' => 'choice']]],
+			['id' => 11, 'order' => 2, 'type' => 'linearscale', 'extraSettings' => $rating],
+		];
+		$questions = $this->json($reader->handle(['form_id' => 5], 'bob'))['untrusted']['form']['questions'];
+		self::assertSame($poll, $questions[0]['extraSettings']);
+		self::assertSame('1893456000', $questions[0]['options'][0]['text']);
+		self::assertSame($rating, $questions[1]['extraSettings']);
+	}
+
 	/** Checks stable tie order, offset MAC, actor/page size/state changes and reauthorization on each page.
 	 * @return void
 	 */

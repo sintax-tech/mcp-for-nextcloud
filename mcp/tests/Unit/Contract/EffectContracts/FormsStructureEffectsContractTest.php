@@ -41,7 +41,7 @@ final class FormsStructureEffectsContractTest extends TestCase {
 				$apps = $this->createMock(IAppManager::class);
 				$apps->method('getAppVersion')->willReturn('5.4.1');
 				$apps->method('isEnabledForAnyone')->willReturn(true);
-				return new CapabilityRegistry([new StructureCapabilities($apps, 35, static fn (): bool => true)], $this->createMock(LoggerInterface::class));
+				return new CapabilityRegistry([new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true)], $this->createMock(LoggerInterface::class));
 			});
 	}
 

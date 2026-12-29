@@ -25,6 +25,10 @@ final class EditMessages {
 	public static function unsupportedVersion(string $version): string {
 		return Translator::t('Editing forms is not available for the installed Forms version (%s).', [$version]);
 	}
+	/** @return string Refusal specific to the native rating and promoter scales. */
+	public static function scaleSubtypeSettings(): string {
+		return Translator::t('Use Forms to change the settings of rating and promoter scales.');
+	}
 	/** Reports a response/inspection budget distinctly from app unavailability.
 	 * @return string Fixed budget message.
 	 */

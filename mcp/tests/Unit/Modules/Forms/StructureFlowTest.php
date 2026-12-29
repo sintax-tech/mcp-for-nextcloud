@@ -168,9 +168,9 @@ final class StructureFlowTest extends TestCase {
 		$args = StructureHarness::arguments()['forms_delete_question'];
 		$changes = ['description' => 'Changed elsewhere', 'hash' => 'rotated', 'expires' => 99, 'isAnonymous' => true, 'submitMultiple' => true,
 			'allowEditSubmissions' => true, 'showExpiration' => true, 'submissionMessage' => 'Thanks', 'maxSubmissions' => 5,
-			'confirmationEmailSubject' => 'Hi', 'confirmationEmailBody' => 'Body', 'allowComments' => true, 'fileId' => 7, 'fileFormat' => 'csv'];
+			'confirmationEmailSubject' => 'Hi', 'confirmationEmailBody' => 'Body', 'allowComments' => true, 'fileId' => 7, 'fileFormat' => 'csv', 'opens' => 1893456000];
 		foreach ($changes as $field => $value) {
-			$f = new StructureFixture();
+			$f = new StructureFixture($field === 'opens' ? '5.5.2' : '5.4.1');
 			$plan = StructureHarness::flow($this, $f)->preview($op, $args, 'alice');
 			self::assertStringNotContainsString('publichash', json_encode($plan));
 			$stamp = [$f->form->fields['lastUpdated'], $f->form->fields['lockedBy'], $f->form->fields['lockedUntil']];

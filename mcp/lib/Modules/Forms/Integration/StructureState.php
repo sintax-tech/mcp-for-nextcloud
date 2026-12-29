@@ -39,7 +39,7 @@ class StructureState {
 		$header = ['id' => $form->getId(), 'title' => $form->getTitle(), 'owner' => $form->getOwnerId(), 'state' => $form->getState(),
 			'lockedBy' => $form->getLockedBy(), 'lockedUntil' => $form->getLockedUntil(), 'lastUpdated' => $form->getLastUpdated(),
 			'confirmationEnabled' => (bool)$form->getConfirmationEmailEnabled(), 'selector' => $form->getConfirmationEmailQuestionId(),
-			'confirmationAllowedByApp' => $c->config->getAllowConfirmationEmail(), 'fields' => self::fingerprint($form)];
+			'confirmationAllowedByApp' => $c->config->getAllowConfirmationEmail(), 'fields' => self::fingerprint($form, $c->version)];
 		if ($writable && $c->service->isFormArchived($form)) {
 			throw new ToolFailure(StructureMessages::archived());
 		}
@@ -76,16 +76,17 @@ class StructureState {
 	}
 
 	/**
-	 * Fingerprint of every other mutable form field of Db/Form, identical in the four pins, so a concurrent header change in
+	 * Fingerprint of the remaining mutable form fields so a concurrent header change in
 	 * the same second (same lastUpdated, same lock) still changes the plan_state. Only the SHA-256 digest enters the snapshot:
 	 * the public share hash and the confirmation email are never copied into a plan, a receipt or a log.
 	 *
 	 * @param object $form native form, already admitted with EDIT
+	 * @param string $version exact admitted native release
 	 * @return string SHA-256 of the canonical field values
 	 */
-	private static function fingerprint(object $form): string {
+	private static function fingerprint(object $form, string $version): string {
 		// Mutable Db/Form fields besides those projected in the header (title, owner, state, lock, lastUpdated, confirmation
-		// selector and flag) and the ACL (access): the same accessors in the versions admitted by FormsVersionProfiles.
+		// selector and flag) and the ACL (access). Forms 5.5 introduced the opening time.
 		$fields = ['hash' => $form->getHash(), 'description' => $form->getDescription(), 'fileId' => $form->getFileId(),
 			'fileFormat' => $form->getFileFormat(), 'created' => $form->getCreated(), 'expires' => $form->getExpires(),
 			'isAnonymous' => $form->getIsAnonymous(), 'submitMultiple' => $form->getSubmitMultiple(),
@@ -93,6 +94,9 @@ class StructureState {
 			'submissionMessage' => $form->getSubmissionMessage(), 'maxSubmissions' => $form->getMaxSubmissions(),
 			'confirmationEmailSubject' => $form->getConfirmationEmailSubject(), 'confirmationEmailBody' => $form->getConfirmationEmailBody(),
 			'allowComments' => $form->getAllowComments()];
+		if (version_compare($version, '5.5.0', '>=')) {
+			$fields['opens'] = $form->getOpens();
+		}
 		return hash('sha256', EditValues::json(EditValues::canonical($fields)));
 	}
 

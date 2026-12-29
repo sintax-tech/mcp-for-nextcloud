@@ -34,7 +34,7 @@ final class FormFieldWhitelist {
 	public function of(Form $form, object $service, bool $structure): array {
 		$native = $structure ? $service->getForm($form) : $form->read();
 		$permissions = $service->getPermissions($form);
-		$result = array_intersect_key($native, array_flip(['id', 'title', 'state', 'expires', 'lastUpdated']));
+		$result = array_intersect_key($native, array_flip(['id', 'title', 'state', 'opens', 'expires', 'lastUpdated']));
 		$result['title'] = FormsText::clean($result['title'] ?? '');
 		$result['permissions'] = array_values(array_intersect($permissions, Constants::PERMISSION_ALL));
 		$result['links'] = ['direct' => $this->direct->of($form, $service, $permissions)];

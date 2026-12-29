@@ -56,10 +56,10 @@ final class StructureFixture {
 	private int $next = 100;
 
 	/** Builds a form with a selected email question, a dropdown with two options and a file question. */
-	public function __construct() {
+	public function __construct(private string $version = '5.4.1') {
 		$this->form = new EditingForm(['title' => 'Form', 'state' => 0, 'lockedBy' => null, 'lockedUntil' => 0, 'lastUpdated' => 1,
 			'confirmationEmailEnabled' => true, 'confirmationEmailQuestionId' => 2,
-			'hash' => 'publichash', 'description' => '', 'fileId' => null, 'fileFormat' => null, 'created' => 1, 'expires' => 0,
+			'hash' => 'publichash', 'description' => '', 'fileId' => null, 'fileFormat' => null, 'created' => 1, 'expires' => 0, 'opens' => 0,
 			'isAnonymous' => false, 'submitMultiple' => false, 'allowEditSubmissions' => false, 'showExpiration' => false,
 			'submissionMessage' => null, 'maxSubmissions' => null, 'confirmationEmailSubject' => null, 'confirmationEmailBody' => null,
 			'allowComments' => false]);
@@ -83,7 +83,7 @@ final class StructureFixture {
 
 	/** @return EditContext the graph, with this fixture as every native port */
 	public function context(): EditContext {
-		return new EditContext('5.4.1', $this, $this, $this, $this, $this, new class {
+		return new EditContext($this->version, $this, $this, $this, $this, $this, new class {
 			/** @param int $id form @return array<mixed> no share */
 			public function findByForm(int $id): array {
 				return [];

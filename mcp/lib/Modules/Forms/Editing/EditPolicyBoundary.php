@@ -20,9 +20,10 @@ class EditPolicyBoundary {
 	public function __construct(private PolicyResolver $resolver) { }
 	/** Requires strict effective edit admission and closes only its own context.
 	 * @param string $uid Authenticated actor.
+	 * @param callable(string):string|null $unsupportedMessage Version refusal specific to the tool.
 	 * @return void
 	 */
-	public function assertAllowed(string $uid): void {
+	public function assertAllowed(string $uid, ?callable $unsupportedMessage = null): void {
 		$unsupportedVersion = null;
 		try {
 			$context = $this->resolver->begin($uid, [], [], false);
@@ -40,7 +41,7 @@ class EditPolicyBoundary {
 			throw new ToolFailure(EditMessages::refused(), 0, $error);
 		}
 		if ($unsupportedVersion !== null) {
-			throw new ToolFailure(EditMessages::unsupportedVersion($unsupportedVersion));
+			throw new ToolFailure(($unsupportedMessage ?? [EditMessages::class, 'unsupportedVersion'])($unsupportedVersion));
 		}
 	}
 }

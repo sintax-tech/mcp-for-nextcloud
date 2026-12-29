@@ -34,7 +34,7 @@ class EditNativeFactory {
 	 */
 	public function open(string $uid, ?callable $unsupportedVersion = null): EditContext {
 		try {
-			$this->actor($uid); $read = $this->forms->open($uid);
+			$this->actor($uid, $unsupportedVersion); $read = $this->forms->open($uid);
 			if (FormsVersionProfiles::get($read['version']) === null) { throw new ToolFailure(($unsupportedVersion ?? [EditMessages::class, 'unsupportedVersion'])($read['version'])); }
 			$c = $this->container(); $get = static fn (string $type): object => $c->get($type);
 			$config = new \OCA\Forms\Service\ConfigService('forms', $get(\OCP\IConfig::class), $get(\OCP\AppFramework\Services\IAppConfig::class), $get(\OCP\IGroupManager::class), $this->session);
@@ -56,10 +56,10 @@ class EditNativeFactory {
 	 * @return void
 	 */
 	public function assertAllowed(string $uid, EditContext $context, ?callable $unsupportedVersion = null): void {
-		$this->actor($uid); $read = $this->forms->open($uid);
+		$this->actor($uid, $unsupportedVersion); $read = $this->forms->open($uid);
 		if (FormsVersionProfiles::get($read['version']) === null) { throw new ToolFailure(($unsupportedVersion ?? [EditMessages::class, 'unsupportedVersion'])($read['version'])); }
 		if ($read['service'] !== $context->service || $read['version'] !== $context->version) { throw new ToolFailure(EditMessages::refused()); }
-		$this->actor($uid);
+		$this->actor($uid, $unsupportedVersion);
 	}
 	/** Resolves the public Forms app facade, without resetting its container.
 	 * @return object Native Forms container.
@@ -67,10 +67,11 @@ class EditNativeFactory {
 	protected function container(): object { return (new \OCP\AppFramework\App('forms'))->getContainer(); }
 	/** Checks complete MCP admission, never a grant bit alone.
 	 * @param string $uid Actor.
+	 * @param callable(string):string|null $unsupportedVersion Version refusal specific to the tool.
 	 * @return void
 	 */
-	private function actor(string $uid): void {
+	private function actor(string $uid, ?callable $unsupportedVersion): void {
 		if ($uid === '' || $this->session->getUser()?->getUID() !== $uid || !$this->guests->allowsApp($uid, 'forms')) { throw new ToolFailure(EditMessages::refused()); }
-		$this->policy->assertAllowed($uid);
+		$this->policy->assertAllowed($uid, $unsupportedVersion);
 	}
 }

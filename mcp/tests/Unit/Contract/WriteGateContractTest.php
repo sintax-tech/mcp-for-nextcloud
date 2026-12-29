@@ -43,7 +43,7 @@ final class WriteGateContractTest extends TestCase {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);
 			$apps->method('getAppVersion')->willReturn('5.4.1');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
-			return new \OCA\Mcp\Modules\Forms\Integration\StructureCapabilities($apps, 35, static fn (): bool => true);
+			return new \OCA\Mcp\Modules\Forms\Integration\StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		}
 		if ($class === \OCA\Mcp\Modules\Collectives\Integration\CollectivesCapabilities::class) {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);

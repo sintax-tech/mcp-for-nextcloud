@@ -37,10 +37,20 @@ final class StructureCapabilitiesTest extends TestCase {
 		foreach (['5.2.10', '5.3.1', '5.5.3', '5.6.0', '6.0.0', ''] as $version) {
 			self::assertFalse($this->probe($version)->supports(StructureCapabilities::KEY), $version);
 		}
+		self::assertFalse($this->probe('5.4.2', 32)->supports(StructureCapabilities::KEY));
 		foreach ([31, 36] as $major) {
 			self::assertFalse($this->probe('5.4.1', $major)->supports(StructureCapabilities::KEY), (string)$major);
 		}
 		self::assertFalse($this->probe('5.4.1', 35, false)->supports(StructureCapabilities::KEY));
+	}
+
+	/** A missing member reports only editing as unavailable and records a diagnostic. */
+	public function testMissingMemberReportsAnEditCapabilityFailure(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('The Forms app compatibility could not be confirmed.', ['operations' => ['edit']]);
+		$probe = $this->probe('5.5.2', 35, true, static fn (string $class, string $member): bool => $member !== 'reorderOptions', $logger);
+		self::assertFalse($probe->supports(StructureCapabilities::KEY));
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit']], $probe->capabilityReason());
 	}
 
 	/** Each missing native member alone turns the probe off; an exception propagates to the registry, which fails closed. @return void */
@@ -59,14 +69,15 @@ final class StructureCapabilitiesTest extends TestCase {
 	 * @param int $major Nextcloud major
 	 * @param bool $enabled app enabled for someone
 	 * @param callable|null $native introspection seam
+	 * @param \Psr\Log\LoggerInterface|null $logger captures capability diagnostics
 	 * @return StructureCapabilities probe
 	 */
-	private function probe(string $version, int $major = 35, bool $enabled = true, ?callable $native = null): StructureCapabilities {
+	private function probe(string $version, int $major = 35, bool $enabled = true, ?callable $native = null, ?\Psr\Log\LoggerInterface $logger = null): StructureCapabilities {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn($version);
 		$apps->method('isEnabledForAnyone')->willReturn($enabled);
 		$apps->method('isInstalled')->willReturn($enabled);
 		$apps->method('isEnabledForUser')->willReturn($enabled);
-		return new StructureCapabilities($apps, $major, $native ?? static fn (): bool => true);
+		return new StructureCapabilities($apps, $logger ?? new \Psr\Log\NullLogger(), $major, $native ?? static fn (): bool => true);
 	}
 }

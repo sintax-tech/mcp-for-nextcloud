@@ -57,6 +57,18 @@ final class EditRequestSettingsTest extends TestCase {
 		$this->refused(static fn()=>EditSettings::merge('file',[],['settings'=>['allowedFileExtensions'=>['../x']]]));
 		self::assertSame(['maxFileSize'=>0],EditSettings::merge('file',[],['settings'=>['maxFileSize'=>0]]));
 	}
+	/** Refuses settings changes on both native scale presets with a specific explanation. */
+	public function testRatingAndPromoterSettingsExplainTheRefusal(): void {
+		foreach (['rating', 'promoter'] as $subtype) {
+			try {
+				EditSettings::merge('linearscale', ['questionType' => $subtype], ['settings' => ['optionsHighest' => 5]]);
+				self::fail('A subtype settings change was admitted');
+			} catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $error) {
+				self::assertSame('Use Forms to change the settings of rating and promoter scales.', $error->getMessage());
+			}
+		}
+	}
+
 	/** Verifies the published consumer schema actually admits supported typed values and rejects malformed nested input.
 	 * @return void
 	 */

@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Policy\{PolicyOperationContext,PolicyResolver,PolicyWriter};
 use OCA\Mcp\Access\ResourceScope\ScopeGuard;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Modules\Forms\Creation\CreatePolicyBoundary;
+use OCA\Mcp\Modules\Forms\Presentation\CreateFormMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use PHPUnit\Framework\TestCase;
 
@@ -49,14 +50,26 @@ final class CreatePolicyBoundaryTest extends TestCase {
 			catch (\OCA\Mcp\Access\Policy\PolicyUnavailable) { self::assertTrue(true); }
 		}
 	}
+	/** Refuses the unsupported version from the effective access snapshot. */
+	public function testReportsInstalledVersion(): void {
+		$context = $this->context('1', ['forms' => ['code' => 'forms_version', 'version' => '5.5.3', 'operations' => ['create']]]);
+		$resolver = $this->createMock(PolicyResolver::class);
+		$resolver->expects(self::once())->method('begin')->with('alice', [], [], false)->willReturn($context);
+
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(CreateFormMessages::unsupportedVersion('5.5.3'));
+		(new CreatePolicyBoundary($resolver))->assertAllowed('alice');
+	}
+
 	/** Uses real effective gates, including deny/unknown semantics and a deliberately unrestricted Forms scope.
 	 * @param string $grant Synthetic raw value at this resolver boundary.
+	 * @param array<string,array> $reasons Installation capability reasons.
 	 * @return PolicyOperationContext Real policy context over explicit fixture values.
 	 */
-	private function context(string $grant): PolicyOperationContext {
+	private function context(string $grant, array $reasons = []): PolicyOperationContext {
 		$raw = [GrantPolicy::ELIGIBLE_KEY => ['present' => true, 'value' => '1'], GrantPolicy::CONNECTED_KEY => ['present' => true, 'value' => '1'],
 			'grant_forms_create' => ['present' => true, 'value' => $grant]];
 		$scope = ScopeGuard::read($this->createMock(\OCA\Mcp\Db\ResourceScopeMapper::class), null);
-		return new PolicyOperationContext('fixture-revision', $this->createMock(PolicyWriter::class), $raw, [], true, true, ['forms' => true], false, false, $scope);
+		return new PolicyOperationContext('fixture-revision', $this->createMock(PolicyWriter::class), $raw, [], true, true, ['forms' => true], false, false, $scope, capabilityReasons: $reasons);
 	}
 }

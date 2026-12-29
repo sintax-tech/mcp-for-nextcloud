@@ -14,6 +14,7 @@ use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCP\App\IAppManager;
 use OCP\Util;
+use Psr\Log\LoggerInterface;
 
 /**
  * Installation-wide probe of the native Forms structure API (questions/options add, reorder, delete and type change).
@@ -34,10 +35,11 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/**
 	 * @param IAppManager $apps app manager, for the version and the enablement
+	 * @param LoggerInterface $logger compatibility warning logger
 	 * @param int|null $nextcloudMajor Nextcloud major, read from the server when null
 	 * @param callable|null $nativeProbe test seam: fn(string $class, string $member): bool
 	 */
-	public function __construct(private IAppManager $apps, private ?int $nextcloudMajor = null, ?callable $nativeProbe = null) {
+	public function __construct(private IAppManager $apps, private LoggerInterface $logger, private ?int $nextcloudMajor = null, ?callable $nativeProbe = null) {
 		$this->nativeProbe = $nativeProbe === null ? null : Closure::fromCallable($nativeProbe);
 	}
 
@@ -50,8 +52,11 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 			}
 			$version = (string)$this->apps->getAppVersion('forms');
 			$major = $this->serverMajor();
-			if ($version === '' || FormsVersionProfiles::supportsServer($version, $major)) {
+			if ($version === '') {
 				return null;
+			}
+			if (FormsVersionProfiles::supportsServer($version, $major)) {
+				return $this->matchesNativeShape() ? null : $this->unknownReason(['edit']);
 			}
 			return [
 				'code' => 'forms_version',
@@ -62,9 +67,23 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 				)),
 				'operations' => $operations,
 			];
-		} catch (\Throwable) {
-			return ['code' => 'forms_capability_unknown', 'operations' => $operations];
+		} catch (\Throwable $error) {
+			return $this->unknownReason($operations, $error);
 		}
+	}
+
+	/**
+	 * @param list<string> $operations affected Forms operations
+	 * @param \Throwable|null $error failure while checking the installation
+	 * @return array{code:string,operations:list<string>} inspector reason
+	 */
+	private function unknownReason(array $operations, ?\Throwable $error = null): array {
+		$context = ['operations' => $operations];
+		if ($error !== null) {
+			$context['exception'] = $error;
+		}
+		$this->logger->warning('The Forms app compatibility could not be confirmed.', $context);
+		return ['code' => 'forms_capability_unknown', 'operations' => $operations];
 	}
 
 	/** @return int Installed Nextcloud major. */
@@ -87,6 +106,11 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		if (!FormsVersionProfiles::supportsServer($version, $major) || !AppEnablement::forAnyone($this->apps, 'forms')) {
 			return false;
 		}
+		return $this->matchesNativeShape();
+	}
+
+	/** @return bool Whether the installed app exposes every required structure member. */
+	private function matchesNativeShape(): bool {
 		$probe = $this->nativeProbe ?? static fn (string $class, string $member): bool => $member === 'ANSWER_TYPES'
 			? defined($class . '::' . $member) : method_exists($class, $member);
 		foreach (self::MEMBERS as $class => $members) {

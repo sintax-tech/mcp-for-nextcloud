@@ -460,7 +460,7 @@ Tables 2.5.0 therefore uses the 2.4.0 schema profile, including the native layou
 ### Forms 5.4.3 through 5.5.2
 
 The opt-in Forms cell installs the [official Forms 5.5.2 release archive](https://github.com/nextcloud-releases/forms/releases/download/v5.5.2/forms-v5.5.2.tar.gz)
-on NC35. NC34 uses Forms 5.4.2. The [source evidence](../fixtures/nextcloud-api/forms/fm-48b.json)
+on NC35, except the existing SQLite cell, which uses Forms 5.4.1 to exercise a successful OAuth question-type change. NC34 uses Forms 5.4.2. The [source evidence](../fixtures/nextcloud-api/forms/fm-48b.json)
 pins each published archive by SHA-256 and records the manifest range, native
 signatures and executable-token hashes relative to 5.4.2. All seven newer
 releases declare Nextcloud 33–35.
@@ -468,7 +468,7 @@ releases declare Nextcloud 33–35.
 | Forms | Native changes reviewed against the MCP call path |
 | --- | --- |
 | 5.4.3 | Adds deleted-question checks and submission route limits. MCP already checks active questions and does not submit answers. |
-| 5.4.4 | Migrates active-question lookup into the mapper, validates subtype and partitions native options by question type. MCP uses the native partitions and preserves the stored subtype. |
+| 5.4.4 | Migrates active-question lookup into the mapper, validates subtype and partitions native options by question type. MCP uses the native option partitions. Question creation sends the chosen subtype, and point editing refuses settings changes on existing rating and promoter scales. |
 | 5.4.5 | Persists the form after answer submission. The consumed write methods retain the 5.4.4 bodies. |
 | 5.4.6 | Normalizes PATCH keys against native allowlists. The canonical title, description, question and option keys sent by MCP remain accepted. |
 | 5.5.0 | Adds form opening dates and `datepoll`. Date poll slots are time-ordered and answers are stored as a JSON map. MCP can read the questions and answers. The creation types stay closed. |

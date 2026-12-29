@@ -66,7 +66,7 @@ final class ModuleBuilder {
 			$apps = $this->mock(IAppManager::class);
 			$apps->method('getAppVersion')->willReturn('5.4.1');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
-			return new StructureCapabilities($apps, 35, static fn (): bool => true);
+			return new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		}
 		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->mock(IAppManager::class));
 		if ($class === \OCA\Mcp\Modules\Collectives\Integration\CollectivesCapabilities::class) {

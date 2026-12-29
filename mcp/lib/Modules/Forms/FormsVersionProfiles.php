@@ -47,7 +47,7 @@ final class FormsVersionProfiles {
 	/** Checks the manifest range for the newer source pins while retaining the legacy probe range. */
 	public static function supportsServer(string $version, int $major): bool {
 		return self::get($version) !== null
-			&& in_array($major, version_compare($version, '5.4.3', '>=') ? [33, 34, 35] : [32, 33, 34, 35], true);
+			&& in_array($major, version_compare($version, '5.4.2', '>=') ? [33, 34, 35] : [32, 33, 34, 35], true);
 	}
 
 	/** Requires a proven constructor family before any native dependency resolution.

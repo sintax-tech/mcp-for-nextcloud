@@ -64,6 +64,13 @@ final class NextcloudCoverageTest extends TestCase {
 		}
 	}
 
+	/** @return void NC35 SQLite keeps a native Forms release that supports type changes. */
+	public function testFormsSqliteSelectorKeepsTypeChangeCoverage(): void {
+		[$status, $out] = $this->shell('MCP_IT_DB=sqlite sh "$1" test-env', 'forms/cell.sh', '35');
+		self::assertSame(0, $status, $out);
+		self::assertStringContainsString('MCP_IT_FORMS_VERSION=5.4.1', $out);
+	}
+
 	/** @return void Native source providers never reintroduce retired positive pins into supported. */
 	public function testNativeSourceProvidersUseOnlyActivePins(): void {
 		foreach (\OCA\Mcp\Tests\Unit\Modules\Polls\PollsMutationShapeTest::shapes() as $case) {
@@ -124,7 +131,7 @@ final class NextcloudCoverageTest extends TestCase {
 	private function shell(string $command, string $script, string $major): array {
 		$path = dirname(__DIR__, 3) . '/Integration/ci/' . $script;
 		$process = proc_open(['/bin/sh', '-c', $command, 'coverage-test', $path], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
-			array_merge(getenv(), ['MCP_IT_NC' => $major, 'MCP_IT_TABLES_ARCHIVE' => '', 'RUNNER_TEMP' => sys_get_temp_dir()]));
+			array_merge(getenv(), ['MCP_IT_NC' => $major, 'MCP_IT_DB' => 'mariadb', 'MCP_IT_TABLES_ARCHIVE' => '', 'RUNNER_TEMP' => sys_get_temp_dir()]));
 		self::assertIsResource($process);
 		$output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
 		fclose($pipes[1]);

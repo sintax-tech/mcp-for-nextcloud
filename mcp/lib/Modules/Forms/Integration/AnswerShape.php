@@ -39,7 +39,7 @@ final class AnswerShape {
 			return $file === null ? null : ['type' => 'file'] + $row + ['attachment' => $file];
 		}
 		$text = ResultsBudget::text($answer->getText());
-		if (!in_array($type, ['grid', 'ranking'], true)) {
+		if (!in_array($type, ['grid', 'ranking', 'datepoll'], true)) {
 			$display = in_array($type, ['short', 'long', 'multiple', 'multiple_unique', 'dropdown'], true)
 				? VisibleText::markControls($text, multiline: $type === 'long') : $text;
 			return $row + ['encoding' => 'text', 'value' => $display];

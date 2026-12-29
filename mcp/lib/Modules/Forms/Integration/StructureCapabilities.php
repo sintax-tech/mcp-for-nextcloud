@@ -23,8 +23,6 @@ use OCP\Util;
 final class StructureCapabilities implements CapabilityProbe {
 	/** Capability key the seven structure tools require. */
 	public const KEY = 'forms.native_structure_api';
-	/** Nextcloud majors the exact pins are supported on (Forms 5.3/5.4 declare NC 32–35). */
-	public const MAJORS = [32, 33, 34, 35];
 	/** Native members the structure flow calls, by class. */
 	private const MEMBERS = [
 		'OCA\\Forms\\Controller\\ApiController' => ['newQuestion', 'reorderQuestions', 'newOption', 'reorderOptions', 'deleteQuestion', 'deleteOption', 'updateQuestion'],
@@ -54,7 +52,7 @@ final class StructureCapabilities implements CapabilityProbe {
 		}
 		$version = (string)$this->apps->getAppVersion('forms');
 		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
-		if (FormsVersionProfiles::get($version) === null || !in_array($major, self::MAJORS, true) || !AppEnablement::forAnyone($this->apps, 'forms')) {
+		if (!FormsVersionProfiles::supportsServer($version, $major) || !AppEnablement::forAnyone($this->apps, 'forms')) {
 			return false;
 		}
 		$probe = $this->nativeProbe ?? static fn (string $class, string $member): bool => $member === 'ANSWER_TYPES'

@@ -23,6 +23,13 @@ final class FormsVersionProfiles {
 		'5.4.0' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => false, 'updateQuestionAllowsType' => true],
 		'5.4.1' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => true],
 		'5.4.2' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.4.3' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.4.4' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.4.5' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.4.6' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.5.0' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.5.1' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
+		'5.5.2' => ['constructorFamily' => self::USER_CONFIG, 'titleFolderSync' => true, 'updateQuestionAllowsType' => false],
 	];
 
 	/** Prevents construction of the static profile table. */
@@ -35,6 +42,12 @@ final class FormsVersionProfiles {
 	 */
 	public static function get(string $version): ?array {
 		return self::PROFILES[$version] ?? null;
+	}
+
+	/** Checks the manifest range for the newer source pins while retaining the legacy probe range. */
+	public static function supportsServer(string $version, int $major): bool {
+		return self::get($version) !== null
+			&& in_array($major, version_compare($version, '5.4.3', '>=') ? [33, 34, 35] : [32, 33, 34, 35], true);
 	}
 
 	/** Requires a proven constructor family before any native dependency resolution.

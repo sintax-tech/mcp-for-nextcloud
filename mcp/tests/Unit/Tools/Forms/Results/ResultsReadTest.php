@@ -169,6 +169,17 @@ final class ResultsReadTest extends TestCase {
 		$this->state->answers[1][0]->setText('{oops');$row=$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0];self::assertSame('unparsed',$row['encoding']);self::assertSame('{oops',$row['storedText']);
 	}
 
+	/** Reads the native date poll map from slot IDs to votes. */
+	public function testDatePollSubmission(): void {
+		$this->state->questions[0]->setType('datepoll');
+		$this->state->answers[1][0]->setText('{"2":"yes","3":"maybe"}');
+		$result = $this->call(['submission_id' => 1], false)['untrusted'];
+		$row = $result['submission']['answers'][0];
+		self::assertSame('datepoll', $row['type']);
+		self::assertSame('forms-json', $row['encoding']);
+		self::assertSame([2 => 'yes', 3 => 'maybe'], $row['value']);
+	}
+
 	public function testSubmissionMarksFreeTextInBothEncodings(): void {
 		$this->state->questions[0]->setType('long');
 		$this->state->answers[1][0]->setText("Name\u{200B}\u{E0041}\u{202E}\u{2028}\n\t👩\u{200D}💻");

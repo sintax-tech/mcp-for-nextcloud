@@ -1,0 +1,1789 @@
+{
+    "5.4.2": {
+        "archiveSha256": "c12cc4e05dd9c41cfee8df75a8cc0f759e9a95169fefabd617713a934da7943a",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "1043e182d74e57563b9b440ecd34bde600b0764864a5c9dac5424b46b62eef58",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "59a198fd67d95164a08bbe6eff58bec4513423b9e61fb0f0cf5ada3d54b4ae83"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "d510fdda947541032436b90c65f21b02dc17dd330ecebcc8800f36cf247b291b"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "446a8b6c4718cd0b3b8732978b0c727d747e22c2a30daef109b2482bac53d474"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "8482c3a563a290d8b62e7846f25f6e35a55e3841ce43b55f207276228cd07bd8"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "9bafb0764b7a178efccde5a3a2f54d020274d3689f6ba14d7dbfa9db6631f940"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "0c36b87f3e6800903a263b9e3e9a66e754ae8b7f0447f21683976752e3a9e9d2"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "61a1a12d7b6534808165e28e55134b7190bb21177ce707297bbed1bfaf5c13b4"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "117c391d758e47a7ec97f6ac9d89d22cfb1acfe73b9e75ad2beebd5750f03600"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "c93c2a4cc83131268eb33f1fcfb12224a564752fe4da87292e38a9c8baf581e3"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "1cb240b3efd78e1bea98975507b7ce6d2db9019e9b468ed73ab40ac0c208c3e3"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "e9666b347e2e33c4605c416dcb68db1ea4d7dc5c1eea49c7c640d9c7361095d3",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "b31d2715c8d528c2b9b36e66eec28877f8ba9939c098f4bfc008891ff9d38b8e"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "8ccbe87569d794e1616ce1381170c437e47177be56daaccce4b4172769396688"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "a2c90cd77bd06f411d72abf0b014caa85b576c7704742b1a5750298a06b16d0d",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "74ee5ab17f1508610135e40b61b7ccea49880ef1c85e82612c182f216643f59d",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "e8447bb7af089c12270f523f0d550f0312bcf958d3f42035a22b5535af40327a"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "eca8d412955f14c13ae66f285d9f0632d02fd4d862c0756c34ec359d2100c5ee",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "849e965d77b4f231834055b2dc78018e8d429e351fddc2722d0e35f46bb4aeeb",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "72c1d511e1c9e9e91afd5e261ffc3cb7360bd453833fce2737ce32aca6151315"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "62b465453cbd8f42b822d2cb1b708703ec8b4ef7bc9e50e40eff8dcbc97c08c1",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "47586116e5c23860d2e7c55defce71cc9468a09de785db150f0416a8b72a2a73"
+            },
+            "Constants": {
+                "sha256": "9c5f9ca1f76c3cd9ed435b5d755c170ebeae45807af9ed0b82f615deb4c90082"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.4.3": {
+        "archiveSha256": "7c1e3ca190c526948e54a235fbef8d350821d24b7cd1031fce9950863c41ab48",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "bb4c4ba287aa5744c497eda7a41d556bea147605b3bf2de1163771f1ecdcfef9",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "59a198fd67d95164a08bbe6eff58bec4513423b9e61fb0f0cf5ada3d54b4ae83"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "d510fdda947541032436b90c65f21b02dc17dd330ecebcc8800f36cf247b291b"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "b755ea693b367fe52267f6809e04bc2b535675d0e5f47e658dfceb70b0bdf9c7"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "c0cd0c8723ba6252692f8a9fb19ef9cdaa6fbb1b91b036def063598c5717b28f"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "9bafb0764b7a178efccde5a3a2f54d020274d3689f6ba14d7dbfa9db6631f940"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "64ce78929cd3cac79d24b149c8abff80c8ccbf0ae5b2929b8d3be911024e3bc7"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "6d8911e59bdd6cbcce8b3dc6996bb2753cab6060e97c8fa57859b4f15d656f40"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "da24b6000bd579d123d82b21e439b2d1728ba1b8f15af7b9b7364c806baaa3f7"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "07bd08bc0473fdefaafcd845435a00ec5b9f979c8a9da17acbe04ad28facfa28"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "909821be6159afc463cec9d8b6dc5e97c47d96023fd7505c345909f6d0500325"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "2efe63a98fc1f5af87e18a7f194329e53e8e66f2de8b3dba83e73e949ede5283"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "e9666b347e2e33c4605c416dcb68db1ea4d7dc5c1eea49c7c640d9c7361095d3",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "b31d2715c8d528c2b9b36e66eec28877f8ba9939c098f4bfc008891ff9d38b8e"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "8ccbe87569d794e1616ce1381170c437e47177be56daaccce4b4172769396688"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "6ed336992ad4b3fb621b3691cf62558a69070ad3bea41bcc3a2125327d0929f6",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "74ee5ab17f1508610135e40b61b7ccea49880ef1c85e82612c182f216643f59d",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "e8447bb7af089c12270f523f0d550f0312bcf958d3f42035a22b5535af40327a"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "eca8d412955f14c13ae66f285d9f0632d02fd4d862c0756c34ec359d2100c5ee",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "849e965d77b4f231834055b2dc78018e8d429e351fddc2722d0e35f46bb4aeeb",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "72c1d511e1c9e9e91afd5e261ffc3cb7360bd453833fce2737ce32aca6151315"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "62b465453cbd8f42b822d2cb1b708703ec8b4ef7bc9e50e40eff8dcbc97c08c1",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "47586116e5c23860d2e7c55defce71cc9468a09de785db150f0416a8b72a2a73"
+            },
+            "Constants": {
+                "sha256": "9c5f9ca1f76c3cd9ed435b5d755c170ebeae45807af9ed0b82f615deb4c90082"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.4.4": {
+        "archiveSha256": "bc5a343c97d0888c0106ebc8646764176f5ed088d5b9bbf20985a7a481f6a9d9",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "5148853b02aa9fa1e728721569ca17b001307c7271eb8145e847f4ae053944cd",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "59a198fd67d95164a08bbe6eff58bec4513423b9e61fb0f0cf5ada3d54b4ae83"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "d510fdda947541032436b90c65f21b02dc17dd330ecebcc8800f36cf247b291b"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "73df9ce7a5db16d9183c5b05dbd169662b670c54263d4efe6fa6eb48f10ea1b6"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "2caa43cb185d4d5292944da0caeb45235657edd352dcead1fc9ca5e785c9fdd2"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "a322901dd3c791e8ea20e293ba168faeff806ecf88ee07e77a39d698fe22f8f1"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "3607937f35db7561b3ffb43e086285e9213db09a4ec0c7996bd32118693cd9d2"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "61a1a12d7b6534808165e28e55134b7190bb21177ce707297bbed1bfaf5c13b4"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "117c391d758e47a7ec97f6ac9d89d22cfb1acfe73b9e75ad2beebd5750f03600"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "8cabb14b2cafe73d4c36cef4d0e88c21b372c9af7153d148f8f3c393a4900148"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "2efe63a98fc1f5af87e18a7f194329e53e8e66f2de8b3dba83e73e949ede5283"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "33401efb75d18aa9583be5d1a2e0bafad4727a46445381b806033ed3fed8eefe",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "b31d2715c8d528c2b9b36e66eec28877f8ba9939c098f4bfc008891ff9d38b8e"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "06770f29d8606729f8777283ab4c1fd119a603512c379dd4ab81f7084df36509"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "8eea1e451986856bf77710123d3c23076ff72c73e27fa4806bc16897ff86aea5",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "4b51f2bb753325bbece7f461c803f05a107b9fcedeba331f6a7d23ddc2517db0",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "368eee0325f6a95b3b180c42125617755d19a8f81a14384c3c260866e3e30cd3"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "eca8d412955f14c13ae66f285d9f0632d02fd4d862c0756c34ec359d2100c5ee",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "efb9db8d88d12bca150d56aef4901b1d7cfb1194adf7530fb67a0d3ea213c269"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "62b465453cbd8f42b822d2cb1b708703ec8b4ef7bc9e50e40eff8dcbc97c08c1",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "47586116e5c23860d2e7c55defce71cc9468a09de785db150f0416a8b72a2a73"
+            },
+            "Constants": {
+                "sha256": "dec9ca28cce05439b4466756e071956b76e5a3ded4343db5f081c4f9e9b4fb2e"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.4.5": {
+        "archiveSha256": "d69d53c168ffb80d11a018a9884e1f776d0dd6db1ced71f67eaa62d1c31ce526",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "e1a1bbe2a967012c88e80ba3992fa156e9889561c6e01cd5565b89e296d3886a",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "59a198fd67d95164a08bbe6eff58bec4513423b9e61fb0f0cf5ada3d54b4ae83"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "d510fdda947541032436b90c65f21b02dc17dd330ecebcc8800f36cf247b291b"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "73df9ce7a5db16d9183c5b05dbd169662b670c54263d4efe6fa6eb48f10ea1b6"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "2caa43cb185d4d5292944da0caeb45235657edd352dcead1fc9ca5e785c9fdd2"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "a322901dd3c791e8ea20e293ba168faeff806ecf88ee07e77a39d698fe22f8f1"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "3607937f35db7561b3ffb43e086285e9213db09a4ec0c7996bd32118693cd9d2"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "61a1a12d7b6534808165e28e55134b7190bb21177ce707297bbed1bfaf5c13b4"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "117c391d758e47a7ec97f6ac9d89d22cfb1acfe73b9e75ad2beebd5750f03600"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "8cabb14b2cafe73d4c36cef4d0e88c21b372c9af7153d148f8f3c393a4900148"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "2efe63a98fc1f5af87e18a7f194329e53e8e66f2de8b3dba83e73e949ede5283"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "33401efb75d18aa9583be5d1a2e0bafad4727a46445381b806033ed3fed8eefe",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "b31d2715c8d528c2b9b36e66eec28877f8ba9939c098f4bfc008891ff9d38b8e"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "06770f29d8606729f8777283ab4c1fd119a603512c379dd4ab81f7084df36509"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "8eea1e451986856bf77710123d3c23076ff72c73e27fa4806bc16897ff86aea5",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "4b51f2bb753325bbece7f461c803f05a107b9fcedeba331f6a7d23ddc2517db0",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "368eee0325f6a95b3b180c42125617755d19a8f81a14384c3c260866e3e30cd3"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "eca8d412955f14c13ae66f285d9f0632d02fd4d862c0756c34ec359d2100c5ee",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "efb9db8d88d12bca150d56aef4901b1d7cfb1194adf7530fb67a0d3ea213c269"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "62b465453cbd8f42b822d2cb1b708703ec8b4ef7bc9e50e40eff8dcbc97c08c1",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "47586116e5c23860d2e7c55defce71cc9468a09de785db150f0416a8b72a2a73"
+            },
+            "Constants": {
+                "sha256": "dec9ca28cce05439b4466756e071956b76e5a3ded4343db5f081c4f9e9b4fb2e"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.4.6": {
+        "archiveSha256": "a1e756fc77ee4302e2c609d7f97f21fa4b6f173c76b77585fa957f3ceebd2f60",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "9232a0563d861abc565e4f229e621b79562bf2578d7ff1b9281fa0c9a5f8053c",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "59a198fd67d95164a08bbe6eff58bec4513423b9e61fb0f0cf5ada3d54b4ae83"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "bfebce3a0701f5e651b05ffaf611bb0e86b268ef935be6a96a1f68b3e319387e"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "73df9ce7a5db16d9183c5b05dbd169662b670c54263d4efe6fa6eb48f10ea1b6"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "115f807a8d1e579d4b4ecd013353bfb9fa0fc772a2693565b4d4135cbc337693"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "a322901dd3c791e8ea20e293ba168faeff806ecf88ee07e77a39d698fe22f8f1"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "3607937f35db7561b3ffb43e086285e9213db09a4ec0c7996bd32118693cd9d2"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "b62ea352037352e62001889970250cd42b6af52db2b9db47508add13997be872"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "117c391d758e47a7ec97f6ac9d89d22cfb1acfe73b9e75ad2beebd5750f03600"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "8cabb14b2cafe73d4c36cef4d0e88c21b372c9af7153d148f8f3c393a4900148"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "2efe63a98fc1f5af87e18a7f194329e53e8e66f2de8b3dba83e73e949ede5283"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "741845110caa9cca42bd87768c0d6369863ef2f42ddc80682e0440db394ed7fe",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "86a25624fa889e427a2690c611ce65b2e5b46b56ac9981a702103abd2bdf8851"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "06770f29d8606729f8777283ab4c1fd119a603512c379dd4ab81f7084df36509"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "8eea1e451986856bf77710123d3c23076ff72c73e27fa4806bc16897ff86aea5",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "a9f749d7164a84925a64ea276b7ae397e6d893245e9dc9e52697285816e2d64f",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "368eee0325f6a95b3b180c42125617755d19a8f81a14384c3c260866e3e30cd3"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "eca8d412955f14c13ae66f285d9f0632d02fd4d862c0756c34ec359d2100c5ee",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "efb9db8d88d12bca150d56aef4901b1d7cfb1194adf7530fb67a0d3ea213c269"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "cea95d07396efc0b96c0223370cec2e9eead3c297ecf859585138103f3bea617",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "47586116e5c23860d2e7c55defce71cc9468a09de785db150f0416a8b72a2a73"
+            },
+            "Constants": {
+                "sha256": "9722cdd312e4ba527881c21154e63bac50548a4b78336decb09e71f95accf7b6"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.5.0": {
+        "archiveSha256": "ef65ed97e1af419991bab946641843e3f5a74222fa010f043d6eec24daa03f66",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "eb82722a56d6a2766ec749f5265f4cd5f04edae6c1bfdcaebd620a5e5ae6be27",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "6ec50dc047767e8781cb4e8ac7971722fca33e37db693a8906ed8c6f1a859018"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "0d05b26a5dc64e3957d9983f6070bc5a426076ee9f3daf407363e473b36640d2"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "311c836f47aa252bc787ac226cd433696f4d92a463ce2f0c191c86259a729f57"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "115f807a8d1e579d4b4ecd013353bfb9fa0fc772a2693565b4d4135cbc337693"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "a322901dd3c791e8ea20e293ba168faeff806ecf88ee07e77a39d698fe22f8f1"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "22056d44ce0be675026146551a342c5f896f45fc73cc8bbdcba4d4bd881af20d"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "19e06457d2c18ccc3b7a84d58ce5788dadb0580ec4b7230a3c7f57e95f59736b"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "22707d21123072f06bc84d089858acb37adf934bafe4cfe9cb60514f58fb8dd6"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "6b2c88d92e9bd35a7feb71fcf847d90771f6fc05275d005a248fb89ff186a712"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "0e9b2d97b162a3fe43ab3ec01be960673b588602fe16080647bec9ccb7fac82e"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "01171f7c42b51d47350626272d4c76e56702ed233643b20e9d0538517e2b833e",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "f6db0374b4fc46474bf6acf9c27416329f2b74cf143011e16f8f98e5aa05a66f"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "bdd41004e18b813c665c055b42c5c1e7ab31d094143c39cc4708bd5cab15f9b5"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "41ae6ced370bca98e93baf7126747f0f8fc815f68791433aea71fb6cf3687d7e",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "d9ff97a38bc69bb4df11cd92414908c8af0abb96bd9929ba8cf68653edb20d46",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "368eee0325f6a95b3b180c42125617755d19a8f81a14384c3c260866e3e30cd3"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "22bcd71ec765afdbb4ac4b8d3e8a0c14c8245c6d399bab705f709e90f057037d",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "efb9db8d88d12bca150d56aef4901b1d7cfb1194adf7530fb67a0d3ea213c269"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "cea95d07396efc0b96c0223370cec2e9eead3c297ecf859585138103f3bea617",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "47586116e5c23860d2e7c55defce71cc9468a09de785db150f0416a8b72a2a73"
+            },
+            "Constants": {
+                "sha256": "419bb03459bc9715557186e5c3028df438bfe8987a22f27e4f782d906faee9ba"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datepoll",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.5.1": {
+        "archiveSha256": "39cd08e632e5e3441f1cb87b5e0aac1fdaf5164404dff69f1e67aff7017dbf00",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "c16538041465bdda1d5fe2dfbb74a94de3f09c2984e9ee01eadf8763b7986ee4",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "6ec50dc047767e8781cb4e8ac7971722fca33e37db693a8906ed8c6f1a859018"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "7e71195e9b7ec505ac4327c73a3c6e6391f47de758eac257bd27a521c4f03311"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "311c836f47aa252bc787ac226cd433696f4d92a463ce2f0c191c86259a729f57"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "115f807a8d1e579d4b4ecd013353bfb9fa0fc772a2693565b4d4135cbc337693"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "a322901dd3c791e8ea20e293ba168faeff806ecf88ee07e77a39d698fe22f8f1"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "22056d44ce0be675026146551a342c5f896f45fc73cc8bbdcba4d4bd881af20d"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "19e06457d2c18ccc3b7a84d58ce5788dadb0580ec4b7230a3c7f57e95f59736b"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "22707d21123072f06bc84d089858acb37adf934bafe4cfe9cb60514f58fb8dd6"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "6b2c88d92e9bd35a7feb71fcf847d90771f6fc05275d005a248fb89ff186a712"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "49a54267f88cf64f7663e0dc894f71339e5ac8bc1c6c746ba35189708fb980bc"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "0f8a207d1f0de5c602c23d4d9bd9e4ae8489f00e50fab6443b9531ab6a72143a",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(?IUser $user = null): bool",
+                        "acfee1807cffb92c995da4a7e5fc471d97bcbd918f3ab912eae267cec0c3e03a"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "bb89153419588c1603bd1ee5fb97f21c307bbc46b363258fb3f8df6b8fb77457",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, private readonly IUserMountCache $userMountCache, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "f6db0374b4fc46474bf6acf9c27416329f2b74cf143011e16f8f98e5aa05a66f"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "bdd41004e18b813c665c055b42c5c1e7ab31d094143c39cc4708bd5cab15f9b5"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "ee0c655b8b72a2e7fc0f8803dbeaffcb8b81d9ac3ee57e7f174ff248fb4e7f02",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "0b7589dbc258643949d05d48dc75496a5c0df8f830c248356f7892204c7af16b",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "d4ccd3afdf05713388e552aa934d97af3a3c0b00748d96428e3da8da986aa5a4"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "22bcd71ec765afdbb4ac4b8d3e8a0c14c8245c6d399bab705f709e90f057037d",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "efb9db8d88d12bca150d56aef4901b1d7cfb1194adf7530fb67a0d3ea213c269"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "cea95d07396efc0b96c0223370cec2e9eead3c297ecf859585138103f3bea617",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "b007a55c65b9c4933078828fb0e4d41fd568e5b14d1c6ff4e484a90518136f77"
+            },
+            "Constants": {
+                "sha256": "419bb03459bc9715557186e5c3028df438bfe8987a22f27e4f782d906faee9ba"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datepoll",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    },
+    "5.5.2": {
+        "archiveSha256": "5edbb06ecce6b8b87683c71e90d438149760bb74b02aa0ddcb66617aafcc2032",
+        "nextcloud": [
+            33,
+            35
+        ],
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "7e4313c3b2f1b131ab943f059ec7cff4e9476a4507faaad4e86c450dd1e32b84",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( string $appName, IRequest $request, IUserSession $userSession, private readonly AnswerMapper $answerMapper, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfirmationEmailService $confirmationEmailService, private readonly ConfigService $configService, private readonly FormsService $formsService, private readonly SubmissionService $submissionService, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, private readonly IRootFolder $rootFolder, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IMimeTypeDetector $mimeTypeDetector, private readonly IJobList $jobList, private readonly ISecureRandom $secureRandom, )",
+                        "6bd8489600b3c31bcb82d1c95770b1845e4652bf9a23b757c27d45fad0d24cf8"
+                    ],
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "6ec50dc047767e8781cb4e8ac7971722fca33e37db693a8906ed8c6f1a859018"
+                    ],
+                    "updateForm": [
+                        "public function updateForm(int $formId, array $keyValuePairs): DataResponse",
+                        "44eaf08dbec3e3d24621a945320abca306ed8341d55b15551b83ae3eef8d85d1"
+                    ],
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "e044648a20d34f20d9a5b623622fcd0a36eae614d06fd449e5992b800e29c49e"
+                    ],
+                    "updateQuestion": [
+                        "public function updateQuestion(int $formId, int $questionId, array $keyValuePairs): DataResponse",
+                        "242f30a2e8d7d72461f39a743b018f619e2bf0b103b9fac7a4830c57565fde95"
+                    ],
+                    "reorderQuestions": [
+                        "public function reorderQuestions(int $formId, array $newOrder): DataResponse",
+                        "a322901dd3c791e8ea20e293ba168faeff806ecf88ee07e77a39d698fe22f8f1"
+                    ],
+                    "deleteQuestion": [
+                        "public function deleteQuestion(int $formId, int $questionId): DataResponse",
+                        "b7f39c76ba7be1817a9ba954f35032b516c08eec867aa8aed589073204b72ae2"
+                    ],
+                    "newOption": [
+                        "public function newOption(int $formId, int $questionId, array $optionTexts, ?string $optionType = 'choice'): DataResponse",
+                        "e7ba7f959efa30a973b625b9fd445affb1b23dce77af8e4322c41c00ca5f8ebd"
+                    ],
+                    "updateOption": [
+                        "public function updateOption(int $formId, int $questionId, int $optionId, array $keyValuePairs): DataResponse",
+                        "faee7907dfc411256b650503f4e7bc37166d6c7b2a1e8ac3e5f50deee37b02f0"
+                    ],
+                    "reorderOptions": [
+                        "public function reorderOptions(int $formId, int $questionId, array $newOrder, ?string $optionType = null): DataResponse",
+                        "22707d21123072f06bc84d089858acb37adf934bafe4cfe9cb60514f58fb8dd6"
+                    ],
+                    "deleteOption": [
+                        "public function deleteOption(int $formId, int $questionId, int $optionId): DataResponse",
+                        "6b2c88d92e9bd35a7feb71fcf847d90771f6fc05275d005a248fb89ff186a712"
+                    ],
+                    "storeAnswersForQuestion": [
+                        "private function storeAnswersForQuestion(Form $form, $submissionId, array $question, array $answerArray): void",
+                        "49a54267f88cf64f7663e0dc894f71339e5ac8bc1c6c746ba35189708fb980bc"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "0f8a207d1f0de5c602c23d4d9bd9e4ae8489f00e50fab6443b9531ab6a72143a",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( protected string $appName, private readonly IConfig $config, private readonly IAppConfig $appConfig, private readonly IGroupManager $groupManager, IUserSession $userSession, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "canCreateForms": [
+                        "public function canCreateForms(?IUser $user = null): bool",
+                        "acfee1807cffb92c995da4a7e5fc471d97bcbd918f3ab912eae267cec0c3e03a"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "712d8476caff9d38d05ff7ac0c1014ec103d9479d4a7aaabc6cf4a37b73fa55e",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( IUserSession $userSession, private readonly ActivityManager $activityManager, private readonly FormMapper $formMapper, private readonly OptionMapper $optionMapper, private readonly QuestionMapper $questionMapper, private readonly ShareMapper $shareMapper, private readonly SubmissionMapper $submissionMapper, private readonly ConfigService $configService, private readonly IGroupManager $groupManager, private readonly IUserManager $userManager, private readonly ISecureRandom $secureRandom, private readonly CirclesService $circlesService, private readonly FilePathHelper $filePathHelper, private readonly IRootFolder $rootFolder, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IEventDispatcher $eventDispatcher, private readonly ConfirmationEmailService $confirmationEmailService, private readonly IUserMountCache $userMountCache, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ],
+                    "getPermissions": [
+                        "public function getPermissions(Form $form): array",
+                        "d861f4fed5e01f27a854c15621b990ef38c9970813749dc4ebaf5a845423ced4"
+                    ],
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "f6db0374b4fc46474bf6acf9c27416329f2b74cf143011e16f8f98e5aa05a66f"
+                    ],
+                    "getSharedForms": [
+                        "public function getSharedForms(IUser $user, bool $filterShown = true): array",
+                        "f0cb4b23856e889654c451819940ab76a7513d58a12bd7b2c02b747d54fce3f7"
+                    ],
+                    "hasUserAccess": [
+                        "public function hasUserAccess(Form $form): bool",
+                        "d1f47b4c3841911b322f2ef14aaeb6f634d4c10706a4e37202f0d66d4df75c6c"
+                    ],
+                    "canSeeResults": [
+                        "public function canSeeResults(Form $form): bool",
+                        "8037adeedd59ebba31a57f829d582c068392fe0498b8fd8bd7c293f300a1b562"
+                    ],
+                    "canEditForm": [
+                        "public function canEditForm(Form $form): bool",
+                        "49486de0757eddcee3beab8dfa581589448e2a85318dcc4b80d7427b83ee07ad"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ],
+                    "isFormArchived": [
+                        "public function isFormArchived(Form $form): bool",
+                        "b62b821e7e4910dd3b5bf0533b2c945f09e8c7823914832acc972d0cc1b92570"
+                    ],
+                    "areExtraSettingsValid": [
+                        "public function areExtraSettingsValid(array $extraSettings, string $questionType): bool",
+                        "bdd41004e18b813c665c055b42c5c1e7ab31d094143c39cc4708bd5cab15f9b5"
+                    ],
+                    "syncFormUploadFolderName": [
+                        "public function syncFormUploadFolderName(Form $form): void",
+                        "38c047778bf4f038110c72fc721e019ae5c024d028f36ea8f976f6d1ec4ea655"
+                    ]
+                }
+            },
+            "Service/SubmissionService": {
+                "sha256": "7e906e5bc15e7067feb7a0ddeedb7e97f99dfb36f32487e554b8f769c5c28573",
+                "methods": {
+                    "__construct": [
+                        "public function __construct( private readonly QuestionMapper $questionMapper, private readonly SubmissionMapper $submissionMapper, private readonly AnswerMapper $answerMapper, private readonly UploadedFileMapper $uploadedFileMapper, private readonly IRootFolder $rootFolder, private readonly IConfig $config, private readonly IL10N $l10n, private readonly LoggerInterface $logger, private readonly IUserManager $userManager, IUserSession $userSession, private readonly ITempManager $tempManager, private readonly FormsService $formsService, private readonly IUrlGenerator $urlGenerator, private readonly OptionMapper $optionMapper, private readonly IEmailValidator $emailValidator, private readonly IUserConfig $userConfig, )",
+                        "ab65f947576ae6c64331d9e6e3f966d5dfe378e1c16257f2d6730ef804042f75"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "0b7589dbc258643949d05d48dc75496a5c0df8f830c248356f7892204c7af16b",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, ?string $userId = null, ?string $searchString = null, ?int $limit = null, int $offset = 0): array",
+                        "d4ccd3afdf05713388e552aa934d97af3a3c0b00748d96428e3da8da986aa5a4"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Submission",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/AnswerMapper": {
+                "sha256": "22bcd71ec765afdbb4ac4b8d3e8a0c14c8245c6d399bab705f709e90f057037d",
+                "methods": {
+                    "findBySubmission": [
+                        "public function findBySubmission(int $submissionId): array",
+                        "c4874d61c55cd5a1bdafd118c05e722abeb2b32e23f1f0a5a7cf4616fd76fb68"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $questionId): Question",
+                        "efb9db8d88d12bca150d56aef4901b1d7cfb1194adf7530fb67a0d3ea213c269"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestion": [
+                        "public function findByQuestion(int|float $questionId, ?string $optionType = null): array",
+                        "b4392cf05b402ffc60eb7fdaad43a67cc7c61e34f64a09d0c9b813ec3ca6ab30"
+                    ],
+                    "findById": [
+                        "public function findById(int|float $optionId): Option",
+                        "f23036d1b340643f7518211759e4c2fd3e64d62c4a5617b3f86ca451fc45db3a"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "0eaec5f9e9b0e2d16c225254933e0b1cb1605adb1341ddd582f2dd37bbd8c8db",
+                "methods": {
+                    "findAllByOwnerId": [
+                        "public function findAllByOwnerId(string $ownerId, ?string $queryTerm = null): array",
+                        "9dd53023f8c93fc6eeec15a30994a3ef14631b32aa620286bfde7fef85039352"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "b007a55c65b9c4933078828fb0e4d41fd568e5b14d1c6ff4e484a90518136f77"
+            },
+            "Constants": {
+                "sha256": "171b2e1834be050350567efe050905eb1f150ae29959b46bb380face18cec340"
+            }
+        },
+        "answerTypes": [
+            "color",
+            "date",
+            "datepoll",
+            "datetime",
+            "dropdown",
+            "file",
+            "grid",
+            "linearscale",
+            "long",
+            "multiple",
+            "multiple_unique",
+            "ranking",
+            "short",
+            "time"
+        ]
+    }
+}

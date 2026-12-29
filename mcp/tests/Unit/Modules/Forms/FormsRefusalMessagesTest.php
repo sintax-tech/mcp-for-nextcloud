@@ -45,8 +45,8 @@ final class FormsRefusalMessagesTest extends TestCase {
 	 * @return void
 	 */
 	public function testCreationVersionRefusalBeforeConstruction(): void {
-		$factory = $this->creation('5.4.3');
-		$this->expectExceptionMessage('Form creation is not available for the installed Forms version (5.4.3).');
+		$factory = $this->creation('5.5.3');
+		$this->expectExceptionMessage('Form creation is not available for the installed Forms version (5.5.3).');
 		$factory->open('alice');
 	}
 
@@ -82,7 +82,7 @@ final class FormsRefusalMessagesTest extends TestCase {
 	 * @return void
 	 */
 	public function testClassifiedFailureIsPreserved(): void {
-		$failure = new ToolFailure(CreateFormMessages::unsupportedVersion('5.5.0'));
+		$failure = new ToolFailure(CreateFormMessages::unsupportedVersion('5.5.3'));
 		try {
 			$this->creation('5.4.2', 'allowed', null, $failure)->open('alice');
 			self::fail('Classified failure was ignored');
@@ -103,7 +103,7 @@ final class FormsRefusalMessagesTest extends TestCase {
 				else { $factory->assertAllowed('alice', $context); }
 				self::fail('Unknown version admitted point editing');
 			} catch (ToolFailure $error) {
-				self::assertSame('Editing forms is not available for the installed Forms version (5.5.0).', $error->getMessage(), $stage);
+				self::assertSame('Editing forms is not available for the installed Forms version (5.5.3).', $error->getMessage(), $stage);
 			}
 		}
 	}
@@ -130,7 +130,7 @@ final class FormsRefusalMessagesTest extends TestCase {
 				else { $writer->write($op, $c, $r, $s, $e, $plan, 'alice'); }
 				self::fail('Unknown version admitted structure changes');
 			} catch (ToolFailure $error) {
-				self::assertSame('Structure changes are not available for the installed Forms version (5.5.0).', $error->getMessage(), $stage);
+				self::assertSame('Structure changes are not available for the installed Forms version (5.5.3).', $error->getMessage(), $stage);
 			}
 		}
 		self::assertSame([], $f->calls);
@@ -162,7 +162,7 @@ final class FormsRefusalMessagesTest extends TestCase {
 	 */
 	private function editing(): EditNativeFactory {
 		$forms = $this->createMock(FormsServices::class);
-		$forms->method('open')->willReturn(['version' => '5.5.0']);
+		$forms->method('open')->willReturn(['version' => '5.5.3']);
 		$guests = $this->createMock(GuestRestrictions::class); $guests->method('allowsApp')->willReturn(true);
 		$factory = $this->getMockBuilder(EditNativeFactory::class)->setConstructorArgs([
 			$this->session(), $forms, $this->createMock(EditPolicyBoundary::class), $guests,

@@ -9,9 +9,9 @@ namespace OCA\Mcp\Modules\Forms\Reading;
 
 /** Fixes the semantic projection supported by MCP independently of future native Forms additions. */
 final class ResultsTypes {
-	/** @var list<string> Exact supported values examined in all four pinned Forms releases. */
+	/** @var list<string> Exact supported native values, including the read-only date poll type. */
 	public const SUPPORTED = [
 		'short', 'long', 'color', 'date', 'time', 'datetime', 'linearscale',
-		'multiple', 'multiple_unique', 'dropdown', 'file', 'grid', 'ranking',
+		'multiple', 'multiple_unique', 'dropdown', 'file', 'grid', 'ranking', 'datepoll',
 	];
 }

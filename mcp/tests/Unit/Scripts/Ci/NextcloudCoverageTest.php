@@ -54,7 +54,7 @@ final class NextcloudCoverageTest extends TestCase {
 
 	/** @return void Forms and Polls test-env selectors keep their pins without touching Docker. */
 	public function testFormsAndPollsSelectorsUseTheRemainingPins(): void {
-		foreach (['34' => '5.4.2', '35' => '5.4.1'] as $major => $version) {
+		foreach (['34' => '5.4.2', '35' => '5.5.2'] as $major => $version) {
 			[$status, $out] = $this->shell('sh "$1" test-env', 'forms/cell.sh', (string)$major);
 			self::assertSame(0, $status, $out);
 			self::assertStringContainsString('MCP_IT_FORMS_VERSION=' . $version, $out);

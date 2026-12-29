@@ -456,3 +456,24 @@ records file hashes and the public surface delta against the 2.4.0 archive.
 - Row call signatures and parser facts used by MCP still apply. Tables added a row visibility dependency and changed single-row view membership queries. Usergroup validation now requires a native enum member, consistent with the MCP whitelist of local users, groups and teams.
 
 Tables 2.5.0 therefore uses the 2.4.0 schema profile, including the native layout and card readback proof. Later patches need their own evidence.
+
+### Forms 5.4.3 through 5.5.2
+
+The opt-in Forms cell installs the [official Forms 5.5.2 release archive](https://github.com/nextcloud-releases/forms/releases/download/v5.5.2/forms-v5.5.2.tar.gz)
+on NC35. NC34 uses Forms 5.4.2. The [source evidence](../fixtures/nextcloud-api/forms/fm-48b.json)
+pins each published archive by SHA-256 and records the manifest range, native
+signatures and executable-token hashes relative to 5.4.2. All seven newer
+releases declare Nextcloud 33–35.
+
+| Forms | Native changes reviewed against the MCP call path |
+| --- | --- |
+| 5.4.3 | Adds deleted-question checks and submission route limits. MCP already checks active questions and does not submit answers. |
+| 5.4.4 | Migrates active-question lookup into the mapper, validates subtype and partitions native options by question type. MCP uses the native partitions and preserves the stored subtype. |
+| 5.4.5 | Persists the form after answer submission. The consumed write methods retain the 5.4.4 bodies. |
+| 5.4.6 | Normalizes PATCH keys against native allowlists. The canonical title, description, question and option keys sent by MCP remain accepted. |
+| 5.5.0 | Adds form opening dates and `datepoll`. Date poll slots are time-ordered and answers are stored as a JSON map. MCP can read the questions and answers. The creation types stay closed. |
+| 5.5.1 | Adds a mount-cache dependency to the container-owned FormsService and an optional user parameter to `canCreateForms()`. Tightens native share, file-link and unlock checks and stabilizes result ordering. The fresh controller, config and submission constructors retain the 5.4.2 arguments. |
+| 5.5.2 | Rejects overlong fields at the controller. Native title, description, question and option limits cover the existing MCP inputs. |
+
+The seven pins share the 5.4.2 constructor, title synchronization and
+question-type refusal behavior. Any later release needs its own source evidence.

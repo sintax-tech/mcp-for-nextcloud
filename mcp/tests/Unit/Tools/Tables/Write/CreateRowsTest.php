@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanCard, PlanChanged, PlanRenderer, PlanState, WriteCardResult};
+use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanCard, PlanChanged, PlanRenderer, PlanState, PlanText, WriteCardResult};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Tables\Integration\RowBatchLock;
@@ -257,6 +257,24 @@ final class CreateRowsTest extends TestCase {
 		$this->assertSame(2, $this->rig->preview->preview(['table_id' => 1, 'rows' => [$without, $without]], 'alice')['count']);
 	}
 
+	/** @return void an empty default is a value like any other: an omitted cell and an empty one collide in either order, before anything is written */
+	public function testAnEmptyDefaultOfAUniqueColumnCountsInAnyOrder(): void {
+		$this->app->withColumn(['id' => 23, 'tableId' => 1, 'title' => 'Code', 'textUnique' => true, 'textDefault' => '']);
+		$this->app->withoutRow(1, 5)->withoutRow(1, 6);
+		$without = ['cells' => [['column_id' => 11, 'value' => 'New']]];
+		$empty = ['cells' => [['column_id' => 11, 'value' => 'New'], ['column_id' => 23, 'value' => '']]];
+		$preview = fn (array ...$rows): array => $this->rig->preview->preview(['table_id' => 1, 'rows' => $rows], 'alice');
+		$repeated = 'Item 2 (rows[1]): ' . RowBatchMessages::valueRepeated(0) . ' Nothing was changed.';
+		foreach ([[$without, $empty], [$empty, $without], [$empty, $empty]] as $rows) {
+			$this->assertSame($repeated, $this->refusal(fn () => $preview(...$rows)));
+		}
+		$this->assertSame(2, $preview($without, $without)['count']);
+		// Without any default, Tables does not read an omitted cell as an empty text.
+		$this->app->withColumn(['id' => 23, 'tableId' => 1, 'title' => 'Code', 'textUnique' => true, 'textDefault' => null]);
+		$this->assertSame(2, $preview($without, $empty)['count']);
+		$this->assertSame([], $this->app->callsOf('RowService', 'create'));
+	}
+
 	/** @return void equal rows are allowed, and the plan says which ones they are whatever the order of their cells */
 	public function testEqualRowsAreNamedInThePlan(): void {
 		$arguments = $this->rows([1, 2, 1, 2, 3]);
@@ -461,11 +479,24 @@ final class CreateRowsTest extends TestCase {
 			$this->assertStringNotContainsString('END-OF-TEXT', (string)json_encode($card));
 			$this->assertSame($apps, $card['replyInChat'] ?? false);
 		}
-		// Marking a control character makes the text longer than the value; that must not cut its end either.
-		$arguments['rows'][1]['cells'][1]['value'] = "a\u{202E}b\u{202E}c END-OF-TEXT";
-		$text = PlanRenderer::render($module, self::TOOL, $this->rig->preview->preview($arguments, 'alice'));
-		$this->assertStringContainsString('c END-OF-TEXT', $text);
-		$this->assertStringNotContainsString("\u{202E}", $text);
+	}
+
+	/** @return void the chat shows spaces, tabs, line breaks and hidden characters exactly; a card that flattens them asks for the answer in the chat */
+	public function testAValueThatOneLineCannotShowIsExactInTheChat(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		$values = ['BEGIN' . str_repeat(' ', 1200) . 'END-OF-TEXT', "linha  1\nlinha\t2", " outer", "a\u{202E}b\u{202E}c END", "a\u{A0}b", "a\r\nb"];
+		foreach ([...$values, 'plain *value*', '"linha\\u0020\\u00201\\nlinha\\t2"'] as $index => $value) {
+			$arguments = $this->rows([1]);
+			$arguments['rows'][] = ['cells' => [['column_id' => 11, 'value' => 'T'], ['column_id' => 22, 'value' => $value]]];
+			$result = PlanRenderer::result($module, self::TOOL, $this->rig->preview->preview($arguments, 'alice'), true, false);
+			$this->assertSame(1, preg_match('/^- 2: .*\*\*Notes\*\* (.*)$/mu', $result['content'][0]['text'], $match));
+			$shown = preg_replace('/\\\\([^\w\s])/u', '$1', $match[1]);
+			$this->assertSame($value, str_starts_with($shown, '"') ? json_decode($shown, flags: JSON_THROW_ON_ERROR) : $shown);
+			$this->assertDoesNotMatchRegularExpression('/ {2,}|[\t\x{202E}\x{A0}]/u', $match[1]);
+			$card = $result['structuredContent'][PlanCard::KEY];
+			$this->assertSame([isset($values[$index]), isset($values[$index])], [$card['replyInChat'] ?? false, $card['truncated']], $value);
+			$this->assertStringNotContainsString(PlanText::INEXACT, implode('', array_column($card['rows'], 'text')));
+		}
 	}
 
 	/** @return void an unexpected failure is logged by class and code only, and what was done stays in the receipt */

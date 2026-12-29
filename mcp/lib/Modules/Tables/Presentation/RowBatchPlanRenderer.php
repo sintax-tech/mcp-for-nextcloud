@@ -13,7 +13,8 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
 /**
  * The readable body of a plan of new rows, inside the common envelope of {@see \OCA\Mcp\Mcp\Confirmation\PlanRenderer}: the
  * target, the rows it has now, one line per new row with its cells, and the notes. The text of the
- * chat has every value whole. The card cuts one only above what its line holds, marks that row and sends the answer to the
+ * chat has every value exactly, between quotes and with escapes when it has line breaks, tabs, repeated spaces or hidden
+ * characters. The card shows such a value on one line, cuts one above what its line holds, and then sends the answer to the
  * chat.
  */
 final class RowBatchPlanRenderer {
@@ -52,12 +53,15 @@ final class RowBatchPlanRenderer {
 			return RowWriteMessages::emptyValue();
 		}
 		$text = is_string($value) ? $value : (string)json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		$length = mb_strlen($text);
 		if (!PlanText::onCard()) {
-			return PlanText::inline($text, PHP_INT_MAX);
+			// A value that starts with a quotation mark is quoted too, or it could pass for the quoted form of another one.
+			return str_starts_with($text, '"') ? PlanText::quoted($text, preserveShaping: true) : PlanText::identifier($text);
 		}
-		return $length > self::SHOWN
-			? RowWriteMessages::longValue(PlanText::inline(mb_substr($text, 0, self::SHOWN), self::SHOWN), $length)
-			: PlanText::inline($text, self::SHOWN);
+		$length = mb_strlen($text);
+		if ($length > self::SHOWN) {
+			return PlanText::inexact(RowWriteMessages::longValue(PlanText::inline(mb_substr($text, 0, self::SHOWN), self::SHOWN), $length));
+		}
+		$shown = PlanText::inline($text, self::SHOWN);
+		return PlanText::isPlain($text) ? $shown : PlanText::inexact($shown);
 	}
 }

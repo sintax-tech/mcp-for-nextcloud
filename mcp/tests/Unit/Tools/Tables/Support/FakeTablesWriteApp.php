@@ -284,7 +284,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			throw new BadRequestError('Relation value does not exist');
 		}
 		foreach (($fields['textUnique'] ?? false) && is_string($value) ? $this->rows[$tableId] ?? [] : [] as $id => $row) {
-			if ($id !== $rowId && (string)($row['data'][$fields['id']] ?? $fields['textDefault'] ?? '') === $value) {
+			if ($id !== $rowId && ($row['data'][$fields['id']] ?? $fields['textDefault'] ?? null) === $value) {
 				throw new BadRequestError('non-unique');
 			}
 		}

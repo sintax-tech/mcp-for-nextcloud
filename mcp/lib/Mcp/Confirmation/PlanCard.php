@@ -24,7 +24,7 @@ final class PlanCard {
 	 * @param string $mode plan or receipt
 	 * @param string $title title already shown to the person
 	 * @param iterable<array<string, string>> $rows display rows in reading order
-	 * @return array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int, replyInChat?:true} replyInChat only for a plan whose target or list item was cut
+	 * @return array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int, replyInChat?:true} replyInChat only for a plan whose target or list item was cut, or with a value not shown exactly
 	 */
 	public static function make(string $mode, string $title, iterable $rows): array {
 		$visible = [];
@@ -38,7 +38,10 @@ final class PlanCard {
 				continue;
 			}
 			$identifies = $mode === 'plan' && (($row['kind'] ?? '') === 'target' || isset($row[PlanText::ITEM]));
-			unset($row[PlanText::ITEM]);
+			if ($mode === 'plan' && isset($row[PlanText::INEXACT])) {
+				$truncated = $unidentified = true;
+			}
+			unset($row[PlanText::ITEM], $row[PlanText::INEXACT]);
 			foreach ($row as &$value) {
 				$value = VisibleText::markControls($value, multiline: true);
 				if (strlen($value) > self::MAX_CELL_BYTES) {

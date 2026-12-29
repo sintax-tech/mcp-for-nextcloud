@@ -24,6 +24,8 @@ final class PlanText {
 	private const SPECIAL = ['\\', '`', '*', '_', '[', ']', '<', '>', '#', '|', '~', '&'];
 	/** Marks a list item of the plan while a card is rendered; {@see PlanCard} takes it out again and never shows it. */
 	public const ITEM = "\x02";
+	/** Marks a line of the card with a value that is not shown exactly; {@see PlanCard} takes it out again and never shows it. */
+	public const INEXACT = "\x03";
 	private static bool $renderingCard = false;
 
 	/** @param \Closure(): string $render renders the body from the original plan data */
@@ -54,6 +56,24 @@ final class PlanText {
 	}
 
 	/**
+	 * A value the card had to cut or flatten. The plan may then not be approved from the card, since the exact value is only in the chat.
+	 *
+	 * @param string $inert the inert Markdown shown instead of the exact value
+	 * @return string the same, marked for the card; outside the card it is returned as it is
+	 */
+	public static function inexact(string $inert): string {
+		return (self::$renderingCard ? self::INEXACT : '') . $inert;
+	}
+
+	/**
+	 * @param string $text user, model or third-party text
+	 * @return bool whether one line of plain text shows it exactly: no line break, tab, repeated or outer space, nor hidden character
+	 */
+	public static function isPlain(string $text): bool {
+		return preg_match('/ {2,}|\A | \z|(?! )\p{Zs}|\A\x{FEFF}/u', $text) === 0 && VisibleText::markControls($text) === $text;
+	}
+
+	/**
 	 * One line of plain text, not escaped: for strings that travel as data and are escaped once, when a plan is rendered.
 	 *
 	 * @param string $text user, model or third-party text
@@ -81,7 +101,7 @@ final class PlanText {
 	 * @return string reversible Markdown without marking, collapsing or cutting the value
 	 */
 	public static function identifier(string $text, bool $code = false): string {
-		if (preg_match('/ {2,}|\A | \z|(?! )\p{Zs}|\A\x{FEFF}/u', $text) === 1 || VisibleText::markControls($text) !== $text) {
+		if (!self::isPlain($text)) {
 			return self::quoted($text, preserveShaping: true);
 		}
 		$backtick = chr(96);

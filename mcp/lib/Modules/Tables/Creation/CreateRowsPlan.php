@@ -102,35 +102,39 @@ final class CreateRowsPlan {
 
 	/**
 	 * Refuses the same value twice in a unique column, whether it comes from a cell, from the hidden values a view fills in
-	 * or from the default Tables reads for a cell left out of an earlier row. Letter case and trailing spaces are ignored,
-	 * since a database may hold such values as equal: the list is refused whole rather than written in part.
+	 * or from the default Tables reads for a cell without a value, the empty text included, whatever the order of the rows.
+	 * Letter case and trailing spaces are ignored, since a database may hold such values as equal: the list is refused whole
+	 * rather than written in part. Rows that only share the default are allowed, as Tables allows them one by one.
 	 *
 	 * @param list<array{prepared:RowWritePrepared, ...}> $rows checked rows
 	 */
 	private static function assertUniqueInList(array $rows): void {
-		$seen = [];
+		$given = $byDefault = [];
 		foreach ($rows as $index => ['prepared' => $prepared]) {
-			foreach ($prepared->cells as $cell) {
-				if (!($prepared->target->columns[$cell['columnId']]['textUnique'] ?? false) || !is_string($cell['effect'])) {
+			$hidden = $prepared->uniqueDefaults();
+			$cells = array_filter(array_column($prepared->cells, 'effect', 'columnId'), is_string(...));
+			foreach ($prepared->target->columns as $columnId => $column) {
+				$value = $cells[$columnId] ?? $column['textDefault'] ?? null;
+				if (!($column['textUnique'] ?? false) || !is_string($value) || isset($hidden[$columnId])) {
 					continue;
 				}
-				$key = self::uniqueKey($cell['columnId'], $cell['effect']);
-				if (isset($seen[$key])) {
-					throw self::refused($index, RowBatchMessages::valueRepeated($seen[$key]));
-				}
-				$seen[$key] = $index;
-			}
-			foreach ($prepared->uniqueDefaults() as $columnId => $value) {
 				$key = self::uniqueKey($columnId, $value);
-				if (isset($seen[$key])) {
+				$earlier = $given[$key] ?? (isset($cells[$columnId]) ? $byDefault[$key] ?? null : null);
+				if ($earlier !== null) {
+					throw self::refused($index, RowBatchMessages::valueRepeated($earlier));
+				}
+				if (isset($cells[$columnId])) {
+					$given[$key] = $index;
+				} else {
+					$byDefault[$key] ??= $index;
+				}
+			}
+			foreach ($hidden as $columnId => $value) {
+				$key = self::uniqueKey($columnId, $value);
+				if (isset($given[$key]) || isset($byDefault[$key])) {
 					throw self::refused($index, RowBatchMessages::hiddenValueTaken());
 				}
-				$seen[$key] = $index;
-			}
-			foreach (array_diff_key($prepared->target->columns, array_column($prepared->cells, 'columnId', 'columnId')) as $columnId => $column) {
-				if (($column['textUnique'] ?? false) && (string)($column['textDefault'] ?? '') !== '') {
-					$seen[self::uniqueKey($columnId, $column['textDefault'])] ??= $index;
-				}
+				$given[$key] = $index;
 			}
 		}
 	}

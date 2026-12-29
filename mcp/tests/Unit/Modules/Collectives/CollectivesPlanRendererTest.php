@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Collectives;
 
 use OCA\Mcp\Tests\Unit\Tools\AssertsReadablePlans;
+use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use PHPUnit\Framework\TestCase;
 
 /** The readability contract, using plans built by the module and the recorded attachment effect flow. */
@@ -35,6 +36,28 @@ final class CollectivesPlanRendererTest extends TestCase {
 			'collectives_attach_files' => $module->preview('collectives_attach_files', ['collective_id' => 7, 'page_id' => $guide, 'files' => $photos], 'alice'),
 			'collectives_remove_member' => $module->preview('collectives_remove_member', ['collective_id' => 7, 'member_id' => 'm-carol'], 'alice'),
 		]);
+	}
+
+	/** @return void a long source is complete in the chat text; the card says when it shortens one, and the folder is announced */
+	public function testLongAttachmentPathsAreComplete(): void {
+		$rig = new CollectivesRig($this);
+		$module = $rig->module();
+		new AttachmentRig($this, $rig);
+		$files = [];
+		foreach ([500, 1500] as $length) {
+			$path = '/' . implode('/', str_split(str_repeat('a', $length), 200)) . '/photo-' . $length . '.png';
+			CollectivesScene::$tree->addFile(CollectivesScene::$tree->root . $path, 'image', 'image/png');
+			$files[] = ['source_path' => $path];
+		}
+		$page = ['collective_id' => 7, 'page_id' => CollectivesScene::$ids['Guide.md']];
+		foreach ($files as $index => $file) {
+			foreach (['collectives_attach_files' => ['files' => [$file]], 'collectives_attach_file' => $file] as $tool => $arguments) {
+				$result = PlanRenderer::result($module, $tool, ['title' => 'Attach'] + $module->preview($tool, $page + $arguments, 'alice'), true, true);
+				$this->assertStringContainsString($file['source_path'], $result['content'][0]['text']);
+				$this->assertStringContainsString('It will be created.', $result['content'][0]['text']);
+				$this->assertSame($index === 1, $result['structuredContent']['writeCard']['truncated'], $tool);
+			}
+		}
 	}
 
 	/** @return void a hostile collective name stays inert text, and every notice the approval covers is in the rendered plan */

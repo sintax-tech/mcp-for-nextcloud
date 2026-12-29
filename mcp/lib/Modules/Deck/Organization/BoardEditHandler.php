@@ -35,8 +35,10 @@ final class BoardEditHandler {
 			throw new PlanChanged($plan);
 		}
 		$listChange = in_array($tool, [BoardEditPlan::EDIT_LIST, BoardEditPlan::REORDER], true);
+		// An interrupted change counts as asked: it may have reached Deck.
+		$asked = true;
 		try {
-			match ($tool) {
+			$asked = match ($tool) {
 				BoardEditPlan::EDIT_BOARD, BoardEditPlan::ARCHIVE => $this->editBoard($board, $args, $actor),
 				BoardEditPlan::EDIT_LIST => $this->editList($board, $args, $actor),
 				BoardEditPlan::REORDER => $this->reorder($board, $args['stack_ids'], $actor),
@@ -47,6 +49,9 @@ final class BoardEditHandler {
 		try {
 			$actual = $this->boards->read($actor, $board['id'], $listChange);
 			$result = $this->receipt($tool, $args, $board, $actual);
+			if (!$asked && $result['confirmed']) {
+				$result['changed'] = false;
+			}
 		} catch (\Throwable) {
 			$result = ['confirmed' => false, 'board_id' => $board['id'],
 				'message' => Translator::t('Deck could not verify the board change. Read the board before trying again.')];
@@ -55,28 +60,33 @@ final class BoardEditHandler {
 	}
 
 	/** @param array<string,mixed> $board Raw current board. @param array<string,mixed> $args Requested properties.
-	 * @param string $actor Current manager. @return void Native update only if at least one field changes. */
-	private function editBoard(array $board, array $args, string $actor): void {
+	 * @param string $actor Current manager. @return bool Whether Deck was asked, which is only when at least one field changes. */
+	private function editBoard(array $board, array $args, string $actor): bool {
 		$title = $args['title'] ?? $board['title'];
 		$color = $args['color'] ?? $board['color'];
 		$archived = $args['archived'] ?? $board['archived'];
-		if ([$title, $color, $archived] !== [$board['title'], $board['color'], $board['archived']]) {
-			$this->boards->updateBoard($actor, $board['id'], $title, $color, $archived);
+		if ([$title, $color, $archived] === [$board['title'], $board['color'], $board['archived']]) {
+			return false;
 		}
+		$this->boards->updateBoard($actor, $board['id'], $title, $color, $archived);
+		return true;
 	}
 
 	/** @param array<string,mixed> $board Raw current board. @param array<string,mixed> $args List and new title.
-	 * @param string $actor Current manager. @return void Native rename preserving list position and membership. */
-	private function editList(array $board, array $args, string $actor): void {
+	 * @param string $actor Current manager. @return bool Whether Deck was asked for the rename, which preserves list position and membership. */
+	private function editList(array $board, array $args, string $actor): bool {
 		$list = array_column($board['lists'], null, 'id')[$args['stack_id']];
-		if ($list['title'] !== $args['title']) {
-			$this->boards->renameList($actor, $board['id'], $list, $args['title']);
+		if ($list['title'] === $args['title']) {
+			return false;
 		}
+		$this->boards->renameList($actor, $board['id'], $list, $args['title']);
+		return true;
 	}
 
 	/** @param array<string,mixed> $board Approved starting state. @param list<int> $desired Exact target order.
-	 * @param string $actor Current manager. @return void Calls Deck for each position that needs moving. */
-	private function reorder(array $board, array $desired, string $actor): void {
+	 * @param string $actor Current manager. @return bool Whether Deck was asked, once for each position that needs moving. */
+	private function reorder(array $board, array $desired, string $actor): bool {
+		$asked = false;
 		$expected = array_column($board['lists'], 'id');
 		foreach ($desired as $position => $id) {
 			if ($expected[$position] === $id) {
@@ -87,10 +97,12 @@ final class BoardEditHandler {
 				|| array_column($actual['lists'], 'id') !== $expected) {
 				throw new \RuntimeException('Deck list order or access changed');
 			}
+			$asked = true;
 			$this->boards->reorder($actor, $id, $position);
 			array_splice($expected, (int)array_search($id, $expected, true), 1);
 			array_splice($expected, $position, 0, [$id]);
 		}
+		return $asked;
 	}
 
 	/** @param string $tool Tool identity. @param array<string,mixed> $args Requested effect.

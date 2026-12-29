@@ -20,6 +20,8 @@ use OCA\Mcp\Modules\Deck\Integration\{DeckCapabilities, DeckServiceContext, Mana
 use OCA\Mcp\Modules\Deck\Organization\{BoardEditHandler, BoardEditPlan};
 use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
 use OCA\Mcp\Modules\Deck\Tools\{EditBoard, EditStack, ReorderStacks, SetBoardArchived};
+use OCA\Mcp\Mcp\Activity\{WriteOutcome, WriteOutcomeReader};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
 use OCP\App\IAppManager;
 use OCP\{IAppConfig, IUserManager};
@@ -32,6 +34,8 @@ require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
 
 /** Follows normal MCP calls through confirmation, native admission and read-back. */
 final class DeckBoardEditEffectsContractTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private EffectsGate $gate;
 	private array $board = ['id' => 7, 'title' => "Work\u{202E}board", 'color' => '111111', 'archived' => false, 'owner' => 'alice'];
 	private array $order = [10, 11, 12, 13];
@@ -42,6 +46,8 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 	private bool $shared = false;
 	private int $reorders = 0;
 	private ?int $interruptAt = null;
+	private bool $fails = false;
+	private int $updates = 0;
 
 	protected function setUp(): void {
 		$this->gate = new EffectsGate($this);
@@ -107,6 +113,35 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 		self::assertSame($this->order, array_column($out->lists, 'id'));
 	}
 
+	/** @param string $name Tool suffix. @param array<string,mixed> $args Requested change.
+	 * @return void Deck failing in the change leaves a receipt that never claims it. */
+	#[DataProvider('operations')]
+	public function testAChangeDeckInterruptsIsUnconfirmed(string $name, array $args): void {
+		$this->fails = true;
+		$this->interruptAt = 1;
+		self::assertIsArray(self::incompleteAnswer(fn (): array => $this->confirmed('deck_' . $name, ['board_id' => 7] + $args)));
+	}
+
+	/** @return void Confirming the current state asks nothing of Deck, and the receipt says so. */
+	public function testTheCurrentStateIsNotAChange(): void {
+		$same = ['edit_board' => ['color' => '#111111'], 'set_board_archived' => ['archived' => false],
+			'edit_stack' => ['stack_id' => 10, 'title' => 'Inbox'], 'reorder_stacks' => ['stack_ids' => $this->order]];
+		foreach ($same as $name => $args) {
+			$result = $this->confirmed('deck_' . $name, ['board_id' => 7] + $args);
+			self::assertSame([true, false], [$result['structuredContent']['confirmed'], $result['structuredContent']['changed']], $name);
+			self::assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->result($result), $name);
+		}
+		self::assertSame([0, 0], [$this->updates, $this->reorders]);
+	}
+
+	/** @param string $tool Public name. @param array<string,mixed> $args Requested change.
+	 * @return array<string,mixed> MCP result of the approved call. */
+	private function confirmed(string $tool, array $args): array {
+		$plan = $this->gate->call($tool, $args)['body']->result->structuredContent;
+		$result = $this->gate->call($tool, $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+		return json_decode((string)json_encode($result), true);
+	}
+
 	/** @return void The protocol keeps scope storage failures available for HTTP 503 handling. */
 	public function testUnavailablePolicyStopsBoardPreview(): void {
 		$this->unavailable = new PolicyUnavailable('Board scope is unavailable');
@@ -151,12 +186,14 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 		$boardEffects = $this->createStub(BoardService::class);
 		$boardEffects->method('update')->willReturnCallback(function (int $id, string $title, string $color, bool $archived): Board {
 			self::assertSame(7, $id);
+			$this->update();
 			$this->board = array_replace($this->board, compact('title', 'color', 'archived'));
 			return new Board($this->board);
 		});
 		$stackEffects = $this->createStub(StackService::class);
 		$stackEffects->method('update')->willReturnCallback(function (int $id, string $title, int $boardId, int $order, ?int $deletedAt): Stack {
 			self::assertSame([7, array_search($id, $this->order, true), 0], [$boardId, $order, $deletedAt]);
+			$this->update();
 			$this->titles[$id] = $title;
 			return $this->stacks()[$order];
 		});
@@ -171,6 +208,14 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 		return [[BoardMapper::class, $boards], [StackMapper::class, $stacks], [PermissionService::class, $permissions],
 			[AclMapper::class, $acl], [BoardService::class, $boardEffects], [StackService::class, $stackEffects],
 			[IUserManager::class, $this->createStub(IUserManager::class)]];
+	}
+
+	/** @return void Counts a native update, or fails in it. */
+	private function update(): void {
+		++$this->updates;
+		if ($this->fails) {
+			throw new \RuntimeException('Fixture interruption');
+		}
 	}
 
 	/** @return list<Stack> Current native order. */

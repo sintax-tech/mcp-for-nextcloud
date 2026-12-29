@@ -27,6 +27,8 @@ final class ApplicationPlanRenderer {
 		foreach (['added', 'removed', 'updated'] as $change) {
 			foreach ($plan[$change] as $item) {
 				$label = $item['type'] === 'table' ? Translator::t('Table #%s', [$item['id']]) : Translator::t('View #%s', [$item['id']]);
+				$label .= ': ' . self::value($item['title'], false, $item['titleInexact']);
+				if ($item['otherOwner']) $label .= ' ' . Translator::t('(table owned by someone else)');
 				$rights = implode(', ', array_map(self::permission(...), $item['permissions']));
 				$lines[] = '- ' . PlanText::item(match ($change) {
 					'added' => Translator::t('Add %1$s with %2$s.', [$label, $rights]),
@@ -42,6 +44,9 @@ final class ApplicationPlanRenderer {
 		foreach ($plan['audience']['recipients'] as $recipient) {
 			$type = $recipient['type'] === 'group' ? Translator::t('Group') : Translator::t('User');
 			$name = self::value($recipient['id']);
+			if ($recipient['label'] !== '' && $recipient['label'] !== $recipient['id']) {
+				$name = Translator::t('%1$s (ID: %2$s)', [self::value($recipient['label']), $name]);
+			}
 			$lines[] = '- ' . PlanText::item($type . ': ' . $name);
 		}
 		return implode("\n", [...$lines, ...array_map(PlanText::inline(...), $plan['notes']), ...($plan['shared'] ? [ApplicationMessages::shared()] : [])]);

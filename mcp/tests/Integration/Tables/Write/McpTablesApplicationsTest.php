@@ -12,6 +12,8 @@ use OCA\Mcp\Modules\Tables\Integration\ApplicationApi;
 use OCA\Mcp\Modules\Tables\Presentation\ApplicationSchema;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient};
+use OCA\Tables\Db\TableMapper;
+use OCA\Tables\Service\ContextService;
 use OCP\App\IAppManager;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
@@ -74,6 +76,7 @@ final class McpTablesApplicationsTest extends IntegrationTestCase {
 		$plan = $this->plan($owner, ApplicationSchema::ITEMS, $add);
 		self::assertSame([$readerId], array_column($plan['audience']['recipients'], 'id'));
 		self::assertSame('TB-49f planning', $plan['target']['title']);
+		self::assertSame('TB-49f second', $plan['added'][0]['title']);
 		$shared = $owner->tool(ApplicationSchema::ITEMS, $add + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
 		self::assertSame('shared', $shared->json()['scope']);
 		self::assertFalse($reader->tool('tables_list_rows', ['table_id' => $second])->ok());
@@ -91,6 +94,45 @@ final class McpTablesApplicationsTest extends IntegrationTestCase {
 		self::assertSame('applied', $this->confirm($owner, ApplicationSchema::ITEMS, $remove)['status']);
 		self::assertFalse($reader->tool('tables_list_rows', ['table_id' => $second])->ok());
 		self::assertTrue($owner->tool('tables_list_rows', ['table_id' => $second])->ok(), 'Only membership in the application was removed');
+		$this->checkNativeImport($owner, $ownerId, $id, $table, $second);
+	}
+
+	/**
+	 * @param McpClient $owner Authenticated context owner.
+	 * @param string $uid Native owner.
+	 * @param int $healthy ID of the unaffected application.
+	 * @param int $table Destination table.
+	 * @param int $second Second table from the exported application.
+	 * @return void
+	 */
+	private function checkNativeImport(McpClient $owner, string $uid, int $healthy, int $table, int $second): void {
+		$nativeTable = Server::get(TableMapper::class)->find($table);
+		$context = Server::get(ContextService::class)->importContext($nativeTable, [
+			'name' => 'TB-49f imported', 'iconName' => 'apps',
+			'nodes' => [
+				['id' => 910, 'node_id' => $table, 'node_type' => 0, 'permissions' => 1],
+				['id' => 911, 'node_id' => $second, 'node_type' => 0, 'permissions' => 4],
+			],
+			'pages' => [['id' => 720, 'page_type' => 'startpage', 'content' => [
+				['node_rel_id' => 910, 'order' => 10], ['node_rel_id' => 911, 'order' => 20],
+			]]],
+		], $table);
+		self::assertNotNull($context);
+		$id = $context->getId();
+		$this->cleanup[] = [$uid, '/ocs/v2.php/apps/tables/api/2/contexts/' . $id];
+		self::assertSame([$table, $table], array_column($this->context($uid, $id)['nodes'], 'node_id'));
+		$listing = $owner->tool(ApplicationSchema::LIST, ['limit' => 50]);
+		self::assertTrue($listing->ok(), $listing->describe());
+		$ids = array_column($listing->json()['applications'], 'id');
+		self::assertContains($healthy, $ids);
+		self::assertContains($id, $ids);
+		$read = $owner->tool(ApplicationSchema::READ, ['application_id' => $id]);
+		self::assertTrue($read->ok(), $read->describe());
+		$items = $read->json()['application']['items'];
+		self::assertSame([$table], array_column($items, 'id'));
+		self::assertSame(['read', 'update'], $items[0]['permissions']);
+		$denied = $owner->tool(ApplicationSchema::UPDATE, ['application_id' => $id, 'name' => 'TB-49f ambiguous']);
+		self::assertFalse($denied->ok(), $denied->describe());
 	}
 
 	/** @return void Delete fixture contexts before their tables, using the native API. */

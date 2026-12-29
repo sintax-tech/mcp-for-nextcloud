@@ -144,6 +144,102 @@ final class ApplicationFlowTest extends TestCase {
 		}
 	}
 
+	public static function guardedItems(): iterable {
+		yield 'raising a managed application item still needs native item manage' => ['raise', null];
+		yield 'new item outside scope' => ['add', ['3']];
+		yield 'existing item outside scope' => ['rename', ['9']];
+		yield 'creation in a restricted selection' => ['create', ['3']];
+		yield 'view has a relation leaving the selection' => ['relation', ['3', '9', '12']];
+	}
+
+	#[DataProvider('guardedItems')]
+	public function testItemPermissionAndScopeRefuseBeforeWriting(string $mode, ?array $scope): void {
+		$rig = new ApplicationHarness();
+		$rig->scope = $scope;
+		$rig->setNodes([['id' => 3, 'type' => 0, 'permissions' => 1]]);
+		$rig->unmanaged = $mode === 'raise' ? [3] : [];
+		$rig->viewColumns[9] = [12];
+		$rig->columnMetadata[12] = ['tableId' => 9, 'type' => 'relation',
+			'customSettings' => ['relationType' => 'table', 'targetId' => 99, 'labelColumn' => 99]];
+		[$preview] = $this->flow($rig);
+		$tool = match ($mode) { 'rename' => ApplicationSchema::UPDATE, 'create' => ApplicationSchema::CREATE, default => ApplicationSchema::ITEMS };
+		$args = match ($mode) {
+			'rename' => ['application_id' => 5, 'name' => 'New'],
+			'create' => ['name' => 'New', 'items' => [['type' => 'table', 'id' => 3]]],
+			'raise' => ['application_id' => 5, 'changes' => [['action' => 'set_permissions', 'type' => 'table', 'id' => 3, 'permissions' => ['manage']]]],
+			'add' => ['application_id' => 5, 'changes' => [['action' => 'add', 'type' => 'table', 'id' => 9]]],
+			default => ['application_id' => 5, 'changes' => [['action' => 'add', 'type' => 'view', 'id' => 9]]],
+		};
+		$this->expectException(ToolFailure::class);
+		try { $preview->preview($args, 'alice', $tool); }
+		finally { self::assertSame(0, $rig->writes); }
+	}
+
+	public static function sharedActors(): iterable {
+		yield 'foreign owner alone' => ['bob', [], 'bob'];
+		yield 'direct user' => ['alice', [['sender' => 'alice', 'receiver' => 'bob', 'receiverType' => 'user', 'receiverDisplayName' => 'Bob Example']], 'bob'];
+		yield 'sender alone other than owner' => ['alice', [['sender' => 'bob', 'receiver' => 'alice', 'receiverType' => 'user', 'receiverDisplayName' => 'Alice']], 'bob'];
+	}
+
+	#[DataProvider('sharedActors')]
+	public function testOtherOwnersUsersAndSendersRequireSharedConfirmation(string $owner, array $shares, string $affected): void {
+		$rig = new ApplicationHarness();
+		$rig->context['owner'] = $owner;
+		$rig->shares = $shares;
+		[$preview, $writer] = $this->flow($rig);
+		$args = ['application_id' => 5, 'name' => 'Next'];
+		$tool = ApplicationSchema::UPDATE;
+		$plan = $preview->preview($args, 'alice', $tool);
+		$text = ApplicationPlanRenderer::render($plan);
+		self::assertStringContainsString($affected, $text);
+		if (isset($shares[0]) && $shares[0]['receiver'] === 'bob') self::assertStringContainsString('Bob Example (ID: bob)', $text);
+		self::assertTrue($plan['shared']);
+		self::assertSame('shared', self::payload($writer->write($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice', $tool))['scope']);
+		self::assertSame(0, $rig->writes);
+	}
+
+	public function testImportDuplicatesAreMergedWithNativePermissionsAndOrderOnReadsOnly(): void {
+		$rig = new ApplicationHarness();
+		$rig->setNodes([['id' => 7, 'type' => 0, 'permissions' => 1], ['id' => 5, 'type' => 1, 'permissions' => 1],
+			['id' => 7, 'type' => 0, 'permissions' => 4]]);
+		$rig->moreContexts[] = array_replace($rig->context, ['id' => 6, 'name' => 'Healthy', 'nodes' => [], 'pages' => []]);
+		[$preview, , $reader] = $this->flow($rig);
+		$rows = self::payload($reader->listing([], 'alice'))['applications'];
+		self::assertSame([5, 6], array_column($rows, 'id'));
+		self::assertSame([7, 5], array_column($rows[0]['items'], 'id'));
+		self::assertSame(['read', 'update'], $rows[0]['items'][0]['permissions']);
+		self::assertSame($rows[0]['items'], self::payload($reader->read(5, 'alice'))['application']['items']);
+		$this->refused(fn () => $preview->preview(['application_id' => 5, 'name' => 'Next'], 'alice', ApplicationSchema::UPDATE));
+	}
+
+	public function testNamedForeignItemAndItsRawTitleAreBoundToThePlan(): void {
+		$rig = new ApplicationHarness();
+		$rig->foreign = [9];
+		$rig->titles[9] = "Salary data\u{202E}";
+		$rig->shares = [['sender' => 'alice', 'receiver' => 'staff', 'receiverType' => 'group', 'receiverDisplayName' => 'Payroll Staff']];
+		[$preview, $writer] = $this->flow($rig);
+		$tool = ApplicationSchema::ITEMS;
+		$args = ['application_id' => 5, 'changes' => [['action' => 'add', 'type' => 'table', 'id' => 9, 'permissions' => ['manage']]]];
+		$plan = $preview->preview($args, 'alice', $tool);
+		self::assertSame("Salary data�", $plan['added'][0]['title']);
+		self::assertTrue($plan['added'][0]['otherOwner']);
+		$body = PlanText::forCard(fn (): string => ApplicationPlanRenderer::render($plan));
+		$rows = iterator_to_array(PlanCardRows::body($body, $tool));
+		$named = array_values(array_filter($rows, static fn (array $row): bool => str_contains($row['text'], 'Table #9: Salary data')));
+		self::assertCount(1, $named);
+		self::assertArrayHasKey(PlanText::ITEM, $named[0]);
+		self::assertArrayHasKey(PlanText::INEXACT, $named[0]);
+		self::assertStringContainsString('table owned by someone else', $named[0]['text']);
+		foreach (['Payroll Staff (ID: staff)', 'owner has full access', 'direct share keep', 'Manage permits changing'] as $message) {
+			self::assertStringContainsString($message, $body);
+		}
+		$rig->titles[9] = 'Updated salary data';
+		$this->expectException(PlanChanged::class);
+		try {
+			$writer->write($args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice', $tool);
+		} finally { self::assertSame(0, $rig->writes); }
+	}
+
 	/** @param callable $call Native-bound attempt. @return void */
 	private function refused(callable $call): void {
 		try { $call(); self::fail('Expected a refusal.'); }

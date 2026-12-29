@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\Migration\TablesAppsGrantFold;
-use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
+use OCA\Mcp\Access\Grants\Migration\{GrantFoldGate, GrantFolds};
 use OCA\Mcp\Migration\GrantFoldInstallStep;
 use OCA\Mcp\Migration\GrantFoldStep;
 use OCP\Migration\IOutput;
@@ -55,6 +55,37 @@ final class TablesAppsGrantFoldTest extends TestCase {
 			['scope' => 'user', 'subject' => 'owner', 'operations' => self::ADDED],
 		], 'total' => 2], $rig->notices->get(TablesAppsGrantFold::NOTICE));
 		self::assertSame([], $rig->runner->resume($gate->folds()));
+	}
+
+	/** @return void Every new preset grant is explicitly denied from a 1.7.2 snapshot in production fold order. */
+	public function testAllPendingFoldsPreserveFullPoliciesFrom172(): void {
+		$rig = new GrantFoldRig($this);
+		$folds = GrantFolds::all();
+		$legacy = ['1.6.0-calendar', '1.6.0-mail', '1.6.0-files-full', '1.7.0-deck-comments'];
+		self::assertSame($legacy, $rig->runner->markInstalled(array_slice($folds, 0, count($legacy))));
+		$catalog = [
+			'tables' => ['read', 'create', 'edit', 'schema', 'share'],
+			'forms' => ['read', 'results', 'create', 'edit'],
+			'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'],
+		];
+		foreach ($catalog as $module => $operations) {
+			foreach ($operations as $operation) $rig->data->user['ana']['mcp']['grant_' . $module . '_' . $operation] = '1';
+		}
+		$rig->group('full172', $catalog, ['member']);
+		$expected = [
+			'forms_settings' => ['forms', 'settings'], 'deck_share' => ['deck', 'share'], 'forms_share' => ['forms', 'share'],
+			'deck_boards' => ['deck', 'boards'], 'forms_link' => ['forms', 'link'], 'tables_delete' => ['tables', 'delete'],
+			'forms_delete' => ['forms', 'delete'], 'tables_apps' => ['tables', 'apps'],
+		];
+		self::assertSame(array_map(static fn (string $notice): string => '1.8.0-' . str_replace('_', '-', $notice),
+			array_keys($expected)), $rig->runner->run($folds));
+		foreach ($expected as $notice => [$module, $operation]) {
+			self::assertSame('0', $rig->values('ana')['grant_' . $module . '_' . $operation] ?? null, $notice);
+			self::assertSame(['items' => [
+				['scope' => 'group', 'subject' => 'full172', 'operations' => [$operation]],
+				['scope' => 'user', 'subject' => 'ana', 'operations' => [$operation]],
+			], 'total' => 2], $rig->notices->get($notice), $notice);
+		}
 	}
 
 	/** @return void Native install records the fold without writing reviews or user overrides. */

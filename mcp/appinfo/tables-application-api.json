@@ -34,6 +34,24 @@
     },
     "AppInfo/Application": {
       "sha256": "81fa99bbc347787852174fb2483239e5baa2948dd7209c379fe07b91969922c3"
+    },
+    "Db/Table": {
+      "sha256": "bef549808b6ac937cccb86c9bbb17245ad5de62334cb47f5dbc463b3b6040f0d"
+    },
+    "Db/View": {
+      "sha256": "0173c616eca7fd857c6158aa538eaa9df0265da726c6f190145e9e98e61cdca7"
+    },
+    "Db/TableMapper": {
+      "sha256": "d0876a500448bd808e2a614f4e8e0260eaa10b2f063dbc11d6f5cca86be1d397"
+    },
+    "Db/ViewMapper": {
+      "sha256": "6eeca9d8a034214488f2b461bb1d995d3b5a7e58b95c76af0e0220e1478ebc00"
+    },
+    "Db/ColumnMapper": {
+      "sha256": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a"
+    },
+    "Db/Column": {
+      "sha256": "6e0cc11361c06047d075ddc7aff1186d414f73ea99173230b7758c8e653011db"
     }
   },
   "members": [
@@ -237,6 +255,84 @@
     [
       "OCA\\Tables\\Db\\Share",
       "jsonSerialize",
+      [],
+      "array"
+    ],
+    [
+      "OCA\\Tables\\Db\\TableMapper",
+      "find",
+      [
+        {
+          "name": "id",
+          "type": "int",
+          "optional": false
+        }
+      ],
+      "OCA\\Tables\\Db\\Table"
+    ],
+    [
+      "OCA\\Tables\\Db\\ViewMapper",
+      "find",
+      [
+        {
+          "name": "id",
+          "type": "int",
+          "optional": false
+        }
+      ],
+      "OCA\\Tables\\Db\\View"
+    ],
+    [
+      "OCA\\Tables\\Db\\ColumnMapper",
+      "find",
+      [
+        {
+          "name": "id",
+          "type": "int",
+          "optional": false
+        }
+      ],
+      "OCA\\Tables\\Db\\Column"
+    ],
+    [
+      "OCA\\Tables\\Db\\Table",
+      "@title",
+      [],
+      ""
+    ],
+    [
+      "OCA\\Tables\\Db\\Table",
+      "@ownership",
+      [],
+      ""
+    ],
+    [
+      "OCA\\Tables\\Db\\View",
+      "@title",
+      [],
+      ""
+    ],
+    [
+      "OCA\\Tables\\Db\\View",
+      "@tableId",
+      [],
+      ""
+    ],
+    [
+      "OCA\\Tables\\Db\\View",
+      "getColumnIds",
+      [],
+      "array"
+    ],
+    [
+      "OCA\\Tables\\Db\\View",
+      "getFilterArray",
+      [],
+      "array"
+    ],
+    [
+      "OCA\\Tables\\Db\\View",
+      "getSortArray",
       [],
       "array"
     ]

@@ -19,9 +19,10 @@ final class ApplicationNative {
 	 * @param SchemaServices $services Fresh native permission and share resolvers.
 	 * @param TablesSessionGuard $session Authenticated actor check.
 	 * @param IAppManager $apps Installed icon assets.
+	 * @param TableQueryScope $queries Scope of view relations.
 	 */
 	public function __construct(private TablesServices $tables, private SchemaServices $services,
-		private TablesSessionGuard $session, private IAppManager $apps) {}
+		private TablesSessionGuard $session, private IAppManager $apps, private TableQueryScope $queries) {}
 
 	/** @param string $uid Caller. @return object Native ContextService for the pinned installation. */
 	private function contexts(string $uid): object {
@@ -42,13 +43,49 @@ final class ApplicationNative {
 	}
 
 	/** @param string $uid Caller. @return object The fresh native permission service. */
-	public function permissions(string $uid): object {
+	private function permissions(string $uid): object {
 		return SchemaNativeCalls::run(fn (): object => $this->services->get('permissions', $uid));
 	}
 
 	/** @param string $kind Table or view. @param string $uid Caller. @return int Native node kind. */
-	public function nodeType(string $kind, string $uid): int {
+	private function nodeType(string $kind, string $uid): int {
 		return SchemaNativeCalls::run(fn (): int => $this->services->nodeType($kind, $uid));
+	}
+
+	/** @param int $id Existing application. @param string $uid Caller. @return bool Native management permission. */
+	public function managesApplication(int $id, string $uid): bool {
+		return SchemaNativeCalls::run(fn (): bool => $this->permissions($uid)->canManageContextById($id, $uid));
+	}
+
+	/** @param array $item Typed table or view identity. @param string $uid Caller. @return bool Native management permission. */
+	public function managesItem(array $item, string $uid): bool {
+		return SchemaNativeCalls::run(fn (): bool => $this->permissions($uid)->canManageNodeById(
+			$this->nodeType($item['type'], $uid), $item['id'], $uid));
+	}
+
+	/** @param array $item Typed table or view identity. @param string $uid Caller. @return bool Native read permission. */
+	public function readsItem(array $item, string $uid): bool {
+		return SchemaNativeCalls::run(fn (): bool => $this->permissions($uid)->canAccessNodeById(
+			$this->nodeType($item['type'], $uid), $item['id'], $uid));
+	}
+
+	/**
+	 * @param array $item Already admitted table or view.
+	 * @param string $uid Caller.
+	 * @param bool $checkRelations Check the view's relation columns and rules for a restricted write.
+	 * @return array{title:string,owner:string} Native title and the table's owner.
+	 */
+	public function itemMetadata(array $item, string $uid, bool $checkRelations = false): array {
+		return SchemaNativeCalls::run(function () use ($item, $uid, $checkRelations): array {
+			$view = $item['type'] === 'view';
+			$node = $this->services->get($view ? 'viewMapper' : 'tableMapper', $uid)->find($item['id']);
+			$table = $view ? $this->services->get('tableMapper', $uid)->find($node->getTableId()) : $node;
+			if ($view && $checkRelations) {
+				$this->queries->view($uid, $item['id']);
+				$this->queries->columns($uid, (array)$node->getColumnIds());
+			}
+			return ['title' => (string)$node->getTitle(), 'owner' => (string)$table->getOwnership()];
+		});
 	}
 
 	/**

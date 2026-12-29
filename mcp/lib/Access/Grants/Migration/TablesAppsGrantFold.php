@@ -22,9 +22,9 @@ final class TablesAppsGrantFold {
 	/** Prevents instantiation of the immutable definition. */
 	private function __construct() {}
 
-	/** @return GrantFold Tables Full upgrade with no new permissions. */
-	public static function fold(): GrantFold {
-		$preset = new PresetGrantFold(self::NOTICE, self::PREVIOUS_FULL, self::ADDED);
+	/** @param bool $fromBeforeDelete Whether deletion is also new on this upgrade. @return GrantFold Tables Full upgrade with no new permissions. */
+	public static function fold(bool $fromBeforeDelete = false): GrantFold {
+		$preset = new PresetGrantFold(self::NOTICE, $fromBeforeDelete ? array_slice(self::PREVIOUS_FULL, 0, -1) : self::PREVIOUS_FULL, self::ADDED);
 		$defaults = array_replace(array_fill_keys($preset->sources(), false), ['read' => true]);
 		return new GrantFold(self::ID, 'tables', [], $defaults, preset: $preset);
 	}

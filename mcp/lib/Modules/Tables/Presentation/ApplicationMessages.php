@@ -39,4 +39,12 @@ final class ApplicationMessages {
 	public static function removal(): string { return Translator::t('Removed items lose access through this application. The underlying tables and views and access granted elsewhere stay in place.'); }
 	/** @return string A large application cannot be completely reviewed. */
 	public static function budget(): string { return Translator::t('This application has too many items or recipients to review through MCP. Review it in Tables.'); }
+	/** @return string Native context ownership grants all permissions through the application. */
+	public static function ownerAccess(): string { return Translator::t('The application owner has full access to items included in the application.'); }
+	/** @return string A direct share takes precedence. */
+	public static function directAccess(): string { return Translator::t('People with a direct share keep the permissions of that share.'); }
+	/** @return string Meaning of granting manage. */
+	public static function managePermission(): string { return Translator::t('Manage permits changing the structure and sharing the item with others.'); }
+	/** @return string Explain why CRLF input was refused. */
+	public static function descriptionLineEndings(): string { return Translator::t('Use LF line breaks in the application description. Carriage returns are not supported.'); }
 }

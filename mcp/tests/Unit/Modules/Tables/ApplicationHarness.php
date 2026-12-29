@@ -11,7 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Tables\Applications\{ApplicationPlan, ApplicationPreview, ApplicationReader, ApplicationWriter};
 use OCA\Mcp\Modules\Tables\Checking\{TableParents, TableReferences, TableScope};
-use OCA\Mcp\Modules\Tables\Integration\{ApplicationNative, SchemaServices, TablesServices};
+use OCA\Mcp\Modules\Tables\Integration\{ApplicationNative, SchemaServices, TableMetadataServices, TableQueryScope, TablesServices};
 use OCA\Mcp\Modules\Tables\{TablesModule, TablesSessionGuard};
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCP\App\IAppManager;
@@ -23,6 +23,15 @@ final class ApplicationHarness {
 	public array $context = ['id' => 5, 'name' => 'Planning', 'iconName' => 'apps', 'description' => '',
 		'owner' => 'alice', 'ownerType' => 0, 'nodes' => [], 'pages' => [], 'sharing' => []];
 	public array $shares = [];
+	public array $moreContexts = [];
+	public array $titles = [];
+	public array $foreign = [];
+	public array $viewColumns = [];
+	public array $columnMetadata = [];
+	public string $version = '2.5.0';
+	public bool $sessionAllowed = true;
+	public bool $iconsAvailable = true;
+	public ?\Closure $afterWrite = null;
 	public bool $visible = true;
 	public bool $manageContext = true;
 	public bool $skipItem = false;
@@ -40,7 +49,7 @@ final class ApplicationHarness {
 	}
 
 	/** @param string $uid Caller. @return list<object> Native visible applications. */
-	public function findAll(string $uid): array { return $this->visible ? [$this->findById(5, $uid)] : []; }
+	public function findAll(string $uid): array { return $this->visible ? [$this->findById(5, $uid), ...array_map(self::entity(...), $this->moreContexts)] : []; }
 
 	/** @param int $id Context ID. @param string $uid Caller. @return bool Whether the actor manages the application. */
 	public function canManageContextById(int $id, string $uid): bool { return $id === 5 && $uid === 'alice' && $this->manageContext; }
@@ -70,6 +79,7 @@ final class ApplicationHarness {
 		$this->context = array_filter(['name' => $name, 'iconName' => $icon, 'description' => $description],
 			static fn (?string $value): bool => $value !== null) + $this->context;
 		if ($nodes !== null) $this->setNodes($this->skipItem ? array_slice($nodes, 0, -1) : $nodes);
+		if ($this->afterWrite !== null) ($this->afterWrite)($this);
 		return self::entity($this->context);
 	}
 
@@ -88,24 +98,34 @@ final class ApplicationHarness {
 	/** @param TestCase $test Mock owner. @param PlanState $tokens Signed-state configuration. @return array Public application services. */
 	public function services(TestCase $test, PlanState $tokens): array {
 		$app = $test->getMockBuilder(IAppManager::class)->disableOriginalConstructor()->getMock();
-		$app->method('getAppPath')->willReturn(__DIR__ . '/../../../fixtures/tables-applications');
+		$app->method('getAppPath')->willReturnCallback(fn (): string => __DIR__ . '/../../../fixtures/' . ($this->iconsAvailable ? 'tables-applications' : 'unknown'));
 		$tables = $test->getMockBuilder(TablesServices::class)->disableOriginalConstructor()->getMock();
-		$tables->method('version')->willReturn('2.5.0');
+		$tables->method('version')->willReturnCallback(fn (): string => $this->version);
 		$tables->method('contextService')->willReturn($this);
 		$services = $test->getMockBuilder(SchemaServices::class)->disableOriginalConstructor()->getMock();
 		$service = new class($this) {
 			public function __construct(private ApplicationHarness $harness) {}
 			public function findAll(string $type, int $id, string $uid): array { return $this->harness->audiences($type, $id, $uid); }
 		};
-		$services->method('get')->willReturnCallback(fn (string $key): object => $key === 'shares' ? $service : $this);
+		$services->method('get')->willReturnCallback(fn (string $key): object => match ($key) {
+			'shares' => $service,
+			'tableMapper', 'viewMapper' => $this->mapper(),
+			default => $this,
+		});
 		$services->method('nodeType')->willReturnCallback(static fn (string $kind): int => $kind === 'table' ? 0 : 1);
-		$native = new ApplicationNative($tables, $services, $test->getMockBuilder(TablesSessionGuard::class)->disableOriginalConstructor()->getMock(), $app);
+		$guard = $test->getMockBuilder(TablesSessionGuard::class)->disableOriginalConstructor()->getMock();
+		$guard->method('assertCaller')->willReturnCallback(function (): void {
+			if (!$this->sessionAllowed) throw new \OCA\Mcp\Mcp\Tools\Results\ToolFailure('Session mismatch');
+		});
 		$policy = $test->getMockBuilder(GrantPolicy::class)->disableOriginalConstructor()->getMock();
 		$policy->method('scopeItems')->willReturnCallback(fn (): ?array => $this->scope);
 		$scope = new TableScope($policy);
 		$parents = $test->getMockBuilder(TableParents::class)->disableOriginalConstructor()->getMock();
 		$parents->method('tableOf')->willReturnCallback(static fn (string $uid, string $type, int $id): int => $id);
 		$references = new TableReferences($scope, $parents);
+		$metadata = $test->getMockBuilder(TableMetadataServices::class)->getMock();
+		$metadata->method('get')->willReturnCallback(fn (string $key): object => $this->mapper($key === 'column'));
+		$native = new ApplicationNative($tables, $services, $guard, $app, new TableQueryScope($references, $metadata));
 		$plans = new ApplicationPlan($native, $references, $scope, $tokens);
 		return [ApplicationPreview::class => new ApplicationPreview($plans), ApplicationWriter::class => new ApplicationWriter($plans, $native, $references),
 			ApplicationReader::class => new ApplicationReader($native, $references)];
@@ -123,6 +143,25 @@ final class ApplicationHarness {
 					$class->getConstructor()->getParameters()));
 			}
 		});
+	}
+
+	/** @param bool $columns Whether to resolve relation metadata. @return object Native mapper double. */
+	private function mapper(bool $columns = false): object {
+		return new class($this, $columns) {
+			public function __construct(private ApplicationHarness $rig, private bool $columns) {}
+			public function find(int $id): object {
+				return new class($this->rig, $id, $this->columns) {
+					public function __construct(private ApplicationHarness $rig, private int $id, private bool $columns) {}
+					public function getTitle(): string { return $this->rig->titles[$this->id] ?? 'Item ' . $this->id; }
+					public function getOwnership(): string { return in_array($this->id, $this->rig->foreign, true) ? 'bob' : 'alice'; }
+					public function getTableId(): int { return $this->id; }
+					public function getColumnIds(): array { return $this->rig->viewColumns[$this->id] ?? []; }
+					public function getFilterArray(): array { return []; }
+					public function getSortArray(): array { return []; }
+					public function jsonSerialize(): array { return $this->columns ? $this->rig->columnMetadata[$this->id] : []; }
+				};
+			}
+		};
 	}
 
 	/** @param array $row Native serialized row. @return object Entity double. */

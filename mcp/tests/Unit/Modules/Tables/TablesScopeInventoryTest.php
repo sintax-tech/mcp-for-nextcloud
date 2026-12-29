@@ -42,7 +42,7 @@ final class TablesScopeInventoryTest extends TestCase {
 	];
 	/** Lower-level operations reachable only through the decorated facades and typed schema Actions. */
 	private const INTERNAL = [
-		Native\ApplicationNative::class => ['audience', 'checkIcon', 'list', 'nodeType', 'permissions', 'read', 'write'],
+		Native\ApplicationNative::class => ['audience', 'checkIcon', 'itemMetadata', 'list', 'managesApplication', 'managesItem', 'read', 'readsItem', 'write'],
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
 		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
 		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing'],

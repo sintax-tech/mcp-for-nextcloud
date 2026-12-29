@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Tables\Applications;
 
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Modules\Tables\Checking\TableReferences;
-use OCA\Mcp\Modules\Tables\Integration\{ApplicationNative, SchemaNativeCalls};
+use OCA\Mcp\Modules\Tables\Integration\ApplicationNative;
 use OCA\Mcp\Modules\Tables\Presentation\{ApplicationMessages, TablesMessages, TablesText};
 
 /** Intersects the native application and item visibility with the MCP table scope. */
@@ -24,10 +24,9 @@ final class ApplicationReader {
 	public function listing(array $arguments, string $uid): array {
 		$rows = $this->native->list($uid);
 		usort($rows, static fn (array $left, array $right): int => $left['id'] <=> $right['id']);
-		$permissions = $this->native->permissions($uid);
 		$visible = [];
 		foreach ($rows as $row) {
-			$shown = $this->visible($row, $permissions, $uid);
+			$shown = $this->visible($row, $uid);
 			if ($shown !== null) $visible[] = $shown;
 		}
 		$offset = $arguments['offset'] ?? 0;
@@ -39,7 +38,7 @@ final class ApplicationReader {
 	/** @param int $id Application ID. @param string $uid Caller. @return array MCP response. */
 	public function read(int $id, string $uid): array {
 		$row = $this->native->read($id, $uid);
-		$visible = $this->visible($row, $this->native->permissions($uid), $uid);
+		$visible = $this->visible($row, $uid);
 		return ToolResult::json(['application' => $visible ?? throw new ToolFailure(ApplicationMessages::refused()),
 			'notice' => TablesMessages::UNTRUSTED_NOTICE]);
 	}
@@ -50,14 +49,14 @@ final class ApplicationReader {
 			'description' => TablesText::display($row['description'], true)];
 	}
 
-	/** @param array $row Native application. @param object $permissions Native permissions. @param string $uid Caller. @return array|null Whitelisted application and admitted items. */
-	private function visible(array $row, object $permissions, string $uid): ?array {
+	/** @param array $row Native application. @param string $uid Caller. @return array|null Whitelisted application and admitted items. */
+	private function visible(array $row, string $uid): ?array {
 		$items = [];
-		foreach (ApplicationItems::of($row) as $node) {
+		foreach (ApplicationItems::of($row, mergeDuplicates: true) as $node) {
 			if (!$this->scope->allows($uid, $node['type'], $node['id'])) continue;
-			$type = $this->native->nodeType($node['type'], $uid);
-			if (!SchemaNativeCalls::run(fn (): bool => $permissions->canAccessNodeById($type, $node['id'], $uid))) continue;
-			$items[] = ApplicationItems::present($node);
+			if (!$this->native->readsItem($node, $uid)) continue;
+			$metadata = $this->native->itemMetadata($node, $uid);
+			$items[] = ApplicationItems::present($node) + ['title' => TablesText::display($metadata['title'], true)];
 		}
 		if ($items === [] && $this->scope->restricted($uid)) return null;
 		return ['id' => $row['id']] + self::metadata($row) + ['items' => $items];

@@ -16,8 +16,8 @@ final class ApplicationItems {
 	private const BITS = ['read' => 1, 'create' => 2, 'update' => 4, 'delete' => 8, 'manage' => 16];
 	private const KINDS = [0 => 'table', 1 => 'view'];
 
-	/** @param array $context Native context. @return array<string,array> Nodes keyed by type and ID in start-page order. */
-	public static function of(array $context): array {
+	/** @param array $context Native context. @param bool $mergeDuplicates Native duplicate relations may coexist only on reads. @return array<string,array> Nodes keyed by type and ID in start-page order. */
+	public static function of(array $context, bool $mergeDuplicates = false): array {
 		$positions = [];
 		foreach ($context['pages'] as $page) {
 			if ($page['page_type'] !== 'startpage') continue;
@@ -35,7 +35,11 @@ final class ApplicationItems {
 			$kind = self::KINDS[$node['node_type']] ?? throw new ToolFailure(ApplicationMessages::refused());
 			$id = $node['node_id'];
 			$key = $kind . ':' . $id;
-			if (isset($result[$key])) throw new ToolFailure(ApplicationMessages::refused());
+			if (isset($result[$key])) {
+				if (!$mergeDuplicates) throw new ToolFailure(ApplicationMessages::refused());
+				$result[$key]['permissions'] |= $node['permissions'];
+				continue;
+			}
 			$result[$key] = ['type' => $kind, 'id' => $id, 'permissions' => $node['permissions']];
 		}
 		return $result;

@@ -134,6 +134,37 @@ final class ImportFileLastLookTest extends TestCase {
 		}
 	}
 
+	/** @return iterable<string, array{string, string}> what cannot be read, and who imports */
+	public static function unreadable(): iterable {
+		foreach (['shares', 'applications', 'members'] as $unknown) {
+			foreach (['alice', 'carol'] as $user) {
+				yield "$unknown, $user" => [$unknown, $user];
+			}
+		}
+	}
+
+	/**
+	 * @param string $unknown what cannot be read before nor after
+	 * @param string $user owner of the table, or somebody who may add rows to it
+	 * @return void an audience nobody knows is told, needs the second agreement and never counts as the same one, with a new member meanwhile
+	 */
+	#[DataProvider('unreadable')]
+	public function testAnAudienceThatCannotBeReadIsNeverTheSame(string $unknown, string $user): void {
+		$this->app->withApplication(3, 'Desk', ['bob'], [], [1])->unknownAudience = $unknown;
+		$rig = ImportRig::of($this, $this->app, $user);
+		$rig->files = [self::FILE => self::CSV];
+		$plan = $rig->preview->preview(self::ARGUMENTS, $user);
+		$this->assertTrue($plan['shared']);
+		$this->assertContains(ImportMessages::audienceIncomplete(), $plan['notes']);
+		$this->assertTrue(self::json($rig->handler->handle(self::confirmed($plan), $user))['requiresConfirmation']);
+		$this->assertSame([], $this->app->callsOf('ImportService', 'importV2'));
+
+		$this->app->beforeLine = fn (int $line) => $line === 3 ? $this->app->withApplication(3, 'Desk', ['bob', 'dave'], [], [1]) : null;
+		$receipt = self::json($rig->handler->handle(self::confirmed($plan) + ['confirm_shared' => true], $user));
+		$this->assertSame([self::ALL_UNCERTAIN, 2], [$receipt['batch'], $receipt['rowsCounted']]);
+		$this->assertSame([ImportMessages::audienceChanged(), ImportMessages::audienceIncomplete()], array_slice($receipt['notes'], 0, 2));
+	}
+
 	/** @return void one more person with a share between the plan and the call is another plan, although the table was shared before */
 	public function testAnotherShareOfASharedTablePlansAgain(): void {
 		$this->app->sharing('table', 1, 'group', 'crew', 'read');

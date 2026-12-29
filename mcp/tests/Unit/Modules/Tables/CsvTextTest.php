@@ -37,4 +37,15 @@ final class CsvTextTest extends TestCase {
 			self::assertSame($effort, CsvText::effort((string)$content), json_encode((string)$content, JSON_INVALID_UTF8_SUBSTITUTE));
 		}
 	}
+
+	/** @return void The library reads the lines of an open quote again in every encoding it turns into UTF-8. */
+	public function testAnOpenQuoteCostsTheSameInEveryEncoding(): void {
+		$text = "T\n\"" . str_repeat("\u{4e2d}b\n", 50);
+		[, $again] = CsvText::effort($text);
+		self::assertGreaterThan(5_000, $again);
+		foreach (['UTF-16LE' => "\xFF\xFE", 'UTF-16BE' => "\xFE\xFF", 'UTF-32LE' => "\xFF\xFE\0\0", 'UTF-32BE' => "\0\0\xFE\xFF"] as $encoding => $mark) {
+			$content = $mark . mb_convert_encoding($text, $encoding, 'UTF-8');
+			self::assertSame([strlen($content), $again], CsvText::effort($content), $encoding);
+		}
+	}
 }

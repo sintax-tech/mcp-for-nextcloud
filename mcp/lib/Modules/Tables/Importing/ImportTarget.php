@@ -18,15 +18,15 @@ final readonly class ImportTarget {
 	 * @param int $newest id of its newest row, 0 without rows
 	 * @param int $run imports of this user into the table so far
 	 * @param array{shared:bool, complete:bool} $audience whether others may have it
-	 * @param string $recipients digest of who has it, empty when that could not be read
+	 * @param string|null $recipients digest of who has it, null when that is unknown
 	 * @param string $version installed version of Tables
 	 */
-	public function __construct(public RowWriteTarget $table, public string $title, public int $total, public int $newest, public int $run, public array $audience, public string $recipients, public string $version) {
+	public function __construct(public RowWriteTarget $table, public string $title, public int $total, public int $newest, public int $run, public array $audience, public ?string $recipients, public string $version) {
 	}
 
-	/** @param self $before the table at an earlier moment @return bool whether the same people have it */
+	/** @param self $before the table at an earlier moment @return bool whether the same people have it for sure: what could not be read at either moment is equal to nothing */
 	public function sameAudience(self $before): bool {
-		return [$this->table->ownedByCaller, $this->audience, $this->recipients] === [$before->table->ownedByCaller, $before->audience, $before->recipients];
+		return $this->recipients !== null && [$this->table->ownedByCaller, $this->audience, $this->recipients] === [$before->table->ownedByCaller, $before->audience, $before->recipients];
 	}
 
 	/** @return array<string, mixed> everything whose change makes an approved plan another plan */

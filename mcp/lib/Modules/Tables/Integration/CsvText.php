@@ -10,6 +10,8 @@ namespace OCA\Mcp\Modules\Tables\Integration;
 /** The text of a CSV as it is written, which the spreadsheet library loses once it takes a cell for a number. */
 final class CsvText {
 	private const UTF8_MARK = "\xEF\xBB\xBF";
+	/** Marks of the encodings the library turns into UTF-8 before anything else, in the order it looks for them. */
+	private const MARKS = ['UTF-16BE' => "\xFE\xFF", 'UTF-32BE' => "\0\0\xFE\xFF", 'UTF-32LE' => "\xFF\xFE\0\0", 'UTF-16LE' => "\xFF\xFE"];
 
 	/** Static helper only; never instantiated. */
 	private function __construct() {
@@ -20,13 +22,15 @@ final class CsvText {
 	 * far again with each of them, drops what is in quotes, and makes a list of the characters that are left.
 	 *
 	 * @param string $content bytes of the file
-	 * @return array{int, int} bytes of the longest list, which are all of them for text that is not UTF-8, where a byte alone tells no end of a line; and bytes read again
+	 * @return array{int, int} bytes of the longest list, taken as the whole file for UTF-16 and UTF-32; and bytes read again, which count in the UTF-8 the library makes of it
 	 */
 	public static function effort(string $content): array {
-		$length = strlen($content);
-		if (str_contains($content, "\0") || str_starts_with($content, "\xFF\xFE") || str_starts_with($content, "\xFE\xFF")) {
-			return [$length, 0];
+		foreach (self::MARKS as $encoding => $mark) {
+			if (str_starts_with($content, $mark)) {
+				return [strlen($content), self::effort((string)mb_convert_encoding(substr($content, strlen($mark)), 'UTF-8', $encoding))[1]];
+			}
 		}
+		$length = strlen($content);
 		$longest = $line = $again = $open = 0;
 		$quoted = false;
 		for ($start = 0; $start < $length; $start += $piece + 1) {

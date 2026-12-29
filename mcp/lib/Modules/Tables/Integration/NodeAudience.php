@@ -54,9 +54,9 @@ final class NodeAudience {
 	 *
 	 * @param int $tableId table the user may add rows to
 	 * @param string $userId authenticated user UID
-	 * @return string digest of every share of the table and its views and of the applications they are in, with the owner and the members of each, empty when that could not be read
+	 * @return string|null digest of every share of the table and its views and of the applications they are in, with the owner and the members of each, null when any of it could not be read; null is never the same audience as another null
 	 */
-	public function recipients(int $tableId, string $userId): string {
+	public function recipients(int $tableId, string $userId): ?string {
 		try {
 			$found = [];
 			$views = array_values(SchemaNativeCalls::run(fn (): array => (array)$this->services->get('viewMapper', $userId)->findAll($tableId)));
@@ -72,7 +72,7 @@ final class NodeAudience {
 			sort($found);
 			return hash('sha256', json_encode($found, JSON_THROW_ON_ERROR));
 		} catch (ToolFailure) {
-			return '';
+			return null;
 		}
 	}
 

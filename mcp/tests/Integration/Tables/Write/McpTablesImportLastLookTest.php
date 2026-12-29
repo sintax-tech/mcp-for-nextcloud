@@ -152,6 +152,10 @@ final class McpTablesImportLastLookTest extends ImportCellTestCase {
 				$this->assertSame($refusal, $read['refused'], "$case with $megabytes MB");
 			}
 		}
+		$started = microtime(true);
+		$read = WriteActor::run(self::OWNER, 'read-sheet', ['name' => 'a.csv', 'content' => base64_encode($utf16("A\n\"" . str_repeat("b\n", 340_000)))]);
+		$this->assertSame(ImportRefusals::unreadable(), $read['refused'], 'an open quote in UTF-16');
+		$this->assertLessThan(5.0, microtime(true) - $started, 'the library was not asked');
 	}
 
 	/** @return void a formula in a sheet that would not be imported is refused */

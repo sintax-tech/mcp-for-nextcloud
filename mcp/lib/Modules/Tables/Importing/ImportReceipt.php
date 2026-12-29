@@ -31,7 +31,7 @@ final class ImportReceipt {
 	/**
 	 * @param ImportDecision $decision the approved import
 	 * @param array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} $counts what Tables counted and the rows announced meanwhile
-	 * @param bool $sameAudience the people who had the table when it was approved still are the ones who have it
+	 * @param bool $sameAudience the people who had the table when it was approved are known, and still are the ones who have it
 	 * @param string $userId authenticated user UID
 	 * @return array<string, mixed> counts, one sentence, and the lines that did not enter
 	 */
@@ -48,6 +48,7 @@ final class ImportReceipt {
 		$after = $this->after($decision, $userId);
 		$notes = array_values(array_filter([
 			$sameAudience ? null : ImportMessages::audienceChanged(),
+			$decision->target->audience['complete'] ? null : ImportMessages::audienceIncomplete(),
 			$counts['updated'] > 0 || $counts['createdColumns'] > 0 ? ImportMessages::unexpected() : null,
 			$expected || !$sameAudience && $found !== null ? null : ($found === null ? ImportMessages::notReadBack() : ImportMessages::linesUnknown()),
 			$counts['unread'] > 0 ? ImportMessages::cellsEmpty($counts['unread']) : null,

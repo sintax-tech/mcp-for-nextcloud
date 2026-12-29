@@ -26,7 +26,7 @@ trait FakeTablesDeletions {
 	/** @var bool nothing can be read back once a deletion ran */
 	public bool $blindAfterDeletion = false;
 
-	/** @var string|null 'shares' or 'applications' when Tables cannot say who has something */
+	/** @var string|null 'shares', 'applications' or 'members' when Tables cannot say who has something */
 	public ?string $unknownAudience = null;
 
 	/** @var int|null table whose row permission cannot be read */
@@ -97,7 +97,7 @@ trait FakeTablesDeletions {
 				fn (array $share): TablesDouble => new TablesDouble('Share', ['jsonSerialize' => static fn (): array => $share], $this->journal), $this->shares[$type . ':' . $id] ?? [])],
 			'OCA\\Tables\\Service\\ContextService' => ['findAll' => fn (?string $uid): array => array_values(array_map($this->application(...),
 				array_keys(array_filter($this->applications, static fn (array $a): bool => in_array($uid, $a['users'], true)))))],
-			'OCA\\Tables\\Db\\ContextMapper' => ['findById' => fn (int $id): TablesDouble => $this->application($id)],
+			'OCA\\Tables\\Db\\ContextMapper' => ['findById' => fn (int $id): TablesDouble => $this->unknownAudience === 'members' ? throw new \RuntimeException('members unreadable') : $this->application($id)],
 			'OCA\\Tables\\Db\\ContextNodeRelationMapper' => ['findById' => fn (int $id): TablesDouble => new TablesDouble('ContextNodeRelation', ['jsonSerialize' => static fn (): array => ['id' => $id, 'contextId' => $id, 'permissions' => 1]], $this->journal),
 				'getRelIdsForNode' => fn (int $id, int $type): array => $this->unknownAudience === 'applications'
 				? throw new \RuntimeException('applications unreadable')

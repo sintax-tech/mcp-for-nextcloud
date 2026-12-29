@@ -941,7 +941,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings', 'share']]
+	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings', 'share', 'link']]
 	catalog.tierNames.forms = ['read', 'forms_write', 'forms_write_results']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
@@ -1479,6 +1479,9 @@
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
+			}
+			if (module === 'forms' && operation === 'link') {
+				return t('mcp', 'Create or revoke public response links on forms you own. Anyone with an active address can respond. Off by default.')
 			}
 			if (module === 'forms' && operation === 'share') {
 				return t('mcp', 'List or manage user, group and Team shares and instance access on forms you own. Off by default.')
@@ -9735,7 +9738,7 @@
 			}
 			if (gate === 'forms_version' && version) {
 				const versions = capability.supportedVersions
-				if (capability.operations?.length === 1 && capability.operations[0] === 'share' && versions?.length) {
+				if (capability.operations?.length && capability.operations.every((operation) => operation === 'share' || operation === 'link') && versions?.length) {
 					return t('mcp', 'Forms {version} does not support sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
 				}
 				return versions?.length

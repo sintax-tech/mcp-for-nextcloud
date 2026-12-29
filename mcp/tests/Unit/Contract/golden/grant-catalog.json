@@ -94,7 +94,8 @@
             "create",
             "edit",
             "settings",
-            "share"
+            "share",
+            "link"
         ],
         "polls": [
             "read",

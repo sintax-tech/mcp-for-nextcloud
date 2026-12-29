@@ -970,7 +970,8 @@
                                         "create": false,
                                         "edit": false,
                                         "settings": false,
-                                        "share": false
+                                        "share": false,
+                                        "link": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1332,6 +1333,10 @@
                                             "share": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "link": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "polls": {
@@ -1618,7 +1623,8 @@
                                         "create": false,
                                         "edit": false,
                                         "settings": false,
-                                        "share": false
+                                        "share": false,
+                                        "link": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1978,6 +1984,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "link": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2593,7 +2603,8 @@
                                         "create": false,
                                         "edit": false,
                                         "settings": false,
-                                        "share": false
+                                        "share": false,
+                                        "link": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -2955,6 +2966,10 @@
                                             "share": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "link": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "polls": {
@@ -3241,7 +3256,8 @@
                                         "create": false,
                                         "edit": false,
                                         "settings": false,
-                                        "share": false
+                                        "share": false,
+                                        "link": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -3601,6 +3617,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "link": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

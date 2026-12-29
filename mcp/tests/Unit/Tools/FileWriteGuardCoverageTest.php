@@ -96,6 +96,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Creation/NewFileBytes.php#writeChunks:fwrite:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
 			'Modules/Files/Creation/CopyFileHandler.php#handle:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Moving/MoveFileHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
+			'Modules/Files/Reorganization/MoveBatchHandler.php#batch:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testBatchRechecksEverySinkAndRecordsPartialProgress',
 			'Modules/Files/Reorganization/Reorganization.php#copy:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/Reorganization.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
@@ -116,6 +117,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Backups/FileBackupCopy.php#copy:newfile:1' => 'D3: mandatory internal backup creation; never reads policy',
 			'Modules/Files/Backups/FileBackupCopy.php#copy:putcontent:1' => 'D3: mandatory internal backup bytes; never reads policy',
 			'Modules/Contacts/Backup/ContactBackup.php#save:newfile:1' => 'D3: mandatory internal vCard backup; never reads policy',
+			'Modules/Contacts/Moving/MoveContactHandler.php#handle:move:1' => 'DAV: not Files, official CardDAV copy and removal',
 			'Modules/Calendar/Moving/EventRelocator.php#prepare:move:1' => 'DAV: not Files, official CalDAV move',
 			'Access/Policy/Transactions/PolicyTransaction.php#failure:rollback:1' => 'database: not Files, application transaction rollback',
 			'Modules/Calendar/Selftest/CalendarSelftestService.php#run:move:1' => 'DAV: not Files, diagnostic CalDAV move',
@@ -139,7 +141,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(37, $literals);
-		self::assertCount(61, array_diff($calls, $literals));
+		self::assertCount(63, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

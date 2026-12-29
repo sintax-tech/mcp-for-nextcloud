@@ -95,7 +95,8 @@ final class SettingsFlow {
 	private function unchangedAfterRefusal(string $actor, int $id, array $state): bool {
 		try {
 			$observed = $this->states->read($this->native->open($actor), $id, $actor, $state['changes'], null, writable: false);
-			return $observed['fingerprint']['form'] === $state['fingerprint']['form'] && $observed['folder'] === $state['folder'];
+			return $observed['fingerprint']['form'] === $state['fingerprint']['form']
+				&& $observed['lastUpdated'] === $state['lastUpdated'] && $observed['folder'] === $state['folder'];
 		} catch (\Throwable) {
 			return false;
 		}

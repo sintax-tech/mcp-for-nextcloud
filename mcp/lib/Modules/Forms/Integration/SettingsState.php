@@ -64,7 +64,8 @@ class SettingsState {
 			if (($changes['opens'] ?? 0) > time()) {
 				$notes[] = SettingsMessages::scheduledOpening();
 			}
-			if (($changes['submitMultiple'] ?? null) === false && $c->config->getAllowPublicLink()
+			if (($changes['submitMultiple'] ?? null) === false
+				&& (version_compare($c->version, '5.5.1', '<') || $c->config->getAllowPublicLink())
 				&& in_array(IShare::TYPE_LINK, array_column($shares, 'shareType'), true)) {
 				$notes[] = SettingsMessages::publicLink();
 			}
@@ -86,8 +87,12 @@ class SettingsState {
 		if ($c->paths !== null && $title !== null) {
 			$folder = $this->uploads->existing($c->paths, $form, $title);
 		}
+		// Native submissions also update this timestamp, independently of changes to settings.
+		$lastUpdated = $native['lastUpdated'] ?? null;
+		unset($native['lastUpdated']);
 		return [
 			'known' => EditValues::canonical($known), 'after' => EditValues::canonical($after), 'changes' => $changes, 'folder' => $folder, 'notes' => $notes, 'count' => $count, 'recipientText' => $recipientText,
+			'lastUpdated' => $lastUpdated,
 			'shared' => $actor !== $owner || $shares !== [] || ($form->getAccess()['permitAllUsers'] ?? false) === true,
 			'fingerprint' => ['form' => $native, 'permissions' => $permissions, 'shares' => $shares, 'folder' => $folder, 'recipientText' => $recipientText],
 		];

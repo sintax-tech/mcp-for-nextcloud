@@ -33,6 +33,7 @@ final class SettingsHarness {
 	public int $responses = 3;
 	public int $counts = 0;
 	public bool $allowEmail = true;
+	public bool $allowPublicLink = true;
 	public array $shares = [];
 	public ?\Throwable $updateError = null;
 	public bool $applyBeforeError = false;
@@ -61,7 +62,7 @@ final class SettingsHarness {
 	public function isFormArchived(EditingForm $form): bool { return $form->fields['state'] === 2; }
 	public function getShares(int $id): array { return $this->shares; }
 	public function getPermissions(EditingForm $form): array { return $this->permissions; }
-	public function getAllowPublicLink(): bool { return true; }
+	public function getAllowPublicLink(): bool { return $this->allowPublicLink; }
 	public function getQuestion(int $id): array { return ['formId' => 1, 'text' => "Email\u{202E} address"]; }
 	public function getAllowConfirmationEmail(): bool { return $this->allowEmail; }
 	public function countSubmissions(int $id): int { $this->counts++; return $this->responses; }

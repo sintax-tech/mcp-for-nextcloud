@@ -109,10 +109,22 @@ final class SettingsFlowTest extends TestCase {
 		$plan = $flow->preview(SettingsInput::CONFIGURE, $args, 'alice');
 		self::assertNotContains(SettingsMessages::limitReached(), $plan['notes']);
 		$native->responses = 4;
+		$native->form->fields['lastUpdated'] = 2;
 		$result = $flow->handle(SettingsInput::CONFIGURE, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
 		self::assertSame(3, $native->counts);
 		self::assertSame('applied', self::receipt($result)['status']);
 		self::assertContains(SettingsMessages::limitReached(), self::receipt($result)['notes']);
+	}
+
+	public function testPublicLinkWarningRespectsTheNativeVersionBoundary(): void {
+		foreach (['5.4.2' => true, '5.5.0' => true, '5.5.1' => false, '5.5.2' => false] as $version => $warns) {
+			$native = new SettingsHarness($version);
+			$native->allowPublicLink = false;
+			$native->shares = [['shareType' => IShare::TYPE_LINK]];
+			$plan = $native->flow($this, $this->tokens())->preview(SettingsInput::CONFIGURE,
+				['form_id' => 1, 'submit_multiple' => false], 'alice');
+			self::assertSame($warns, in_array(SettingsMessages::publicLink(), $plan['notes'], true), $version);
+		}
 	}
 
 	public function testWarningsShowRecipientAndNativeSubmissionConsequences(): void {

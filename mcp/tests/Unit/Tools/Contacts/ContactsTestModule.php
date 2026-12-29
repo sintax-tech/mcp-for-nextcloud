@@ -59,6 +59,7 @@ use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\Lock\ILockingProvider;
 use Psr\Container\ContainerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Builds the Contacts catalog module from the services its unit tests used to hand the legacy constructor, wiring
@@ -100,7 +101,7 @@ final class ContactsTestModule {
 			$approval = new ImportApproval($states);
 			$imports = new ContactImport($access, $grants ?? self::allowing(), new CardReader($cards), new ImportTarget($store, $cards), $approval, $cards, $notice, $backup);
 			$import = [ImportContact::class => new ImportContact(
-				new ImportContactHandler($imports, $approval, $backup, new ImportWrite($store, $dav, new CopiedCard()), $cards, new ImportLock($locks ?? new InMemoryLocks())), new ImportContactPreview($imports))];
+				new ImportContactHandler($imports, $approval, $backup, new ImportWrite($store, $dav, new CopiedCard()), $cards, new ImportLock($locks ?? new InMemoryLocks(), new NullLogger())), new ImportContactPreview($imports))];
 		}
 		$export = $limit === null ? [] : [ExportAddressBook::class => new ExportAddressBook(new ExportAddressBookHandler($access, $store, $limit))];
 		return new ContactsModule(self::container($import + $export + [

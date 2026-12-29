@@ -3298,6 +3298,7 @@
     "The address book changed while it was read; nothing was exported. Try again." : "Das Adressbuch hat sich beim Lesen geändert; es wurde nichts exportiert. Bitte erneut versuchen.",
     "its UID is already in use. Use another UID" : "ihre UID wird bereits verwendet. Eine andere UID verwenden",
     "Another import of this contact is in progress; nothing was changed. Try again." : "Ein anderer Import dieses Kontakts läuft gerade; nichts wurde geändert. Bitte erneut versuchen.",
+    "The server could not lock this contact for the import; nothing was changed. Try again." : "Der Server konnte diesen Kontakt für den Import nicht sperren; nichts wurde geändert. Bitte erneut versuchen.",
     "Importing a contact needs the file locking of the server, which is disabled here; nothing was changed. An administrator can enable it." : "Das Importieren eines Kontakts benötigt die Dateisperren des Servers, die hier deaktiviert sind; nichts wurde geändert. Ein Administrator kann sie aktivieren.",
     "the address book “%1$s” already has a contact with the UID “%2$s”. Import it there, or move that contact first" : "das Adressbuch “%1$s” hat bereits einen Kontakt mit der UID “%2$s”. Dort importieren oder diesen Kontakt zuerst verschieben",
     "Format phone number" : "Telefonnummer formatieren",

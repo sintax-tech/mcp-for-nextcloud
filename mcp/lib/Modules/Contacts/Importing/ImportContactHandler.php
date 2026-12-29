@@ -58,26 +58,26 @@ final class ImportContactHandler {
 		if ($prepared['plan']['shared'] !== [] && ($arguments['confirm_shared'] ?? false) !== true) {
 			throw new ToolFailure(Translator::t('Confirm the change to the shared collection with confirm_shared=true.'));
 		}
-		return $this->lock->run($prepared['card']->uid, fn (): array => $this->store($userId, $arguments, $prepared));
+		$backupPath = null;
+		if ($prepared['row'] !== null) {
+			$before = $prepared['plan']['before'];
+			// Before the lock, which other accounts may need: only the last check and the write hold it.
+			$backupPath = $this->backup->save($userId, $prepared['book']->name, $before['name'] ?: $before['uid'], $prepared['row']['data']);
+		}
+		return $this->lock->run($prepared['card']->uid, fn (): array => $this->store($userId, $arguments, $backupPath));
 	}
 
 	/**
 	 * @param string $userId authenticated user UID
 	 * @param array<string, mixed> $arguments validated arguments of the confirmed call
-	 * @param array{book:\OCA\Mcp\Modules\Contacts\Locating\AddressBook, card:ImportedCard, row:array{uri:string, etag:string, data:string}|null, plan:array<string, mixed>} $prepared
-	 *     the approved import, found before the lock was held
+	 * @param string|null $backupPath copy of the contact an update replaces, made before the lock was held
 	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} the receipt
-	 * @throws ToolFailure when the backup fails, or the import is no longer the one approved
+	 * @throws ToolFailure when the import is no longer the one approved
 	 * @throws Throwable when the native write fails without changing anything
 	 */
-	private function store(string $userId, array $arguments, array $prepared): array {
-		$backupPath = null;
-		if ($prepared['row'] !== null) {
-			$before = $prepared['plan']['before'];
-			$backupPath = $this->backup->save($userId, $prepared['book']->name, $before['name'] ?: $before['uid'], $prepared['row']['data']);
-		}
-		// Another import may have ended before the lock was held, and the backup takes time: the address book, the contact and
-		// the free UID must still be the ones the plan showed.
+	private function store(string $userId, array $arguments, ?string $backupPath): array {
+		// The backup takes time and another import may have ended meanwhile: the address book, the contact with its ETag and the
+		// free UID must still be the ones the plan showed, or the copy is of an older contact.
 		$prepared = $this->imports->prepare($userId, $arguments);
 		if (!PlanState::matches($prepared['plan'][PlanState::ARGUMENT], $arguments)) {
 			throw new ToolFailure(CommonMessages::conflict());

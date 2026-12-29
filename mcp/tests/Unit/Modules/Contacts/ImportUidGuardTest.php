@@ -100,14 +100,41 @@ final class ImportUidGuardTest extends TestCase {
 		}
 	}
 
-	/** @return void a server whose locking excludes nothing still plans, but neither a creation nor an update is written or backed up */
+	/** @return void a server whose locking excludes nothing still plans, but neither a creation nor an update is written */
 	public function testLockingThatExcludesNothingIsRefused(): void {
 		$this->scene->locks = new IneffectiveLocks();
 		foreach ([[], ['vcard' => ContactsScene::card('c1', 'Maria Lima', 'NOTE:x')]] as $call) {
 			$plan = $this->plan($call);
 			self::assertStringContainsString('file locking', $this->refusal(fn () => $this->confirm($plan, $call)));
 		}
-		self::assertSame([], $this->scene->saves);
+	}
+
+	/** @return void the backup is made before the lock, and a contact that changed since then is not replaced */
+	public function testTheBackupIsOutsideTheLock(): void {
+		$call = ['vcard' => ContactsScene::card('c1', 'Maria Lima', 'NOTE:x')];
+		$plan = $this->plan($call);
+		$during = null;
+		$this->scene->duringBackup = function () use (&$during): void {
+			$during = $this->locks->acquired;
+		};
+		$newer = ContactsScene::card('c1', 'Outra', 'NOTE:y');
+		$this->locks->onAcquire = fn () => $this->scene->contacts->plant(1, 'c1.vcf', $newer);
+		self::assertStringContainsString('etag differs', $this->refusal(fn () => $this->confirm($plan, $call), false));
+		self::assertSame([[], 1, [ImportLock::key('c1')], []], [$during, count($this->scene->saves), $this->locks->acquired, $this->locks->held]);
+		self::assertSame([$newer, []], [$this->scene->contacts->cards[1]['c1.vcf']['data'], $this->scene->contacts->log]);
+	}
+
+	/** @return void a lock that cannot be released after the write does not hide the receipt */
+	public function testTheReceiptSurvivesAFailedRelease(): void {
+		$this->scene->locks = $locks = new FailingLocks('release');
+		self::assertSame('imported', $this->confirm($this->plan())['outcome']);
+		self::assertSame(['acquire', 'release'], $locks->calls);
+	}
+
+	/** @return void a lock the server could not take leaves every address book as it was */
+	public function testAFailedLockWritesNothing(): void {
+		$this->scene->locks = new FailingLocks('after');
+		self::assertStringContainsString('could not lock', $this->refusal(fn () => $this->confirm($this->plan())));
 	}
 
 	/** @return void the key fits the 64 characters the server keeps, and tells UIDs apart */

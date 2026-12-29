@@ -15,6 +15,9 @@ use OCA\Mcp\L10n\Translator;
  * {@see Translator} and never name a hidden column, a saved rule, a value or another user.
  */
 final class RowWriteMessages {
+	/** Published on the single creation only if its batch is visible. */
+	public const PREFER_BATCH = 'For several new rows in the same table or view, prefer tables_create_rows.';
+
 	/** Description of tables_create_row in tools/list. */
 	public const TOOL_CREATE = 'Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, '
 		. 'through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 '

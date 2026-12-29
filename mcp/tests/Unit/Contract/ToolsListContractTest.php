@@ -126,6 +126,22 @@ final class ToolsListContractTest extends TestCase {
 		self::assertArrayNotHasKey('descriptionHints', $without);
 	}
 
+	/** @return void Collectives and Tables attach the advice to the singular tool only when the sibling is published. */
+	public function testAttachmentAndTableBatchHintsFollowTheSibling(): void {
+		$definitions = [
+			[\OCA\Mcp\Modules\Collectives\Tools\AttachFile::definition(), \OCA\Mcp\Modules\Collectives\Tools\AttachFiles::definition()],
+			[\OCA\Mcp\Modules\Tables\Tools\CreateRow::definition(), \OCA\Mcp\Modules\Tables\Tools\CreateRows::definition()],
+		];
+		foreach ($definitions as [$single, $batch]) {
+			[$without] = ToolPresentation::visibleDescriptions([$single->toArray()]);
+			[$with] = ToolPresentation::visibleDescriptions([$single->toArray(), $batch->toArray()]);
+			self::assertStringNotContainsString($batch->name, $without['description']);
+			self::assertStringContainsString($batch->name, $with['description']);
+			self::assertSame($without['inputSchema'], $with['inputSchema']);
+			self::assertArrayNotHasKey('descriptionHints', $with);
+		}
+	}
+
 	/** @return void A role without move or reply has no batch references in discovery or the module guides. */
 	public function testDeniedBatchToolsAreNotMentioned(): void {
 		$grants = static fn (string $module, string $operation): bool =>

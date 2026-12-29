@@ -7,15 +7,18 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Presentation;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
+
 /** The behavior notes published alongside the Tables tools. */
 final class TablesGuideNotes {
 	/** Prevents construction of the static guide. */
 	private function __construct() {
 	}
 
-	/** @return list<string> the module notes, in published order */
+	/** @return list<string|ToolGuideNote> the module notes, in published order */
 	public static function notes(): array {
-		return [...TablesMessages::GUIDE_NOTES, RowsMessages::GUIDE_NOTE, RowWriteMessages::GUIDE_NOTE, RowBatchMessages::GUIDE_NOTE,
+		return [...TablesMessages::GUIDE_NOTES, RowsMessages::GUIDE_NOTE, RowWriteMessages::GUIDE_NOTE,
+			new ToolGuideNote(['tables_create_rows'], RowBatchMessages::GUIDE_NOTE),
 			'Tables 2.5.0 supports schema and sharing tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.',
 		];
 	}

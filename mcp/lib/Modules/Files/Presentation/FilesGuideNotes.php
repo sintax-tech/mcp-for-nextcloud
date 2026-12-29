@@ -86,6 +86,8 @@ final class FilesGuideNotes {
 			Deletion\DeleteMessages::tool(),
 			new ToolGuideNote(['files_move_batch'], 'Use files_move_batch for several coordinated moves, with up to '
 				. ReorganizationLimits::BATCH_ITEMS . ' moves and ' . ReorganizationLimits::BATCH_ITEMS . ' folders to create. '
+				. 'Plan cross-storage moves and moves outside the personal folder separately. '
+				. 'A conflict or denied item blocks the entire batch before any write. '
 				. 'An eligible same-storage batch with a batch ID can be undone for 30 days, after a separate plan and approval. Batches with cross-storage moves cannot be undone. '
 				. 'The receipt lists moves and folders already made, the failure and any moves not attempted. Check anything uncertain by reading the source and destination. '
 				. 'Make a fresh plan for confirmed pending work only, without resending the whole list.'),

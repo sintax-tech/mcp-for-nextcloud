@@ -12,7 +12,7 @@ use OCA\Mcp\L10n\Translator;
 /** Tool descriptions, parameter descriptions and user messages for Files reorganization. */
 final class ReorganizationMessages {
 	/** Published on the single move only if the caller can use the batch. */
-	public const PREFER_BATCH = 'For several moves in one reorganization, prefer files_move_batch and keep the requested order.';
+	public const PREFER_BATCH = 'For several moves in one reorganization, prefer files_move_batch and keep the requested order. Plan cross-storage moves and moves outside the personal folder separately.';
 
 	/** @param list<string> $paths Visible user-relative folders created before the operation stopped. */
 	public static function foldersCreatedBeforeFailure(array $paths): string {

@@ -17,6 +17,9 @@ final class AttachmentMessages {
 		. 'Requires Collectives page edit and Files read access. Nothing is overwritten. '
 		. 'After confirmation, use the returned Markdown with collectives_edit.';
 
+	/** Published on the single attachment only if its batch is visible. */
+	public const PREFER_BATCH = 'For several files on the same page, prefer collectives_attach_files.';
+
 	/** English description of the batch tool for the model. */
 	public const BATCH_DESCRIPTION = 'Copy up to 30 existing Nextcloud files into the attachments of one Collectives page, with one plan and one '
 		. 'confirmation. Prefer it to repeated collectives_attach_file calls for the same page. Requires Collectives page edit and Files read '

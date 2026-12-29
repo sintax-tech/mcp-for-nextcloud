@@ -27,12 +27,13 @@ final class TablesSchema {
 	 * @param list<string> $required required argument names
 	 * @param bool $destructive whether this new operation replaces or revokes state
 	 * @param list<string> $requires lazy installation capabilities
+	 * @param array<string,string> $descriptionHints guidance keyed by a sibling tool that must be visible
 	 * @return ToolDefinition the closed Tables definition
 	 */
-	public static function definition(string $name, string $description, array $properties, string $operation = 'read', array $required = [], bool $destructive = false, array $requires = []): ToolDefinition {
+	public static function definition(string $name, string $description, array $properties, string $operation = 'read', array $required = [], bool $destructive = false, array $requires = [], array $descriptionHints = []): ToolDefinition {
 		$schema = ['type' => 'object', 'properties' => $properties === [] ? new \stdClass() : $properties, 'additionalProperties' => false];
 		return new ToolDefinition(name: $name, module: TablesModule::MODULE, operation: $operation, description: $description,
-			inputSchema: $schema + ($required === [] ? [] : ['required' => $required]), app: TablesServices::APP_ID, destructiveHint: $destructive, requires: $requires);
+			inputSchema: $schema + ($required === [] ? [] : ['required' => $required]), app: TablesServices::APP_ID, destructiveHint: $destructive, requires: $requires, descriptionHints: $descriptionHints);
 	}
 
 	/**
@@ -43,7 +44,8 @@ final class TablesSchema {
 		$schema = RowWriteRequest::schema($update);
 		return self::definition($update ? 'tables_update_row' : 'tables_create_row',
 			$update ? RowWriteMessages::TOOL_UPDATE : RowWriteMessages::TOOL_CREATE,
-			$schema['properties'], $update ? 'edit' : 'create', $schema['required']);
+			$schema['properties'], $update ? 'edit' : 'create', $schema['required'],
+			descriptionHints: $update ? [] : ['tables_create_rows' => RowWriteMessages::PREFER_BATCH]);
 	}
 
 	/** @return array<string, mixed> the mutually exclusive table and view identifiers */

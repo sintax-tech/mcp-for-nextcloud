@@ -89,6 +89,33 @@ final class WritesOAuthHttpTest extends OAuthTalkTestCase {
 		});
 	}
 
+	/** @return void Five ordered text messages use one read-only plan and one receipt on the normal OAuth path. */
+	public function testLt2SendsFiveMessagesInTwoCalls(): void {
+		$this->withTalk(function (McpClient $client, string $other, string $common): void {
+			Server::get(GrantPolicy::class)->setGrant($this->uid, 'talk', 'reply', true);
+			$before = OAuthTalkFixture::messages($common);
+			$texts = array_map(static fn (int $index): string => 'LT-2 message ' . $index, range(1, 5));
+			$args = ['conversation_token' => $common,
+				'messages' => array_map(static fn (string $message): array => ['message' => $message], $texts)];
+			$plan = $client->tool('talk_send_batch', $args);
+			self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
+			self::assertSame($before, OAuthTalkFixture::messages($common));
+			$receipt = $client->tool('talk_send_batch', $args + ['confirm' => true]);
+			self::assertTrue($receipt->ok(), $receipt->describe());
+			$result = $receipt->json();
+			self::assertSame([], $result['failed']);
+			self::assertCount(5, $result['sent']);
+			$ids = array_column($result['sent'], 'messageId');
+			$recorded = array_column(OAuthTalkFixture::messages($common), null, 'id');
+			self::assertCount(count($before) + 5, $recorded);
+			self::assertSame($texts, array_map(static fn (int $id): string => $recorded[$id]['message'], $ids));
+			self::assertSame(array_fill(0, 5, $this->uid), array_map(static fn (int $id): string => $recorded[$id]['actor_id'], $ids));
+			$sorted = $ids;
+			sort($sorted, SORT_NUMERIC);
+			self::assertSame($sorted, $ids);
+		});
+	}
+
 	/** @param string $token Owned room. @param string $text Expected synthetic text. @return list<string> Exactly matching native message authors. */
 	private function authorsOf(string $token, string $text): array {
 		return array_column(array_values(array_filter(OAuthTalkFixture::messages($token), static fn (array $m): bool => $m['message'] === $text)), 'actor_id');

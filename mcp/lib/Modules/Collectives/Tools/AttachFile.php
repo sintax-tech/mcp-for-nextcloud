@@ -28,7 +28,7 @@ final class AttachFile implements WriteTool {
 			'source_path' => ['type' => 'string', 'minLength' => 1, 'description' => 'Path of the existing file in your Nextcloud Files.'],
 			'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255, 'description' => 'Optional attachment filename. Defaults to the source filename.'],
 			PlanState::ARGUMENT => PlanState::property(),
-		], ['collective_id', 'page_id', 'source_path']);
+		], ['collective_id', 'page_id', 'source_path'], descriptionHints: ['collectives_attach_files' => AttachmentMessages::PREFER_BATCH]);
 	}
 
 	/** @param array<string,mixed> $arguments validated arguments @param ToolContext $context actor @return array<string,mixed> MCP receipt */

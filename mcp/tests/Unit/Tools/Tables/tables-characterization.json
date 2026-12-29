@@ -1096,8 +1096,8 @@
         "For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or spreadsheet file, use the import of the Tables app instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.",
         "tables_delete_row deletes one row and tables_delete_view one view per call, for good: Tables has no trash. Read the plan to the user, with the values of the row or who loses access to the view. The relations and applications in it are the ones the user can see; there may be others. There is no tool to delete a table or a column, nor several rows in one call.",
         "Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.",
-        "List the direct recipients and applications visible to you on one table or view with tables.share. A public link is only reported as present.",
-        "Update an existing local user or group share by ID. Send only the permission bits that should change. Granting manage allows the recipient to share with others. A permission increase needs confirm_shared and every change needs the approved plan_state."
+        "List the direct recipients and applications visible to you on one table or view with tables.share. Only managers can check whether a public link exists.",
+        "Update an existing local user or group share by ID. Send only the permission bits that should change. The plan shows the stored bits and the access they imply for that share. An increase or a change on another owner's table needs confirm_shared. Every change needs the approved plan_state."
     ],
     "registry": {
         "all-on": {

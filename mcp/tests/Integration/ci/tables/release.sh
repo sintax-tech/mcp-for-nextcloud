@@ -3,13 +3,23 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Source-only release selection/staging for the Tables harness; never starts an engine or installs an app itself.
 
-# pin_release: keep matrix defaults; explicit local archives select SHA-pinned proofs on NC35.
+TABLES_250_SHA=5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4
+
+# pin_release: keep matrix defaults; MCP_IT_TABLES_RELEASE or an explicit local archive selects a SHA-pinned release on NC35.
 pin_release() {
 	if [ -n "${MCP_IT_TABLES_ARCHIVE:-}" ]; then
 		[ "$MCP_IT_NC" = 35 ] || { echo 'The Tables archive opt-in requires NC35' >&2; return 1; }
 		case "${MCP_IT_TABLES_ARCHIVE##*/}" in
-			tables-v2.5.0.tar.gz) TABLES_TAG=v2.5.0; TABLES_SHA=5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4 ;;
+			tables-v2.5.0.tar.gz) TABLES_TAG=v2.5.0; TABLES_SHA=$TABLES_250_SHA ;;
 			*) TABLES_TAG=v2.4.0; TABLES_SHA=47847b64ee65a58afd2a8ac3f943c53128a927a1b321ed94c4a322daa6b5eb99 ;;
+		esac
+		return
+	fi
+	if [ -n "${MCP_IT_TABLES_RELEASE:-}" ]; then
+		[ "$MCP_IT_NC" = 35 ] || { echo 'MCP_IT_TABLES_RELEASE requires NC35' >&2; return 1; }
+		case "$MCP_IT_TABLES_RELEASE" in
+			2.5.0) TABLES_TAG=v2.5.0; TABLES_SHA=$TABLES_250_SHA ;;
+			*) echo "No Tables release pinned as $MCP_IT_TABLES_RELEASE" >&2; return 1 ;;
 		esac
 		return
 	fi
@@ -20,7 +30,7 @@ pin_release() {
 	esac
 }
 
-# stage_tables_archive <destination>: copy the explicit developer archive or download the unchanged matrix pin.
+# stage_tables_archive <destination>: copy the explicit developer archive or download the pinned release.
 # The caller verifies TABLES_SHA before unpacking either source into the disposable server.
 stage_tables_archive() {
 	if [ -n "${MCP_IT_TABLES_ARCHIVE:-}" ]; then

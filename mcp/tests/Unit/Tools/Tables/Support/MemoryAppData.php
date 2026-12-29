@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 
 use OCP\Files\IAppData;
-use OCP\Files\NotFoundException;
+use OCP\Files\{NotFoundException, NotPermittedException};
 use OCP\Files\SimpleFS\{ISimpleFile, ISimpleFolder};
 
 /** App data of the Tables app with its one folder "import", both in this object. */
@@ -21,6 +21,8 @@ final class MemoryAppData implements IAppData, ISimpleFolder {
 	public bool $exists = false;
 	/** The server cannot write. */
 	public bool $full = false;
+	/** Files cannot be removed. */
+	public bool $stuck = false;
 	/** @var string|null what the storage keeps instead of the bytes it is given */
 	public ?string $keeps = null;
 
@@ -106,6 +108,9 @@ final class MemoryAppData implements IAppData, ISimpleFolder {
 
 			/** {@inheritDoc} */
 			public function delete(): void {
+				if ($this->data->stuck) {
+					throw new NotPermittedException($this->name);
+				}
 				unset($this->data->files[$this->name]);
 			}
 

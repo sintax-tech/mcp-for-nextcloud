@@ -12,8 +12,6 @@ use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Modules\Tables\Integration\SheetArchive;
 use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals};
 use OCA\Mcp\Tests\Integration\Support\Http;
-use OCP\Files\AppData\IAppDataFactory;
-use OCP\Files\NotFoundException;
 use OCP\Server;
 use OCP\Share\IManager;
 use PHPUnit\Framework\Attributes\Group;
@@ -212,25 +210,6 @@ final class McpTablesImportGuardsTest extends ImportCellTestCase {
 		$reply = $this->call($path, $more);
 		$this->assertSame(200, $reply->status, $path . ' ' . $reply->describe());
 		$this->assertFalse($reply->ok(), $path . ' ' . $reply->describe());
-	}
-
-	/** @param string $path file @param array<string, mixed> $plan its plan @param array<string, mixed> $change what happens once the import made its copy @return array<string, mixed> answer to the confirmed call */
-	private function interrupted(string $path, array $plan, array $change): array {
-		$answer = WriteActor::run(self::OWNER, 'call', ['tool' => self::TOOL, 'atCopy' => $change + ['authorization' => $this->login(self::OWNER)->authorization()],
-			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']]]);
-		$this->assertTrue($answer['atCopy'], 'the change came: ' . $answer['text']);
-		$this->assertFalse($answer['isError'], $answer['text']);
-		return $answer['structured'];
-	}
-
-	/** @return list<string> copies of this app left in the app data of Tables */
-	private function copies(): array {
-		try {
-			$files = Server::get(IAppDataFactory::class)->get('tables')->getFolder('import')->getDirectoryListing();
-		} catch (NotFoundException) {
-			return [];
-		}
-		return array_values(array_filter(array_map(static fn (object $file): string => $file->getName(), $files), static fn (string $name): bool => str_starts_with($name, 'mcp_')));
 	}
 
 	/** @param string $method HTTP method @param string $path path within the second API of Tables @param array<string, mixed> $body JSON body @return array<string|int, mixed> its data */

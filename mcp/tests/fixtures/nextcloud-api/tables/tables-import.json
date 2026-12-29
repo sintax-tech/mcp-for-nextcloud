@@ -23,6 +23,9 @@
             "lib/Service/ColumnTypes/TextRichBusiness.php": "e955205c4b40467fe025c367fb4f514bdcf26c53d812657177009818b4f39cc2",
             "lib/Service/ColumnService.php": "adf5dce02dbcf10a808e5a09bb92806f6a2b1b66b799c18b7ef562ab5184cb3a",
             "lib/Db/ColumnMapper.php": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a",
+            "lib/Event/RowAddedEvent.php": "e5723c37c00e6af34987d032ec427d0366078b52e6659f6524e640b4d0051828",
+            "lib/Event/AbstractRowEvent.php": "dcbdc079473d00db505e789fe89795c2b498ebcab762e35eeaa4f4f7282b38e4",
+            "lib/Model/Public/Row.php": "a25bbf0c70353207b543ad4529fdd0d6773d3fd41c4cf3beb738f23f771bbec0",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/IOFactory.php": "5e9cdea85509a2db54a2c7ef1b48f238d62d6f9110363b1ce8bba00ac01046e5",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Spreadsheet.php": "619946b2ac0dee95a671c312182cc9280f0d6027fee10f56fb40c7b3bab608e0",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Csv.php": "019bb6c31ec714d766d7957bf1398cfaa2a0f5f3a2a65c00360c1ae018c0bcb9",
@@ -140,6 +143,20 @@
                     ]
                 }
             },
+            "OCA\\Tables\\Event\\AbstractRowEvent": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Event\\RowAddedEvent": {
+                "fields": [],
+                "methods": {
+                    "getRow": []
+                },
+                "types": {
+                    "getRow": []
+                }
+            },
             "OCA\\Tables\\Helper\\ColumnsHelper": {
                 "fields": [],
                 "methods": {
@@ -161,6 +178,14 @@
                     "updatedRowsCount",
                     "errorsParsingCount",
                     "errorsCount"
+                ],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Model\\Public\\Row": {
+                "fields": [
+                    "tableId",
+                    "rowId"
                 ],
                 "methods": [],
                 "types": []
@@ -654,6 +679,9 @@
             "lib/Service/ColumnTypes/TextRichBusiness.php": "e955205c4b40467fe025c367fb4f514bdcf26c53d812657177009818b4f39cc2",
             "lib/Service/ColumnService.php": "adf5dce02dbcf10a808e5a09bb92806f6a2b1b66b799c18b7ef562ab5184cb3a",
             "lib/Db/ColumnMapper.php": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a",
+            "lib/Event/RowAddedEvent.php": "e5723c37c00e6af34987d032ec427d0366078b52e6659f6524e640b4d0051828",
+            "lib/Event/AbstractRowEvent.php": "dcbdc079473d00db505e789fe89795c2b498ebcab762e35eeaa4f4f7282b38e4",
+            "lib/Model/Public/Row.php": "a25bbf0c70353207b543ad4529fdd0d6773d3fd41c4cf3beb738f23f771bbec0",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/IOFactory.php": "5e9cdea85509a2db54a2c7ef1b48f238d62d6f9110363b1ce8bba00ac01046e5",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Spreadsheet.php": "619946b2ac0dee95a671c312182cc9280f0d6027fee10f56fb40c7b3bab608e0",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Csv.php": "019bb6c31ec714d766d7957bf1398cfaa2a0f5f3a2a65c00360c1ae018c0bcb9",
@@ -771,6 +799,20 @@
                     ]
                 }
             },
+            "OCA\\Tables\\Event\\AbstractRowEvent": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Event\\RowAddedEvent": {
+                "fields": [],
+                "methods": {
+                    "getRow": []
+                },
+                "types": {
+                    "getRow": []
+                }
+            },
             "OCA\\Tables\\Helper\\ColumnsHelper": {
                 "fields": [],
                 "methods": {
@@ -792,6 +834,14 @@
                     "updatedRowsCount",
                     "errorsParsingCount",
                     "errorsCount"
+                ],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Model\\Public\\Row": {
+                "fields": [
+                    "tableId",
+                    "rowId"
                 ],
                 "methods": [],
                 "types": []

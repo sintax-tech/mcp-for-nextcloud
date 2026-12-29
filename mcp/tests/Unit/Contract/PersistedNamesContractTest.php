@@ -8,8 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Contract;
 
 use OCA\Mcp\AppInfo\Application;
+use OCA\Mcp\Modules\Tables\Importing\ImportRuns;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -19,7 +21,8 @@ use ReflectionClass;
  * `persisted` are the names Nextcloud stores or resolves from outside the code: background jobs (`oc_jobs.class`),
  * repair steps, the occ command and the settings of info.xml, and the migrations (`oc_migrations` keys the version
  * of each `OCA\Mcp\Migration\Version*` class). Renaming one of them breaks an existing installation, so they keep
- * their name through the restructuring. `di` are the keys Application::register() binds and the listeners and
+ * their name through the restructuring. `preferences` are the starts of user preference keys (`oc_preferences.configkey`)
+ * that hold an approval back once it was used: another start would let it be used again. `di` are the keys Application::register() binds and the listeners and
  * middleware it registers: they are not stored anywhere, but moving one of them changes this list in the same
  * commit as the move.
  */
@@ -39,7 +42,19 @@ final class PersistedNamesContractTest extends TestCase {
 				$this->assertTrue(class_exists($class), $kind . ': ' . $class . ' does not exist');
 			}
 		}
-		GoldenFile::assertMatches($this, self::GOLDEN, ['persisted' => $persisted, 'di' => $this->registrations()]);
+		GoldenFile::assertMatches($this, self::GOLDEN, ['persisted' => $persisted, 'preferences' => [ImportRuns::KEY], 'di' => $this->registrations()]);
+	}
+
+	/** @return void an import writes the inventoried preference, and no other key */
+	public function testTheRunsOfAnImportAreStoredUnderTheInventoriedKey(): void {
+		$written = [];
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturn('4');
+		$config->method('setUserValue')->willReturnCallback(static function (string $user, string $app, string $key, string $value) use (&$written): void {
+			$written[] = [$user, $app, $key, $value];
+		});
+		(new ImportRuns($config))->start('alice', 7);
+		$this->assertSame([['alice', 'mcp', 'tables_import_runs_7', '5']], $written);
 	}
 
 	/** @return array<string, list<string>> class names Nextcloud stores or resolves from info.xml, by kind */

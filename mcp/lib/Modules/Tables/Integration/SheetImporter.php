@@ -7,22 +7,26 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
+use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Tables\Presentation\ImportMessages;
-use OCA\Mcp\Modules\Tables\TablesUnavailableException;
+use OCP\EventDispatcher\{Event, IEventDispatcher};
 
 /**
  * The one call that imports a file: ImportService::importV2(), which the screen of Tables calls for a sheet of this size.
  * ImportService::import() is marked as deprecated, and scheduleImport() would leave the result to a later job that this
  * conversation cannot see. The service adds up its counters over every import it runs, so each import gets its own. It would
- * open a file of the user by its path once more; a file it was sent is the approved one.
+ * open a file of the user by its path once more; a file it was sent is the approved one. Tables only answers with numbers, but
+ * it tells the other apps about each row right after it stored it, in the same process: those are the rows of this call.
  */
 final class SheetImporter {
 	/** ImportService::IMPORT_TYPE_APP_FILE: a file sent to Tables, in its own app data. */
 	private const SENT_FILE = 'app_file';
+	/** Sent by RowService::create() as soon as the row is stored. */
+	private const ROW_ADDED = 'OCA\\Tables\\Event\\RowAddedEvent';
 
-	/** @param SchemaServices $services native services, checked for the caller */
-	public function __construct(private SchemaServices $services) {
+	/** @param SchemaServices $services native services, checked for the caller @param IEventDispatcher $events tells which rows Tables stored */
+	public function __construct(private SchemaServices $services, private IEventDispatcher $events) {
 	}
 
 	/**
@@ -30,26 +34,37 @@ final class SheetImporter {
 	 * @param string $copy file made by {@see ImportCopy}, by its name
 	 * @param array<int, array<string, mixed>> $config where each column of the file goes
 	 * @param string $userId authenticated user UID
-	 * @param \Closure(): void $starting runs right before the call, once Tables is there to take it
-	 * @return array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int} what Tables counted
-	 * @throws ToolFailure when Tables is not available; nothing was imported
+	 * @param \Closure(): void $starting last checks, right before the call and once Tables is there to take it; a refusal or a new plan of theirs is the answer
+	 * @return array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} what Tables counted, and the ids of the rows it stored
+	 * @throws ToolFailure|PlanChanged when Tables is not available or the last checks say no; nothing was imported
 	 * @throws UncertainWriteFailure when the import started and broke off
 	 */
 	public function import(int $tableId, string $copy, array $config, string $userId, \Closure $starting): array {
 		try {
 			$service = $this->services->get('import', $userId);
 			$starting();
-		} catch (TablesUnavailableException $unavailable) {
-			throw $unavailable;
+		} catch (ToolFailure|PlanChanged $answer) {
+			throw $answer;
 		} catch (\Throwable $failure) {
 			throw new ToolFailure(ImportMessages::notStarted(), 0, $failure);
 		}
+		$rows = [];
+		$stored = static function (Event $event) use (&$rows, $tableId): void {
+			$row = $event->getRow();
+			if ($row->tableId === $tableId) {
+				$rows[] = $row->rowId;
+			}
+		};
+		// First of all listeners: one that fails must not hide a row that is there.
+		$this->events->addListener(self::ROW_ADDED, $stored, PHP_INT_MAX);
 		try {
 			$counts = $service->importV2($userId, self::SENT_FILE, $copy, $tableId, null, false, $config);
 			return ['inserted' => (int)$counts->insertedRowsCount, 'updated' => (int)$counts->updatedRowsCount, 'createdColumns' => (int)$counts->createdColumnsCount,
-				'matchedColumns' => (int)$counts->matchingColumnsCount, 'unread' => (int)$counts->errorsParsingCount, 'errors' => (int)$counts->errorsCount];
+				'matchedColumns' => (int)$counts->matchingColumnsCount, 'unread' => (int)$counts->errorsParsingCount, 'errors' => (int)$counts->errorsCount, 'rows' => $rows];
 		} catch (\Throwable $failure) {
 			throw new UncertainWriteFailure(ImportMessages::uncertain(), 0, $failure);
+		} finally {
+			$this->events->removeListener(self::ROW_ADDED, $stored);
 		}
 	}
 }

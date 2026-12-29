@@ -14,8 +14,10 @@ use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, TablesMessages};
 
 /**
  * The receipt of an import, with the counts every batch receipt has. Tables only gives numbers, and it counts a row as an
- * error even when it broke after the row was there. So the new rows are read back: a line entered when its values are in the
- * table, a line is left out for sure only when everything went as the plan said, and any other line is uncertain.
+ * error even when it broke after the row was there. So the rows this very import stored are read back: a line entered when its
+ * values are in one of them, never because an equal row came from elsewhere at the same time. A line is left out for sure only
+ * when everything went as the plan said, and any other line is uncertain. All of them are when other people got the table
+ * meanwhile, since nobody agreed to that.
  */
 final class ImportReceipt {
 	/** Rows somebody else may have added meanwhile and that are looked at too. */
@@ -27,24 +29,26 @@ final class ImportReceipt {
 
 	/**
 	 * @param ImportDecision $decision the approved import
-	 * @param array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int} $counts what Tables counted
+	 * @param array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} $counts what Tables counted and the rows it stored
+	 * @param bool $sameAudience the people who had the table when it was approved still are the ones who have it
 	 * @param string $userId authenticated user UID
 	 * @return array<string, mixed> counts, one sentence, and the lines that did not enter
 	 */
-	public function of(ImportDecision $decision, array $counts, string $userId): array {
+	public function of(ImportDecision $decision, array $counts, bool $sameAudience, string $userId): array {
 		$rows = $decision->rows;
 		$total = $rows->total();
-		$found = $this->found($decision, $userId);
-		$expected = $found === count($rows->added) && $counts['updated'] === 0 && $counts['createdColumns'] === 0 && $counts['matchedColumns'] === count($decision->plan['columns'])
+		$found = $this->found($decision, $counts['rows'], $userId);
+		$expected = $sameAudience && $found === count($rows->added) && $counts['updated'] === 0 && $counts['createdColumns'] === 0 && $counts['matchedColumns'] === count($decision->plan['columns'])
 			&& $counts['inserted'] === count($rows->added) && $counts['errors'] === count($rows->skipped) - $rows->uncounted + $rows->blankErrors;
-		$batch = ['total' => $total, BatchReceipt::APPLIED => $found ?? 0, BatchReceipt::FAILED => $expected ? count($rows->skipped) : 0];
+		$batch = ['total' => $total, BatchReceipt::APPLIED => $sameAudience ? $found ?? 0 : 0, BatchReceipt::FAILED => $expected ? count($rows->skipped) : 0];
 		$batch[BatchReceipt::UNCERTAIN] = $total - $batch[BatchReceipt::APPLIED] - $batch[BatchReceipt::FAILED];
 		$batch[BatchReceipt::NOT_ATTEMPTED] = 0;
 		$message = BatchMessages::summary($batch) . ($batch[BatchReceipt::APPLIED] < $total ? ' ' . ImportMessages::recovery() : '');
 		$after = $this->after($decision, $userId);
 		$notes = array_values(array_filter([
+			$sameAudience ? null : ImportMessages::audienceChanged(),
 			$counts['updated'] > 0 || $counts['createdColumns'] > 0 ? ImportMessages::unexpected() : null,
-			$expected ? null : ($found === null ? ImportMessages::notReadBack() : ImportMessages::linesUnknown()),
+			$expected || !$sameAudience && $found !== null ? null : ($found === null ? ImportMessages::notReadBack() : ImportMessages::linesUnknown()),
 			$counts['unread'] > 0 ? ImportMessages::cellsEmpty($counts['unread']) : null,
 			$after === null || $after === $decision->target->total + $counts['inserted'] ? null : ImportMessages::totalDiffers(),
 			ImportMessages::noUndo(),
@@ -69,8 +73,11 @@ final class ImportReceipt {
 			ImportPlan::skipped($rows, ImportRows::MAX));
 	}
 
-	/** @param ImportDecision $decision the approved import @param string $userId authenticated user UID @return int|null lines whose values are in new rows of the user, in the order of the file; null when the rows cannot be read */
-	private function found(ImportDecision $decision, string $userId): ?int {
+	/** @param ImportDecision $decision the approved import @param list<int> $stored ids of the rows this import stored @param string $userId authenticated user UID @return int|null lines whose values are in those rows, in the order of the file; null when the rows cannot be read or are more than the lines */
+	private function found(ImportDecision $decision, array $stored, string $userId): ?int {
+		if (count($stored) > count($decision->rows->added)) {
+			return null;
+		}
 		$columns = $decision->target->table->columns;
 		try {
 			$this->reader->assertReadable($decision->tableId, $userId);
@@ -81,7 +88,7 @@ final class ImportReceipt {
 		$found = $next = 0;
 		foreach ($decision->rows->added as $values) {
 			for ($index = $next; $index < count($new); $index++) {
-				if ($new[$index]['own'] && self::holds($new[$index]['values'], $values, $columns)) {
+				if ($new[$index]['own'] && in_array($new[$index]['id'], $stored, true) && self::holds($new[$index]['values'], $values, $columns)) {
 					$found++;
 					$next = $index + 1;
 					break;

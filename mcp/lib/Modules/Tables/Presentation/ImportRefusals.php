@@ -33,9 +33,19 @@ final class ImportRefusals {
 		return self::nothing(Translator::t('The sheets of the file span too many cells, empty and formatted ones included. Save the sheet to import as CSV, or copy only its rows into a new file.'));
 	}
 
-	/** @param string $cell cell, such as C5 @return string a formula, which Tables would calculate or store as text */
+	/** @param string $cell cell, such as C5 @return string a formula, which Tables stores as text or calculates */
 	public static function formula(string $cell): string {
-		return self::nothing(Translator::t('Cell %s has a formula. Tables would import the text of the formula, not its result. Save the sheet with values only, for example as CSV, and import that file.', [$cell]));
+		return self::nothing(Translator::t('Cell %s has a formula. Depending on the column, Tables would store its text or calculate it. Save the sheet with values only, for example as CSV, and import that file.', [$cell]));
+	}
+
+	/** @return string a formula in a sheet that would not be imported: only the open one is, but the file is read whole */
+	public static function formulaElsewhere(): string {
+		return self::nothing(Translator::t('Another sheet of the file has formulas. Only the sheet that was open is imported: save it alone, with values only, for example as CSV, and import that file.'));
+	}
+
+	/** @return string a file the server has no memory for */
+	public static function memory(): string {
+		return self::nothing(Translator::t('The server does not have enough free memory to read this file safely. Save only the sheet to import as CSV, or split it into smaller files. An administrator can raise the PHP memory limit.'));
 	}
 
 	/** @return string a file the library of Tables does not read */

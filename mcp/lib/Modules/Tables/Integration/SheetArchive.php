@@ -13,7 +13,8 @@ use XMLReader;
 
 /**
  * What an XLSX makes the spreadsheet library build, counted by streaming its parts before the library opens it. A few bytes
- * can name a million cells: a formatted range of columns, a link over a range or an ignored warning over a range.
+ * can name a million cells: a formatted range of columns, a link over a range or an ignored warning over a range. Formulas are
+ * found here in every sheet, since the library reads all of them although only one is imported.
  */
 final class SheetArchive {
 	/** Largest total of the expanded parts, in bytes. */
@@ -28,29 +29,37 @@ final class SheetArchive {
 	/** Last line and last column of a sheet. */
 	private const LAST_ROW = 1_048_576;
 	private const LAST_COLUMN = 16_384;
+	/** Namespaces of the elements of a sheet, in the usual and in the strict form; charts have formulas of their own. */
+	private const SHEETS = ['http://schemas.openxmlformats.org/spreadsheetml/2006/main', 'http://purl.oclc.org/ooxml/spreadsheetml/main'];
 
 	/** Expanded bytes so far. */
-	private int $bytes = 0;
+	public int $bytes = 0;
 	/** Elements and attributes so far. */
-	private int $nodes = 0;
+	public int $nodes = 0;
 	/** Cells, lines and columns named so far. */
-	private int $cells = 0;
+	public int $cells = 0;
+	/** A cell of any sheet has a formula. */
+	public bool $formula = false;
 
-	/** Used through {@see self::check()}, once for each file. */
-	private function __construct() {
+	/** @param SheetMemory $memory memory of the process; used through {@see self::check()}, once for each file */
+	private function __construct(private SheetMemory $memory) {
 	}
 
-	/** @param string $path XLSX @throws ToolFailure when it is no archive, has unsafe XML or is over a limit */
-	public static function check(string $path): void {
+	/** @param string $path XLSX @param SheetMemory $memory memory of the process @return self what the archive holds @throws ToolFailure when it is no archive, has unsafe XML, is over a limit or does not fit in the memory */
+	public static function check(string $path, SheetMemory $memory): self {
 		$zip = new \ZipArchive();
 		if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
 			throw new ToolFailure(ImportRefusals::unreadable());
 		}
 		try {
-			$count = new self();
+			$count = new self($memory);
 			for ($index = 0; $index < $zip->numFiles; $index++) {
-				$count->part((string)$zip->getNameIndex($index), $zip->getFromIndex($index, self::MAX_EXPANDED - $count->bytes + 1));
+				$left = self::MAX_EXPANDED - $count->bytes + 1;
+				// The size a part declares can only refuse it earlier: what is read is cut where the memory for it ends.
+				$memory->assertRoom(0, 0, min($left, (int)($zip->statIndex($index)['size'] ?? 0)));
+				$count->part((string)$zip->getNameIndex($index), $zip->getFromIndex($index, min($left, intdiv($memory->free(), 2) + 1)));
 			}
+			return $count;
 		} finally {
 			$zip->close();
 		}
@@ -65,6 +74,7 @@ final class SheetArchive {
 		if ($this->bytes > self::MAX_EXPANDED) {
 			throw new ToolFailure(ImportRefusals::tooLarge());
 		}
+		$this->memory->assertRoom($this->cells, $this->nodes, $this->bytes);
 		if (preg_match('/^(\xEF\xBB\xBF|\xFF\xFE|\xFE\xFF)?[\s\0]*</', $content) !== 1) {
 			return;
 		}
@@ -89,11 +99,13 @@ final class SheetArchive {
 				if ($reader->nodeType === XMLReader::ELEMENT) {
 					$this->nodes += 1 + $reader->attributeCount;
 					$this->cells += self::named($reader);
+					$this->formula = $this->formula || $reader->localName === 'f' && in_array($reader->namespaceURI, self::SHEETS, true);
 				}
 				if ($this->nodes > self::MAX_NODES || $this->cells > self::MAX_CELLS) {
 					throw new ToolFailure(ImportRefusals::tooManyCells());
 				}
 			}
+			$this->memory->assertRoom($this->cells, $this->nodes, $this->bytes);
 			$error = libxml_get_last_error();
 			return $error === false || $error->level !== LIBXML_ERR_FATAL;
 		} finally {
@@ -109,6 +121,7 @@ final class SheetArchive {
 			'c', 'row' => 1,
 			'col' => max(1, min((int)$element->getAttribute('max'), self::LAST_COLUMN) - max((int)$element->getAttribute('min'), 1) + 1),
 			'hyperlink' => self::area((string)$element->getAttribute('ref')),
+			'mergeCell' => self::area((string)$element->getAttribute('ref')),
 			'ignoredError' => self::area((string)$element->getAttribute('sqref')),
 			'xf', 'dxf', 'font', 'fill', 'border', 'r', 'comment', 'oneCellAnchor', 'twoCellAnchor', 'absoluteAnchor' => self::STYLED,
 			'sheet' => self::SHEET,

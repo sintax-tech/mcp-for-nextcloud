@@ -18,7 +18,7 @@ final class ImportMessages {
 		. 'At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are '
 		. 'used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; '
 		. 'show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not '
-		. 'imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.';
+		. 'imported. A file with formulas, in any of its sheets, is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.';
 
 	/** Description of the path argument. */
 	public const PATH = 'Path of the CSV or XLSX file in the user\'s Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used.';
@@ -102,6 +102,14 @@ final class ImportMessages {
 	/** @return string why a line is left out: Tables skips a line whose only values are a zero or a no */
 	public static function onlyZero(): string { return Translator::t('Its only value is a zero or a no, and Tables takes such a line for an empty one.'); }
 
+	/** @return string why a line is left out: Tables sees no data in it */
+	public static function onlyIgnored(): string { return Translator::t('It only has values in columns that are ignored.'); }
+
+	/** @param int $count lines @return string note of the plan */
+	public static function linesOutside(int $count): string {
+		return Translator::n('%d line only has values in ignored columns, so it does not enter but counts toward the limit of rows.', '%d lines only have values in ignored columns, so they do not enter but count toward the limit of rows.', $count, [$count]);
+	}
+
 	/** @param int $id row @return string a related row the file names by its number */
 	public static function relatedRow(int $id): string { return Translator::t('row %d', [$id]); }
 
@@ -159,6 +167,11 @@ final class ImportMessages {
 
 	/** @return string receipt note */
 	public static function notReadBack(): string { return Translator::t('The new rows could not be read back, so it is not known which lines are in the table. Compare the table with the file.'); }
+
+	/** @return string receipt note */
+	public static function audienceChanged(): string {
+		return Translator::t('Who can see the table changed while the rows were being added, or could not be checked again. The rows Tables counted may be there and seen by people the plan did not take into account. Check the sharing of the table.');
+	}
 
 	/** @param int $count cells @return string receipt note */
 	public static function cellsEmpty(int $count): string {

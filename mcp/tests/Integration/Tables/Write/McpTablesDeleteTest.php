@@ -336,10 +336,8 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 
 	/** @return void Verifies direct share privacy, stable identity, partial patches and native row filtering on Tables 2.5.0. */
 	public function testTb49cUpdatesOnlyOnePermissionOnAFilteredView(): void {
+		$this->requireShareTools();
 		$capabilities = Server::get(TablesWriteCapabilities::class);
-		if ($capabilities->profile() === null || Server::get(\OCP\App\IAppManager::class)->getAppVersion('tables') !== ShareAccessApi::VERSION) {
-			self::markTestSkipped('The direct share tools require the pinned Tables 2.5.0 profile.');
-		}
 		self::assertTrue($capabilities->supports(ShareAccessApi::LIST));
 		self::assertTrue($capabilities->supports(ShareAccessApi::UPDATE));
 		$policy = Server::get(GrantPolicy::class);
@@ -402,6 +400,7 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 
 	/** @return void A manager of a table owned by someone else must also approve access reductions. */
 	public function testTb49cDelegatedManagerConfirmsADecrease(): void {
+		$this->requireShareTools();
 		$policy = Server::get(GrantPolicy::class);
 		$uid = WriteCellScene::EDITOR;
 		$grant = $policy->granted($uid, 'tables', 'share');
@@ -421,6 +420,13 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 			self::assertFalse($receipt['observed']['effectivePermissions']['read']);
 		} finally {
 			$policy->setGrant($uid, 'tables', 'share', $grant);
+		}
+	}
+
+	/** @return void skips the test outside the cell whose Tables has the direct share tools */
+	private function requireShareTools(): void {
+		if (Server::get(TablesWriteCapabilities::class)->profile() === null || Server::get(\OCP\App\IAppManager::class)->getAppVersion('tables') !== ShareAccessApi::VERSION) {
+			self::markTestSkipped('The direct share tools require the pinned Tables 2.5.0 profile.');
 		}
 	}
 

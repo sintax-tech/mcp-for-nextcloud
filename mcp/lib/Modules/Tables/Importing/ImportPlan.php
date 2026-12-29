@@ -94,6 +94,27 @@ final class ImportPlan {
 		return $this->targets->read($decision->tableId, $userId)->state() === $decision->target->state();
 	}
 
+	/**
+	 * Whether the user may still read the file, under every gate of files_read. Its bytes were read before, so only the right
+	 * counts: another file under the path changes nothing about the approved one.
+	 *
+	 * @param ImportDecision $decision approved import
+	 * @param string $userId authenticated user UID
+	 * @throws ToolFailure when it is gone or out of reach
+	 */
+	public function assertFileReadable(ImportDecision $decision, string $userId): void {
+		$this->files->inspect($userId, [$decision->plan['file']['path']]);
+	}
+
+	/** @param ImportDecision $decision import that just ran @param string $userId authenticated user UID @return bool whether the people who had the table when it was approved are the ones who have it now; false when that cannot be read */
+	public function sameAudience(ImportDecision $decision, string $userId): bool {
+		try {
+			return $this->targets->read($decision->tableId, $userId)->sameAudience($decision->target);
+		} catch (\Throwable) {
+			return false;
+		}
+	}
+
 	/** @param ImportRows $rows lines @param int $limit most entries @return list<array{line:int, reason:string}> the first lines left out */
 	public static function skipped(ImportRows $rows, int $limit = self::LISTED): array {
 		$skipped = [];
@@ -145,7 +166,8 @@ final class ImportPlan {
 
 	/** @param ImportRows $rows lines @return list<string> what holds for every import */
 	private static function notes(ImportRows $rows): array {
-		return [ImportMessages::onlyAdds(), ImportMessages::noUndo(), ImportMessages::notifies(), ...($rows->skipped === [] ? [] : [ImportMessages::partial()])];
+		return [ImportMessages::onlyAdds(), ImportMessages::noUndo(), ImportMessages::notifies(), ...($rows->outside === 0 ? [] : [ImportMessages::linesOutside($rows->outside)]),
+			...($rows->skipped === [] ? [] : [ImportMessages::partial()])];
 	}
 
 	/** @param array{shared:bool, complete:bool} $audience who may have the table @param bool $owned whether it is the user's own @return list<string> who else sees the rows */

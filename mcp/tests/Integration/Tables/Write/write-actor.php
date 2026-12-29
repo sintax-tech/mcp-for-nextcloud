@@ -11,8 +11,9 @@ declare(strict_types=1);
  *   confirm; the session holds the input's `session` user (default: the user, "" for no session user); with
  *   `failAfterInsert` a listener of the Tables app's RowAddedEvent throws, after RowService wrote the row; with
  *   `during` a listener of that event sends another user's requests to the server once, after the given row, or takes the
- *   access of the user away in another process, as an administrator does meanwhile; with `atCopy` the file of the user gets
- *   other bytes, or requests are sent, once the import checked everything and made its copy for Tables;
+ *   access of the user away in another process, as an administrator does meanwhile, or `end`s the process there, by itself
+ *   or killed; with `atCopy` the file of the user gets
+ *   other bytes or is deleted, or requests are sent, once the import checked everything and made its copy for Tables;
  * - read-sheet: what the reader of the import makes of a file, and the most memory the process needed for it;
  * - withdraw: takes away the `grant` to create rows, or leaves the table out of the `scope`;
  * - native: every row of a table as RowService::findAllByTable() and formatRows() give it to the user (session = user);
@@ -78,7 +79,8 @@ switch ($action) {
 			// Somebody else's requests, sent once, right after Tables stored that row of this call.
 			['row' => $row, 'authorization' => $authorization, 'requests' => $requests] = $in['during'];
 			$withdraw = $in['during']['withdraw'] ?? null;
-			Server::get(IEventDispatcher::class)->addListener('OCA\\Tables\\Event\\RowAddedEvent', static function () use (&$row, $authorization, $requests, $withdraw, $uid, $send): void {
+			$end = $in['during']['end'] ?? null;
+			Server::get(IEventDispatcher::class)->addListener('OCA\\Tables\\Event\\RowAddedEvent', static function () use (&$row, $authorization, $requests, $withdraw, $end, $uid, $send): void {
 				if (--$row !== 0) {
 					return;
 				}
@@ -86,6 +88,12 @@ switch ($action) {
 					WriteActor::run($uid, 'withdraw', ['what' => $withdraw]);
 				}
 				$send($authorization, $requests);
+				if ($end === 'kill') {
+					posix_kill(getmypid(), SIGKILL);
+				}
+				if ($end === 'exit') {
+					exit(3);
+				}
 			});
 		}
 		if (isset($in['atCopy'])) {
@@ -98,6 +106,9 @@ switch ($action) {
 				[$now, $at] = [$at, null];
 				if (isset($now['content'])) {
 					$root->getUserFolder($uid)->get($now['path'])->putContent($now['content']);
+				}
+				if (isset($now['delete'])) {
+					$root->getUserFolder($uid)->get($now['path'])->delete();
 				}
 				$send((string)($now['authorization'] ?? ''), $now['requests'] ?? []);
 			});

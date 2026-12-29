@@ -13,10 +13,11 @@ use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Importing\{ImportFileHandler, ImportFilePreview, ImportPlan, ImportReceipt, ImportRuns, ImportTargets};
-use OCA\Mcp\Modules\Tables\Integration\{ImportCopy, ImportValues, NodeAudience, RowBatchLock, RowBatchReader, SchemaServices, SheetImporter, SheetReader};
+use OCA\Mcp\Modules\Tables\Integration\{ImportCopy, ImportValues, NodeAudience, RowBatchLock, RowBatchReader, SchemaServices, SheetImporter, SheetMemory, SheetReader};
 use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, RowWriteColumns, RowWriteFlow};
 use OCA\Mcp\Platform\FileAccess\{AttachmentFiles, CommonMessages};
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\EventDispatcher\{Event, IEventDispatcher};
 use OCP\Files\AppData\IAppDataFactory;
 use OCP\IConfig;
 use OCP\Lock\{ILockingProvider, LockedException};
@@ -40,6 +41,10 @@ final class ImportRig implements AttachmentFiles {
 	public bool $serviceMissing = false;
 	/** @var Closure(): void|null runs once the plan was checked and the copy was made, before the last look at the table */
 	public ?Closure $beforeImport = null;
+	/** Bytes the process has left. */
+	public int $memory = 1 << 30;
+	/** @var array<string, list<array{call:callable, priority:int}>> listeners by event, in their order */
+	public array $listeners = [];
 	/** Copies of files in the app data of Tables. */
 	public readonly MemoryAppData $data;
 	/** User preferences, where the imports are counted. */
@@ -94,13 +99,41 @@ final class ImportRig implements AttachmentFiles {
 		$reader = new RowBatchReader($app);
 		$columns = new RowWriteColumns($app);
 		$runs = new ImportRuns($this->config);
-		$plans = new ImportPlan($this, new SheetReader(new TemporaryFiles()), new ImportTargets($session, $columns, $reader, new NodeAudience($services), $runs, $services),
+		$plans = new ImportPlan($this, new SheetReader(new TemporaryFiles(), new SheetMemory(1 << 31, fn (): int => (1 << 31) - $this->memory)), new ImportTargets($session, $columns, $reader, new NodeAudience($services), $runs, $services),
 			new RelationWriteGate($app), new ImportValues($app), TablesScene::links($test), $states);
 		$factory = $stub(IAppDataFactory::class);
 		$factory->method('get')->willReturnCallback(fn (string $appId): MemoryAppData => $appId === 'tables' ? $this->data : throw new \LogicException($appId));
 		$this->preview = new ImportFilePreview($plans);
-		$this->handler = new ImportFileHandler($plans, $admission, new RowBatchLock($locks), new ImportCopy($factory), $runs, new SheetImporter($services), new ImportReceipt($reader),
+		$this->handler = new ImportFileHandler($plans, $admission, new RowBatchLock($locks), new ImportCopy($factory), $runs, new SheetImporter($services, $this->events($app, $stub(IEventDispatcher::class))), new ImportReceipt($reader),
 			new BatchClock(fn (): float => $this->now, 0));
+	}
+
+	/** @param FakeTablesWriteApp $app the app @param IEventDispatcher&\PHPUnit\Framework\MockObject\Stub $events dispatcher @return IEventDispatcher it, which tells about the rows of the app, the first priority first */
+	private function events(FakeTablesWriteApp $app, IEventDispatcher $events): IEventDispatcher {
+		$events->method('addListener')->willReturnCallback(function (string $name, callable $listener, int $priority = 0): void {
+			$this->listeners[$name][] = ['call' => $listener, 'priority' => $priority];
+			usort($this->listeners[$name], static fn (array $one, array $other): int => $other['priority'] <=> $one['priority']);
+		});
+		$events->method('removeListener')->willReturnCallback(function (string $name, callable $listener): void {
+			$this->listeners[$name] = array_values(array_filter($this->listeners[$name], static fn (array $known): bool => $known['call'] !== $listener));
+		});
+		$app->rowAdded = function (int $tableId, int $id): void {
+			$event = new class((object)['tableId' => $tableId, 'rowId' => $id]) extends Event {
+				/** @param object $row the row as Tables tells others about it */
+				public function __construct(private object $row) {
+					parent::__construct();
+				}
+
+				/** @return object it */
+				public function getRow(): object {
+					return $this->row;
+				}
+			};
+			foreach ($this->listeners['OCA\\Tables\\Event\\RowAddedEvent'] ?? [] as $listener) {
+				$listener['call']($event);
+			}
+		};
+		return $events;
 	}
 
 	/** @param TestCase $test the running test @param FakeTablesWriteApp $app the app @param string $user session user @return self the tool for that user */

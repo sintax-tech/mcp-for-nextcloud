@@ -508,6 +508,9 @@ final class FakeTablesWriteApp extends TablesServices {
 			$stored[$columnId] = $this->store($this->columns[$columnId], $value);
 		}
 		$this->withRow($tableId, $id, $stored, '2026-10-26 12:00:00', $this->creator);
+		if ($this->rowAdded !== null) {
+			($this->rowAdded)($tableId, $id);
+		}
 		if ($this->sink === 'failAfter') {
 			throw new \RuntimeException('listener failed');
 		}

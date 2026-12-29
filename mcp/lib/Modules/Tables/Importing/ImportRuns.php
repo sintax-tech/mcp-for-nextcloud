@@ -14,8 +14,8 @@ use OCP\IConfig;
  * when its receipt was lost and the table looks again as it did before.
  */
 final class ImportRuns {
-	/** Start of the user preference; the id of the table follows. */
-	private const KEY = 'tables_import_runs_';
+	/** Start of the user preference, which outlives a version; the id of the table follows. */
+	public const KEY = 'tables_import_runs_';
 
 	/** @param IConfig $config user preferences */
 	public function __construct(private IConfig $config) {

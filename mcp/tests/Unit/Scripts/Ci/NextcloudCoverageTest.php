@@ -131,7 +131,7 @@ final class NextcloudCoverageTest extends TestCase {
 	private function shell(string $command, string $script, string $major): array {
 		$path = dirname(__DIR__, 3) . '/Integration/ci/' . $script;
 		$process = proc_open(['/bin/sh', '-c', $command, 'coverage-test', $path], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
-			array_merge(getenv(), ['MCP_IT_NC' => $major, 'MCP_IT_DB' => 'mariadb', 'MCP_IT_TABLES_ARCHIVE' => '', 'RUNNER_TEMP' => sys_get_temp_dir()]));
+			array_merge(getenv(), ['MCP_IT_NC' => $major, 'MCP_IT_DB' => 'mariadb', 'MCP_IT_TABLES_ARCHIVE' => '', 'MCP_IT_TABLES_RELEASE' => '', 'RUNNER_TEMP' => sys_get_temp_dir()]));
 		self::assertIsResource($process);
 		$output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
 		fclose($pipes[1]);

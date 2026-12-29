@@ -16,7 +16,7 @@ use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals, RowBatc
  * keeps something else than the file shows.
  */
 final class ImportRows {
-	/** Most lines with data, as in the immediate import of the Tables app. */
+	/** Most lines with any value, also in a column nothing takes, as in the immediate import of the Tables app. */
 	public const MAX = 200;
 	/** Differences shown for each column. */
 	private const EXAMPLES = 3;
@@ -35,8 +35,10 @@ final class ImportRows {
 	public int $blank = 0;
 	/** The ones among them that Tables counts as an error, for a mandatory column. */
 	public int $blankErrors = 0;
-	/** Lines left out that Tables does not count as an error: a zero or a no is no data for its import. */
+	/** Lines left out that Tables does not count as an error: a zero, a no or a value in an ignored column is no data for its import. */
 	public int $uncounted = 0;
+	/** Lines left out because they only have values in ignored columns. */
+	public int $outside = 0;
 
 	/** @var array<string, int> line of each value given to a column that takes it only once */
 	private array $unique = [];
@@ -49,7 +51,7 @@ final class ImportRows {
 	 * @throws ToolFailure when there is nothing to import, or too much
 	 */
 	public function __construct(SheetData $sheet, private array $matched, private array $columns, private array $values) {
-		$lines = array_filter($sheet->rows, fn (array $cells): bool => $this->hasData($cells) || $this->hasZero($cells));
+		$lines = array_filter($sheet->rows, static fn (array $cells): bool => array_filter($cells, static fn (array $cell): bool => $cell['value'] !== '') !== []);
 		$this->blank = count($sheet->rows) - count($lines);
 		if ($lines === []) {
 			throw new ToolFailure(ImportRefusals::noRow());
@@ -61,7 +63,8 @@ final class ImportRows {
 			match (true) {
 				!isset($lines[$line]) => $this->blankErrors += $this->isError($cells) ? 1 : 0,
 				$this->hasData($cells) => $this->line($line, $cells),
-				default => $this->zero($line, $cells),
+				$this->hasZero($cells) => $this->leaveOut($line, $cells, ImportMessages::onlyZero()),
+				default => $this->outside($line, $cells),
 			};
 		}
 		if ($this->added === []) {
@@ -94,9 +97,15 @@ final class ImportRows {
 		return false;
 	}
 
-	/** @param int $line line of the file @param array<int, array{value:int|float|string|bool, text:string|null, date:bool}> $cells its cells, a zero or a no at most */
-	private function zero(int $line, array $cells): void {
-		$this->skipped[$line] = ImportMessages::onlyZero();
+	/** @param int $line line of the file @param array<int, array{value:int|float|string|bool, text:string|null, date:bool}> $cells its cells, with values in ignored columns only */
+	private function outside(int $line, array $cells): void {
+		$this->outside++;
+		$this->leaveOut($line, $cells, ImportMessages::onlyIgnored());
+	}
+
+	/** @param int $line line of the file @param array<int, array{value:int|float|string|bool, text:string|null, date:bool}> $cells its cells, without data for Tables @param string $reason why it does not enter */
+	private function leaveOut(int $line, array $cells, string $reason): void {
+		$this->skipped[$line] = $reason;
 		$this->uncounted += $this->isError($cells) ? 0 : 1;
 	}
 

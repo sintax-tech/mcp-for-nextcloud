@@ -39,6 +39,7 @@ final class ImportTargets {
 		$columns = array_keys($table->columns) ?: throw new ToolFailure(ImportRefusals::noColumn());
 		$total = $this->rows->total($tableId, $columns, $userId);
 		return new ImportTarget($table, $this->rows->title($table, $userId), $total, $this->rows->newest($tableId, $columns, $userId), $this->runs->of($userId, $tableId),
-			$table->ownedByCaller ? $this->audience->of($tableId, null, $userId) : ['shared' => true, 'complete' => true], $this->services->version());
+			$table->ownedByCaller ? $this->audience->of($tableId, null, $userId) : ['shared' => true, 'complete' => true],
+			$table->ownedByCaller ? $this->audience->recipients($tableId, $userId) : '', $this->services->version());
 	}
 }

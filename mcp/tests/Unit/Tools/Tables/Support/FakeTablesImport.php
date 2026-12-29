@@ -20,6 +20,9 @@ trait FakeTablesImport {
 	/** @var \Closure(int): void|null runs before each line of the file, with its number, as somebody else acting meanwhile */
 	public ?\Closure $beforeLine = null;
 
+	/** @var \Closure(int, int): void|null gets the table and the id of each row as soon as it is stored, as RowAddedEvent tells them */
+	public ?\Closure $rowAdded = null;
+
 	/** Who adds the rows of an import. */
 	private string $creator = 'alice';
 

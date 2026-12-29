@@ -10,7 +10,8 @@ namespace OCA\Mcp\Tests\Integration\Tables\Write;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Http, ToolReply};
-use OCP\Files\File;
+use OCP\Files\AppData\IAppDataFactory;
+use OCP\Files\{File, NotFoundException};
 use OCP\Server;
 
 /** A table of its own for each test of tables_import_file, files in Files and the calls over the production endpoint. */
@@ -102,6 +103,25 @@ abstract class ImportCellTestCase extends ExclusionTestCase {
 	/** @param string $path file @return void plans and imports it */
 	protected function imported(string $path): void {
 		$this->assertArrayHasKey('batch', $this->confirmed($path, $this->plan($path)));
+	}
+
+	/** @param string $path file @param array<string, mixed> $plan its plan @param array<string, mixed> $change what happens once the import made its copy @return array<string, mixed> answer to the confirmed call */
+	protected function interrupted(string $path, array $plan, array $change): array {
+		$answer = WriteActor::run(self::OWNER, 'call', ['tool' => self::TOOL, 'atCopy' => $change + ['authorization' => $this->login(self::OWNER)->authorization()],
+			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']]]);
+		$this->assertTrue($answer['atCopy'], 'the change came: ' . $answer['text']);
+		$this->assertFalse($answer['isError'], $answer['text']);
+		return $answer['structured'];
+	}
+
+	/** @return list<string> copies of this app left in the app data of Tables */
+	protected function copies(): array {
+		try {
+			$files = Server::get(IAppDataFactory::class)->get('tables')->getFolder('import')->getDirectoryListing();
+		} catch (NotFoundException) {
+			return [];
+		}
+		return array_values(array_filter(array_map(static fn (object $file): string => $file->getName(), $files), static fn (string $name): bool => str_starts_with($name, 'mcp_')));
 	}
 
 	/** @param int $table table @return array<int, array<int, mixed>> its rows by id, read through Tables */

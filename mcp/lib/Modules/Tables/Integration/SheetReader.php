@@ -15,8 +15,9 @@ use OCP\ITempManager;
 /**
  * Reads a CSV or XLSX file with the spreadsheet library Tables carries, the one its import uses, so the plan and the
  * import read the same sheet and the same values. The size of the file, of what an XLSX expands to and of its sheets
- * is checked before the library builds a single cell, and the grid Tables would go through before one is read. No formula
- * is ever calculated: Tables calculates some of them during the import, so a sheet with one is refused.
+ * is checked before the library builds a single cell, and the grid Tables would go through before one is read. A sheet
+ * that could take too much of the memory the process has left is refused as well. No formula is ever calculated: Tables calculates
+ * some of them during the import, so a file with one is refused.
  */
 final class SheetReader {
 	/** Largest file, in bytes. */
@@ -29,14 +30,16 @@ final class SheetReader {
 	private const DATES = 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\Date';
 	/** @var array<string, string> the reader Tables must choose for each accepted extension */
 	private const READERS = ['csv' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv', 'xlsx' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx'];
+	/** Bytes the code of the library itself needs. */
+	private const LIBRARY = 16 * 1024 * 1024;
 	/** Columns of a sheet, and what may separate the ones of a CSV. */
 	private const MAX_COLUMNS = 16_384;
 	private const DELIMITERS = [',', ';', "\t", '|'];
 	/** Marks a text file may start with, by which the library knows its encoding. */
 	private const ENCODING_MARKS = ["\xEF\xBB\xBF", "\xFF\xFE", "\xFE\xFF", "\x00\x00\xFE\xFF"];
 
-	/** @param ITempManager $temp temporary files of the server */
-	public function __construct(private ITempManager $temp) {
+	/** @param ITempManager $temp temporary files of the server @param SheetMemory $memory memory the process has left */
+	public function __construct(private ITempManager $temp, private SheetMemory $memory) {
 	}
 
 	/** @param string $name file name @return bool whether the extension is one of the two accepted */
@@ -81,9 +84,7 @@ final class SheetReader {
 
 	/** @param string $path temporary copy @param string $extension its accepted extension @param string $content its bytes @return SheetData the sheet */
 	private function open(string $path, string $extension, string $content): SheetData {
-		if ($extension === 'xlsx') {
-			SheetArchive::check($path);
-		}
+		$archive = $extension === 'xlsx' ? SheetArchive::check($path, $this->memory) : null;
 		$reader = (self::FACTORY)::createReaderForFile($path);
 		if (!is_a($reader, self::READERS[$extension])) {
 			throw new ToolFailure(ImportRefusals::unreadable());
@@ -95,15 +96,20 @@ final class SheetReader {
 		if ($cells > SheetArchive::MAX_CELLS) {
 			throw new ToolFailure(ImportRefusals::tooManyCells());
 		}
+		$this->memory->assertRoom(max($cells, $archive->cells ?? 0), $archive->nodes ?? 0, $archive->bytes ?? strlen($content), self::LIBRARY);
 		$book = $reader->load($path);
 		try {
 			$sheet = $book->getActiveSheet();
 			// Tables goes through every cell up to the last formatted column, whether it exists or not.
-			if ((int)$sheet->getHighestRow() * (int)(self::COORDINATES)::columnIndexFromString($sheet->getHighestColumn()) > SheetArchive::MAX_CELLS) {
+			$grid = (int)$sheet->getHighestRow() * (int)(self::COORDINATES)::columnIndexFromString($sheet->getHighestColumn());
+			if ($grid > SheetArchive::MAX_CELLS) {
 				throw new ToolFailure(ImportRefusals::tooManyCells());
 			}
-			return $extension === 'xlsx' ? self::sheet($sheet, (string)$sheet->getTitle(), [])
+			$this->memory->assertRoom(max(0, $grid - $cells), 0, 0);
+			$data = $extension === 'xlsx' ? self::sheet($sheet, (string)$sheet->getTitle(), [])
 				: self::sheet($sheet, '', CsvText::lines($content, (string)$reader->getDelimiter()));
+			// One in the open sheet was refused by now, with its cell.
+			return $archive?->formula ? throw new ToolFailure(ImportRefusals::formulaElsewhere()) : $data;
 		} finally {
 			$book->disconnectWorksheets();
 		}

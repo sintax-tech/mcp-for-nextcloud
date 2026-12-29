@@ -28,11 +28,12 @@ final class WriteActor {
 	 * @param string $uid user the tool is called for
 	 * @param string $action action of write-actor.php
 	 * @param array<string, mixed> $input JSON input of the action
+	 * @param string $memory memory_limit of the process
 	 * @return array<string, mixed> the decoded JSON output
 	 * @throws RuntimeException when the process fails or answers no JSON
 	 */
-	public static function run(string $uid, string $action, array $input = []): array {
-		$process = proc_open([PHP_BINARY, '-d', 'memory_limit=512M', __DIR__ . '/write-actor.php', $uid, $action],
+	public static function run(string $uid, string $action, array $input = [], string $memory = '512M'): array {
+		$process = proc_open([PHP_BINARY, '-d', 'memory_limit=' . $memory, __DIR__ . '/write-actor.php', $uid, $action],
 			[0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
 		if (!is_resource($process)) {
 			throw new RuntimeException('Cannot start the write actor');

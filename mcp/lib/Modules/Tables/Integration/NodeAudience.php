@@ -48,6 +48,34 @@ final class NodeAudience {
 		}
 	}
 
+	/**
+	 * Tells one audience from another while {@see self::of()} only says that there is one. Never shown: it covers shares and
+	 * applications the scope hides.
+	 *
+	 * @param int $tableId table the user owns
+	 * @param string $userId authenticated user UID
+	 * @return string digest of every share of the table and its views and of the applications they are in, empty when that could not be read
+	 */
+	public function recipients(int $tableId, string $userId): string {
+		try {
+			$found = [];
+			$views = array_values(SchemaNativeCalls::run(fn (): array => (array)$this->services->get('viewMapper', $userId)->findAll($tableId)));
+			foreach ([['table', $tableId], ...array_map(static fn (object $view): array => ['view', (int)$view->getId()], $views)] as [$type, $id]) {
+				foreach (SchemaNativeCalls::run(fn (): array => array_map(static fn (object $share): array => (array)$share->jsonSerialize(), $this->directShares($type, $id, $userId))) as $share) {
+					$found[] = [$type, $id, 'share', ...array_map(static fn (string $field): string => (string)($share[$field] ?? ''), ['id', 'receiverType', 'receiver', 'permissionRead'])];
+				}
+				$nodeType = SchemaNativeCalls::run(fn (): int => $this->services->nodeType($type, $userId));
+				foreach (SchemaNativeCalls::run(fn (): array => $this->services->get('contextNodeMapper', $userId)->getRelIdsForNode($id, $nodeType)) as $place) {
+					$found[] = [$type, $id, 'application', (int)$place];
+				}
+			}
+			sort($found);
+			return hash('sha256', json_encode($found, JSON_THROW_ON_ERROR));
+		} catch (ToolFailure) {
+			return '';
+		}
+	}
+
 	/** @param int $tableId table @param list<int> $views views of it @param string $userId authenticated user UID @return bool whether one of them has a share of any kind */
 	private function hasShare(int $tableId, array $views, string $userId): bool {
 		foreach ([['table', $tableId], ...array_map(static fn (int $id): array => ['view', $id], $views)] as [$type, $id]) {

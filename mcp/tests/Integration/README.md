@@ -443,8 +443,11 @@ The archive is copied to the disposable harness tools directory and must match S
 
 The NC35 cell also accepts the official archive named `tables-v2.5.0.tar.gz` with SHA-256
 `5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4`.
-Use the same command with that archive path. The default matrix pins stay in place.
-`McpTablesImportFileTest` and `McpTablesImportGuardsTest` need this archive or the 2.4.0 one: in a cell with an older Tables they only check that the tool is not offered.
+Use the same command with that archive path, or `MCP_IT_TABLES_RELEASE=2.5.0` to download it.
+
+In the workflow the fresh NC35 MariaDB cell asks for that release, so the whole Tables suite also runs against it. The other
+cells keep their older pins. The import (`McpTablesImport*Test`) needs 2.4.0 or 2.5.0: with an older Tables its tests only check that the tool is not offered.
+The direct share tools and the applications need 2.5.0 and skip elsewhere; `PhpunitIntegration::expectedSkips()` lists those tests.
 
 The archive is published by [Nextcloud Tables](https://github.com/nextcloud-releases/tables/releases/download/v2.5.0/tables-v2.5.0.tar.gz)
 and corresponds to [the upstream 2.5.0 source](https://github.com/nextcloud/tables/tree/d5eba6db440141ef72b48663db059f919fd751de).

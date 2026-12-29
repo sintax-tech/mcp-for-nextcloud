@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Integration\{SheetArchive, SheetReader};
+use OCA\Mcp\Modules\Tables\Integration\{SheetArchive, SheetMemory, SheetReader};
 use OCA\Mcp\Modules\Tables\Presentation\ImportRefusals;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TemporaryFiles;
 use OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -93,6 +93,35 @@ final class SheetReaderTest extends TestCase {
 		];
 	}
 
+	/** @return void A formula of a sheet that is not imported is refused too: the library would read it. */
+	public function testAFormulaInAnotherSheetIsRefused(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'mcp-test');
+		file_put_contents($path, self::xlsx(['title' => 'S', 'rows' => [['A'], ['b']]]));
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		$zip->addFromString('xl/worksheets/sheet2.xml', '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><f>1+1</f></worksheet>');
+		$zip->close();
+		$content = (string)file_get_contents($path);
+		unlink($path);
+		$this->expectExceptionObject(new ToolFailure(ImportRefusals::formulaElsewhere()));
+		$this->read('a.xlsx', $content);
+	}
+
+	/** @return void A sheet the process has no memory for is refused before the library builds it, or before its grid is read. */
+	public function testASheetTheMemoryIsTooSmallForIsRefused(): void {
+		$free = static fn (int $bytes): SheetMemory => new SheetMemory(2 * $bytes, static fn (): int => 0);
+		$row = str_repeat('a,', 19) . "a\n";
+		self::assertCount(200, $this->read('a.csv', str_repeat($row, 201), $free(23_000_000))->rows);
+		foreach (['a.csv' => str_repeat($row, 201), 'a.xlsx' => self::xlsx(['title' => 'S', 'rows' => [['A'], ['b']], 'size' => [4_000, 2]])] as $name => $content) {
+			try {
+				$this->read($name, $content, $free(21_000_000));
+				self::fail($name);
+			} catch (ToolFailure $refusal) {
+				self::assertSame(ImportRefusals::memory(), $refusal->getMessage(), $name);
+			}
+		}
+	}
+
 	/** @return void The limits themselves are accepted. */
 	public function testAFileAtTheLimitsIsRead(): void {
 		self::assertSame(['A'], $this->read('a.xlsx', self::xlsx(['title' => 'S', 'rows' => [['A'], ['b']], 'grid' => [3, 'XFD'], 'size' => [SheetArchive::MAX_CELLS, 1]]))->header);
@@ -118,9 +147,9 @@ final class SheetReaderTest extends TestCase {
 		$this->read('a.csv', "A\nb\n");
 	}
 
-	/** @param string $name file name @param string $content bytes @return \OCA\Mcp\Modules\Tables\Importing\SheetData */
-	private function read(string $name, string $content): \OCA\Mcp\Modules\Tables\Importing\SheetData {
-		return (new SheetReader($this->temporary))->read($name, $content);
+	/** @param string $name file name @param string $content bytes @param SheetMemory|null $memory memory of the process, without end when left out @return \OCA\Mcp\Modules\Tables\Importing\SheetData */
+	private function read(string $name, string $content, ?SheetMemory $memory = null): \OCA\Mcp\Modules\Tables\Importing\SheetData {
+		return (new SheetReader($this->temporary, $memory ?? new SheetMemory(0)))->read($name, $content);
 	}
 
 	/**

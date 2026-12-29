@@ -29,6 +29,9 @@ final class ImportApiShape {
 			['name' => 'createMissingColumns', 'type' => 'bool', 'optional' => true], ['name' => 'columnsConfig', 'type' => 'array', 'optional' => true]], 'OCA\\Tables\\Model\\ImportStats'],
 		[self::STATS, '@matchingColumnsCount', [], ''], [self::STATS, '@createdColumnsCount', [], ''], [self::STATS, '@insertedRowsCount', [], ''],
 		[self::STATS, '@updatedRowsCount', [], ''], [self::STATS, '@errorsParsingCount', [], ''], [self::STATS, '@errorsCount', [], ''],
+		// Which rows this very call stored.
+		['OCA\\Tables\\Event\\RowAddedEvent', 'getRow', [], 'OCA\\Tables\\Model\\Public\\Row'],
+		['OCA\\Tables\\Model\\Public\\Row', '@tableId', [], ''], ['OCA\\Tables\\Model\\Public\\Row', '@rowId', [], ''],
 		// What the plan computes each value with, as the importer does.
 		['OCA\\Tables\\Db\\ColumnMapper', 'findAll', [['name' => 'id', 'type' => 'array', 'optional' => false]], 'array'],
 		['OCA\\Tables\\Helper\\ColumnsHelper', 'getColumnBusinessObject', [self::COLUMN], 'OCA\\Tables\\Service\\ColumnTypes\\IColumnTypeBusiness'],

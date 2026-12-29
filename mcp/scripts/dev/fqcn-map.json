@@ -25,6 +25,8 @@
 		{"path":"lib/Modules/Forms/Tools/ShareForm.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Tools\\ShareForm","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Modules/Forms/Tools/UnshareForm.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Tools\\UnshareForm","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Modules/Forms/Tools/UpdateFormShare.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Tools\\UpdateFormShare","target":"stays","owner":"Modules\\Forms","ticket":null},
+		{"path":"lib/Modules/Deck/Trash/RestoreItemPreview.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Trash\\RestoreItemPreview","target":"stays","owner":"Deck","ticket":null},
+		{"path":"lib/Modules/Deck/Presentation/DeckPlanPlaces.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Presentation\\DeckPlanPlaces","target":"stays","owner":"Deck","ticket":null},
 		{"path":"lib/Modules/Deck/Integration/DeckTrashApi.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\DeckTrashApi","target":"stays","owner":"Deck","ticket":null},
 		{"path":"lib/Modules/Deck/Presentation/DeckTrashSchema.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Presentation\\DeckTrashSchema","target":"stays","owner":"Deck","ticket":null},
 		{"path":"lib/Modules/Deck/Presentation/DeckTrashText.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Presentation\\DeckTrashText","target":"stays","owner":"Deck","ticket":null},

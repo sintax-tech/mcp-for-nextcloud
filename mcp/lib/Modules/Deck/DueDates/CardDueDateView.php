@@ -49,12 +49,13 @@ final class CardDueDateView {
 	 *
 	 * @param string $raw Deadline in a plan.
 	 * @param DateTimeZone $zone Account/display timezone.
+	 * @param bool $exactTime Whether midnight also needs an explicit time.
 	 * @return string Safe localized display text.
 	 */
-	public static function formatPlan(string $raw, DateTimeZone $zone): string {
+	public static function formatPlan(string $raw, DateTimeZone $zone, bool $exactTime = false): string {
 		try {
 			$date = \OCA\Mcp\Modules\Deck\DueDates\CardDueDate::parse($raw, $zone)?->setTimezone($zone);
-			if ($date->format('H:i:s') === '00:00:00' && !\OCA\Mcp\Modules\Deck\DueDates\CardDueDate::ambiguous($date, $zone)) {
+			if (!$exactTime && $date->format('H:i:s') === '00:00:00' && !\OCA\Mcp\Modules\Deck\DueDates\CardDueDate::ambiguous($date, $zone)) {
 				return $date->format('Y-m-d');
 			}
 			return Translator::t('%s (%s, UTC%s)', [

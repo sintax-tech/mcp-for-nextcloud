@@ -7,10 +7,6 @@
     <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
     <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
-## What's new in 1.8.0
-
-- Deck lists archived cards and trashed items with their restoration deadline. Restore cards, lists and your own boards with their original IDs after confirmation. Deletion plans and receipts use the retention configured in Deck.
-
 ## What's new in 1.7.2
 
 - Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the attachment in the page.
@@ -187,10 +183,6 @@ Claude (claude.ai and Claude Desktop), ChatGPT and Gemini CLI sign in with OAuth
 Nextcloud 32–35 and PHP 8.2 or later; 1.7.2 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
     ]]></description>
     <description lang="pt-br"><![CDATA[
-## Novidades da 1.8.0
-
-- Liste cartões arquivados e itens da lixeira do Deck com o prazo de restauração. Após confirmar, restaure cartões, listas e quadros próprios com os IDs originais. Os planos e recibos de exclusão usam a retenção configurada no Deck.
-
 ## Novidades da 1.7.2
 
 - Anexe um arquivo do Nextcloud a uma página do Collectives. Depois de confirmar a cópia, use o Markdown retornado para inserir o anexo na página.
@@ -367,10 +359,6 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.2 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
-## Novedades de la 1.8.0
-
-- Consulta las tarjetas archivadas y los elementos de la papelera de Deck con su plazo de restauración. Tras confirmar, restaura tarjetas, listas y tableros propios con sus ID originales. Los planes y comprobantes de eliminación usan el plazo configurado en Deck.
-
 ## Novedades de la 1.7.2
 
 - Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar el adjunto en la página.
@@ -547,10 +535,6 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.2 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
-## Neu in 1.8.0
-
-- Zeige archivierte Karten und Elemente im Deck-Papierkorb mit ihrer Wiederherstellungsfrist an. Stelle nach der Bestätigung Karten, Listen und eigene Boards mit ihren ursprünglichen IDs wieder her. Löschpläne und Bestätigungen verwenden die in Deck konfigurierte Aufbewahrungsdauer.
-
 ## Neu in 1.7.2
 
 - Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um den Anhang auf der Seite einzufügen.

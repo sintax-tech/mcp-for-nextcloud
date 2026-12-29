@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 use OCA\Deck\Db\{Board, BoardMapper, Card, CardMapper, Stack, StackMapper};
 use OCA\Deck\Model\OptionalNullableValue;
 use OCA\Deck\Service\{BoardService, CardService, ConfigService, PermissionService, StackService};
-use OCA\Mcp\Access\Excluding\Cards\{CardProtections, CardProtectionSnapshot, CardRuleConfig};
+use OCA\Mcp\Access\Excluding\Cards\{CardAdministrativeRule, CardProtections, CardProtectionSnapshot, CardRuleCodec, CardRuleConfig, CardRuleDocument};
 use OCA\Mcp\Access\Excluding\CollectionExclusions;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
@@ -19,7 +19,7 @@ use OCA\Mcp\Modules\Deck\DeckModule;
 use OCA\Mcp\Modules\Deck\Integration\{CardReferenceFilter, DeckBoards, DeckCapabilities, DeckCardCounts, DeckOwnership, DeckServiceContext, DeckStacks, DeckUndo, DeckTrash, TrashProtection, TrashRetention};
 use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
 use OCA\Mcp\Modules\Deck\Tools\{ListArchived, ListDeleted, RestoreItem};
-use OCA\Mcp\Modules\Deck\Trash\{ListTrashHandler, RestoreItemHandler};
+use OCA\Mcp\Modules\Deck\Trash\{ListTrashHandler, RestoreItemHandler, RestoreItemPreview};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -37,6 +37,8 @@ final class DeckTrashEffectsContractTest extends TestCase {
 	private int $time = self::DELETED + 60;
 	private bool $hidden = false;
 	private bool $shared = false;
+	private bool $canEdit = true;
+	private bool $protected = false;
 	private int $parentDeleted = 0;
 	private array $cards = [70 => self::DELETED, 72 => self::DELETED];
 
@@ -67,12 +69,11 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$this->parentDeleted = self::DELETED - 400;
 		$args = ['type' => 'card', 'id' => 70];
 		$result = $this->gate->call('deck_restore_item', $args)['body']->result;
-		$plan = $result->structuredContent;
-		self::assertFalse($plan->restorable);
+		self::assertTrue($result->isError);
 		self::assertStringContainsString('Restore the list *Sprint* (#8) first.', $result->content[0]->text);
-		self::assertSame(gmdate(DATE_ATOM, $this->parentDeleted + $this->seconds), $plan->restore_until);
+		self::assertObjectNotHasProperty('structuredContent', $result);
 		$this->parentDeleted = 0;
-		$changed = $this->gate->call('deck_restore_item', $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+		$changed = $this->gate->call('deck_restore_item', $args)['body']->result;
 		self::assertTrue($changed->structuredContent->requiresConfirmation);
 		$approval = $args + ['confirm' => true, 'plan_state' => $changed->structuredContent->plan_state];
 		self::assertTrue($this->gate->call('deck_restore_item', $approval)['body']->result->structuredContent->requiresConfirmation);
@@ -82,7 +83,7 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		self::assertSame(gmdate(DATE_ATOM, self::DELETED + $this->seconds), $done->restore_until);
 	}
 
-	public function testArchivePaginationAndExpiredRefusal(): void {
+	public function testArchivePaginationAndExpiredRestore(): void {
 		$result = $this->gate->call('deck_list_archived', ['board_id' => 7, 'limit' => 1])['body']->result->structuredContent;
 		self::assertSame([90], array_column($result->items, 'id'));
 		self::assertSame(1, $result->next_offset);
@@ -92,9 +93,27 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$this->time = self::DELETED + $this->seconds;
 		$list = $this->gate->call('deck_list_deleted', ['board_id' => 7])['body']->result->structuredContent;
 		self::assertTrue($list->items[0]->expired);
-		$body = $this->gate->call('deck_restore_item', ['type' => 'card', 'id' => 70])['body'];
-		self::assertTrue($body->result->isError);
-		self::assertStringContainsString('period has expired', $body->result->content[0]->text);
+		$args = ['type' => 'card', 'id' => 70];
+		$plan = $this->gate->call('deck_restore_item', $args)['body']->result;
+		self::assertStringContainsString('has passed', $plan->content[0]->text);
+		self::assertStringContainsString('America/Sao\_Paulo', $plan->content[0]->text);
+		$done = $this->gate->call('deck_restore_item', $args + ['confirm' => true,
+			'plan_state' => $plan->structuredContent->plan_state])['body']->result;
+		self::assertTrue($done->structuredContent->confirmed);
+	}
+
+	public function testProtectedCardsAndReadOnlyActorsCannotRestore(): void {
+		$args = ['type' => 'card', 'id' => 70];
+		$plan = $this->gate->call('deck_restore_item', $args)['body']->result->structuredContent;
+		$confirm = $args + ['confirm' => true, 'plan_state' => $plan->plan_state];
+		$this->protected = true;
+		$list = $this->gate->call('deck_list_deleted', ['board_id' => 7])['body']->result->structuredContent;
+		self::assertSame([72], array_column($list->items, 'id'));
+		self::assertTrue($this->gate->call('deck_restore_item', $confirm)['body']->result->isError);
+		$this->protected = false;
+		$this->canEdit = false;
+		self::assertTrue($this->gate->call('deck_restore_item', $confirm)['body']->result->isError);
+		self::assertSame(self::DELETED, $this->cards[70]);
 	}
 
 	public function testExistingDeleteOmitsDeadlineWhenNativeRetentionIsUnavailable(): void {
@@ -110,7 +129,11 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$native->method('get')->willReturnMap($this->native());
 		$services = new DeckServiceContext($native);
 		$cards = $this->createStub(CardProtections::class);
-		$config = new CardRuleConfig($this->createStub(\OCP\IAppConfig::class));
+		$app = $this->createStub(\OCP\IAppConfig::class);
+		$app->method('hasKey')->willReturn($this->protected);
+		$app->method('getValueString')->willReturn((new CardRuleCodec())->encode(new CardRuleDocument([],
+			[new CardAdministrativeRule(str_repeat('a', 32), '70', 1)])));
+		$config = new CardRuleConfig($app);
 		$cards->method('snapshot')->willReturn(CardProtectionSnapshot::fromConfig($config));
 		$excluded = $this->createStub(CollectionExclusions::class);
 		$excluded->method('snapshot')->willReturn($this->hidden ? ['deck.board:7' => true] : []);
@@ -123,9 +146,13 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$clock->method('getTime')->willReturn($this->time);
 		$retention = new TrashRetention($services, $clock);
 		$tools = $this->createStub(ContainerInterface::class);
-		$listing = new ListTrashHandler($trash, $retention);
-		$tools->method('get')->willReturnMap([[RestoreItem::class, new RestoreItem(new RestoreItemHandler(
-			$trash, $retention, $services, new PlanState($this->gate->config()), new NullLogger()))],
+		$prefs = $this->createStub(\OCP\IConfig::class);
+		$prefs->method('getUserValue')->willReturn('America/Sao_Paulo');
+		$timezones = new \OCA\Mcp\Platform\Time\UserTimezone($prefs);
+		$planner = new RestoreItemPreview($trash, $retention, $services, new PlanState($this->gate->config()), $timezones);
+		$listing = new ListTrashHandler($trash, $retention, $timezones);
+		$tools->method('get')->willReturnMap([[RestoreItem::class, new RestoreItem(
+			new RestoreItemHandler($trash, $planner, new NullLogger()), $planner)],
 			[ListArchived::class, new ListArchived($listing)], [ListDeleted::class, new ListDeleted($listing)]]);
 		return new DeckModule($tools, new DeckGuideNotes($capabilities));
 	}
@@ -141,7 +168,7 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$config = $this->createStub(ConfigService::class);
 		$config->method('getTrashRetention')->willReturn($this->seconds);
 		$permission = $this->createStub(PermissionService::class);
-		$permission->method('checkPermission')->willReturn(true);
+		$permission->method('checkPermission')->willReturn($this->canEdit);
 		$cards = $this->createStub(TrashContractCardService::class);
 		$cards->method('fetchDeleted')->willReturn(array_map($this->card(...), array_keys($this->cards)));
 		$cards->method('update')->willReturnCallback(function (int $id, string $title, int $stackId, string $type, string $owner,

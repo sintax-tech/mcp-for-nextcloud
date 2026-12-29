@@ -12,9 +12,11 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Native Deck retention, evaluated against the current server clock. */
 final class TrashRetention {
+	/** @param DeckServiceContext $services Native configuration port. @param ITimeFactory $clock Server clock. */
 	public function __construct(private DeckServiceContext $services, private ITimeFactory $clock) {}
 
-	/** @return array<string,mixed> Retention information for existing delete tools on compatible Deck installs. */
+	/** @param int|null $deletedAt Actual deletion timestamp, or null to project a deadline for the plan.
+	 * @return array<string,mixed> Retention information for existing delete tools on compatible Deck installs. */
 	public function forDelete(?int $deletedAt = null): array {
 		try {
 			$seconds = $this->seconds();
@@ -42,7 +44,8 @@ final class TrashRetention {
 		return $this->clock->getTime();
 	}
 
-	/** @return array{deleted_at:string,restore_until:string,expired:bool} Exact deletion and earliest cleanup time in UTC. */
+	/** @param int $deletedAt Native deletion timestamp. @param int $seconds Current native retention.
+	 * @return array{deleted_at:string,restore_until:string,expired:bool} Exact deletion and earliest cleanup time in UTC. */
 	public function window(int $deletedAt, int $seconds): array {
 		$deadline = $deletedAt + $seconds;
 		return ['deleted_at' => gmdate(DATE_ATOM, $deletedAt), 'restore_until' => gmdate(DATE_ATOM, $deadline),

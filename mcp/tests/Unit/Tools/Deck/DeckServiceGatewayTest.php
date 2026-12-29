@@ -335,7 +335,7 @@ final class DeckServiceGatewayTest extends TestCase {
 				self::callback(static function (mixed $done): bool {
 					// Deck v1.17.5 nulls the column when this argument is left out, so it is sent back wrapped.
 					return $done instanceof OptionalNullableValue
-						&& $done->getValue()?->format('Y-m-d H:i:s') === '2026-01-02 10:00:00';
+						&& $done->getValue() === '2026-01-02T10:00:00+00:00';
 				}),
 			)
 			->willReturn($card);

@@ -12,9 +12,13 @@ use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** A container restore must respect protected descendants, including those still in the trash. */
 final class TrashProtection {
+	/** @param DeckServiceContext $services Scoped request’s native services. */
 	public function __construct(private DeckServiceContext $services) {}
 
-	/** @return bool Whether the restored container can be shown and restored as a whole. */
+	/** @param string $actor Authenticated caller. @param int $boardId Native board ID.
+	 * @param int|null $stackId Restrict to this list when restoring a list.
+	 * @param CardProtectionSnapshot $policy Current card exclusion facts.
+	 * @return bool Whether the restored container can be shown and restored as a whole. */
 	public function allows(string $actor, int $boardId, ?int $stackId, CardProtectionSnapshot $policy): bool {
 		if (!$policy->hasRules($actor)) {
 			return true;

@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\{Acl, Board, BoardMapper, Card, CardMapper, Stack, StackMapper};
-use OCA\Deck\Model\OptionalNullableValue;
 use OCA\Deck\NoPermissionException;
 use OCA\Deck\Service\{CardService, PermissionService, StackService};
 use OCA\Mcp\L10n\Translator;
@@ -18,10 +17,18 @@ use OCP\AppFramework\Db\DoesNotExistException;
 
 /** Admission and native effects for the Deck trash and archive. */
 final class DeckTrash {
+	/**
+	 * @param DeckServiceContext $services Lazily bound Deck services.
+	 * @param BoardScope $scope Board and card admission.
+	 * @param DeckBoards $boards Native inventory of the caller's own boards.
+	 * @param TrashProtection $protection Checks descendants of a deleted container.
+	 * @param DeckUndo $undo Native board and list restoration.
+	 */
 	public function __construct(private DeckServiceContext $services, private BoardScope $scope,
 		private DeckBoards $boards, private TrashProtection $protection, private DeckUndo $undo) {}
 
-	/** @return list<Card> Admitted archived cards of a live board. */
+	/** @param string $actor Authenticated viewer. @param int $boardId Exact board ID.
+	 * @return list<Card> Admitted archived cards of a live board. */
 	public function archived(string $actor, int $boardId): array {
 		$this->scope->require($actor, $boardId);
 		$cards = $this->scope->cards();
@@ -37,7 +44,8 @@ final class DeckTrash {
 		return $archived;
 	}
 
-	/** @return list<Board|Card|Stack> Admitted trash entries. */
+	/** @param string $actor Authenticated viewer. @param int|null $boardId Board filter, or null for owned boards.
+	 * @return list<Board|Card|Stack> Admitted trash entries. */
 	public function deleted(string $actor, ?int $boardId): array {
 		$cards = $this->scope->cards();
 		if ($boardId === null) {
@@ -57,7 +65,8 @@ final class DeckTrash {
 		];
 	}
 
-	/** @return TrashTarget Current target after scope, ownership, permissions and protections. */
+	/** @param string $actor Authenticated caller. @param string $type Native item kind. @param int $id Exact item ID.
+	 * @return TrashTarget Current target after scope, ownership, permissions and protections. */
 	public function target(string $actor, string $type, int $id): TrashTarget {
 		$cards = $this->scope->cards();
 		$admit = $this->scope->predicate($actor);
@@ -66,7 +75,7 @@ final class DeckTrash {
 		}
 		try {
 			$this->services->bindUser($actor);
-			$target = $type === 'board' ? $this->ownedTarget($actor, $id) : $this->childTarget($type, $id, $admit);
+			$target = $type === 'board' ? $this->ownedTarget($actor, $id) : $this->childTarget($actor, $type, $id, $admit);
 		} catch (DoesNotExistException|NoPermissionException) {
 			self::unavailable();
 		}
@@ -78,7 +87,8 @@ final class DeckTrash {
 		return $target;
 	}
 
-	/** @return TrashTarget Only the owner can discover their deleted board by ID. */
+	/** @param string $actor Authenticated owner. @param int $id Exact board ID.
+	 * @return TrashTarget Only the owner can discover their deleted board by ID. */
 	private function ownedTarget(string $actor, int $id): TrashTarget {
 		foreach ($this->boards->ownedBoards($actor) as $board) {
 			if ((int)$board->getId() === $id) {
@@ -88,8 +98,10 @@ final class DeckTrash {
 		self::unavailable();
 	}
 
-	/** @return TrashTarget Child of a live board, checked using the permission its native restore uses. */
-	private function childTarget(string $type, int $id, ?\Closure $admit): TrashTarget {
+	/** @param string $actor Authenticated caller. @param string $type Child kind. @param int $id Child ID.
+	 * @param \Closure(int):bool|null $admit Current board scope and exclusions.
+	 * @return TrashTarget Child of a live board, checked using the permission its native restore uses. */
+	private function childTarget(string $actor, string $type, int $id, ?\Closure $admit): TrashTarget {
 		$stacks = $this->services->get(StackMapper::class);
 		$item = $type === 'card' ? $this->services->get(CardMapper::class)->find($id, false) : $stacks->find($id);
 		$parent = $item instanceof Card ? $stacks->findStackFromCardId($id) : null;
@@ -101,13 +113,22 @@ final class DeckTrash {
 		if ($admit !== null && !$admit($boardId)) {
 			self::unavailable();
 		}
-		$this->services->get(PermissionService::class)->checkPermission(null, $boardId,
-			$type === 'card' ? Acl::PERMISSION_EDIT : Acl::PERMISSION_MANAGE);
-		$board = $this->services->get(BoardMapper::class)->find($boardId);
+		$board = $this->services->get(BoardMapper::class)->find($boardId, allowDeleted: true);
+		if ((int)$board->getDeletedAt() > 0) {
+			if ((string)$board->getOwner() === $actor) {
+				throw new ToolFailure(Translator::t('Restore the Deck board first.'));
+			}
+			self::unavailable();
+		}
+		if (!$this->services->get(PermissionService::class)->checkPermission(null, $boardId,
+			$type === 'card' ? Acl::PERMISSION_EDIT : Acl::PERMISSION_MANAGE)) {
+			self::unavailable();
+		}
 		return new TrashTarget($item, $board, $parent);
 	}
 
-	/** @return bool Whether Deck answered with the same item restored. */
+	/** @param string $actor Authenticated caller. @param TrashTarget $target Authorized approved target.
+	 * @return bool Whether Deck answered with the same item restored. */
 	public function restore(string $actor, TrashTarget $target): bool {
 		$item = $target->item;
 		$id = (int)$item->getId();
@@ -122,7 +143,8 @@ final class DeckTrash {
 		return $this->readRestored($actor, $target);
 	}
 
-	/** @return bool Fresh read-back avoids a cached entity claiming success after a native purge. */
+	/** @param string $actor Authenticated caller. @param TrashTarget $target Identity before restoration.
+	 * @return bool Fresh read-back avoids a cached entity claiming success after a native purge. */
 	private function readRestored(string $actor, TrashTarget $target): bool {
 		$item = $target->item;
 		$id = (int)$item->getId();
@@ -141,7 +163,8 @@ final class DeckTrash {
 		return false;
 	}
 
-	/** @return Card Native update; labels, assignments, comments and color are left in place. */
+	/** @param Card $card Native deleted card. @param int $id Card ID.
+	 * @return Card Native update; labels, assignments, comments and color are left in place. */
 	private function restoreCard(Card $card, int $id): Card {
 		$service = $this->services->get(CardService::class);
 		$fields = TrashTarget::cardFields($card);
@@ -149,7 +172,7 @@ final class DeckTrash {
 		// Deck 1.19.4 validates the completion date as an ISO string before storing it as a DateTime.
 		return $service->update($id, $fields['title'], $fields['stackId'], $fields['type'], $fields['owner'],
 			$fields['description'], $fields['order'], $fields['duedate'], 0, null,
-			new OptionalNullableValue($fields['done']), ...DeckCardChanges::fieldsAfterDone($service, $card));
+			DeckCardChanges::completionValue($card), ...DeckCardChanges::fieldsAfterDone($service, $card));
 	}
 
 	/** @return never A uniform refusal for inaccessible, missing, purged and already restored items. */

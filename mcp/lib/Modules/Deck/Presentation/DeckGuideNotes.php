@@ -71,7 +71,7 @@ final class DeckGuideNotes {
 		$notes[] = new ToolGuideNote(['deck_list_deleted', 'deck_restore_item'],
 			'Use deck_list_deleted with board_id for deleted cards and lists or without it for your own deleted boards. '
 			. 'Restore with deck_restore_item after approval, using confirm:true, plan_state, and confirm_shared:true when the plan marks a shared board. '
-			. 'Restore a deleted parent list first. Only the owner can restore a deleted board. Deck can purge items at any time after the deadline shown.');
+			. 'Restore a deleted parent list first. Only the owner can restore a deleted board. Deck can purge items at any time after the deadline shown. An item can still be restored while it exists.');
 		return $notes;
 	}
 

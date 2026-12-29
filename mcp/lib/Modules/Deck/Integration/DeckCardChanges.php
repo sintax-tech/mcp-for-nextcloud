@@ -98,9 +98,19 @@ final class DeckCardChanges {
 			$this->instant($userId, $duedate),
 			null,
 			null,
-			new OptionalNullableValue($card->getDone()),
+			self::completionValue($card),
 			...self::fieldsAfterDone($cardService, $card),
 		), protection: $protection);
+	}
+
+	/**
+	 * Deck 1.19.3+ validates the ISO string; the native entity converts it back to a datetime.
+	 *
+	 * @param Card $card Current native card.
+	 * @return OptionalNullableValue Existing completion date as ISO text, or an explicit null.
+	 */
+	public static function completionValue(Card $card): OptionalNullableValue {
+		return new OptionalNullableValue($card->getDone()?->format(DATE_ATOM));
 	}
 
 	/**

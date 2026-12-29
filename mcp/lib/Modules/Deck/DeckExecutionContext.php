@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck;
 
-use OCA\Mcp\Platform\Text\VisibleText;
+use OCA\Mcp\Modules\Deck\Presentation\DeckPlanPlaces;
 use OCA\Mcp\Modules\Deck\Integration\TrashRetention;
 use InvalidArgumentException;
 use OCA\Mcp\Platform\Compat\AppEnablement;
@@ -57,6 +57,8 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 * @param ITimeFactory $timeFactory payload clock
 	 * @param IUserManager|null $userManager resolves authenticated users
 	 * @param IConfig|null $config account timezones and plan secret
+	 * @param \OCP\ISession|null $session native caller binding
+	 * @param \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities|null $capabilities unchanged dependency condition
 	 */
 	public function __construct(
 		private ContainerInterface $container,
@@ -240,10 +242,7 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 * @return array{stackId: int, list: string|null, board: string, owner: string, ownerDisplayName: string, shared: bool}
 	 */
 	public function place(string $userId, int $stackId, bool $display = true): array {
-		$ownership = $this->gateway()->stackOwnership($userId, $stackId);
-		$list = (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($this->gateway()))->listTitle($userId, $stackId);
-		$place = ['stackId' => $stackId, 'list' => $list] + $this->board($ownership, $userId, display: false);
-		return $display ? VisibleText::fields($place, ['list', 'board', 'ownerDisplayName']) : $place;
+		return (new DeckPlanPlaces($this->gateway()))->place($userId, $stackId, $display);
 	}
 
 	/**
@@ -253,13 +252,7 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 * @return array{board: string, owner: string, ownerDisplayName: string, shared: bool}
 	 */
 	public function board(array $ownership, string $userId, bool $display = true): array {
-		$board = [
-			'board' => $ownership['name'],
-			'owner' => $ownership['owner'],
-			'ownerDisplayName' => $ownership['ownerDisplayName'],
-			'shared' => $ownership['owner'] !== $userId,
-		];
-		return $display ? VisibleText::fields($board, ['board', 'ownerDisplayName']) : $board;
+		return DeckPlanPlaces::board($ownership, $userId, $display);
 	}
 
 	/** @param string $userId account UID @return string current display name or the UID */

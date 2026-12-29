@@ -36,9 +36,19 @@ final class TrashFixture {
 			'delete-stack' => ['deleted' => $stacks->delete($stack)->getDeletedAt()],
 			'delete-board' => ['deleted' => $boards->delete($boardId)->getDeletedAt()],
 			'share' => ['acl' => $boards->addAcl($boardId, Acl::PERMISSION_TYPE_USER, $input['recipient'], true, true, true)->getId()],
+			'expire-card' => self::expire($mapper, $id),
 			'purge' => ['purged' => $mapper->delete($mapper->find($id))->getId()],
 			default => throw new \RuntimeException('Unknown Deck trash fixture action'),
 		};
+	}
+
+	private static function expire(CardMapper $mapper, int $id): array {
+		$card = $mapper->find($id, false);
+		if ((int)$card->getDeletedAt() === 0) {
+			throw new \RuntimeException('Expected an already deleted fixture card');
+		}
+		$card->setDeletedAt(time() - 10 * 3600);
+		return ['deleted' => $mapper->update($card)->getDeletedAt()];
 	}
 
 	private static function metadata(int $id, int $boardId, string $uid): array {

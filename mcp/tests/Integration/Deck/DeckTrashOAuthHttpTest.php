@@ -33,6 +33,7 @@ final class DeckTrashOAuthHttpTest extends OAuthDeckTestCase {
 		$grants = Server::get(GrantPolicy::class);
 		$grants->setGrant($this->uid, 'deck', 'read', true);
 		$grants->setGrant($this->uid, 'deck', 'delete', true);
+		$grants->setGrant($this->uid, 'deck', 'edit', true);
 		$fixture = fn (string $action, array $args = []): array =>
 			DeckFixture::run($this->uid, 'oauth-owned-trash-' . $action, $args + $own);
 		$before = $fixture('metadata');
@@ -52,17 +53,24 @@ final class DeckTrashOAuthHttpTest extends OAuthDeckTestCase {
 		$card = ['type' => 'card', 'id' => $own['cardId']];
 		$fixture('delete-stack');
 		$plan = $client->tool('deck_restore_item', $card);
-		self::assertSame($own['stackId'], $plan->structured()['restore_stack_first']['id'] ?? null, $plan->describe());
-		self::assertFalse($plan->structured()['restorable']);
-		$receipt = $client->tool('deck_restore_item', $card + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
-		self::assertTrue($receipt->structured()['requiresConfirmation'] ?? false, $receipt->describe());
+		self::assertTrue($plan->isError(), $plan->describe());
+		self::assertStringContainsString('Q3 inbox', $plan->text());
+		self::assertArrayNotHasKey('requiresConfirmation', $plan->structured());
 
 		$this->restore($client, 'stack', $own['stackId']);
 		$trash = $client->tool('deck_list_deleted', $board);
 		self::assertSame([$own['cardId']], array_column($trash->structured()['items'] ?? [], 'id'), $trash->describe());
 		self::assertWindow($trash->structured()['items'][0]);
-		$this->restore($client, 'card', $own['cardId']);
+		$fixture('expire-card');
+		$this->restore($client, 'card', $own['cardId'], expired: true);
 		self::assertMetadata($before, $fixture('observe'));
+
+		$edit = ['cardId' => $own['cardId'], 'description' => 'Edited completed card'];
+		$edited = $client->tool('deck_edit_card', $edit + ['confirm' => true]);
+		self::assertTrue($edited->ok(), $edited->describe());
+		$afterEdit = $fixture('observe');
+		$before['card']['description'] = $edit['description'];
+		self::assertMetadata($before, $afterEdit);
 
 		$fixture('delete-board');
 		$boards = $client->tool('deck_list_deleted', []);
@@ -88,11 +96,13 @@ final class DeckTrashOAuthHttpTest extends OAuthDeckTestCase {
 		self::assertStringContainsString('permanently deleted', $purged->describe());
 	}
 
-	private function restore(McpClient $client, string $type, int $id, bool $shared = false): void {
+	private function restore(McpClient $client, string $type, int $id, bool $shared = false, bool $expired = false): void {
 		$args = ['type' => $type, 'id' => $id];
 		$plan = $client->tool('deck_restore_item', $args);
 		self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
 		self::assertWindow($plan->structured());
+		self::assertSame($expired, $plan->structured()['expired']);
+		if ($expired) { self::assertStringContainsString('has passed', $plan->text()); }
 		$approval = ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']];
 		if ($shared) {
 			$refused = $client->tool('deck_restore_item', $args + $approval);

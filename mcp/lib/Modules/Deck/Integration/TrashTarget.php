@@ -12,6 +12,7 @@ use OCA\Mcp\Platform\Text\VisibleText;
 
 /** Native restore candidate and the exact state the caller approves. */
 final class TrashTarget {
+	/** @param Board|Card|Stack $item Admitted trash item. @param Board $board Parent board. @param Stack|null $parent The card’s list. */
 	public function __construct(public readonly Board|Card|Stack $item, public readonly Board $board,
 		public readonly ?Stack $parent = null) {}
 
@@ -20,7 +21,8 @@ final class TrashTarget {
 		return !($this->item instanceof Board) && $this->board->getArchived();
 	}
 
-	/** @return array<string,mixed> Visible identity, container ID and native removal time. */
+	/** @param Board|Card|Stack $item Authorized native item.
+	 * @return array<string,mixed> Visible identity, container ID and native removal time. */
 	public static function listing(Board|Card|Stack $item): array {
 		$row = self::identity($item) + ['deletedAt' => (int)$item->getDeletedAt()];
 		return $row + match (true) {
@@ -30,7 +32,8 @@ final class TrashTarget {
 		};
 	}
 
-	/** @return array<string,mixed> Fields written by the native card update. */
+	/** @param Card $card Native card read for this approval.
+	 * @return array<string,mixed> Fields written by the native card update. */
 	public static function cardFields(Card $card): array {
 		return [
 			'title' => $card->getTitle(), 'stackId' => $card->getStackId(), 'type' => $card->getType(),
@@ -56,7 +59,8 @@ final class TrashTarget {
 		];
 	}
 
-	/** @return array{type:string,id:int,title:string} Item identity for a listing or plan. */
+	/** @param Board|Card|Stack $item Native item. @param bool $visible Mark third-party text for display.
+	 * @return array{type:string,id:int,title:string} Item identity for a listing or plan. */
 	public static function identity(Board|Card|Stack $item, bool $visible = true): array {
 		return [
 			'type' => match (true) {

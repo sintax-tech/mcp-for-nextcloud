@@ -38,6 +38,7 @@ final class ResultsReadTest extends TestCase {
 	private ResultsAccess $access;
 	private ResultFileAccess $files;
 	private ResultsReadFlow $flow;
+	private \OCA\Mcp\Modules\Forms\Reading\SummarizeSubmissionsHandler $summary;
 	private bool $granted = true;
 	private string $mode = 'all';
 	private PlanState $mac;
@@ -50,6 +51,12 @@ final class ResultsReadTest extends TestCase {
 		$this->state->questions = [NativeResults::entity('Question', ['id'=>9,'formId'=>5,'order'=>1,'type'=>'short','name'=>'n','text'=>'Question'])];
 		$this->state->answers = [1=>[NativeResults::entity('Answer',['id'=>11,'submissionId'=>1,'questionId'=>9,'text'=>'001'])],2=>[NativeResults::entity('Answer',['id'=>12,'submissionId'=>2,'questionId'=>9,'text'=>'Second'])]];
 		$this->access = $this->createMock(ResultsAccess::class);
+		$this->access->method('full')->willReturnCallback(function (): array {
+			if ($this->mode !== 'all') {
+				throw new ToolFailure('Form not found.');
+			}
+			return $this->access->open('alice', 5);
+		});
 		$this->access->method('open')->willReturnCallback(fn (): array => ['service'=>new \stdClass(),'form'=>FormsFixture::form(5,'alice'),'mode'=>$this->mode,'version'=>'5.4.1']);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $class): object => new ResultMapper($this->state, substr($class,strrpos($class,'\\')+1)));
@@ -58,6 +65,8 @@ final class ResultsReadTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('within')->willReturnCallback(static fn ($uid,$work) => $work());
 		$policy->method('granted')->willReturnCallback(fn (): bool => $this->granted);
 		$config = new InMemoryConfig(); $config->system['secret']='test-only'; $this->mac = new PlanState($config->mock($this));
+		$this->summary = new \OCA\Mcp\Modules\Forms\Reading\SummarizeSubmissionsHandler($policy, $this->access, $schema,
+			$reads, new \OCA\Mcp\Modules\Forms\Integration\SummaryAnswers($reads));
 		$this->flow = new class($policy,$this->access,$reads,$schema,new SubmissionShape($reads,new AnswerShape($this->files)),$this->files,$this->mac) extends ResultsReadFlow {
 			/** Reduces only the cursor ceiling to exercise producer/consumer boundaries with four entities.
 			 * @return int Largest admitted offset in this discriminant fixture.
@@ -95,6 +104,57 @@ final class ResultsReadTest extends TestCase {
 		self::assertSame('001',$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0]['value']);
 		$this->refused(fn()=>$this->call(['submission_id'=>2],false));
 	}
+	/** Native search honors mode and binds cursors to the query. */
+	public function testSearchTotalAndCursorBinding(): void {
+		self::assertArrayNotHasKey('filteredSubmissionsCount', $this->call());
+		$result = $this->call(['query' => 'Second']);
+		self::assertSame(1, $result['filteredSubmissionsCount']);
+		self::assertSame([2], array_column($result['untrusted']['submissions'], 'id'));
+		$first = $this->call(['limit' => 1, 'query' => '']);
+		$this->refused(fn () => $this->call(['limit' => 1, 'query' => 'Second', 'cursor' => $first['nextCursor']]));
+		$this->mode = 'own';
+		self::assertSame(0, $this->call(['query' => 'Second'])['filteredSubmissionsCount']);
+	}
+
+	/** Search may never ask the native mapper to match hidden attachment names. */
+	public function testNativeSearchCannotProbeAttachmentNames(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5, 'order' => 2,
+			'type' => 'file', 'name' => '', 'text' => 'Upload']);
+		$this->refused(fn () => $this->call(['query' => 'needle']), ResultsMessages::searchFileQuestions());
+		self::assertNotContains('SubmissionMapper::findByForm', array_column($this->state->calls, 0));
+		self::assertCount(2, $this->call()['untrusted']['submissions']);
+	}
+
+	/** Summary counts choices once and reports an explicit partial result at the submission ceiling. */
+	public function testSummaryCountsChoicesWithoutReturningTextAndReportsItsCeiling(): void {
+		$choice = NativeResults::entity('Question', ['id' => 10, 'formId' => 5, 'order' => 2,
+			'type' => 'multiple', 'name' => '', 'text' => 'Choices']);
+		$this->state->questions[] = $choice;
+		$this->state->options[10] = [NativeResults::entity('Option', ['id' => 7, 'questionId' => 10,
+			'order' => 1, 'text' => "A\u{202e}", 'optionType' => 'choice'])];
+		foreach ([30, 31] as $id) {
+			$this->state->answers[1][] = NativeResults::entity('Answer', ['id' => $id, 'submissionId' => 1,
+				'questionId' => 10, 'text' => "A\u{202e}"]);
+		}
+		$summary = fn (): array => json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		$result = $summary();
+		self::assertSame(2, $result['total']);
+		self::assertSame(['1970-01-01' => 2], $result['byDay']);
+		self::assertSame(['optionId' => 7, 'text' => 'A�', 'count' => 1], $result['untrusted']['questions'][1]['choices'][0]);
+		self::assertSame(1, $result['untrusted']['questions'][1]['unanswered']);
+		self::assertStringNotContainsString('Second', json_encode($result));
+		foreach (range(3, 1001) as $id) {
+			$this->state->headers[] = NativeResults::entity('Submission',
+				['id' => $id, 'formId' => 5, 'userId' => 'alice', 'timestamp' => 10]);
+		}
+		$result = $summary();
+		self::assertFalse($result['complete']);
+		self::assertNull($result['total']);
+		self::assertSame(1000, $result['processed']);
+		$this->mode = 'own';
+		$this->refused($summary);
+	}
+
 	/** Omits inactive/foreign/file answers before any Files or text inspection in both handlers.
 	 * @return void
 	 */

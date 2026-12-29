@@ -29,6 +29,16 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	public const SETTINGS = 'forms.native_settings_api';
 	public const SHARE = 'forms.native_share_api';
 	public const LINK = 'forms.native_public_link_api';
+	public const ANALYSIS = 'forms.native_results_analysis';
+	private const ANALYSIS_PINS = ['5.4.6', '5.5.2'];
+	private const ANALYSIS_MEMBERS = [
+		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'getPermissions'],
+		'OCA\\Forms\\Service\\SubmissionService' => ['getSubmissionsData'],
+		'OCA\\Forms\\Db\\SubmissionMapper' => ['findByForm'],
+		'OCA\\Forms\\Db\\AnswerMapper' => ['findBySubmission'],
+		'OCA\\Forms\\Db\\QuestionMapper' => ['findByForm'],
+		'OCA\\Forms\\Db\\OptionMapper' => ['findByQuestion'],
+	];
 	public const SHARE_VERSION = '5.5.2';
 	private const SHARE_MEMBERS = [
 		'OCA\\Forms\\Controller\\ShareApiController' => ['__construct', 'newShare', 'updateShare', 'deleteShare'],
@@ -79,6 +89,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 				return null;
 			}
 			if (FormsVersionProfiles::supportsServer($version, $major)) {
+				$analysis = $this->analysisReason($version);
 				$missing = [];
 				if (!$this->matchesNativeShape()) {
 					$missing[] = 'edit';
@@ -93,11 +104,11 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 					if ($version !== self::SHARE_VERSION) {
 						array_push($missing, 'share', 'link');
 					}
-					return $this->unknownReason($missing);
+					return $this->unknownReason($missing) + $analysis;
 				}
-				return $version === self::SHARE_VERSION ? null : [
+				return $version === self::SHARE_VERSION ? ($analysis === [] ? null : $analysis + ['code' => 'forms_capability_unknown', 'operations' => []]) : [
 					'code' => 'forms_version', 'version' => $version, 'supportedVersions' => [self::SHARE_VERSION], 'operations' => ['share', 'link'],
-				];
+				] + $analysis;
 			}
 			return [
 				'code' => 'forms_version',
@@ -127,6 +138,22 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		return ['code' => 'forms_capability_unknown', 'operations' => $operations];
 	}
 
+	/**
+	 * @param string $version Installed profile.
+	 * @return array Tool-specific reasons leave legacy Forms results reads available.
+	 */
+	private function analysisReason(string $version): array {
+		$tools = ['forms_summarize_submissions', 'forms_export_submissions'];
+		if (!in_array($version, self::ANALYSIS_PINS, true)) {
+			return ['tools' => $tools, 'toolReason' => 'forms_analysis_version'];
+		}
+		if (!$this->hasMembers(self::ANALYSIS_MEMBERS)) {
+			$this->unknownReason([]);
+			return ['tools' => $tools, 'toolReason' => 'forms_capability_unknown'];
+		}
+		return [];
+	}
+
 	/** @return int Installed Nextcloud major. */
 	private function serverMajor(): int {
 		return $this->nextcloudMajor ?? (int)Util::getVersion()[0];
@@ -134,7 +161,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK];
+		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK, self::ANALYSIS];
 	}
 
 	/** {@inheritDoc} */
@@ -148,6 +175,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 			return false;
 		}
 		return match ($key) {
+			self::ANALYSIS => in_array($version, self::ANALYSIS_PINS, true) && $this->hasMembers(self::ANALYSIS_MEMBERS),
 			self::SETTINGS => $this->matchesSettingsShape($version),
 			self::SHARE, self::LINK => $version === self::SHARE_VERSION && $this->matchesShareShape($version),
 			default => $this->matchesNativeShape(),

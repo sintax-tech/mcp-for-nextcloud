@@ -201,6 +201,8 @@ final class ToolTitles {
 			'forms_read_form' => Translator::t('Read form'),
 			'forms_list_submissions' => Translator::t('List form submissions'),
 			'forms_read_submission' => Translator::t('Read form submission'),
+			'forms_summarize_submissions' => Translator::t('Summarize form responses'),
+			'forms_export_submissions' => Translator::t('Export form responses'),
 			'forms_create_form' => Translator::t('Create a form'),
 			'forms_configure' => Translator::t('Configure form'),
 			'forms_set_state' => Translator::t('Set form state'),

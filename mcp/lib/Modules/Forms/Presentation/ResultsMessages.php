@@ -44,4 +44,19 @@ final class ResultsMessages {
 	 * @return string Localized restart instruction.
 	 */
 	public static function stale(): string { return Translator::t('The submissions or cursor changed; start again without a cursor.'); }
+
+	/** @return string Shared export confirmation prompt. */
+	public static function exportShared(): string {
+		return Translator::t('Review the destination audience and explicitly confirm shared access to the exported responses.');
+	}
+
+	/** @return string Export content notice. */
+	public static function exportNotice(): string {
+		return Translator::t('This file can contain respondent identities, answers and references to uploaded files.');
+	}
+	/** @return string Refusal before native search can match an excluded upload name. */
+	public static function searchFileQuestions(): string {
+		return Translator::t('Search is unavailable for forms with active upload questions because native search can match restricted file names.');
+	}
+
 }

@@ -47,13 +47,26 @@ class ResultsReadFlow {
 				$formId = $arguments['form_id']; $context = $this->access->open($uid, $formId); $limit = $arguments['limit'] ?? 20;
 				$meta = []; $headers = [];
 				if ($list) {
-					$cursor = new SubmissionCursor($this->mac, $uid, ['formId' => $formId, 'mode' => $context['mode'], 'version' => $context['version'], 'limit' => $limit], $this->maxOffset());
+					$query = $arguments['query'] ?? null;
+					if ($query !== null && in_array('file', array_column($this->schema->active($formId), 'type'), true)) {
+						throw new ToolFailure(ResultsMessages::searchFileQuestions());
+					}
+					$binding = ['formId' => $formId, 'mode' => $context['mode'], 'version' => $context['version'], 'limit' => $limit];
+					if ($query !== null) {
+						$binding['query'] = $query;
+					}
+					$cursor = new SubmissionCursor($this->mac, $uid, $binding, $this->maxOffset());
 					$given = $cursor->decode($arguments['cursor'] ?? null);
-					$headers = SubmissionOrder::sorted($this->reads->headers($formId, $uid, $context['mode']));
+					$headers = SubmissionOrder::sorted($query === null
+						? $this->reads->headers($formId, $uid, $context['mode'])
+						: $this->reads->matchingHeaders($formId, $uid, $context['mode'], $query));
 					$state = SubmissionOrder::digest($this->mac, $uid, $headers);
 					if ($given['s'] !== null && !hash_equals($state, $given['s'])) { throw new ToolFailure(ResultsMessages::stale()); }
 					$selected = array_slice($headers, $given['o'], $limit); $next = $given['o'] + count($selected); $more = $next < count($headers); $reachable = $more && $next <= $this->maxOffset();
 					$meta = ['hasMore' => $more, 'nextCursor' => $reachable ? $cursor->encode($next, $state) : null, 'offsetLimitReached' => $more && !$reachable];
+					if ($query !== null) {
+						$meta['filteredSubmissionsCount'] = count($headers);
+					}
 				} else { $selected = [$this->reads->one($arguments['submission_id'], $formId, $uid, $context['mode'])]; }
 				$active = $this->schema->active($formId); $filesAllowed = $this->files->begin($uid);
 				$projected = []; $answerCount = 0;
@@ -67,6 +80,12 @@ class ResultsReadFlow {
 				if ($context['mode'] !== $current['mode'] || $context['version'] !== $current['version']) { throw new ToolFailure(ResultsMessages::stale()); }
 				foreach ($selected as $header) {
 					if ($this->reads->one($header['id'], $formId, $uid, $current['mode']) !== $header) { throw new ToolFailure(ResultsMessages::stale()); }
+				}
+				if ($list && $query !== null) {
+					$matching = SubmissionOrder::sorted($this->reads->matchingHeaders($formId, $uid, $current['mode'], $query));
+					if (!hash_equals($state, SubmissionOrder::digest($this->mac, $uid, $matching))) {
+						throw new ToolFailure(ResultsMessages::stale());
+					}
 				}
 				$data = ['formId' => $formId, 'accessMode' => $current['mode'], 'questions' => array_values($active)];
 				$data[$list ? 'submissions' : 'submission'] = $list ? $projected : $projected[0];

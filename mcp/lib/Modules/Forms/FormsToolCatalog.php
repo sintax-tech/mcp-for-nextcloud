@@ -35,6 +35,8 @@ final class FormsToolCatalog {
 		Tools\SetFormInstanceAccess::class,
 		Tools\CreateFormLink::class,
 		Tools\RevokeFormLink::class,
+		Tools\SummarizeSubmissions::class,
+		Tools\ExportSubmissions::class,
 	];
 
 	/** Prevents construction of the ordered catalog. */

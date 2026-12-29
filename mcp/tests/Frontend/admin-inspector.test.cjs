@@ -511,18 +511,20 @@ test('Tables without the list of rows names that tool, alone or beside the reaso
 	}
 })
 
-test('Forms 5.5.1 explains that only sharing tools are unavailable', async () => {
+test('Forms 5.5.1 distinguishes sharing and analysis from legacy results', async () => {
 	const unaffected = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => row('forms', operation, true, null, 'default'))
 	const sharing = ['share', 'link'].map((operation) => row('forms', operation, false, 'forms_version', 'default', {
 		grant: { allowed: true, source: 'default', groupIds: [] },
 	}))
 	const operations = [...unaffected, ...sharing]
-	const capabilityReasons = { forms: { code: 'forms_version', version: '5.5.1', supportedVersions: ['5.5.2'], operations: ['share', 'link'] } }
+	const capabilityReasons = { forms: { code: 'forms_version', version: '5.5.1', supportedVersions: ['5.5.2'], operations: ['share', 'link'], tools: ['forms_summarize_submissions', 'forms_export_submissions'], toolReason: 'forms_analysis_version' } }
 	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
 	ui.ids['mcp-inspector-user'].value = 'alice'
 	await ui.submit('mcp-inspector-form')
 	const access = ui.ids['mcp-inspector-access']
 	assert.match(access.textContent, /Forms 5\.5\.1 does not support sharing tools/)
+	assert.match(access.textContent, /Unavailable tools: forms_summarize_submissions, forms_export_submissions/)
+	assert.match(access.textContent, /Summaries and exports are available on Forms 5\.4\.6 and 5\.5\.2/)
 	assert.doesNotMatch(access.textContent, /does not support creation and editing/)
 	const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
 	assert.deepEqual(rows.map(([result]) => result.textContent), ['Allowed', 'Allowed', 'Allowed', 'Allowed', 'Allowed', 'Blocked', 'Blocked'])

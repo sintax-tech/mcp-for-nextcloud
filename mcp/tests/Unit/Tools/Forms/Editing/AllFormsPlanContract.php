@@ -93,7 +93,12 @@ final class AllFormsPlanContract extends TestCase {
 		$this->assertEveryWriteToolHasAReadablePlan($module, ['forms_create_form' => $plan,
 			'forms_update_question' => $module->preview('forms_update_question', ['form_id'=>1,'question_id'=>2,'changes'=>['text'=>str_repeat('q',2048)]], 'alice'),
 			'forms_update_option' => $module->preview('forms_update_option', ['form_id'=>1,'question_id'=>2,'option_id'=>3,'changes'=>['text'=>str_repeat('o',1024)]], 'alice')]
-			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans + $linkPlans);
+			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans + $linkPlans + ['forms_export_submissions' => [
+				'path' => '/Reports/forms-1.csv', 'format' => 'csv', 'submissionCount' => 7, 'shared' => true,
+				'access' => ['scope' => 'personal', 'ownerDisplayName' => 'Alice'],
+				'audience' => ['users' => ['bob'], 'mail' => [], 'public' => false, 'remote' => false, 'fullyEnumerated' => true],
+				'notice' => \OCA\Mcp\Modules\Forms\Presentation\ResultsMessages::exportNotice(),
+			]]);
 		self::assertStringContainsString(str_repeat('z', 1024), $module->renderPlan('forms_create_form', $plan));
 		self::assertSame(CreateFormRequest::of($args), $plan['after']);
 	}

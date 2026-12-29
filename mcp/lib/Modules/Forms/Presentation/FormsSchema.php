@@ -25,7 +25,7 @@ final class FormsSchema {
 		foreach ($rows as $row) {
 			if ($row['name'] !== $name) { continue; }
 			return new ToolDefinition($row['name'], 'forms', $row['operation'], $row['description'], $row['inputSchema'],
-				app: 'forms', grantAnyOf: $row['grantAnyOf'] ?? null, destructiveHint: ($row['destructiveHint'] ?? false) === true, requires: $row['requires'] ?? []);
+				app: 'forms', grantAnyOf: $row['grantAnyOf'] ?? null, destructiveHint: ($row['destructiveHint'] ?? false) === true, requires: $row['requires'] ?? [], grantAllOf: $row['grantAllOf'] ?? [], moduleGrantsAnyOf: $row['moduleGrantsAnyOf'] ?? []);
 		}
 		throw new \InvalidArgumentException('Unknown tool');
 	}

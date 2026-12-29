@@ -22,6 +22,7 @@ final class FormsPlanRenderer {
 			'forms_configure', 'forms_set_state', 'forms_set_confirmation_email' => SettingsPlan::render($plan),
 			'forms_share', 'forms_update_share', 'forms_unshare', 'forms_set_instance_access',
 			'forms_create_link', 'forms_revoke_link' => SharePlan::render($plan),
+			'forms_export_submissions' => ExportPlan::render($plan),
 			default => (new \OCA\Mcp\Modules\Forms\Presentation\CreateFormPlanRenderer())->render($plan),
 		};
 	}

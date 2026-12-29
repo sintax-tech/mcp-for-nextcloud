@@ -35,10 +35,45 @@ class SubmissionReads {
 	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Complete admitted headers.
 	 */
 	public function headers(int $formId, string $uid, string $mode): array {
-		$rows = $this->mapper('SubmissionMapper')->findByForm($formId, $mode === 'own' ? $uid : null, null, self::MAX_HEADERS + 1, 0);
+		return $this->matchingHeaders($formId, $uid, $mode, null);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param string|null $query Native submission search; null retains the original listing.
+	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Complete bounded matching set.
+	 */
+	public function matchingHeaders(int $formId, string $uid, string $mode, ?string $query): array {
+		$rows = $this->headerPage($formId, $uid, $mode, $query, self::MAX_HEADERS + 1, 0);
 		if (count($rows) > self::MAX_HEADERS) { throw new ToolFailure(ResultsMessages::universe()); }
+		return $rows;
+	}
+	/**
+	 * @param int $formId Form already admitted with native permission to see all results.
+	 * @param int $limit Maximum rows in this fetch.
+	 * @param int $offset Native offset.
+	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Authorized headers.
+	 */
+	public function allPage(int $formId, int $limit, int $offset): array {
+		return $this->headerPage($formId, '', 'all', null, $limit, $offset);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param string|null $query Native search filter.
+	 * @param int $limit Maximum native rows.
+	 * @param int $offset Native offset.
+	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Identity-checked headers.
+	 */
+	private function headerPage(int $formId, string $uid, string $mode, ?string $query, int $limit, int $offset): array {
+		$rows = $this->mapper('SubmissionMapper')->findByForm($formId, $mode === 'own' ? $uid : null, $query, $limit, $offset);
 		return array_map(fn ($row): array => $this->header($row, $formId, $uid, $mode), $rows);
 	}
+
 	/** Resolves one native header before its answers; missing and forbidden remain indistinguishable.
 	 * @param int $id Submission id.
 	 * @param int $formId Authorized form.

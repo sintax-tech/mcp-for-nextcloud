@@ -56,6 +56,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,list<string>> FM-48g optional arguments. */
 	public const FORMS_ANALYSIS_ARGUMENTS_1_8_0 = ['forms_list_submissions' => ['query'], 'forms_export_submissions' => ['name']];
 
+	/** @var array<string,string> FM-48d native clones and their operation annotations. */
+	public const FORMS_CLONE_TOOLS_1_8_0 = ['forms_clone_form' => 'create', 'forms_clone_question' => 'edit'];
+
 	/** @var array<string,string> FM-48f independent public-link writes. */
 	public const FORMS_LINK_TOOLS_1_8_0 = ['forms_create_link' => 'link', 'forms_revoke_link' => 'link'];
 

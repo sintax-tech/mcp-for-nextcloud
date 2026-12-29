@@ -37,6 +37,8 @@ final class FormsToolCatalog {
 		Tools\RevokeFormLink::class,
 		Tools\SummarizeSubmissions::class,
 		Tools\ExportSubmissions::class,
+		Tools\CloneForm::class,
+		Tools\CloneQuestion::class,
 	];
 
 	/** Prevents construction of the ordered catalog. */

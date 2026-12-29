@@ -42,6 +42,7 @@ use OCA\Mcp\Tests\Unit\Modules\Forms\LinkHarness;
 require_once __DIR__ . '/../../../Modules/Forms/SettingsHarness.php';
 require_once __DIR__ . '/../../../Modules/Forms/ShareHarness.php';
 require_once __DIR__ . '/../../../Modules/Forms/LinkHarness.php';
+require_once __DIR__ . '/../../../Modules/Forms/CloneHarness.php';
 
 /** Exercises the actual module's preview and renderer through the common readability contract. */
 final class AllFormsPlanContract extends TestCase {
@@ -90,10 +91,15 @@ final class AllFormsPlanContract extends TestCase {
 			LinkFlow::CREATE => $links->preview(LinkFlow::CREATE, ['form_id' => 1], 'alice'),
 			LinkFlow::REVOKE => $links->preview(LinkFlow::REVOKE, ['form_id' => 1, 'share_id' => 5], 'alice'),
 		];
+		$clone = (new \OCA\Mcp\Tests\Unit\Modules\Forms\CloneHarness())->flow($this, new PlanState((new InMemoryConfig())->mock($this)));
+		$clonePlans = [
+			'forms_clone_form' => $clone->preview('forms_clone_form', ['form_id' => 1], 'alice'),
+			'forms_clone_question' => $clone->preview('forms_clone_question', ['form_id' => 1, 'question_id' => 4], 'alice'),
+		];
 		$this->assertEveryWriteToolHasAReadablePlan($module, ['forms_create_form' => $plan,
 			'forms_update_question' => $module->preview('forms_update_question', ['form_id'=>1,'question_id'=>2,'changes'=>['text'=>str_repeat('q',2048)]], 'alice'),
 			'forms_update_option' => $module->preview('forms_update_option', ['form_id'=>1,'question_id'=>2,'option_id'=>3,'changes'=>['text'=>str_repeat('o',1024)]], 'alice')]
-			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans + $linkPlans + ['forms_export_submissions' => [
+			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans + $linkPlans + $clonePlans + ['forms_export_submissions' => [
 				'path' => '/Reports/forms-1.csv', 'format' => 'csv', 'submissionCount' => 7, 'shared' => true,
 				'access' => ['scope' => 'personal', 'ownerDisplayName' => 'Alice'],
 				'audience' => ['userCount' => 1, 'mailCount' => 0, 'users' => ['bob'], 'mail' => [], 'public' => false, 'remote' => false, 'fullyEnumerated' => true],

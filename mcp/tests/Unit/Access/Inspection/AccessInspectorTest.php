@@ -181,7 +181,8 @@ final class AccessInspectorTest extends TestCase {
 
 		$version = '5.5.1';
 		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link'],
-			'tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version'],
+			'tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version',
+			'also' => ['tools' => ['forms_clone_form', 'forms_clone_question'], 'code' => 'forms_clone_version']],
 			$this->inspector->effective('alice')['capabilityReasons']['forms']);
 		$rows = $this->effective();
 		self::assertSame('forms_version', $rows['forms.share']['blockingGate']);

@@ -29,6 +29,13 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	public const SETTINGS = 'forms.native_settings_api';
 	public const SHARE = 'forms.native_share_api';
 	public const LINK = 'forms.native_public_link_api';
+	public const CLONE_FORM = 'forms.native_clone_form';
+	public const CLONE_QUESTION = 'forms.native_clone_question';
+	private const CLONE_MEMBERS = [
+		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'getQuestions', 'getShares', 'getPermissions', 'isFormArchived'],
+		'OCA\\Forms\\Service\\ConfigService' => ['getAllowConfirmationEmail'],
+		'OCA\\Forms\\Db\\Form' => ['read'],
+	];
 	public const ANALYSIS = 'forms.native_results_analysis';
 	private const ANALYSIS_PINS = ['5.4.6', '5.5.2'];
 	private const ANALYSIS_MEMBERS = [
@@ -89,7 +96,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 				return null;
 			}
 			if (FormsVersionProfiles::supportsServer($version, $major)) {
-				$analysis = $this->analysisReason($version);
+				$analysis = $this->analysisReason($version) + $this->cloneReason($version);
 				$missing = [];
 				if (!$this->matchesNativeShape()) {
 					$missing[] = 'edit';
@@ -154,6 +161,43 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		return [];
 	}
 
+	/**
+	 * @param string $version Installed Forms version.
+	 * @param bool $form Whether to check the form-specific API.
+	 * @return bool Whether the installed API can make and verify this clone.
+	 */
+	private function cloneAvailable(string $version, bool $form): bool {
+		if (!FormsVersionProfiles::supportsCloning($version) || !$this->hasMembers(self::CLONE_MEMBERS)) {
+			return false;
+		}
+		return $form
+			? $this->hasMembers(['OCA\\Forms\\Controller\\ApiController' => ['__construct', 'newForm'],
+				'OCA\\Forms\\Service\\ConfigService' => ['canCreateForms'], 'OCA\\Forms\\Service\\FormsService' => ['getForm']])
+			: $this->hasMembers(['OCA\\Forms\\Controller\\ApiController' => ['__construct', 'newQuestion'],
+				'OCA\\Forms\\Service\\FormsService' => ['obtainFormLock']]);
+	}
+
+	/**
+	 * @param string $version Installed Forms profile.
+	 * @return array Tool-only inspector reason, without blocking unrelated create or edit tools.
+	 */
+	private function cloneReason(string $version): array {
+		$missing = [];
+		foreach (['forms_clone_form' => true, 'forms_clone_question' => false] as $tool => $form) {
+			if (!$this->cloneAvailable($version, $form)) {
+				$missing[] = $tool;
+			}
+		}
+		if ($missing === []) {
+			return [];
+		}
+		$known = FormsVersionProfiles::supportsCloning($version);
+		if ($known) {
+			$this->unknownReason([]);
+		}
+		return ['also' => ['tools' => $missing, 'code' => $known ? 'forms_capability_unknown' : 'forms_clone_version']];
+	}
+
 	/** @return int Installed Nextcloud major. */
 	private function serverMajor(): int {
 		return $this->nextcloudMajor ?? (int)Util::getVersion()[0];
@@ -161,7 +205,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK, self::ANALYSIS];
+		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK, self::ANALYSIS, self::CLONE_FORM, self::CLONE_QUESTION];
 	}
 
 	/** {@inheritDoc} */
@@ -177,6 +221,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		return match ($key) {
 			self::ANALYSIS => in_array($version, self::ANALYSIS_PINS, true) && $this->hasMembers(self::ANALYSIS_MEMBERS),
 			self::SETTINGS => $this->matchesSettingsShape($version),
+			self::CLONE_FORM, self::CLONE_QUESTION => $this->cloneAvailable($version, $key === self::CLONE_FORM),
 			self::SHARE, self::LINK => $version === self::SHARE_VERSION && $this->matchesShareShape($version),
 			default => $this->matchesNativeShape(),
 		};

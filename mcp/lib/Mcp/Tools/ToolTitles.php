@@ -17,9 +17,7 @@ final class ToolTitles {
 	}
 
 	/**
-	 * Human-readable title for a tool in the language of the current user, falling back to the humanized technical name.
-	 *
-	 * @param string $name technical tool name
+	 * Human-readable title in the current language, falling back to the humanized technical name.
 	 */
 	public static function title(string $name): string {
 		return self::known($name) ?? ToolPresentation::humanized($name);
@@ -159,6 +157,8 @@ final class ToolTitles {
 			'forms_read_submission' => Translator::t('Read form submission'),
 			'forms_summarize_submissions' => Translator::t('Summarize form responses'),
 			'forms_export_submissions' => Translator::t('Export form responses'),
+			'forms_clone_form' => Translator::t('Duplicate a form'),
+			'forms_clone_question' => Translator::t('Duplicate a form question'),
 			'forms_create_form' => Translator::t('Create a form'),
 			'forms_configure' => Translator::t('Configure form'),
 			'forms_set_state' => Translator::t('Set form state'),

@@ -52,6 +52,11 @@ final class FormsVersionProfiles {
 		return self::get($version) !== null && version_compare($version, '5.4.4', '>=');
 	}
 
+	/** Exact clone profile, pinned by the archive and method hashes in fm-48d.json. */
+	public static function supportsCloning(string $version): bool {
+		return $version === '5.5.2' && self::get($version) !== null;
+	}
+
 	/** Checks the manifest range for the newer source pins while retaining the legacy probe range. */
 	public static function supportsServer(string $version, int $major): bool {
 		return self::get($version) !== null

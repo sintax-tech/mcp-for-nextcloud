@@ -28,7 +28,7 @@ final class StructureCapabilitiesTest extends TestCase {
 		foreach (array_keys(\OCA\Mcp\Modules\Forms\FormsVersionProfiles::PROFILES) as $version) {
 			self::assertTrue($this->probe($version)->supports(StructureCapabilities::KEY), $version);
 		}
-		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS, StructureCapabilities::SHARE, StructureCapabilities::LINK, StructureCapabilities::ANALYSIS], $this->probe('5.4.1')->keys());
+		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS, StructureCapabilities::SHARE, StructureCapabilities::LINK, StructureCapabilities::ANALYSIS, StructureCapabilities::CLONE_FORM, StructureCapabilities::CLONE_QUESTION], $this->probe('5.4.1')->keys());
 		self::assertFalse($this->probe('5.4.1')->supports('forms.other'));
 	}
 
@@ -66,7 +66,8 @@ final class StructureCapabilitiesTest extends TestCase {
 	/** Older known Forms versions keep their other tools; an incomplete pinned API hides only sharing. */
 	public function testSharingVersionAndNativeShape(): void {
 		self::assertFalse($this->probe('5.5.1')->supports(StructureCapabilities::SHARE));
-		$analysis = ['tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version'];
+		$analysis = ['tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version',
+			'also' => ['tools' => ['forms_clone_form', 'forms_clone_question'], 'code' => 'forms_clone_version']];
 		$olderIncomplete = $this->probe('5.5.1', native: static fn (string $type, string $member): bool => $member !== 'newQuestion');
 		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit', 'share', 'link']] + $analysis, $olderIncomplete->capabilityReason());
 		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link']] + $analysis,
@@ -88,6 +89,17 @@ final class StructureCapabilitiesTest extends TestCase {
 		self::assertFalse($probe->supports(StructureCapabilities::ANALYSIS));
 		self::assertSame([], $probe->capabilityReason()['operations']);
 		self::assertSame(['forms_summarize_submissions', 'forms_export_submissions'], $probe->capabilityReason()['tools']);
+	}
+
+	/** One absent native clone method affects only the tools that use it. */
+	public function testCloneRequiresExactVersionAndMethod(): void {
+		self::assertFalse($this->probe('5.5.1')->supports(StructureCapabilities::CLONE_FORM));
+		self::assertFalse($this->probe('5.5.3')->supports(StructureCapabilities::CLONE_QUESTION));
+		$probe = $this->probe('5.5.2', native: static fn (string $class, string $member): bool => $member !== 'newForm');
+		self::assertFalse($probe->supports(StructureCapabilities::CLONE_FORM));
+		self::assertTrue($probe->supports(StructureCapabilities::CLONE_QUESTION));
+		self::assertSame(['tools' => ['forms_clone_form'], 'code' => 'forms_capability_unknown'], $probe->capabilityReason()['also']);
+		self::assertSame([], $probe->capabilityReason()['operations']);
 	}
 
 	/** Each missing native member alone turns the probe off; an exception propagates to the registry, which fails closed. @return void */

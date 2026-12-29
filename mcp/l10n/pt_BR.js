@@ -3515,6 +3515,13 @@ OC.L10N.register(
     "Attach %1$d files to page **%2$s** (%3$d bytes)." : "Anexar %1$d arquivos à página **%2$s** (%3$d bytes).",
     "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** de %2$s (%3$d bytes)",
     "Incomplete" : "Incompleto",
-    "The page has no attachment folder yet. It will be created." : "A página ainda não tem pasta de anexos. Ela será criada."
+    "The page has no attachment folder yet. It will be created." : "A página ainda não tem pasta de anexos. Ela será criada.",
+    "Actions through MCP for Cloud" : "Ações pelo MCP for Cloud",
+    "You used MCP for Cloud: %s" : "Você usou o MCP for Cloud: %s",
+    "You used MCP for Cloud: %s, but the result is incomplete. Check it." : "Você usou o MCP for Cloud: %s, mas o resultado ficou incompleto. Confira.",
+    "You changed something with MCP for Cloud" : "Você alterou algo com o MCP for Cloud",
+    "You tried to change something with MCP for Cloud, but the result is incomplete. Check it." : "Você tentou alterar algo com o MCP for Cloud, mas o resultado ficou incompleto. Confira.",
+    "Show actions through MCP in Activity" : "Mostrar as ações pelo MCP na Atividade",
+    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Cada usuário vê só as próprias ações, com a ferramenta e o app, nunca títulos ou conteúdo."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

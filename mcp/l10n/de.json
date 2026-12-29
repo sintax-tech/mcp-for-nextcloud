@@ -3464,6 +3464,13 @@
     "Attach %1$d files to page **%2$s** (%3$d bytes)." : "%1$d Dateien an die Seite **%2$s** anhängen (%3$d Byte).",
     "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** aus %2$s (%3$d Byte)",
     "Incomplete" : "Unvollständig",
-    "The page has no attachment folder yet. It will be created." : "Die Seite hat noch keinen Anhangsordner. Er wird erstellt."
+    "The page has no attachment folder yet. It will be created." : "Die Seite hat noch keinen Anhangsordner. Er wird erstellt.",
+    "Actions through MCP for Cloud" : "Aktionen über MCP for Cloud",
+    "You used MCP for Cloud: %s" : "Du hast MCP for Cloud verwendet: %s",
+    "You used MCP for Cloud: %s, but the result is incomplete. Check it." : "Du hast MCP for Cloud verwendet: %s, aber das Ergebnis ist unvollständig. Prüfe es.",
+    "You changed something with MCP for Cloud" : "Du hast mit MCP for Cloud etwas geändert",
+    "You tried to change something with MCP for Cloud, but the result is incomplete. Check it." : "Du hast versucht, mit MCP for Cloud etwas zu ändern, aber das Ergebnis ist unvollständig. Prüfe es.",
+    "Show actions through MCP in Activity" : "Aktionen über MCP in den Aktivitäten anzeigen",
+    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Alle sehen nur die eigenen Aktionen, mit Werkzeug und App, nie Titel oder Inhalte."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

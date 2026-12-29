@@ -3038,6 +3038,8 @@ OC.L10N.register(
     "The installed Tables version does not support schema and sharing tools in MCP for Cloud." : "Las herramientas de esquema y uso compartido de MCP for Cloud no están disponibles con la versión instalada de Tables.",
     "Activity {version} is outside the supported range: {minimum} or later, below {exclusiveMaximum}." : "La versión {version} de Actividad está fuera del intervalo admitido, que va desde {minimum} (inclusive) hasta {exclusiveMaximum} (exclusive).",
     "The installed Activity app does not provide the required API." : "La aplicación Actividad instalada no proporciona la API necesaria.",
+    "Unavailable operations: {operations}. {reason}" : "Operaciones no disponibles: {operations}. {reason}",
+    "The Tables app compatibility could not be confirmed." : "No se ha podido confirmar la compatibilidad de la aplicación Tables.",
     "The Activity app compatibility could not be checked." : "No se ha podido comprobar la compatibilidad de la aplicación Actividad.",
     "Your saved permissions are kept." : "Se conservan los permisos guardados.",
     "Availability" : "Disponibilidad",

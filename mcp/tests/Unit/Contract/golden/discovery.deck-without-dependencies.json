@@ -10483,7 +10483,7 @@
                     {
                         "name": "forms_set_state",
                         "title": "Set form state",
-                        "description": "Open, close, archive or reactivate one form. Only the owner can archive or reactivate. Requires forms.settings, an inert preview, explicit confirmation and plan_state.",
+                        "description": "Open, close, archive or reactivate one form. Only the owner can archive or take a form out of the archive. Reactivating leaves it closed. Open it in a separate confirmed step to accept responses. Requires forms.settings, an inert preview, explicit confirmation and plan_state.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

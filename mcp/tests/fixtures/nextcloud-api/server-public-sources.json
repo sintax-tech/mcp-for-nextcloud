@@ -109,6 +109,18 @@
       "lib/public/IPhoneNumberUtil.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/IPhoneNumberUtil.php",
         "sha256": "fd3137bd2556f2711bdb08f74d3a9632a0470416e8e17841e349d051d14e793e"
+      },
+      "lib/public/AppFramework/OCS/OCSBadRequestException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSBadRequestException.php",
+        "sha256": "557400f7048202c8acafb073648d067c03c80d61be87807ec9e9bf12d024d6c4"
+      },
+      "lib/public/AppFramework/OCS/OCSForbiddenException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSForbiddenException.php",
+        "sha256": "abf3cc8ccb7c990bbf5da3ad04137bff3aaca8150d2e04c511b531f4125b1f46"
+      },
+      "lib/public/AppFramework/OCS/OCSNotFoundException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSNotFoundException.php",
+        "sha256": "0718d978102736cc2c38923107e594bed1692dd5013d14126262109e30636921"
       }
     }
   },
@@ -222,6 +234,18 @@
       "lib/public/IPhoneNumberUtil.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/IPhoneNumberUtil.php",
         "sha256": "4366992f7663a86b3e8c040c846fe8ea9e672dd5690f15811c050f991bb3c266"
+      },
+      "lib/public/AppFramework/OCS/OCSBadRequestException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSBadRequestException.php",
+        "sha256": "4c84e59e35f2c8288858e518f6122c94b1bdf91fb7efec239029dc84b3a63a83"
+      },
+      "lib/public/AppFramework/OCS/OCSForbiddenException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSForbiddenException.php",
+        "sha256": "86c47a7fc991955ba794983198b9e2a36925f0b5b1080814625c753b8ec17c6f"
+      },
+      "lib/public/AppFramework/OCS/OCSNotFoundException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSNotFoundException.php",
+        "sha256": "3e5024049e91675f21b286f62eda9788b78dfd4982f502b2615e7ac936e320ec"
       }
     }
   }

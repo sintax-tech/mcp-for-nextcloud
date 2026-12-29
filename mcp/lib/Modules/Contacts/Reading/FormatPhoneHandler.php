@@ -35,7 +35,8 @@ final class FormatPhoneHandler {
 		if ($number !== null) {
 			// The country code is in the number, so no region took part in the answer.
 			$region = null;
-		} elseif (preg_match('/^[\s(]*[+\x{FF0B}]/u', $arguments['phone']) === 1) {
+		} elseif (preg_match('/^[\s(]*[+\x{FF0B}]|^\P{Nd}*$/uD', $arguments['phone']) === 1) {
+			// It brings its own country code, or no digit at all: a region would not help.
 			throw new ToolFailure(Translator::t('The phone number “%s” is not valid. Check the country code and the number.', [$shown]));
 		} elseif ($region === null) {
 			throw new ToolFailure(Translator::t('The phone number “%s” has no country code and its region is not known. Send the region, or write the number with + and the country code.', [$shown]));

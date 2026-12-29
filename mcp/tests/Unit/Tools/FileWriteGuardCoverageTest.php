@@ -66,6 +66,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Controller/CheckoutController.php#inputStream:fopen:1' => 'read: php input stream',
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:copy:1' => 'render: static plan text, no Files mutation',
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:move:1' => 'render: static plan text, no Files mutation',
+			'Modules/Forms/Integration/SettingsState.php#read:rename:1' => 'render: upload-folder warning only; SettingsFlow rechecks UploadFolderPrecheck before native updateForm',
 			'Modules/Files/Creation/ProtectedFileDestination.php#written:fopen:1' => 'read: read-back of the just-created file for the SHA-256 check, read-only mode; the write itself is FileCreationWriter, classified above',
 			'Modules/Files/Integration/BoundedSink.php#__construct:fopen:1' => 'temporary: php://temp stream of one attachment download (memory up to 256 KiB, then a PHP temporary file deleted on close), not a Files node',
 			'Modules/Files/Integration/BoundedSink.php#write:fwrite:1' => 'temporary: bounded write into that php://temp stream, refused past the administrator limit; the Files write is FileCreationWriter or ProtectedFileReplacement, classified here',
@@ -138,7 +139,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(37, $literals);
-		self::assertCount(60, array_diff($calls, $literals));
+		self::assertCount(61, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

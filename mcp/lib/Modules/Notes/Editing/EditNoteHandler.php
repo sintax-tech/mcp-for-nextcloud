@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Editing;
 
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use LogicException;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
@@ -125,7 +126,7 @@ final class EditNoteHandler {
 				throw $saved ? NoteWrite::partialEdit($e) : $e;
 			}
 		}
-		return $write->described($root, $userId, $arguments);
+		return UncertainWriteFailure::after(fn (): array => $write->described($root, $userId, $arguments));
 	}
 
 	/**

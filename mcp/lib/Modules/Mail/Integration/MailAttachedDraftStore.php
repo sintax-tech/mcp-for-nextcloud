@@ -8,6 +8,7 @@ namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftRequest;
 use OCA\Mcp\Modules\Mail\Presentation\MailFileMessages;
@@ -45,7 +46,7 @@ final class MailAttachedDraftStore {
 		if ($failure !== null) {
 			$message = $attempted ? MailFileMessages::uncertain() : ($stage === 'before' ? MailFileMessages::beforeSaveFailed() : MailFileMessages::copyFailed());
 			if (!$cleaned) { $message .= ' ' . MailFileMessages::cleanupFailed(); }
-			throw new ToolFailure($message, 0, $failure);
+			throw $attempted ? new UncertainWriteFailure($message, 0, $failure) : new ToolFailure($message, 0, $failure);
 		}
 		return ['uid' => null, 'attachmentsVerified' => $verified, 'attachments' => array_map(static function (array $file): array {
 			unset($file['localId']);

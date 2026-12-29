@@ -6,8 +6,8 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Platform\FileAccess;
 
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 
 /** {@see ContentOverwrite} wrote, but nobody knows what it replaced: neither a success nor a refusal. */
-final class OverwriteUnconfirmed extends ToolFailure {
+final class OverwriteUnconfirmed extends PartialWriteFailure {
 }

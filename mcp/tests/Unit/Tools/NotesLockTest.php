@@ -115,7 +115,12 @@ final class NotesLockTest extends TestCase {
 			$this->tree->afterWrite = null;
 			$this->locks->put(new FakeLock($this->id, ILock::TYPE_TOKEN, 'pedro'));
 		};
-		$e = $this->refused('notes_edit', ['id' => $this->id, 'content' => 'novo', 'title' => 'Outro']);
+		try {
+			$this->call('notes_edit', ['id' => $this->id, 'content' => 'novo', 'title' => 'Outro']);
+			$this->fail('the refused rename was reported as a success');
+		} catch (\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure $e) {
+			$this->assertInstanceOf(LockWriteFailure::class, $e->getPrevious());
+		}
 		$this->assertStringContainsString('It was locked through a WebDAV client', $e->getMessage());
 		$this->assertStringEndsWith('The new content was saved; only the title was not changed.', $e->getMessage());
 		$this->assertStringNotContainsString('Nothing was changed.', $e->getMessage());

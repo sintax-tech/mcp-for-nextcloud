@@ -75,7 +75,7 @@ class ConversationWriter {
 		} catch (TalkUnavailableException $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			throw new ConversationAccessException(Messages::messageNotSent(), $e);
+			throw new ConversationAccessException(Messages::messageNotSent(), $e, attempted: true);
 		}
 
 		return [
@@ -181,7 +181,7 @@ class ConversationWriter {
 		} catch (TalkUnavailableException $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			throw new ConversationAccessException(Messages::messageNotSent(), $e);
+			throw new ConversationAccessException(Messages::messageNotSent(), $e, attempted: true);
 		}
 
 		return [

@@ -8,6 +8,7 @@ namespace OCA\Mcp\Modules\Talk;
 
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
@@ -70,10 +71,14 @@ final class TalkMeetingSteps implements MeetingTalk {
 		if (!$this->allowed(CreateGroup::definition(), $userId)) {
 			return WorkflowStep::failed(WorkflowMessages::notAllowed(CreateGroup::definition()->name));
 		}
-		$result = $this->rooms->handle(self::validated(CreateGroup::definition(), ['name' => $name, 'participants' => $participants]), $userId);
+		try {
+			$result = $this->rooms->handle(self::validated(CreateGroup::definition(), ['name' => $name, 'participants' => $participants]), $userId);
+		} catch (UncertainWriteFailure $failure) {
+			return WorkflowStep::uncertain($failure->getMessage());
+		}
 		if (($result['isError'] ?? false) === true) {
 			// GroupCreator resolves every guest and service first and reports a room that exists as a result, so an
-			// error here means no room was created.
+			// error result means Talk was never asked to create the room.
 			return WorkflowStep::failed(self::text($result));
 		}
 		$room = self::payload($result);
@@ -114,7 +119,11 @@ final class TalkMeetingSteps implements MeetingTalk {
 		} catch (ToolFailure $refused) {
 			return WorkflowStep::failed($refused->getMessage());
 		}
-		$result = $this->agendas->handle($arguments, $userId);
+		try {
+			$result = $this->agendas->handle($arguments, $userId);
+		} catch (UncertainWriteFailure $failure) {
+			return WorkflowStep::uncertain($failure->getMessage(), ['conversation_token' => $token]);
+		}
 		if (($result['isError'] ?? false) === true) {
 			// The plan passed a moment ago: a failure now may come after Talk stored the message.
 			return WorkflowStep::uncertain(self::text($result), ['conversation_token' => $token]);

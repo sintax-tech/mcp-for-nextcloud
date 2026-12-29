@@ -38,7 +38,7 @@ final class QuoteFileHandler {
 	 * @throws PolicyUnavailable when policy scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_quote_file', function () use ($arguments, $userId): array {
+		return $this->errors->write('talk_quote_file', function () use ($arguments, $userId): array {
 			$attachmentId = $this->arguments->attachmentId($arguments);
 			$caption = $this->arguments->optionalMessage($arguments);
 			$conversation = $this->resolver->resolveForWriting($userId, $this->arguments->token($arguments));

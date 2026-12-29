@@ -23,6 +23,7 @@ use OCA\Mcp\Modules\Notes\Writing\NoteWrite;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -97,7 +98,7 @@ final class MoveNoteHandler {
 					static fn (): ToolFailure => new ToolFailure(NotesMessages::titleExistsInTargetCategory()));
 			}, $note, $userId);
 		}
-		return $write->described($root, $userId, $arguments);
+		return UncertainWriteFailure::after(fn (): array => $write->described($root, $userId, $arguments));
 	}
 
 	/**

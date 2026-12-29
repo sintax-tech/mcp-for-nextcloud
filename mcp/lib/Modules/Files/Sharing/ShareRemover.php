@@ -16,6 +16,8 @@ use OCA\Mcp\Modules\Files\Presentation\SharingMessages;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
+use OCP\HintException;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
@@ -127,7 +129,10 @@ final class ShareRemover {
 			$this->shareManager->deleteShare($target['share']);
 		} catch (\Exception $e) {
 			ShareFailureLog::record($this->logger, 'MCP unshare refused by Nextcloud', $e);
-			throw new ToolFailure(SharingMessages::unshareRefused());
+			// The core refuses with these two before it deletes; anything else may come from a listener, after the removal.
+			throw $e instanceof HintException || $e instanceof \InvalidArgumentException
+				? new ToolFailure(SharingMessages::unshareRefused())
+				: new UncertainWriteFailure(SharingMessages::unshareRefused());
 		}
 		return [
 			'removed' => (string)$target['share']->getFullId(),

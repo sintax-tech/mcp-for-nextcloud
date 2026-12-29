@@ -38,7 +38,7 @@ final class MessageUserHandler {
 	 * @throws PolicyUnavailable when policy scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_message_user', function () use ($arguments, $userId): array {
+		return $this->errors->write('talk_message_user', function () use ($arguments, $userId): array {
 			$targetId = $this->arguments->targetUser($arguments);
 			$message = $this->arguments->message($arguments);
 

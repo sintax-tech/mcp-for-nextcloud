@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Mail\MailAttachmentCopies;
 use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
 use OCA\Mcp\Modules\Mail\Sending\MailSendOutcome;
@@ -73,7 +74,7 @@ final class MailDraftDelivery {
 			$native->handleDraft($account, $draftId);
 		} catch (\Throwable $failure) {
 			// The unscheduled record may exist. No send request was made.
-			throw new ToolFailure(MailSendDraftMessages::outboxUnverified(), 0, $failure);
+			throw new UncertainWriteFailure(MailSendDraftMessages::outboxUnverified(), 0, $failure);
 		}
 
 		$result = $this->outbox->sendSaved($userId, $account, $stored);

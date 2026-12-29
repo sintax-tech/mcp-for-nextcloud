@@ -761,14 +761,14 @@ class TalkModuleTest extends TestCase {
 				}),
 			);
 
-		$result = $this->module->call(
+		// The file may already be shared by then, so the answer is an uncertain failure and not a plain refusal.
+		$this->expectException(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class);
+		$this->expectExceptionMessage(Messages::unexpected());
+		$this->module->call(
 			TalkModule::TOOL_ATTACH,
 			['conversation_token' => 'abcd', 'path' => 'a.pdf', 'confirm' => true],
 			'alice',
 		);
-
-		$this->assertTrue($result['isError']);
-		$this->assertSame(Messages::unexpected(), $result['content'][0]['text']);
 	}
 
 	public function testFileRefusalIsAnsweredWithoutReachingTheClient(): void {

@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
@@ -109,7 +110,7 @@ final class ListedTreeCopy {
 					$missing[] = $entry['to'];
 				}
 				if ($created === [] && !$this->isLockFailure($failure)) {
-					throw ($failure instanceof ToolFailure ? $failure : new ToolFailure($reason));
+					throw ($failure instanceof ToolFailure ? $failure : new UncertainWriteFailure($reason));
 				}
 				if ($bytes > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::BYTES || $this->stopsCopy($failure)) {
 					$missing = array_merge($missing, array_column(array_slice($entries, $index + 1), 'to'));

@@ -75,7 +75,7 @@ class FileSharer {
 			$created = $this->shareManager->createShare($share);
 		} catch (Throwable $e) {
 			// Read-only, federated and permission failures are all refused by the Talk provider in here.
-			throw new FileAccessException(Messages::fileNotShared(), $e);
+			throw new FileAccessException(Messages::fileNotShared(), $e, attempted: true);
 		}
 
 		$result = [

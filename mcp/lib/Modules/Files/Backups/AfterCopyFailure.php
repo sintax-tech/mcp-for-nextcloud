@@ -10,7 +10,9 @@ namespace OCA\Mcp\Modules\Files\Backups;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\Writing\UncheckedWrite;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -42,13 +44,13 @@ final class AfterCopyFailure {
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the scope cannot be read to decide whether the file is visible.
 	 */
 	public static function explain(\Throwable $error, KeptCopy $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
+		$written = $written || $error instanceof UncheckedWrite;
 		if (!self::stillVisible($file, $guard)) {
-			return new ToolFailure(CommonMessages::notFound());
+			return self::failure(CommonMessages::notFound(), $written);
 		}
 		if ($error instanceof UnverifiedCopy) {
 			return $error;
 		}
-		$written = $written || $error instanceof UncheckedWrite;
 		$note = $copy->note();
 		if ($error instanceof NotFoundException) {
 			// Also raised after a write that went through, by metadata read for the receipt: not a write failure.
@@ -56,7 +58,7 @@ final class AfterCopyFailure {
 		}
 		if ($error instanceof LockedException) {
 			if ($written) {
-				return new ToolFailure(EditingMessages::writeUnconfirmed($copy->path, $copy->holds()));
+				return new UncertainWriteFailure(EditingMessages::writeUnconfirmed($copy->path, $copy->holds()));
 			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
@@ -66,9 +68,19 @@ final class AfterCopyFailure {
 		return match (true) {
 			$error instanceof FileTypeDenied, $error instanceof FileWritePolicyUnavailable => new ToolFailure(EditingMessages::writeFailed($copy->path, $copy->holds())),
 			$error instanceof LockWriteFailure => $error->withNote($note),
-			$error instanceof ToolFailure => new ToolFailure($error->getMessage() . ' ' . $note),
-			default => new ToolFailure($written ? EditingMessages::writeUnconfirmed($copy->path, $copy->holds()) : EditingMessages::writeFailed($copy->path, $copy->holds())),
+			$error instanceof ToolFailure => self::failure($error->getMessage() . ' ' . $note, $written || $error instanceof PartialWriteFailure),
+			// The storage failed in the middle of the write: nothing proves the file is still the original.
+			default => new UncertainWriteFailure($written ? EditingMessages::writeUnconfirmed($copy->path, $copy->holds()) : EditingMessages::writeFailed($copy->path, $copy->holds())),
 		};
+	}
+
+	/**
+	 * @param string $message what the person reads
+	 * @param bool $written whether the file was, or may have been, written
+	 * @return ToolFailure a refusal, or a write whose result is not known
+	 */
+	private static function failure(string $message, bool $written): ToolFailure {
+		return $written ? new UncertainWriteFailure($message) : new ToolFailure($message);
 	}
 
 	/**

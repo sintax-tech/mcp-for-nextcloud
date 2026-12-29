@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
  * Moves one cached message to another folder of its account on the mail server, only when the server still holds that
@@ -107,7 +108,7 @@ class MailMoveStore {
 			$newUid = $mapper->move($client, $name, $uid, (string)$destination->getName());
 			return is_int($newUid) ? $newUid : null;
 		} catch (\Throwable $e) {
-			throw new ToolFailure(MailMoveMessages::uncertain(), 0, $e);
+			throw new UncertainWriteFailure(MailMoveMessages::uncertain(), 0, $e);
 		} finally {
 			$this->logout($client);
 		}

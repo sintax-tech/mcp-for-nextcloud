@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 
@@ -87,7 +88,7 @@ final class UndoBatchHandler {
 				// counts, as in the run of the batch: one Nextcloud has no typed answer for leaves the same state,
 				// and what it says is not repeated to the caller.
 				$store->keepRemaining($batchId, $userId, array_slice($batch->moves, 0, count($batch->moves) - $undone));
-				$this->context->reorganization->assertUndoVisible($root, $batch);
+				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
 				return ['batch_id' => $batchId, 'undone' => $undone, 'removed_dirs' => [], 'kept_dirs' => [],
 					'conflicts' => [['from' => $move['from'], 'to' => $move['to'],
 						'reason' => $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()]]];
@@ -96,7 +97,7 @@ final class UndoBatchHandler {
 		// All moves have returned; a later privacy refusal must not leave them
 		// pending in the record and make every retry report absent destinations.
 		$store->keepRemaining($batchId, $userId, []);
-		$this->context->reorganization->assertUndoVisible($root, $batch);
+		UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
 		$removed = [];
 		$kept = [];
 		// Deepest first: a folder cannot go while something the undo just emptied is still inside it.
@@ -115,7 +116,7 @@ final class UndoBatchHandler {
 			$this->context->reorganization->assertPathsVisible($root, [$dir]);
 			$removed[] = $dir;
 		}
-		$this->context->reorganization->assertUndoVisible($root, $batch);
+		UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
 		$store->markUndone($batchId, $userId, $now);
 		return [
 			'batch_id' => $batchId,

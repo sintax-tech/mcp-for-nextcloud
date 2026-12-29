@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Mail\Creation\MailDraftRequest;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
  * Saves one new draft through the Mail app's own draft save, IMailTransmission::saveDraft(), with no previous draft.
@@ -72,7 +73,7 @@ class MailDraftStore {
 			$saved = $transmission->saveDraft($data, null);
 		} catch (\Throwable $e) {
 			// Never the exception's message, which can carry mailbox data.
-			throw new ToolFailure($e instanceof $refusal ? MailDraftMessages::notCreated() : MailDraftMessages::uncertain(), 0, $e);
+			throw $e instanceof $refusal ? new ToolFailure(MailDraftMessages::notCreated(), 0, $e) : new UncertainWriteFailure(MailDraftMessages::uncertain(), 0, $e);
 		}
 		$uid = is_array($saved) ? ($saved[2] ?? null) : null;
 		return is_int($uid) && $uid > 0 ? $uid : null;

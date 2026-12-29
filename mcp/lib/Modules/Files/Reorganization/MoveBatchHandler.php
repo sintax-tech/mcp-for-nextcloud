@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 
@@ -85,7 +86,7 @@ final class MoveBatchHandler {
 			} catch (\Throwable $e) {
 				$failure = $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
 				$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
-				$this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null));
+				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null)));
 				return [
 					'batch_id' => $batchId,
 					'moved' => $moved,
@@ -97,7 +98,7 @@ final class MoveBatchHandler {
 			}
 		}
 		$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
-		$this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null));
+		UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null)));
 		return [
 			'batch_id' => $batchId,
 			'moved' => $moved,

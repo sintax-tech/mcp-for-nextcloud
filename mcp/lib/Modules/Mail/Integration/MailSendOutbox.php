@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Mail\Sending\MailSendRequest;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
  * Sends one message the way the Mail app's own interface does (OutboxController::create(), then send()): the
@@ -82,7 +83,7 @@ class MailSendOutbox {
 			return $outbox->saveMessage($account, $local, $message->outboxRecipients('to'), $message->outboxRecipients('cc'), $message->outboxRecipients('bcc'), $attachments);
 		} catch (\Throwable $e) {
 			// A failed native save cannot be retried here; it may have written an Outbox record.
-			throw new ToolFailure(MailSendMessages::notSent(), 0, $e);
+			throw new UncertainWriteFailure(MailSendMessages::notSent(), 0, $e);
 		}
 	}
 
@@ -97,7 +98,7 @@ class MailSendOutbox {
 		try {
 			$result = $this->services->outboxService($userId)->sendMessage($saved, $account);
 		} catch (\Throwable $e) {
-			throw new ToolFailure(MailSendMessages::uncertain(), 0, $e);
+			throw new UncertainWriteFailure(MailSendMessages::uncertain(), 0, $e);
 		}
 		$status = $result->getStatus();
 		$raw = $result->getRaw();

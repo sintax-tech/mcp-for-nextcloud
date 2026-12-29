@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
  * Sets the asked flags of one cached message on the mail server, only when the server still holds that message at the
@@ -79,6 +80,7 @@ class MailFlagStore {
 			throw new ToolFailure(MailMessages::messageChanged());
 		}
 		$client = null;
+		$attempted = false;
 		try {
 			$client = $factory->getClient($account);
 			$name = (string)$mailbox->getName();
@@ -93,6 +95,7 @@ class MailFlagStore {
 			$before = $this->current($client, $name, $uid, $message->getMessageId() === null ? null : (string)$message->getMessageId());
 			$changed = $request->changes($before);
 			foreach ($changed as $flag => $set) {
+				$attempted = true;
 				$set
 					? $mapper->addFlag($client, $mailbox, [$uid], MailFlagRequest::FLAGS[$flag])
 					: $mapper->removeFlag($client, $mailbox, [$uid], MailFlagRequest::FLAGS[$flag]);
@@ -102,7 +105,7 @@ class MailFlagStore {
 			throw $e;
 		} catch (\Throwable $e) {
 			// A server, network or protocol failure of the Mail app: never its message, which can carry mailbox data.
-			throw new ToolFailure(MailFlagMessages::unavailable(), 0, $e);
+			throw $attempted ? new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $e) : new ToolFailure(MailFlagMessages::unavailable(), 0, $e);
 		} finally {
 			try {
 				$client?->logout();

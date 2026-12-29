@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Files\Presentation\CreationMessages;
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Lock\LockedException;
@@ -207,7 +208,7 @@ final class ProtectedFileDestination implements NewFileDestination {
 		} catch (Throwable) {
 			if ((new NewFileVisibility($this->visibility))->of($target['folder'], $target['name']) === NewFileVisibility::HIDDEN) {
 				// The file the actor just wrote is now hidden from MCP: the answer is the opaque one of any hidden item.
-				throw new ToolFailure(CommonMessages::notFound());
+				throw new UncertainWriteFailure(CommonMessages::notFound());
 			}
 			// The file was written: whatever else stops its read-back, an unreadable policy included, leaves it uncertain
 			// and named, never a refusal or a 503 that hides it.

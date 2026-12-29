@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
@@ -170,7 +171,7 @@ final class FolderCreator {
 				throw $e;
 			}
 			$reason = $e instanceof ToolFailure ? $e->getMessage() : ReorganizationMessages::moveFailed();
-			throw new ToolFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure($created), 0, $e);
+			throw new UncertainWriteFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure($created), 0, $e);
 		}
 		return $created;
 	}

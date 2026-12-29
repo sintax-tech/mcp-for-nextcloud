@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 use OCA\Mcp\Modules\Files\Reorganization\CopyMoveContext;
@@ -61,7 +62,7 @@ final class MoveHandler {
 			}
 			return CrossStorageOutcome::failed($root, $receipt, $check->to, $this->context->reorganization, CrossStorageOutcome::reason($e));
 		}
-		$this->context->visibilityGuard?->assertVisible($moved);
+		UncertainWriteFailure::after(fn () => $this->context->visibilityGuard?->assertVisible($moved));
 		$idAfter = (int)$moved->getId();
 		$metadataAfter = $check->crossStorage ? $this->context->crossSnapshot($moved, $userId) : [];
 		return [

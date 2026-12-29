@@ -34,7 +34,7 @@ final class CreateGroupHandler {
 	 * @throws PolicyUnavailable when policy scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_create_group', function () use ($arguments, $userId): array {
+		return $this->errors->write('talk_create_group', function () use ($arguments, $userId): array {
 			$name = GroupCreator::normalizeName((string)($arguments['name'] ?? ''));
 			$participants = $this->arguments->participantIds($arguments);
 

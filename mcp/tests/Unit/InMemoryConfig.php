@@ -140,7 +140,7 @@ final class InMemoryConfig {
 			new \OCA\Mcp\Db\GroupGrantsMapper($db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($db, $writer, $life, new \Psr\Log\NullLogger()),
 			$mock(\OCP\App\IAppManager::class), $logs, new \OCA\Mcp\Db\ResourceScopeMapper($db),
-			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($mock(NewsAvailability::class), $mock(ActivityAvailability::class), $mock(\OCA\Mcp\Access\Grants\TablesAvailability::class)));
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($mock(NewsAvailability::class), $mock(ActivityAvailability::class), $mock(\OCA\Mcp\Access\Grants\TablesAvailability::class), $mock(\OCA\Mcp\Access\Grants\FormsAvailability::class)));
 	}
 
 	/**

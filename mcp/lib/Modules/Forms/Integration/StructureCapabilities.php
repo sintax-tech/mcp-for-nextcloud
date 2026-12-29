@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Forms\Integration;
 
 use Closure;
+use OCA\Mcp\Access\Grants\FormsAvailability;
 use OCA\Mcp\Modules\Forms\FormsVersionProfiles;
 use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Platform\Compat\AppEnablement;
@@ -20,7 +21,7 @@ use OCP\Util;
  * It reads only the app version, the Nextcloud major and class/method/constant existence, without building any Forms
  * service, touching the database, the network or a session. Exceptions are turned into false by the CapabilityRegistry.
  */
-final class StructureCapabilities implements CapabilityProbe {
+final class StructureCapabilities implements CapabilityProbe, FormsAvailability {
 	/** Capability key the seven structure tools require. */
 	public const KEY = 'forms.native_structure_api';
 	/** Native members the structure flow calls, by class. */
@@ -41,6 +42,37 @@ final class StructureCapabilities implements CapabilityProbe {
 	}
 
 	/** {@inheritDoc} */
+	public function capabilityReason(): ?array {
+		$operations = ['create', 'edit'];
+		try {
+			if (!AppEnablement::forAnyone($this->apps, 'forms')) {
+				return null;
+			}
+			$version = (string)$this->apps->getAppVersion('forms');
+			$major = $this->serverMajor();
+			if ($version === '' || FormsVersionProfiles::supportsServer($version, $major)) {
+				return null;
+			}
+			return [
+				'code' => 'forms_version',
+				'version' => $version,
+				'supportedVersions' => array_values(array_filter(
+					array_keys(FormsVersionProfiles::PROFILES),
+					static fn (string $pin): bool => FormsVersionProfiles::supportsServer($pin, $major),
+				)),
+				'operations' => $operations,
+			];
+		} catch (\Throwable) {
+			return ['code' => 'forms_capability_unknown', 'operations' => $operations];
+		}
+	}
+
+	/** @return int Installed Nextcloud major. */
+	private function serverMajor(): int {
+		return $this->nextcloudMajor ?? (int)Util::getVersion()[0];
+	}
+
+	/** {@inheritDoc} */
 	public function keys(): array {
 		return [self::KEY];
 	}
@@ -51,7 +83,7 @@ final class StructureCapabilities implements CapabilityProbe {
 			return false;
 		}
 		$version = (string)$this->apps->getAppVersion('forms');
-		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
+		$major = $this->serverMajor();
 		if (!FormsVersionProfiles::supportsServer($version, $major) || !AppEnablement::forAnyone($this->apps, 'forms')) {
 			return false;
 		}

@@ -68,7 +68,7 @@ final class GroupScopeOperationTest extends TestCase {
 			new MembershipReader($this->manager), new GroupSourceClassifier($this->manager),
 			new GroupGrantsMapper($this->fx->db), $life,
 			new GroupTrustObserver($this->fx->db, $writer, $life, $this->createMock(LoggerInterface::class)),
-			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($this->createStub(NewsAvailability::class), $this->createStub(ActivityAvailability::class), $this->createStub(\OCA\Mcp\Access\Grants\TablesAvailability::class)));
+			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($this->createStub(NewsAvailability::class), $this->createStub(ActivityAvailability::class), $this->createStub(\OCA\Mcp\Access\Grants\TablesAvailability::class), $this->createStub(\OCA\Mcp\Access\Grants\FormsAvailability::class)));
 	}
 
 	/**

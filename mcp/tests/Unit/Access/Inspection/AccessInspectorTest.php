@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Inspection\AccessInspector as I;
 use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\TablesAvailability;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
+use OCA\Mcp\Access\Grants\FormsAvailability;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -20,6 +21,7 @@ use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarAccess;
 use OCA\Mcp\Modules\Activity\Integration\ActivityCapabilities;
 use OCA\Mcp\Modules\Activity\Integration\ActivitySurface;
+use OCA\Mcp\Modules\Forms\Integration\StructureCapabilities;
 use OCP\App\IAppManager;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
@@ -50,10 +52,10 @@ final class AccessInspectorTest extends TestCase {
 	}
 
 	/** Builds the inspector with the requested installation capabilities. */
-	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null): I {
+	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null, ?FormsAvailability $forms = null): I {
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->fx->tree->rootFolder() : throw new NotFoundException());
-		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables);
+		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables, $forms);
 		return new I($resolver, $root, $this->fx->guard,
 			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()),
 			new \OCA\Mcp\Access\ResourceScope\FilesScope($this->fx->policy($this->writer), $this->fx->guard, $this->fx->tree->filesystemRoot()));
@@ -129,6 +131,40 @@ final class AccessInspectorTest extends TestCase {
 		foreach (['read', 'create', 'edit'] as $operation) {
 			self::assertTrue($rows['tables.' . $operation]['allowed']);
 		}
+	}
+
+	/** Reports unproven Forms writes independently of authorized reads and results. */
+	public function testFormsVersionHasAnOperationScopedReason(): void {
+		$apps = $this->createStub(IAppManager::class);
+		$version = '5.5.3';
+		$apps->method('getAppVersion')->willReturnCallback(static function () use (&$version): string { return $version; });
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$probe = new StructureCapabilities($apps, 35, static fn (): bool => true);
+		$this->inspector = $this->inspector(forms: $probe);
+		foreach (['read', 'results', 'create', 'edit'] as $operation) {
+			$this->fx->config->user['alice']['mcp']['grant_forms_' . $operation] = '1';
+		}
+
+		$data = $this->inspector->effective('alice');
+		self::assertSame([
+			'code' => 'forms_version',
+			'version' => '5.5.3',
+			'supportedVersions' => ['5.3.0', '5.3.7', '5.4.0', '5.4.1', '5.4.2', '5.4.3', '5.4.4', '5.4.5', '5.4.6', '5.5.0', '5.5.1', '5.5.2'],
+			'operations' => ['create', 'edit'],
+		], $data['capabilityReasons']['forms']);
+		self::assertFalse($probe->supports(StructureCapabilities::KEY));
+		$rows = $this->effective();
+		foreach (['create', 'edit'] as $operation) {
+			self::assertFalse($rows['forms.' . $operation]['allowed']);
+			self::assertSame('forms_version', $rows['forms.' . $operation]['blockingGate']);
+		}
+		foreach (['read', 'results'] as $operation) {
+			self::assertTrue($rows['forms.' . $operation]['allowed']);
+		}
+
+		$version = '5.5.2';
+		self::assertArrayNotHasKey('forms', $this->inspector->effective('alice')['capabilityReasons'] ?? []);
+		self::assertTrue($probe->supports(StructureCapabilities::KEY));
 	}
 
 	public function testT9EveryCatalogOperationHasItsFirstGateAndItsResolvedGrant(): void {

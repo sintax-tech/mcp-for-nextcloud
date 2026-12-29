@@ -28,7 +28,13 @@ class CreatePolicyBoundary {
 		try {
 			$context = $this->resolver->begin($uid, [], [], false);
 			try {
-				if ($context->resolveEffective('forms', 'create')->allowed !== true) { throw new ToolFailure(CreateFormMessages::userDenied()); }
+				$result = $context->resolveEffective('forms', 'create');
+				if ($result->blockingGate === 'forms_version') {
+					throw new ToolFailure(CreateFormMessages::unsupportedVersion($context->capabilityReasons()['forms']['version']));
+				}
+				if ($result->allowed !== true) {
+					throw new ToolFailure(CreateFormMessages::userDenied());
+				}
 			} finally { $context->close(); }
 		} catch (ToolFailure $error) {
 			throw $error;

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi\Forms;
 use OCA\Mcp\Modules\Forms\Creation\CreateFormTypes;
 use OCA\Mcp\Modules\Forms\FormsVersionProfiles;
 use OCA\Mcp\Modules\Forms\Reading\ResultsTypes;
+use OCA\Mcp\Modules\Forms\Restructuring\QuestionTypes;
 use PHPUnit\Framework\TestCase;
 
 /** Compares the consumed native API across the official Forms release artifacts. */
@@ -46,5 +47,6 @@ final class FormsModernSourceContractTest extends TestCase {
 			self::assertEqualsCanonicalizing($read, $native, $version);
 		}
 		self::assertNotContains('datepoll', CreateFormTypes::SUPPORTED);
+		self::assertNotContains('datepoll', QuestionTypes::CREATABLE);
 	}
 }

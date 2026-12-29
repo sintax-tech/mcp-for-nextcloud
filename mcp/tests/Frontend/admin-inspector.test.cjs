@@ -448,28 +448,37 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 	assert.equal(popover.inheritedLine(), 'translated:Inherits: translated:Prepare meetings (translated:Default)')
 })
 
-for (const [granted, level] of [[false, 'None'], [true, 'Full']]) {
-	test(`partial Tables compatibility keeps the ${level} level and identifies the affected operations`, async () => {
-		const affected = ['schema', 'share']
-		const operations = ['read', 'create', 'edit', ...affected].map((operation) => {
-			const limited = affected.includes(operation)
-			const allowed = granted && !limited
-			return row('tables', operation, allowed, limited ? 'tables_version' : granted ? null : 'grant', 'default',
-				{ grant: { allowed: granted, source: 'default', groupIds: [] } })
+for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
+	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share'] },
+	{ module: 'forms', label: 'Forms', fullLevel: 'Read and write forms and read responses', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit'] },
+]) {
+	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {
+		test(`partial ${label} compatibility keeps the ${level} level and identifies the affected operations`, async () => {
+			const code = `${module}_version`
+			const operations = [...unaffected, ...affected].map((operation) => {
+				const limited = affected.includes(operation)
+				const allowed = granted && !limited
+				return row(module, operation, allowed, limited ? code : granted ? null : 'grant', 'default',
+					{ grant: { allowed: granted, source: 'default', groupIds: [] } })
+			})
+			const capabilityReasons = { [module]: { code, version, supportedVersions: [supported], operations: affected } }
+			const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+			ui.ids['mcp-inspector-user'].value = 'alice'
+			await ui.submit('mcp-inspector-form')
+			const access = ui.ids['mcp-inspector-access']
+			const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module')
+			assert.ok(summary.textContent.startsWith(`${label} ${level} `), summary.textContent)
+			assert.ok(summary.textContent.includes(`Unavailable operations: ${affected.join(', ')}. ${label} ${version}`), summary.textContent)
+			assert.ok(summary.textContent.includes(`Supported versions: ${supported}`), summary.textContent)
+			const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
+			for (const [result, reason] of rows.slice(0, unaffected.length)) {
+				assert.equal(result.textContent, granted ? 'Allowed' : 'Blocked')
+				assert.equal(reason.textContent, granted ? '—' : 'Not granted.')
+			}
+			for (const [result, reason] of rows.slice(unaffected.length)) {
+				assert.equal(result.textContent, 'Blocked')
+				assert.ok(reason.textContent.includes(`${label} ${version}`), reason.textContent)
+			}
 		})
-		const capabilityReasons = { tables: { code: 'tables_version', version: '2.5.1', supportedVersions: ['2.5.0'], operations: affected } }
-		const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
-		ui.ids['mcp-inspector-user'].value = 'alice'
-		await ui.submit('mcp-inspector-form')
-		const access = ui.ids['mcp-inspector-access']
-		const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module')
-		assert.match(summary.textContent, new RegExp(`^Tables ${level} `))
-		assert.match(summary.textContent, /Unavailable operations: schema, share\. Tables 2\.5\.1/)
-		assert.match(summary.textContent, /Supported versions: 2\.5\.0/)
-		const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
-		assert.equal(rows[0][0].textContent, granted ? 'Allowed' : 'Blocked')
-		assert.equal(rows[0][1].textContent, granted ? '—' : 'Not granted.')
-		assert.match(rows[3][1].textContent, /Tables 2\.5\.1/)
-		assert.match(rows[4][1].textContent, /Tables 2\.5\.1/)
-	})
+	}
 }

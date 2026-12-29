@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Access\Grants\ActivityAvailability;
+use OCA\Mcp\Access\Grants\FormsAvailability;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Grants\TablesAvailability;
 
@@ -17,11 +18,13 @@ final class ModuleCapabilityReasons {
 	 * @param NewsAvailability $news News availability port.
 	 * @param ActivityAvailability $activity Activity availability port.
 	 * @param TablesAvailability $tables Tables availability port.
+	 * @param FormsAvailability $forms Forms availability port.
 	 */
 	public function __construct(
 		private NewsAvailability $news,
 		private ActivityAvailability $activity,
 		private TablesAvailability $tables,
+		private FormsAvailability $forms,
 	) {}
 
 	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>}> By module. */
@@ -39,6 +42,9 @@ final class ModuleCapabilityReasons {
 		}
 		if (($tables = $this->tables->capabilityReason()) !== null) {
 			$reasons['tables'] = $tables;
+		}
+		if (($forms = $this->forms->capabilityReason()) !== null) {
+			$reasons['forms'] = $forms;
 		}
 		return $reasons;
 	}

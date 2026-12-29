@@ -111,7 +111,11 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame(['Second', 'First'], array_column(array_column($read()['questions'], null, 'id')[$choice]['options'], 'text'));
 			$flow->confirm('forms_delete_question', ['form_id' => $id, 'question_id' => $extra], 'forms', 'edit', $snapshot);
 			self::assertSame([$first, $choice], array_column($read()['questions'], 'id'));
-			self::assertSame(0, Server::get(\OCA\Forms\Db\QuestionMapper::class)->findById($extra)->getOrder());
+			$orders = [];
+			foreach (Server::get(\OCA\Forms\Db\QuestionMapper::class)->findByForm($id, true) as $question) {
+				$orders[$question->getId()] = $question->getOrder();
+			}
+			self::assertSame(0, $orders[$extra] ?? null, 'The deleted question is retained in native history');
 			self::assertSame($this->uid, Server::get(\OCA\Forms\Db\FormMapper::class)->findById($id)->getLockedBy(), 'The native editing lock belongs to the OAuth actor');
 			self::assertSame($privateBefore, hash('sha256', json_encode($fixture->api($other->getUID(), 'GET', "forms/$foreign"), JSON_THROW_ON_ERROR)), 'The private control form is unchanged');
 			self::assertSame($filesBefore, [$snapshot()[1], $snapshot()[2]], 'Text/choice operations create no native Files artifact');

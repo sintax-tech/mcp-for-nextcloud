@@ -23,10 +23,24 @@ class EditPolicyBoundary {
 	 * @return void
 	 */
 	public function assertAllowed(string $uid): void {
+		$unsupportedVersion = null;
 		try {
 			$context = $this->resolver->begin($uid, [], [], false);
-			try { if ($context->resolveEffective('forms', 'edit')->allowed !== true) { throw new ToolFailure(EditMessages::refused()); } }
-			finally { $context->close(); }
-		} catch (\Throwable $error) { throw new ToolFailure(EditMessages::refused(), 0, $error); }
+			try {
+				$result = $context->resolveEffective('forms', 'edit');
+				if ($result->blockingGate === 'forms_version') {
+					$unsupportedVersion = $context->capabilityReasons()['forms']['version'];
+				} elseif ($result->allowed !== true) {
+					throw new ToolFailure(EditMessages::refused());
+				}
+			} finally {
+				$context->close();
+			}
+		} catch (\Throwable $error) {
+			throw new ToolFailure(EditMessages::refused(), 0, $error);
+		}
+		if ($unsupportedVersion !== null) {
+			throw new ToolFailure(EditMessages::unsupportedVersion($unsupportedVersion));
+		}
 	}
 }

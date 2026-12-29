@@ -20,6 +20,7 @@ final class FormsMessages {
 		. "\n  - 5.3.0, 5.3.7, 5.4.0–5.4.6 and 5.5.0–5.5.2: create private forms, edit existing questions/options and change their structure where the native API supports it."
 		. "\n  - 5.4.2–5.5.2 among the listed releases: changing a question type is refused. If appropriate, add a new question of the desired type and keep the original to preserve its answers."
 		. "\n  - Forms 5.5.0–5.5.2: existing date poll questions and their responses can be read. Create date polls in Forms."
+		. "\n  - If the installed release has no write profile, the access inspector lists the supported versions for creation and editing."
 		. "\n  - Locked form: wait for the editing lock to expire. Archived form: review its state in Forms. Changed plan: review the replacement before confirming."
 		. "\n  - Stale list cursor or oversized list: start without the cursor and reduce the limit if needed. Oversized form structure: open the form in Forms.";
 

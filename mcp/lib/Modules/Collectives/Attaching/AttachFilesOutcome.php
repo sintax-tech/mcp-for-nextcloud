@@ -26,8 +26,10 @@ final class AttachFilesOutcome {
 	public ?int $folderId;
 	/** Why the call stopped before every item was tried, null when it did not. */
 	public ?\Throwable $cause = null;
+	/** @var array<int, string> attachment names of the verified copies, by item */
+	public array $copies = [];
 	private string $folder;
-	/** @var list<string> Markdown of the verified copies, in order */
+	/** @var array<int, string> Markdown of the verified copies, by item */
 	private array $markdown = [];
 
 	/** @param list<string> $names attachment names, in order @param int|null $folderId folder the plan found */
@@ -46,7 +48,8 @@ final class AttachFilesOutcome {
 	/** @param int $index item @param array<string,mixed> $copy verified receipt of {@see \OCA\Mcp\Modules\Collectives\Integration\PageAttachments::create()} */
 	public function applied(int $index, array $copy): void {
 		$this->receipt->applied($index, array_intersect_key($copy, array_flip(['name', 'size', 'mimetype', 'markdown'])));
-		$this->markdown[] = $copy['markdown'];
+		$this->copies[$index] = $copy['name'];
+		$this->markdown[$index] = $copy['markdown'];
 	}
 
 	/** @param \Throwable $cause what ended the call @param string $reason client-safe reason @return bool always false: no further item starts */
@@ -61,8 +64,18 @@ final class AttachFilesOutcome {
 		return $this->receipt->untouched() && in_array($this->folder, [self::EXISTING, self::MISSING], true);
 	}
 
-	/** @param array<string,mixed> $facts the page the list belongs to @return array<string,mixed> the receipt */
-	public function toArray(array $facts): array {
-		return $this->receipt->toArray($facts + ['attachment_folder' => $this->folder, 'markdown' => implode("\n\n", $this->markdown)]);
+	/**
+	 * @param array<string,mixed> $facts the page the list belongs to
+	 * @param list<int>|null $concealed items whose copy may not be shown any more, null when the page may not either
+	 * @return array<string,mixed> the receipt, with only counts and positions for whatever is hidden now
+	 */
+	public function toArray(array $facts, ?array $concealed): array {
+		if ($concealed === null) {
+			$this->receipt->conceal(null);
+			return $this->receipt->toArray();
+		}
+		$this->receipt->conceal($concealed);
+		return $this->receipt->toArray($facts + ['attachment_folder' => $this->folder,
+			'markdown' => implode("\n\n", array_diff_key($this->markdown, array_flip($concealed)))]);
 	}
 }

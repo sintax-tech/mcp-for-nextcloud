@@ -12,7 +12,7 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
-use OCA\Mcp\Platform\FileAccess\{ActorRoot, CommonMessages, ExclusiveLocking, FileNameTaken, LockAwareWrite, NewFileDestination, NodeAccess};
+use OCA\Mcp\Platform\FileAccess\{ActorRoot, CommonMessages, ExclusiveLocking, FileNameTaken, LockAwareWrite, NewFileDestination};
 use OCP\Files\{File, Folder, IFilenameValidator, InvalidPathException, NotFoundException, NotPermittedException};
 use OCP\IConfig;
 use OCP\Lock\ILockingProvider;
@@ -108,7 +108,7 @@ final class PageAttachments {
 	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag): array {
 		return $this->underPage($page, function () use ($uid, $page, $target, $bytes, $pageEtag): array {
 			$current = $this->unchanged($uid, $page, $target, $pageEtag);
-			$folder = $current['folder'] ?? $this->makeDirectory($current);
+			$folder = $current['folder'] ?? AttachmentFolder::make($current, $this->visibility);
 			return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
 		});
 	}
@@ -131,7 +131,9 @@ final class PageAttachments {
 				throw new AttachmentTargetChanged();
 			}
 			try {
-				return (int)$this->makeDirectory($current)->getId();
+				return (int)AttachmentFolder::make($current, $this->visibility)->getId();
+			} catch (AttachmentTargetChanged $taken) {
+				throw $taken;
 			} catch (ToolFailure $failure) {
 				// Nextcloud refused the folder itself; any other failure comes after the request.
 				throw $failure->getMessage() === AttachmentMessages::destinationReadOnly() ? $failure : new AttachmentFolderUnconfirmed();
@@ -146,6 +148,33 @@ final class PageAttachments {
 		$free = ($target['folder'] ?? $target['parent'])->getFreeSpace();
 		// A negative value means unknown or unlimited; the protected creation checks again under its lock.
 		return $free < 0 || $bytes <= $free;
+	}
+
+	/**
+	 * Which copies of a finished call may no longer be shown.
+	 *
+	 * @param File $page page of the copies, read now
+	 * @param array<int, string> $names attachment names by item
+	 * @return list<int> items whose copy, or whose folder, is hidden or gone
+	 * @throws ToolFailure when the page itself may not be shown
+	 */
+	public function concealed(File $page, array $names): array {
+		$this->visibility->clearCache();
+		$this->visibility->assertScopeReadable();
+		$this->visibility->assertVisible($page);
+		$parent = $page->getParent();
+		$this->visibility->assertVisible($parent);
+		$concealed = [];
+		foreach ($names as $index => $name) {
+			try {
+				$folder = $parent->get('.attachments.' . $page->getId());
+				$this->visibility->assertVisible($folder);
+				$this->visibility->assertVisible($folder->get($name));
+			} catch (\Throwable) {
+				$concealed[] = $index;
+			}
+		}
+		return $concealed;
 	}
 
 	/**
@@ -164,34 +193,29 @@ final class PageAttachments {
 	}
 
 	/**
+	 * A node keeps the ETag it was loaded with, so the page is looked up again now that its lock is held.
+	 *
 	 * @param string $uid authenticated actor
-	 * @param File $page admitted page
+	 * @param File $page admitted page, already locked
 	 * @param array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} $target approved destination
 	 * @param string $pageEtag approved page revision
 	 * @return array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} the same destination, inspected again
 	 * @throws AttachmentTargetChanged when it is no longer the approved one
 	 */
 	private function unchanged(string $uid, File $page, array $target, string $pageEtag): array {
-		$current = $this->inspect($uid, $page, $target['name']);
-		if ((string)$page->getEtag() !== $pageEtag || self::identity($current) !== self::identity($target)) {
+		try {
+			$locked = $page->getParent()->get($page->getName());
+		} catch (NotFoundException|NotPermittedException) {
+			throw new AttachmentTargetChanged();
+		}
+		if (!$locked instanceof File || $locked->getId() !== $page->getId() || (string)$locked->getEtag() !== $pageEtag) {
+			throw new AttachmentTargetChanged();
+		}
+		$current = $this->inspect($uid, $locked, $target['name']);
+		if (self::identity($current) !== self::identity($target)) {
 			throw new AttachmentTargetChanged();
 		}
 		return $current;
-	}
-
-	/** @param array{parent:Folder,directory:string} $target inspected destination without a folder @return Folder the created folder, visible */
-	private function makeDirectory(array $target): Folder {
-		try {
-			$folder = NodeAccess::mutate(
-				fn (): Folder => $target['parent']->newFolder($target['directory']),
-				$this->visibility,
-			);
-		} catch (NotPermittedException) {
-			throw new ToolFailure(AttachmentMessages::destinationReadOnly());
-		}
-		$this->visibility->clearCache();
-		$this->visibility->assertVisible($folder);
-		return $folder;
 	}
 
 	/**

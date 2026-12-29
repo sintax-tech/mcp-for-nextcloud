@@ -31,6 +31,8 @@ final class AttachmentRig {
 	public ?\Closure $afterRead = null;
 	/** Node the Files guard hides, by id. */
 	public ?int $hidden = null;
+	/** The real page destination. */
+	public readonly PageAttachments $attachments;
 
 	/** @param TestCase $test owner of the mocks @param CollectivesRig $rig module that gets these ports */
 	public function __construct(TestCase $test, CollectivesRig $rig) {
@@ -85,9 +87,10 @@ final class AttachmentRig {
 			}
 		});
 		$rig->bind(AttachmentFiles::class, $files);
-		$rig->bind(PageAttachments::class, new PageAttachments(new ActorRoot($tree->filesystemRoot(), $session), $visibility,
+		$this->attachments = new PageAttachments(new ActorRoot($tree->filesystemRoot(), $session), $visibility,
 			new FileTypeGuard(new FileWritePolicy($mock(IAppConfig::class), $mock(IDBConnection::class))), $mock(IFilenameValidator::class),
-			$sink, $config, $tree->locking, $mock(LockAwareWrite::class)));
+			$sink, $config, $tree->locking, $mock(LockAwareWrite::class));
+		$rig->bind(PageAttachments::class, $this->attachments);
 	}
 
 	/** @param int $count how many @return list<array{source_path:string}> new images of alice, as the tool takes them */

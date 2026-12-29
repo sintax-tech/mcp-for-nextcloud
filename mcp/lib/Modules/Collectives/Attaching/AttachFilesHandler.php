@@ -60,8 +60,8 @@ final class AttachFilesHandler {
 		$this->confirmation->confirm($arguments, $approved['plan']);
 		$outcome = new AttachFilesOutcome(array_column($approved['items'], 'name'), $approved['folder_id']);
 		foreach ($approved['items'] as $index => $item) {
-			if ($index > 0 && !$this->clock->allowsAnother($end)) {
-				$outcome->receipt->stop(BatchMessages::timeUp());
+			if (!$this->clock->allowsAnother($end)) {
+				$outcome->stop(new ToolFailure(BatchMessages::nothingInTime()), BatchMessages::timeUp());
 				break;
 			}
 			if (!$this->attach($uid, $approved, $index, $item, $outcome)) {
@@ -72,7 +72,7 @@ final class AttachFilesHandler {
 			throw $outcome->cause instanceof AttachmentTargetChanged ? new PlanChanged($this->plans->build($uid, $arguments)['plan']) : $outcome->cause;
 		}
 		return $outcome->toArray(['title' => $approved['plan']['page']['title'], 'collective_id' => $approved['plan']['collective_id'],
-			'page_id' => $approved['page_id']]);
+			'page_id' => $approved['page_id']], $this->destination->concealed($uid, $approved, $outcome->copies));
 	}
 
 	/**
@@ -89,13 +89,9 @@ final class AttachFilesHandler {
 			if ($item['source']['size'] > $limit) {
 				throw new ToolFailure(AttachmentMessages::noRoomInMemory());
 			}
-			$bytes = $this->read($uid, $item['source'], $limit, $refusal);
-			if ($bytes === null) {
-				$outcome->receipt->failed($index, $refusal);
-				return true;
-			}
+			$bytes = $this->read(fn (): array => $this->files->contents($uid, [$item['source']], $limit))[0];
 			$ready = $this->place($uid, $approved, $item, $outcome);
-		} catch (FileNameTaken|FileTypeDenied $failure) {
+		} catch (FileNameTaken|FileTypeDenied|SourceUnavailable $failure) {
 			$outcome->receipt->failed($index, $failure->getMessage());
 			return true;
 		} catch (ArgumentValidationException $failure) {
@@ -108,18 +104,30 @@ final class AttachFilesHandler {
 	}
 
 	/**
+	 * @template T
+	 * @param \Closure(): T $read one protected read of a source
+	 * @return T
+	 * @throws SourceUnavailable when the source refuses it
+	 */
+	private function read(\Closure $read): mixed {
+		try {
+			return NodeAccess::run($read);
+		} catch (ToolFailure $failure) {
+			throw new SourceUnavailable($failure->getMessage());
+		}
+	}
+
+	/**
+	 * The last look at a source, right before something is written because of it: grant, scope, exclusions, download
+	 * permission and revision.
+	 *
 	 * @param string $uid authenticated actor
 	 * @param array<string,mixed> $source approved source
-	 * @param int $limit byte ceiling now
-	 * @param string|null $refusal why the source cannot be read any more
-	 * @return string|null its bytes, or null with a refusal
+	 * @throws SourceUnavailable when it is no longer the approved one
 	 */
-	private function read(string $uid, array $source, int $limit, ?string &$refusal = null): ?string {
-		try {
-			return NodeAccess::run(fn (): array => $this->files->contents($uid, [$source], $limit))[0];
-		} catch (ToolFailure $failure) {
-			$refusal = $failure->getMessage();
-			return null;
+	private function assertSource(string $uid, array $source): void {
+		if ($this->read(fn (): array => $this->files->inspect($uid, [$source['path']])) !== [$source]) {
+			throw new SourceUnavailable(CommonMessages::notFound());
 		}
 	}
 
@@ -132,6 +140,7 @@ final class AttachFilesHandler {
 	 */
 	private function place(string $uid, array $approved, array $item, AttachFilesOutcome $outcome): array {
 		$ready = $this->destination->ready($uid, $approved, $item, $outcome->folderId);
+		$this->assertSource($uid, $item['source']);
 		if ($outcome->folderId !== null) {
 			return $ready;
 		}
@@ -141,7 +150,9 @@ final class AttachFilesHandler {
 			$outcome->folderRequested(null);
 			throw $failure;
 		}
-		return $this->destination->ready($uid, $approved, $item, $outcome->folderId);
+		$ready = $this->destination->ready($uid, $approved, $item, $outcome->folderId);
+		$this->assertSource($uid, $item['source']);
+		return $ready;
 	}
 
 	/**

@@ -59,4 +59,22 @@ final class AttachFilesDestination {
 		}
 		return ['page' => $page, 'target' => $target];
 	}
+
+	/**
+	 * Reads again what the receipt may still say, since access can end while the call runs.
+	 *
+	 * @param string $uid authenticated actor
+	 * @param array<string,mixed> $approved what {@see AttachFilesPlan::build()} answered
+	 * @param array<int,string> $names attachment names of the finished copies, by item
+	 * @return list<int>|null items whose copy may not be shown, or null when not even the page may
+	 */
+	public function concealed(string $uid, array $approved, array $names): ?array {
+		try {
+			$this->gateway->collective($approved['tree']->collectiveId, $uid, 'edit');
+			return $this->attachments->concealed($this->trees->file($approved['tree'], $approved['page_id'], $uid, 'edit'), $names);
+		} catch (\Throwable) {
+			// The copies are done: a page that cannot be checked is left out of the receipt, never the receipt itself.
+			return null;
+		}
+	}
 }

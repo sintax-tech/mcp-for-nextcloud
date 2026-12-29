@@ -12,9 +12,11 @@ use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanChanged};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Attaching\AttachmentBudget;
+use OCA\Mcp\Modules\Collectives\Integration\AttachmentTargetChanged;
 use OCA\Mcp\Modules\Collectives\Tools\AttachFiles;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
+use OCP\Files\{File, Folder};
 use OCP\IConfig;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\TestCase;
@@ -52,7 +54,7 @@ final class AttachFilesTest extends TestCase {
 		$text = (string)$this->rig->module()->renderPlan(self::TOOL, $plan);
 		$this->assertStringContainsString('Attach 19 files to page **Guide** (', $text);
 		$this->assertStringContainsString("\n- 19: **photo-19.png** from /Photos/photo-19.png (8 bytes)", $text);
-		$this->assertSame(19 + count($plan['notices']), substr_count($text, "\n- "));
+		$this->assertSame(19 + 1 + count($plan['notices']), substr_count($text, "\n- "), 'every file, the new folder and the notices');
 
 		$receipt = $this->confirm($arguments, $plan);
 		$this->assertSame(['total' => 19, 'applied' => 19, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 0], $receipt['batch']);
@@ -166,7 +168,7 @@ final class AttachFilesTest extends TestCase {
 				CollectivesScene::$collectives[7]['canEdit'] = false;
 			},
 		];
-		foreach ($changes as $change) {
+		foreach ($changes as $case => $change) {
 			$this->setUp();
 			$arguments = $this->arguments($this->ports->photos(3));
 			$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
@@ -175,7 +177,110 @@ final class AttachFilesTest extends TestCase {
 			$this->assertSame(['total' => 3, 'applied' => 1, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 2], $receipt['batch']);
 			$this->assertSame('The page or its attachment folder changed, or is no longer available.', $receipt['stopped']);
 			$this->assertSame(['photo-1.png'], $this->ports->written);
+			if ($case !== 1) {
+				$this->assertSame(['Guide', 'photo-1.png'], [$receipt['title'], $receipt['applied'][0]['label']]);
+				$this->assertSame($receipt['stopped'], $receipt['not_attempted'][1]['reason']);
+				continue;
+			}
+			$this->assertSame(['batch', 'message', 'stopped', 'applied', 'failed', 'uncertain', 'not_attempted'], array_keys($receipt));
+			$this->assertSame([[['index' => 0]], [['index' => 1], ['index' => 2]]], [$receipt['applied'], $receipt['not_attempted']],
+				'a page hidden meanwhile leaves only counts and positions');
 		}
+	}
+
+	/** @return void a copy hidden before the call ends keeps its position in the receipt and loses its name and Markdown */
+	public function testACopyHiddenMeanwhileIsNotNamed(): void {
+		$arguments = $this->arguments($this->ports->photos(2));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->ports->afterRead = function (string $path): void {
+			if ($path === '/Photos/photo-2.png') {
+				$this->ports->hidden = CollectivesScene::$tree->nodes[$this->directory . '/photo-1.png']['id'];
+			}
+		};
+		$receipt = $this->confirm($arguments, $plan);
+		$this->assertSame([2, ['index' => 0]], [$receipt['batch']['applied'], $receipt['applied'][0]]);
+		$this->assertSame([$receipt['applied'][1]['markdown'], 'Guide'], [$receipt['markdown'], $receipt['title']]);
+		$this->assertStringNotContainsString('photo-1', (string)json_encode($receipt));
+	}
+
+	/** @return void a folder somebody else makes at the last moment is never taken for the one of this call: the actor is asked again */
+	public function testAFolderMadeBySomebodyElseIsNeverAdopted(): void {
+		$tree = CollectivesScene::$tree;
+		$peer = null;
+		$tree->beforeDestination = function (string $path) use ($tree, &$peer): void {
+			if ($path === $this->directory) {
+				$peer ??= $tree->addFolder($path);
+			}
+		};
+		$arguments = $this->arguments($this->ports->photos(2));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->assertTrue($plan['creates_attachment_folder']);
+		$this->assertFalse($this->planChanged($arguments, $plan)['creates_attachment_folder']);
+		$this->assertNotNull($peer);
+		$this->assertSame([$peer, []], [$tree->nodes[$this->directory]['id'], $this->ports->written]);
+
+		unset($tree->nodes[$this->directory]);
+		$peer = null;
+		$single = ['collective_id' => 7, 'page_id' => CollectivesScene::$ids['Guide.md'], 'source_path' => '/Photos/photo-1.png'];
+		$plan = $this->rig->module()->preview('collectives_attach_file', $single, 'alice');
+		try {
+			$this->rig->module()->call('collectives_attach_file', $single + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+			$this->fail('A folder made by somebody else was adopted');
+		} catch (ToolFailure $refusal) {
+			$this->assertSame(CommonMessages::notFound(), $refusal->getMessage());
+		}
+		$this->assertSame([], $this->ports->written);
+	}
+
+	/** @return void a source refused between its read and the write, as when its download is revoked, is not attached nor worth a folder */
+	public function testASourceRefusedAfterItsReadIsNotAttached(): void {
+		$revoke = function (string $path): void {
+			if ($path === '/Photos/photo-1.png') {
+				$this->ports->unreadable = [$path];
+			}
+		};
+		$arguments = $this->arguments($this->ports->photos(1));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->ports->afterRead = $revoke;
+		$receipt = $this->confirm($arguments, $plan);
+		$this->assertSame([1, 'missing', []], [$receipt['batch']['failed'], $receipt['attachment_folder'], $this->ports->written]);
+		$this->assertArrayNotHasKey($this->directory, CollectivesScene::$tree->nodes);
+
+		$this->setUp();
+		$arguments = $this->arguments($this->ports->photos(3));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->ports->afterRead = $revoke;
+		$receipt = $this->confirm($arguments, $plan);
+		$this->assertSame([[0], [1, 2]], [array_column($receipt['failed'], 'index'), array_column($receipt['applied'], 'index')]);
+		$this->assertSame(CommonMessages::notFound(), $receipt['failed'][0]['reason']);
+		$this->assertSame(['photo-2.png', 'photo-3.png'], $this->ports->written);
+	}
+
+	/** @return void a page saved after it was loaded is noticed under its lock, although the loaded node still has the old ETag */
+	public function testAStalePageIsNoticedUnderTheLock(): void {
+		$tree = CollectivesScene::$tree;
+		$guide = CollectivesScene::ROOT . '/Guide.md';
+		$etag = $tree->nodes[$guide]['etag'];
+		$page = $this->createMock(File::class);
+		$page->method('getId')->willReturn(CollectivesScene::$ids['Guide.md']);
+		$page->method('getName')->willReturn('Guide.md');
+		$page->method('getEtag')->willReturn($etag);
+		$page->method('isUpdateable')->willReturn(true);
+		$page->method('getParent')->willReturnCallback(static fn (): Folder => $tree->node(CollectivesScene::ROOT));
+		$page->method('lock')->willReturnCallback(static function () use ($tree, $guide): void {
+			$tree->nodes[$guide]['etag'] = 'saved';
+		});
+		$target = $this->ports->attachments->inspect('alice', $page, 'a.png');
+		foreach ([fn (): array => $this->ports->attachments->create('alice', $page, $target, 'bytes', $etag),
+			fn (): int => $this->ports->attachments->createFolder('alice', $page, $target, $etag)] as $write) {
+			try {
+				$write();
+				$this->fail('A stale page was accepted');
+			} catch (AttachmentTargetChanged) {
+				$this->assertSame([], $this->ports->written);
+			}
+		}
+		$this->assertArrayNotHasKey($this->directory, $tree->nodes);
 	}
 
 	/** @return void a source or a page that changed after the plan gives a new plan and writes nothing */
@@ -219,6 +324,24 @@ final class AttachFilesTest extends TestCase {
 		$receipt = $this->confirm($arguments, $plan);
 		$this->assertSame(['total' => 5, 'applied' => 3, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 2], $receipt['batch']);
 		$this->assertSame('The time for this call ran out.', $receipt['stopped']);
+	}
+
+	/** @return void a check that used up the time leaves none for the first file either: a refusal, with nothing written */
+	public function testASlowCheckLeavesNoTimeForTheFirstFile(): void {
+		$now = 0.0;
+		$this->rig->bind(BatchClock::class, new BatchClock(static function () use (&$now): float {
+			return $now += 45;
+		}, 0));
+		$arguments = $this->arguments($this->ports->photos(2));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		try {
+			$this->confirm($arguments, $plan);
+			$this->fail('A file was started without time');
+		} catch (ToolFailure $refusal) {
+			$this->assertSame('The time for this call ran out. Nothing was changed.', $refusal->getMessage());
+		}
+		$this->assertSame([], $this->ports->written);
+		$this->assertArrayNotHasKey($this->directory, CollectivesScene::$tree->nodes);
 	}
 
 	/** @return void the ceiling of one copy is read again before each file: when it no longer fits, the call stops without trying it */

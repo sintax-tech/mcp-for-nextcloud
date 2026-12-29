@@ -7,77 +7,102 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Mcp\Activity;
 
+use OCA\Mcp\AppInfo\Application;
 use OCA\Mcp\Mcp\Activity\WriteOutcome;
 use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
+use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\ToolTitles;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Walks every write of the published catalog and reads the answer its recorded transcript holds for a confirmed call.
- * A new write tool without a recorded answer fails here, so nobody can add one whose outcome was never looked at.
+ * Every write tool the modules define has its signals classified by hand in {@see WriteSignals}. A new write without
+ * an entry fails here, and so does an entry whose signal is read as another outcome.
  */
 final class CatalogOutcomeTest extends TestCase {
-	private const CONTRACT = __DIR__ . '/../../Contract';
+	private const LIB = __DIR__ . '/../../../../lib';
 
-	/** Tools whose answer is a one-time link: the file changes later, outside the call. */
-	private const LINKS = ['files_checkout', 'files_upload'];
-
-	/** Writes the recorded discovery leaves out because of an optional dependency. */
-	private const OPTIONAL = ['routines_create_mail_card'];
-
-	/** Native snapshots both status tools answer with; their transcripts record the calls and not the answer. */
-	private const STATUS = ['status' => 'dnd', 'message' => 'At the desk', 'message_id' => null, 'removed_backup' => true];
-
-	public function testEveryWriteOfTheCatalogHasAClassifiedAnswer(): void {
-		$answers = self::answers();
-		$reader = new WriteOutcomeReader();
-		$writes = self::writes();
-		self::assertGreaterThan(100, count($writes));
-		foreach ($writes as $tool) {
-			self::assertNotEmpty($answers[$tool] ?? [], $tool . ' has no recorded answer of a confirmed call');
-			foreach ($answers[$tool] as $answer) {
-				if (($answer['isError'] ?? false) === true) {
-					self::assertSame(WriteOutcome::Nothing, $reader->result($answer), $tool . ' refused');
-					continue;
-				}
-				self::assertSame(in_array($tool, self::LINKS, true) ? WriteOutcome::Nothing : WriteOutcome::Written,
-					$reader->result($answer), $tool . ' confirmed');
-			}
-			self::assertNotSame([], array_filter($answers[$tool], static fn (array $answer): bool => ($answer['isError'] ?? false) !== true), $tool . ' has only refusals');
+	public function testEveryWriteToolIsClassifiedAndNothingElseIs(): void {
+		$tools = array_keys(self::writes());
+		self::assertGreaterThan(100, count($tools));
+		self::assertSame([], array_values(array_diff($tools, array_keys(WriteSignals::TOOLS))), 'writes without an entry in WriteSignals');
+		self::assertSame([], array_values(array_diff(array_keys(WriteSignals::TOOLS), $tools)), 'entries of tools that no longer exist');
+		foreach ($tools as $tool) {
 			self::assertNotNull(ToolTitles::known($tool), $tool . ' has no title for its event');
 		}
 	}
 
-	/** @return list<string> names of every published write */
-	private static function writes(): array {
-		$golden = self::json(self::CONTRACT . '/golden/discovery.all-on.json');
-		$tools = array_filter($golden['tools/list']['body']['result']['tools'],
-			static fn (array $tool): bool => ($tool['annotations']['readOnlyHint'] ?? false) !== true);
-		return [...array_values(array_column($tools, 'name')), ...self::OPTIONAL];
+	public function testEachSignalOfEachToolIsReadAsItsOutcome(): void {
+		$reader = new WriteOutcomeReader();
+		foreach (WriteSignals::TOOLS as $tool => $signals) {
+			self::assertSame(WriteOutcome::Written, $reader->result(ToolResult::json(['id' => 1])), $tool);
+			foreach ($signals as $signal) {
+				[$outcome, $receipt] = WriteSignals::SIGNALS[$signal];
+				self::assertSame($outcome, $reader->result(ToolResult::json($receipt + ['id' => 1])), $tool . ': ' . $signal);
+			}
+		}
+		self::assertSame([], array_diff(array_keys(WriteSignals::SIGNALS), array_merge(...array_values(WriteSignals::TOOLS))), 'signals no tool emits');
 	}
 
-	/** @return array<string, list<array<string, mixed>>> answers of confirmed calls by tool */
-	private static function answers(): array {
-		$answers = ['status_set_type' => [ToolResult::json(self::STATUS)], 'status_set_message' => [ToolResult::json(self::STATUS)]];
-		foreach (glob(self::CONTRACT . '/effects/*.json') as $file) {
-			$transcript = self::json($file);
-			$tool = $transcript['tool'] ?? null;
-			if (is_string($tool) && is_array($transcript['receipt'] ?? null)) {
-				$answers[$tool][] = ToolResult::json($transcript['receipt']);
+	/** The list describes the code: a signal is written somewhere in the module, or in what the modules share. */
+	public function testTheListedSignalsExistInTheSourceOfTheModule(): void {
+		$shared = self::source('/Platform') . self::source('/Mcp/Confirmation') . self::source('/Modules/Files');
+		foreach (self::writes() as $tool => $module) {
+			$source = $shared . self::source('/Modules/' . $module);
+			foreach (WriteSignals::TOOLS[$tool] ?? [] as $signal) {
+				$receipt = WriteSignals::SIGNALS[$signal][1];
+				array_walk_recursive($receipt, static function (mixed $value, int|string $key) use ($source, $tool, $signal): void {
+					if (is_string($key) && !in_array($key, ['id', 'from'], true)) {
+						self::assertStringContainsString("'" . $key . "'", $source, $tool . ': ' . $signal);
+					}
+					if (is_string($value) && in_array($key, ['status', 'outcome'], true)) {
+						self::assertStringContainsString("'" . $value . "'", $source, $tool . ': ' . $signal);
+					}
+				});
 			}
-			foreach ($transcript['steps'] ?? [] as $step) {
-				$result = $step['response']['body']['result'] ?? null;
-				if (is_string($tool) && ($step['step'] ?? null) === 'confirmed' && is_array($result)) {
-					$answers[$tool][] = $result;
+		}
+	}
+
+	/** A shared place asks once more: a schema with confirm_shared and an entry without that answer disagree. */
+	public function testTheSharedConfirmationFollowsTheSchema(): void {
+		foreach (self::definitions() as [$module, $definition]) {
+			$schema = json_decode((string)json_encode($definition['inputSchema']), true);
+			$signals = WriteSignals::TOOLS[$definition['name']] ?? [];
+			// A routine turns the shared question of its steps into a refusal.
+			$asks = in_array($module === 'Routines' ? 'refused' : 'shared', $signals, true);
+			self::assertSame(isset($schema['properties']['confirm_shared']), $asks, $definition['name']);
+		}
+	}
+
+	/** @return array<string, string> directory of the module by write tool */
+	private static function writes(): array {
+		$tools = [];
+		foreach (self::definitions() as [$module, $definition]) {
+			$tools[$definition['name']] = $module;
+		}
+		return $tools;
+	}
+
+	/** @return list<array{string, array<string, mixed>}> every write the modules define, optional ones included */
+	private static function definitions(): array {
+		$writes = [];
+		foreach (Application::MODULES as $class) {
+			$module = explode('\\', substr($class, strlen('OCA\\Mcp\\Modules\\')))[0];
+			foreach ((new \ReflectionClass($class))->newInstanceWithoutConstructor()->definitions() as $definition) {
+				if (WriteGate::isWrite($definition)) {
+					$writes[] = [$module, $definition];
 				}
 			}
 		}
-		return $answers;
+		return $writes;
 	}
 
-	/** @return array<array-key, mixed> decoded file */
-	private static function json(string $file): array {
-		return json_decode((string)file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+	/** @return string PHP source below a directory of lib */
+	private static function source(string $directory): string {
+		$source = '';
+		foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::LIB . $directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
+			$source .= $file->getExtension() === 'php' ? file_get_contents($file->getPathname()) : '';
+		}
+		return $source;
 	}
 }

@@ -28,7 +28,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), settings: t('mcp', 'manage form settings'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), settings: t('mcp', 'manage form settings'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), import_file: t('mcp', 'add rows from files'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).
@@ -47,8 +47,11 @@
 			if (gate === 'tables_version' && version) {
 				const versions = capability.supportedVersions
 				return versions?.length
-					? t('mcp', 'Tables {version} does not support schema, sharing and deletion tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
-					: t('mcp', 'Tables {version} does not support schema, sharing and deletion tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
+					? t('mcp', 'Tables {version} does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Tables {version} does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
+			}
+			if (gate === 'tables_import_version' && version && capability.supportedVersions?.length) {
+				return t('mcp', 'Tables {version} does not support importing files in MCP for Cloud. Supported versions: {versions}.', { version, versions: capability.supportedVersions.join(', ') })
 			}
 			if (gate === 'forms_version' && version) {
 				const versions = capability.supportedVersions
@@ -90,7 +93,8 @@
 				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),
 				tables_relation_api: t('mcp', 'The installed Tables app does not match the native API for relation columns.'),
 				tables_relation_version: t('mcp', 'Relation columns need Tables 2.4.0 or 2.5.0, which check the access to the related table.'),
-				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing and deletion tools in MCP for Cloud.'),
+				tables_import_version: t('mcp', 'The installed Tables version does not support importing files in MCP for Cloud.'),
+				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing, deletion and file importing tools in MCP for Cloud.'),
 				forms_clone_version: t('mcp', 'Forms duplication is available on Forms 5.5.2.'),
 				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),
 				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),

@@ -140,7 +140,7 @@ test('the packaged inspector lists the Tables versions supported on this server'
 	const tables = { code: 'tables_version', version: '2.5.1', supportedVersions: ['2.4.0', '2.5.0'] }
 	const context = { shown: { capabilityReasons: { tables } } }
 	page.OCA.Mcp.Admin.modules.inspector.wording(context)
-	assert.equal(context.gateText('tables_version', 'tables'), 'Tables 2.5.1 does not support schema, sharing and deletion tools in MCP for Cloud on this server. Supported versions: 2.4.0, 2.5.0.')
+	assert.equal(context.gateText('tables_version', 'tables'), 'Tables 2.5.1 does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. Supported versions: 2.4.0, 2.5.0.')
 	tables.supportedVersions = []
-	assert.equal(context.gateText('tables_version', 'tables'), 'Tables 2.5.1 does not support schema, sharing and deletion tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.')
+	assert.equal(context.gateText('tables_version', 'tables'), 'Tables 2.5.1 does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.')
 })

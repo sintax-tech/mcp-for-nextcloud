@@ -115,7 +115,7 @@ final class AccessInspectorTest extends TestCase {
 		$apps->method('isEnabledForAnyone')->willReturn(true);
 		$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		$this->inspector = $this->inspector(tables: $probe);
-		foreach (['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps'] as $operation) {
+		foreach (['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file'] as $operation) {
 			$this->fx->config->user['alice']['mcp']['grant_tables_' . $operation] = '1';
 		}
 		$data = $this->inspector->effective('alice');
@@ -123,11 +123,11 @@ final class AccessInspectorTest extends TestCase {
 			'code' => 'tables_version',
 			'version' => '2.5.1',
 			'supportedVersions' => ['2.2.2', '2.3.1', '2.3.2', '2.4.0', '2.5.0'],
-			'operations' => ['schema', 'share', 'delete'],
+			'operations' => ['schema', 'share', 'delete', 'import_file'],
 			'also' => [['code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => \OCA\Mcp\Modules\Tables\Integration\ApplicationApi::TOOLS]],
 		], $data['capabilityReasons']['tables']);
 		$rows = $this->effective();
-		foreach (['schema', 'share', 'delete', 'apps'] as $operation) {
+		foreach (['schema', 'share', 'delete', 'apps', 'import_file'] as $operation) {
 			self::assertFalse($rows['tables.' . $operation]['allowed']);
 			self::assertSame($operation === 'apps' ? 'tables_application_version' : 'tables_version', $rows['tables.' . $operation]['blockingGate']);
 		}

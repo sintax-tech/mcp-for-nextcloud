@@ -46,6 +46,7 @@ final class GrantFolds {
 			TablesDeleteGrantFold::fold(),
 			FormsDeleteGrantFold::fold(),
 			TablesAppsGrantFold::fold(),
+			TablesImportGrantFold::fold(),
 		];
 	}
 
@@ -62,6 +63,7 @@ final class GrantFolds {
 			FormsDeleteGrantFold::ID => FormsDeleteGrantFold::fold(in_array(FormsSettingsGrantFold::ID, $ids, true),
 				in_array(FormsShareGrantFold::ID, $ids, true), in_array(FormsLinkGrantFold::ID, $ids, true)),
 			TablesAppsGrantFold::ID => TablesAppsGrantFold::fold(in_array(TablesDeleteGrantFold::ID, $ids, true)),
+			TablesImportGrantFold::ID => TablesImportGrantFold::fold(in_array(TablesDeleteGrantFold::ID, $ids, true), in_array(TablesAppsGrantFold::ID, $ids, true)),
 			default => $fold,
 		}, $pending);
 	}

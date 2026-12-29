@@ -52,7 +52,7 @@
 				edit: t('mcp', 'edit'),
 				create: t('mcp', 'create'),
 				move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'),
-				delete: t('mcp', 'delete'),
+				delete: t('mcp', 'delete'), import_file: t('mcp', 'add rows from files'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
 				external_guests: t('mcp', 'external calendar guests'),
@@ -151,6 +151,9 @@
 			}
 			if (module === 'tables' && operation === 'delete') {
 				return t('mcp', 'Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default.')
+			}
+			if (module === 'tables' && operation === 'import_file') {
+				return t('mcp', 'Add the rows of a CSV or XLSX file from Files to a table after a confirmed plan. Also needs permission to read files. Off by default.')
 			}
 			const mailHint = window.OCA.Mcp.Admin.pollsGrants?.operationHint(module, operation) || (window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.operationHint(module, operation) : null)
 			if (mailHint) return mailHint

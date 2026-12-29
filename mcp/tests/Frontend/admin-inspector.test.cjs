@@ -449,7 +449,7 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 })
 
 for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
-	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share', 'delete'] },
+	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share', 'delete', 'import_file'] },
 	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write and share forms, delete empty forms, manage public links, close and archive forms, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link', 'delete'] },
 ]) {
 	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {
@@ -468,7 +468,7 @@ for (const { module, label, fullLevel, version, supported, unaffected, affected 
 			const access = ui.ids['mcp-inspector-access']
 			const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module')
 			assert.ok(summary.textContent.startsWith(`${label} ${level} `), summary.textContent)
-			assert.ok(summary.textContent.includes(`Unavailable operations: ${affected.map((operation) => operation === 'settings' ? 'manage form settings' : operation).join(', ')}. ${label} ${version}`), summary.textContent)
+			assert.ok(summary.textContent.includes(`Unavailable operations: ${affected.map((operation) => ({ settings: 'manage form settings', import_file: 'add rows from files' })[operation] || operation).join(', ')}. ${label} ${version}`), summary.textContent)
 			assert.ok(summary.textContent.includes(`Supported versions: ${supported}`), summary.textContent)
 			const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
 			for (const [result, reason] of rows.slice(0, unaffected.length)) {

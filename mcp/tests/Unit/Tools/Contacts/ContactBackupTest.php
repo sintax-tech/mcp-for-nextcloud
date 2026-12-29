@@ -93,7 +93,8 @@ final class ContactBackupTest extends TestCase {
 		$this->copy->method('getContent')->willReturn('truncated');
 		$this->folder->method('newFile')->willReturnCallback($this->nativeCreate(...));
 		$this->locks->expects(self::once())->method('releaseLock');
-		$this->expectException(ToolFailure::class);
+		$this->expectException(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class);
+		$this->expectExceptionMessage('The contact backup could not be saved and verified; the contact was not deleted.');
 		$this->backup->save('alice', 'Team', 'Name', self::CARD);
 	}
 

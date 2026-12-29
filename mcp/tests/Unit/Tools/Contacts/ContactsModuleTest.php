@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Contacts;
 
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Platform\Dav\DavResult;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
@@ -277,6 +278,7 @@ final class ContactsModuleTest extends TestCase {
 			self::fail('the delete went through over a newer version');
 		} catch (ToolFailure $e) {
 			self::assertSame(ToolFailure::CONFLICT, $e->getMessage());
+			self::assertInstanceOf(PartialWriteFailure::class, $e, 'the copy stays in the user\'s files');
 		}
 	}
 
@@ -303,6 +305,7 @@ final class ContactsModuleTest extends TestCase {
 			self::fail('the delete went through in a book that changed owner');
 		} catch (ToolFailure $e) {
 			self::assertSame(ToolFailure::CONFLICT, $e->getMessage());
+			self::assertInstanceOf(PartialWriteFailure::class, $e, 'the copy stays in the user\'s files');
 		}
 	}
 

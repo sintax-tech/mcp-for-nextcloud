@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLock;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
@@ -463,7 +464,8 @@ final class VersionToolsTest extends TestCase {
 		try {
 			$this->lockedTools($locks)->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', '1759100000', 'alice');
 			$this->fail('the restore under the editor lock was reported as a success');
-		} catch (LockWriteFailure $e) {
+		} catch (UncertainWriteFailure $e) {
+			$this->assertInstanceOf(LockWriteFailure::class, $e->getPrevious());
 			$this->assertStringContainsString('is locked, and Nextcloud does not say by whom.', $e->getMessage());
 			$this->assertMatchesRegularExpression('#The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', $e->getMessage());
 		}
@@ -594,7 +596,8 @@ final class VersionToolsTest extends TestCase {
 		try {
 			$this->lockedTools(new FakeLockManager())->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', '1759100000', 'alice');
 			$this->fail('the restore under the lock was reported as a success');
-		} catch (LockWriteFailure $e) {
+		} catch (UncertainWriteFailure $e) {
+			$this->assertInstanceOf(LockWriteFailure::class, $e->getPrevious());
 			$this->assertMatchesRegularExpression('#The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', $e->getMessage());
 		}
 		$this->assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);

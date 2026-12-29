@@ -293,7 +293,8 @@ final class ImportContactTest extends TestCase {
 		try {
 			$this->confirm($vcard, $plan);
 			self::fail('replaced a newer edit');
-		} catch (ToolFailure) {
+		} catch (\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure $refusal) {
+			self::assertSame(ToolFailure::CONFLICT, $refusal->getMessage(), 'the refusal is the same, marked because the copy stays');
 			self::assertSame([], $this->scene->contacts->log);
 		}
 	}

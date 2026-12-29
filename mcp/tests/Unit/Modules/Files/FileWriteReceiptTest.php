@@ -276,4 +276,29 @@ final class FileWriteReceiptTest extends TestCase {
 		}
 		self::fail('An unreadable receipt must not report success');
 	}
+
+	/**
+	 * The file is untouched, but the copy stays: the refusal keeps its words and is marked, unless copies are suspended.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testARefusalAfterTheCopyIsMarked(string $operation): void {
+		$refusals = [
+			CommonMessages::conflict() => new ToolFailure(CommonMessages::conflict()),
+			CommonMessages::locked() => new LockedException('/private/storage'),
+		];
+		foreach ($refusals as $message => $refusal) {
+			foreach ([false, true] as $suspended) {
+				$this->copied = null;
+				[$run, $backup] = $this->operation($operation, 'getOwner', new RuntimeException('unused'), $suspended, expectWrite: false);
+				$backup->method('assertWritablePath')->willThrowException($refusal);
+				$failure = $this->failure($run);
+				$copy = $suspended ? '' : self::COPY;
+				self::assertSame($refusal instanceof LockedException ? EditingMessages::writeFailed($copy) : $message . ' ' . EditingMessages::originalKept($copy), $failure->getMessage());
+				self::assertSame($suspended ? WriteOutcome::Nothing : WriteOutcome::Incomplete, (new WriteOutcomeReader())->failure($failure));
+				self::assertSame(0, $this->writes);
+			}
+		}
+	}
 }

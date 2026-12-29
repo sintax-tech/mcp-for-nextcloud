@@ -4117,6 +4117,11 @@
             "outcome": {
                 "exception": [
                     {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
+                    {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",
                         "code": 0
@@ -4167,6 +4172,11 @@
             },
             "outcome": {
                 "exception": [
+                    {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
                     {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",
@@ -4220,6 +4230,11 @@
             "outcome": {
                 "exception": [
                     {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
+                    {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",
                         "code": 0
@@ -4270,6 +4285,11 @@
             },
             "outcome": {
                 "exception": [
+                    {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
                     {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",

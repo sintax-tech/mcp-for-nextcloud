@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Contacts\Moving;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
@@ -64,6 +65,19 @@ final class MoveContactHandler {
 		}
 		$before = $prepared['plan']['before'];
 		$backupPath = $this->backup->save($userId, $prepared['source']->name, $before['name'] ?: $before['uid'], $prepared['row']['data']);
+		// The copy exists by now, so not even a refusal leaves nothing behind.
+		return UncertainWriteFailure::after(fn (): array => $this->move($userId, $arguments, $prepared, $backupPath));
+	}
+
+	/**
+	 * @param string $userId authenticated user UID
+	 * @param array<string, mixed> $arguments validated tool arguments and explicit confirmations
+	 * @param array<string, mixed> $prepared what the plan found
+	 * @param string $backupPath verified copy of the contact
+	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} the receipt
+	 * @throws ToolFailure when the address books or the contact changed after the plan, or the destination refuses it
+	 */
+	private function move(string $userId, array $arguments, array $prepared, string $backupPath): array {
 		// The backup takes time: both address books and the contact must still be the ones the plan showed.
 		$current = $this->moves->prepare($userId, ['etag' => $prepared['row']['etag']] + $arguments);
 		if (!$this->same($prepared['source'], $current['source']) || !$this->same($prepared['target'], $current['target'])) {

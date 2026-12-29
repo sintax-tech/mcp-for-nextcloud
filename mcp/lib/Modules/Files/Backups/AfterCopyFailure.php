@@ -49,16 +49,18 @@ final class AfterCopyFailure {
 		// Anything that is not a refusal may have come in the middle of the write.
 		$refused = $error instanceof LockedException || $error instanceof NotFoundException
 			|| ($error instanceof ToolFailure && !$error instanceof PartialWriteFailure);
+		// The copy stays in the user's files, so even a refusal left something behind.
+		$effect = $copy->path !== '' || $written || !$refused;
 		try {
 			$visible = self::stillVisible($file, $guard);
 		} catch (PolicyUnavailable $e) {
 			throw self::unavailable($e, $copy->path, $written || !$refused);
 		}
 		if (!$visible) {
-			return self::failure(CommonMessages::notFound(), $written || !$refused);
+			return self::failure(CommonMessages::notFound(), $effect);
 		}
 		if ($error instanceof UnverifiedCopy) {
-			return $error;
+			return self::failure($error->getMessage(), $effect, $error);
 		}
 		$note = $copy->note();
 		if ($error instanceof NotFoundException) {
@@ -71,13 +73,13 @@ final class AfterCopyFailure {
 			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
-				return new ToolFailure(EditingMessages::writeFailed($copy->path, $copy->holds()));
+				return self::failure(EditingMessages::writeFailed($copy->path, $copy->holds()), $effect);
 			}
 		}
 		return match (true) {
-			$error instanceof FileTypeDenied, $error instanceof FileWritePolicyUnavailable => new ToolFailure(EditingMessages::writeFailed($copy->path, $copy->holds())),
-			$error instanceof LockWriteFailure => $error->withNote($note),
-			$error instanceof ToolFailure => self::failure($error->getMessage() . ' ' . $note, $written || $error instanceof PartialWriteFailure),
+			$error instanceof FileTypeDenied, $error instanceof FileWritePolicyUnavailable => self::failure(EditingMessages::writeFailed($copy->path, $copy->holds()), $effect),
+			$error instanceof LockWriteFailure => $effect ? self::failure($error->withNote($note)->getMessage(), true, $error) : $error->withNote($note),
+			$error instanceof ToolFailure => self::failure($error->getMessage() . ' ' . $note, $effect),
 			// The storage failed in the middle of the write: nothing proves the file is still the original.
 			default => new UncertainWriteFailure($written ? EditingMessages::writeUnconfirmed($copy->path, $copy->holds()) : EditingMessages::writeFailed($copy->path, $copy->holds())),
 		};
@@ -95,11 +97,12 @@ final class AfterCopyFailure {
 
 	/**
 	 * @param string $message what the person reads
-	 * @param bool $written whether the file was, or may have been, written
-	 * @return ToolFailure a refusal, or a write whose result is not known
+	 * @param bool $effect whether the copy was made, or the file was or may have been written
+	 * @param \Throwable|null $cause the refusal itself, when its type says more than its message
+	 * @return ToolFailure a refusal that left nothing behind, or a call that did leave something
 	 */
-	private static function failure(string $message, bool $written): ToolFailure {
-		return $written ? new UncertainWriteFailure($message) : new ToolFailure($message);
+	private static function failure(string $message, bool $effect, ?\Throwable $cause = null): ToolFailure {
+		return $effect ? new UncertainWriteFailure($message, 0, $cause) : new ToolFailure($message, 0, $cause);
 	}
 
 	/**

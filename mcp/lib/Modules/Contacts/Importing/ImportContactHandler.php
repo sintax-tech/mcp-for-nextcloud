@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
@@ -64,7 +65,9 @@ final class ImportContactHandler {
 			// Before the lock, which other accounts may need: only the last check and the write hold it.
 			$backupPath = $this->backup->save($userId, $prepared['book']->name, $before['name'] ?: $before['uid'], $prepared['row']['data']);
 		}
-		return $this->lock->run($prepared['card']->uid, fn (): array => $this->store($userId, $arguments, $backupPath));
+		$store = fn (): array => $this->lock->run($prepared['card']->uid, fn (): array => $this->store($userId, $arguments, $backupPath));
+		// Once there is a copy, not even a refusal leaves nothing behind.
+		return $backupPath === null ? $store() : UncertainWriteFailure::after($store);
 	}
 
 	/**

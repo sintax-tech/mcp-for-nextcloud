@@ -11,9 +11,11 @@ use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
 use OCA\Mcp\Modules\Contacts\Planning\ContactChange;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
+use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 
@@ -51,16 +53,8 @@ final class DeleteContactHandler {
 			$prepared['plan']['before']['name'] ?: $prepared['plan']['before']['uid'],
 			$row['data']
 		);
-		// Check ACL/ownership and ETag again after the backup; If-Match covers changes after this check.
-		$currentBook = $this->access->resolve($userId, $arguments['addressbook'], true);
-		if ($currentBook->id !== $book->id || $currentBook->ownerPrincipal !== $book->ownerPrincipal) {
-			throw new ToolFailure(CommonMessages::conflict());
-		}
-		$latest = $this->access->row($book->id, $row['uri']);
-		if ($latest['etag'] !== $row['etag']) {
-			throw new ToolFailure(CommonMessages::conflict());
-		}
-		$this->dav->delete($userId, $book->uri, $row['uri'], $row['etag']);
+		// The copy exists by now, so not even a refusal leaves nothing behind.
+		UncertainWriteFailure::after(fn () => $this->delete($userId, $arguments['addressbook'], $book, $row));
 		return ToolResult::json(
 			[
 				'uri' => $row['uri'],
@@ -74,5 +68,26 @@ final class DeleteContactHandler {
 				),
 			]
 		);
+	}
+
+	/**
+	 * @param string $userId authenticated actor
+	 * @param string $path address book path sent by the call
+	 * @param AddressBook $book address book of the plan
+	 * @param array{uri:string, etag:string, data:string} $row contact of the plan, already copied
+	 * @return void
+	 * @throws ToolFailure when the address book or the contact changed after the plan, or the server refuses
+	 */
+	private function delete(string $userId, string $path, AddressBook $book, array $row): void {
+		// Check ACL/ownership and ETag again after the backup; If-Match covers changes after this check.
+		$currentBook = $this->access->resolve($userId, $path, true);
+		if ($currentBook->id !== $book->id || $currentBook->ownerPrincipal !== $book->ownerPrincipal) {
+			throw new ToolFailure(CommonMessages::conflict());
+		}
+		$latest = $this->access->row($book->id, $row['uri']);
+		if ($latest['etag'] !== $row['etag']) {
+			throw new ToolFailure(CommonMessages::conflict());
+		}
+		$this->dav->delete($userId, $book->uri, $row['uri'], $row['etag']);
 	}
 }

@@ -7,6 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLock;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
@@ -36,6 +40,23 @@ final class FilesLockTest extends FilesToolsTestCase {
 			return $e;
 		}
 		$this->fail("$name was not refused");
+	}
+
+	/**
+	 * A lock met once the pre-write copy exists: the same explained refusal, marked because the copy stays.
+	 *
+	 * @param array<string, mixed> $arguments the arguments of files_edit
+	 * @return UncertainWriteFailure the failure, which keeps the lock refusal as its reason
+	 */
+	private function refusedAfterTheCopy(array $arguments): UncertainWriteFailure {
+		try {
+			$this->tool('files_edit', $arguments);
+		} catch (UncertainWriteFailure $e) {
+			$this->assertInstanceOf(LockWriteFailure::class, $e->getPrevious());
+			$this->assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->failure($e));
+			return $e;
+		}
+		$this->fail('files_edit was not refused');
 	}
 
 	/**
@@ -86,7 +107,7 @@ final class FilesLockTest extends FilesToolsTestCase {
 
 	public function testALockThatAppearsAfterTheBackupIsExplainedAndNamesTheBackup(): void {
 		$this->tree->writeFailure = FakeLockManager::refusal(new FakeLock($this->id(), ILock::TYPE_APP, 'text'));
-		$e = $this->refused('files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo']);
+		$e = $this->refusedAfterTheCopy(['path' => '/Documentos/ata.md', 'content' => 'novo']);
 		$this->assertStringContainsString('is locked, and Nextcloud does not say by whom.', $e->getMessage());
 		$this->assertMatchesRegularExpression('#The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.#', $e->getMessage());
 		$this->assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);
@@ -142,6 +163,8 @@ final class FilesLockTest extends FilesToolsTestCase {
 		$this->tree->throwOnMove[self::FILE] = FakeLockManager::refusal(new FakeLock($this->id(), ILock::TYPE_USER, 'pedro'));
 		$out = $this->json('files_move_batch', ['moves' => [['from' => '/Documentos/ata.md', 'to' => '/Arquivo/ata.md']]]);
 		$this->assertStringContainsString('is locked, and Nextcloud does not say by whom.', $out['failed']['reason']);
+		$this->assertSame(['refused', false], [$out['outcome'], $out['failed']['uncertain']]);
+		$this->assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->result(ToolResult::json($out)));
 	}
 
 	public function testACopyRefusedForALockedSourceIsExplained(): void {
@@ -173,7 +196,7 @@ final class FilesLockTest extends FilesToolsTestCase {
 	/** The backup folder itself can be locked: that is a lock refusal too, and nothing reaches the file. */
 	public function testALockedBackupFolderRefusesTheEditAsALock(): void {
 		$this->tree->backupWriteFailure = new \OCP\Lock\ManuallyLockedException('/alice/files/MCP backups/x', null, 'files_lock/b', 'pedro', -1);
-		$e = $this->refused('files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo']);
+		$e = $this->refusedAfterTheCopy(['path' => '/Documentos/ata.md', 'content' => 'novo']);
 		$this->assertStringContainsString('is locked, and Nextcloud does not say by whom.', $e->getMessage());
 		$this->assertStringEndsWith(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed(), $e->getMessage());
 		$this->assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);
@@ -264,7 +287,7 @@ final class FilesLockTest extends FilesToolsTestCase {
 				$this->lockBy(ILock::TYPE_TOKEN, 'pedro', $path);
 			}
 		};
-		$e = $this->refused('files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo']);
+		$e = $this->refusedAfterTheCopy(['path' => '/Documentos/ata.md', 'content' => 'novo']);
 		$this->assertStringContainsString('It was locked through a WebDAV client', $e->getMessage());
 		$this->assertStringEndsWith(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed(), $e->getMessage());
 		$this->assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);

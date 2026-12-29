@@ -12,6 +12,7 @@ use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
 use OCA\Mcp\Modules\Files\Backups\KeptCopy;
 use OCA\Mcp\Modules\Files\Backups\UnverifiedCopy;
@@ -58,6 +59,10 @@ final class CheckoutUploadFailure {
 	 * @return Response The refusal with its status.
 	 */
 	public function response(\Throwable $error, File $file, ?KeptCopy $kept, bool $written = false): Response {
+		if ($error instanceof UncertainWriteFailure && $error->getPrevious() instanceof LockWriteFailure) {
+			// A lock met while the copy was being made is still answered as a lock.
+			$error = $error->getPrevious();
+		}
 		if ($error instanceof PolicyUnavailable) {
 			return $this->refusals->refuseSpent(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend(), 'unavailable');
 		}

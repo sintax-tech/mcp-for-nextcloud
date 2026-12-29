@@ -14,6 +14,7 @@ use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\LockMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Lock\ManuallyLockedException;
@@ -44,6 +45,7 @@ final class FileBackupCopy {
 		// The node the copy was working on when it failed, so a lock refusal names the backup and not the original.
 		DownloadPermission::assertAllowed($file);
 		$target = $root;
+		$copyId = null;
 		try {
 			$folder = NodeAccess::mutate(fn () => NodeAccess::ensureFolder($root, ($this->location?->current()['folder'] ?? \OCA\Mcp\Platform\Backups\BackupLocation::LEGACY) . dirname($path)), $this->visibilityGuard);
 			$target = $folder;
@@ -53,7 +55,6 @@ final class FileBackupCopy {
 				$name = $base . '-' . $i . '.bak';
 			}
 			// Establish privacy while the new backup contains no sensitive bytes.
-			$copyId = null;
 			$copy = NodeAccess::mutate(function () use ($folder, $name, &$copyId): File {
 				return \OCA\Mcp\Platform\FileAccess\DestinationWrite::run(
 					$folder, $name, null, fn () => $folder->newFile($name, ''),
@@ -84,18 +85,27 @@ final class FileBackupCopy {
 			}
 			$valid = $copy->getSize() === $file->getSize() && (!$compare || hash_equals(FileDigest::sha256($file), FileDigest::sha256($copy)));
 		} catch (LockWriteFailure $e) {
-			throw $e->withNote(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed());
+			throw self::failure($e->withNote(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed()), $copyId);
 		} catch (ManuallyLockedException $e) {
 			// A backup folder locked by files_lock is a lock, and stays one: the checkout answers it with 423.
 			$failure = $this->locks?->failure($e, $target, $userId) ?? NodeAccess::lockFailure($e);
-			throw ($failure instanceof LockWriteFailure ? $failure : new LockWriteFailure(LockMessages::lockedWithoutDetails()))
-				->withNote(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed());
+			throw self::failure(($failure instanceof LockWriteFailure ? $failure : new LockWriteFailure(LockMessages::lockedWithoutDetails()))
+				->withNote(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed()), $copyId);
 		} catch (\Throwable) {
 			$valid = false;
 		}
 		if (!$valid) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed());
+			throw self::failure(new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed()), $copyId);
 		}
 		return $root->getRelativePath($copy->getPath()) ?? '';
+	}
+
+	/**
+	 * @param ToolFailure $refusal why there is no usable copy
+	 * @param int|null $copyId the copy file, null when none was made
+	 * @return ToolFailure the same answer, marked when an incomplete copy stays in the user's files
+	 */
+	private static function failure(ToolFailure $refusal, ?int $copyId): ToolFailure {
+		return $copyId === null ? $refusal : new UncertainWriteFailure($refusal->getMessage(), 0, $refusal);
 	}
 }

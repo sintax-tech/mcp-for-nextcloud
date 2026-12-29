@@ -130,12 +130,13 @@ final class MoveContactTest extends TestCase {
 	/** @return void a contact another client edits during the backup stays where it is */
 	public function testAnEditDuringTheBackupStopsTheMove(): void {
 		$this->scene->duringBackup = fn () => $this->scene->contacts->plant(1, 'c1.vcf', ContactsScene::card('c1', 'Outra', 'NOTE:x'));
-		$this->expectExceptionMessage(ToolFailure::CONFLICT);
 		try {
 			$this->move();
-		} finally {
-			self::assertSame([], $this->scene->contacts->log);
+			self::fail('moved a newer edit');
+		} catch (\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure $refusal) {
+			self::assertSame(ToolFailure::CONFLICT, $refusal->getMessage(), 'the refusal is the same, marked because the copy stays');
 		}
+		self::assertSame([], $this->scene->contacts->log);
 	}
 
 	/** @return void a removal that fails leaves both, says so and is not retried */

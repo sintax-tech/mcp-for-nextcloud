@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\LockMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\IRootFolder;
@@ -65,6 +66,7 @@ class ContactBackup {
 	public function save(string $userId, string $bookName, string $name, string $data): string {
 		$locked = false;
 		$lockKey = null;
+		$copy = null;
 		try {
 			$root = $this->roots->getUserFolder($userId);
 			$folder = NodeAccess::ensureFolder($root, $this->directory($bookName));
@@ -90,17 +92,12 @@ class ContactBackup {
 			return '/' . ltrim($relative, '/');
 		} catch (ManuallyLockedException $e) {
 			// A backup folder locked by files_lock: said as a lock, so the person knows what to release.
-			throw new LockWriteFailure(LockMessages::lockedWithoutDetails() . ' ' . Translator::t(
-				'The contact backup could not be saved and verified; the contact was not deleted.'
-			));
+			$message = LockMessages::lockedWithoutDetails() . ' ' . Translator::t('The contact backup could not be saved and verified; the contact was not deleted.');
+			throw $copy === null ? new LockWriteFailure($message) : new UncertainWriteFailure($message, 0, $e);
 		} catch (Throwable $e) {
-			throw new ToolFailure(
-				Translator::t(
-					'The contact backup could not be saved and verified; the contact was not deleted.'
-				),
-				0,
-				$e
-			);
+			$message = Translator::t('The contact backup could not be saved and verified; the contact was not deleted.');
+			// A copy that was made but not verified stays in the user's files.
+			throw $copy === null ? new ToolFailure($message, 0, $e) : new UncertainWriteFailure($message, 0, $e);
 		} finally {
 			if ($locked) {
 				$this->locks->releaseLock($lockKey, ILockingProvider::LOCK_EXCLUSIVE);

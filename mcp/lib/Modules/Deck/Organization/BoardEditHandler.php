@@ -35,7 +35,6 @@ final class BoardEditHandler {
 			throw new PlanChanged($plan);
 		}
 		$listChange = in_array($tool, [BoardEditPlan::EDIT_LIST, BoardEditPlan::REORDER], true);
-		$failed = false;
 		try {
 			match ($tool) {
 				BoardEditPlan::EDIT_BOARD, BoardEditPlan::ARCHIVE => $this->editBoard($board, $args, $actor),
@@ -43,12 +42,11 @@ final class BoardEditHandler {
 				BoardEditPlan::REORDER => $this->reorder($board, $args['stack_ids'], $actor),
 			};
 		} catch (\Throwable $error) {
-			$failed = true;
 			$this->logger->warning('MCP Deck board edit interrupted: {exception}', ['exception' => $error::class]);
 		}
 		try {
 			$actual = $this->boards->read($actor, $board['id'], $listChange);
-			$result = $this->receipt($tool, $args, $board, $actual, $failed);
+			$result = $this->receipt($tool, $args, $board, $actual);
 		} catch (\Throwable) {
 			$result = ['confirmed' => false, 'board_id' => $board['id'],
 				'message' => Translator::t('Deck could not verify the board change. Read the board before trying again.')];
@@ -97,18 +95,19 @@ final class BoardEditHandler {
 
 	/** @param string $tool Tool identity. @param array<string,mixed> $args Requested effect.
 	 * @param array<string,mixed> $before Confirmed starting state. @param array<string,mixed> $actual Native read-back.
-	 * @param bool $failed Whether a native step stalled or threw. @return array<string,mixed> Verified receipt. */
-	private function receipt(string $tool, array $args, array $before, array $actual, bool $failed): array {
+	 * @return array<string,mixed> Verified receipt. */
+	private function receipt(string $tool, array $args, array $before, array $actual): array {
 		$lists = $actual['lists'];
 		$list = array_column($lists, null, 'id')[$args['stack_id'] ?? 0] ?? null;
 		$matched = match ($tool) {
 			BoardEditPlan::EDIT_BOARD => $actual['title'] === ($args['title'] ?? $before['title'])
-				&& $actual['color'] === ($args['color'] ?? $before['color']),
-			BoardEditPlan::ARCHIVE => $actual['archived'] === $args['archived'],
+				&& $actual['color'] === ($args['color'] ?? $before['color']) && $actual['archived'] === $before['archived'],
+			BoardEditPlan::ARCHIVE => $actual['archived'] === $args['archived']
+				&& $actual['title'] === $before['title'] && $actual['color'] === $before['color'],
 			BoardEditPlan::EDIT_LIST => $list !== null && $list['title'] === $args['title'],
 			BoardEditPlan::REORDER => array_column($lists, 'id') === $args['stack_ids'],
 		};
-		$partial = $tool === BoardEditPlan::REORDER && !$matched && ($failed || $lists !== $before['lists']);
+		$partial = $tool === BoardEditPlan::REORDER && !$matched && array_column($lists, 'id') !== array_column($before['lists'], 'id');
 		return ['confirmed' => $matched, 'partial' => $partial, 'board' => BoardEditText::board($actual),
 			'lists' => BoardEditText::lists($lists), 'untrusted_content' => true, 'message' => match (true) {
 				$matched => Translator::t('Deck confirmed the board state.'),

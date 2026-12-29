@@ -409,6 +409,12 @@
             "resolves": "ChatAppsController::update"
         },
         {
+            "name": "write_activity#update",
+            "url": "/api/write-activity",
+            "verb": "PUT",
+            "resolves": "WriteActivityController::update"
+        },
+        {
             "name": "confirmation_policies#index",
             "url": "/api/confirmation-policies",
             "verb": "GET",

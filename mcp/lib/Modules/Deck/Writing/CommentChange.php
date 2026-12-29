@@ -119,12 +119,12 @@ final class CommentChange {
 	}
 
 	/** @param array<string,mixed> $plan State verified unchanged after a native write error.
-	 * @return array{confirmed:false,message:string} Clear refusal, with the orphan-reply limitation when applicable. */
+	 * @return array{confirmed:false,changed:false,message:string} Clear refusal, with the orphan-reply limitation when applicable. */
 	private function unchanged(array $plan): array {
 		$parentId = $plan['parent_id'];
 		$message = $plan['message'] !== null && $parentId !== 0 && $this->changes->parentMissing($parentId)
 			? Translator::t('Nothing was changed. Nextcloud cannot edit a reply after its parent comment was deleted.')
 			: Translator::t('Nothing was changed. Deck reported an error.');
-		return ['confirmed' => false, 'message' => $message];
+		return ['confirmed' => false, 'changed' => false, 'message' => $message];
 	}
 }

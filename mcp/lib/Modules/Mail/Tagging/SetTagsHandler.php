@@ -32,7 +32,7 @@ final class SetTagsHandler {
 		$verified = !$failed && $after === $selection['after'];
 		return ToolResult::json([
 			'messageId' => (int)$selection['found']['message']->getId(), 'outcome' => $verified ? 'verified' : 'uncertain', 'imapKeywords' => $imapKeywords,
-			'before' => $selection['before'], 'tags' => $after,
+			'before' => $selection['before'], 'tags' => $after, ...($verified && $selection['before'] === $after ? ['changed' => false] : []),
 			'untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE,
 			'notes' => [...($verified ? [$imapKeywords === 'unsupported' ? MailTagMessages::localOnly() : MailTagMessages::local()] : [MailTagMessages::uncertain()]), MailTagMessages::copies()],
 		]);

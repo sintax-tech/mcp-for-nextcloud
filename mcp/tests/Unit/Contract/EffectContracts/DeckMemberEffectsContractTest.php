@@ -152,6 +152,11 @@ final class DeckMemberEffectsContractTest extends TestCase {
 			'plan_state' => $plan->plan_state])['body']->result->structuredContent;
 		self::assertTrue($reply->confirmed);
 		self::assertFalse($reply->member->permissions->edit);
+		self::assertObjectNotHasProperty('changed', $reply);
+		$again = $this->gate->call('deck_set_member_permissions', $args)['body']->result->structuredContent;
+		$same = $this->gate->call('deck_set_member_permissions', $args + ['confirm' => true,
+			'plan_state' => $again->plan_state])['body']->result->structuredContent;
+		self::assertSame([true, false], [$same->confirmed, $same->changed]);
 		$increase = $this->gate->call('deck_set_member_permissions', ['edit' => true] + $args)['body']->result;
 		self::assertTrue($increase->isError);
 		self::assertStringContainsString('account is disabled', $increase->content[0]->text);

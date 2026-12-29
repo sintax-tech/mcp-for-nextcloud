@@ -354,6 +354,7 @@ final class EditCardHandlerTest extends TestCase {
 		$payload = $this->payload($handler->handle(['cardId' => 7, 'unassign' => ['pedro']], 'alice'));
 
 		self::assertSame([], $payload['unassigned']);
+		self::assertFalse($payload['changed']);
 		self::assertSame(['ana'], $this->assignedUids($payload));
 		self::assertCount(1, $payload['warnings']);
 		self::assertStringContainsString('pedro', $payload['warnings'][0]);
@@ -368,6 +369,7 @@ final class EditCardHandlerTest extends TestCase {
 		$payload = $this->payload($handler->handle(['cardId' => 7, 'assign' => ['ana']], 'alice'));
 
 		self::assertSame([], $payload['assigned']);
+		self::assertFalse($payload['changed']);
 		self::assertCount(1, $payload['warnings']);
 		self::assertStringContainsString('ana', $payload['warnings'][0]);
 	}

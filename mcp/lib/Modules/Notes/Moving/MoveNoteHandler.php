@@ -62,7 +62,8 @@ final class MoveNoteHandler {
 	 *
 	 * @param string $userId Authenticated user.
 	 * @param array{id:int, category:string, etag?:string, confirm_shared?:bool} $arguments Validated tool arguments.
-	 * @return array<string, mixed> The note after the move, or the shared-write confirmation.
+	 * @return array<string, mixed> The note after the move, `changed` false when it was there already, or the
+	 *         shared-write confirmation.
 	 * @throws FileTypeDenied When the active policy refuses the note's basename.
 	 * @throws FileWritePolicyUnavailable When the policy cannot be read. That is not treated as off.
 	 * @throws ToolFailure When the note is missing, not writable, or the title is taken in the target.
@@ -84,7 +85,8 @@ final class MoveNoteHandler {
 		$this->notes->assertCategoryVisible($root, $arguments['category']);
 		$this->assertDownloadForMove($note, $this->notes->existingAncestor($userId, $arguments['category']));
 		$target = $this->notes->category($root, $arguments['category']);
-		if ($target->getPath() !== $note->getParent()->getPath()) {
+		$moves = $target->getPath() !== $note->getParent()->getPath();
+		if ($moves) {
 			if ($target->nodeExists($note->getName())) {
 				throw new ToolFailure(NotesMessages::titleExistsInTargetCategory());
 			}
@@ -98,7 +100,8 @@ final class MoveNoteHandler {
 					static fn (): ToolFailure => new ToolFailure(NotesMessages::titleExistsInTargetCategory()));
 			}, $note, $userId);
 		}
-		return UncertainWriteFailure::after(fn (): array => $write->described($root, $userId, $arguments));
+		return UncertainWriteFailure::after(fn (): array => $write->described($root, $userId, $arguments))
+			+ ($moves ? [] : ['changed' => false]);
 	}
 
 	/**

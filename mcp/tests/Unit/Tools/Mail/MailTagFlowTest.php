@@ -123,7 +123,8 @@ final class MailTagFlowTest extends TestCase {
 	public function testAlreadyAppliedTagsDoNotWriteAgain(): void {
 		$this->linked = [1];
 		$args = ['message_id' => 7, 'add' => [1], 'remove' => [2]];
-		self::assertSame('verified', $this->confirm($args, $this->preview($args))['outcome']);
+		$answer = $this->confirm($args, $this->preview($args));
+		self::assertSame(['verified', false], [$answer['outcome'], $answer['changed']]);
 		self::assertSame([], $this->attempts);
 	}
 

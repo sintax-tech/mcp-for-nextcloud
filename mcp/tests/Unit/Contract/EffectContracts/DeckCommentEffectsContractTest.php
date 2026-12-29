@@ -198,6 +198,7 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		$this->failBeforeChange = true;
 		$result = $this->confirmedChange('deck_edit_comment', ['comment_id' => 12, 'message' => 'Edited']);
 		self::assertFalse($result['confirmed']);
+		self::assertFalse($result['changed']);
 		self::assertSame('Nothing was changed. Nextcloud cannot edit a reply after its parent comment was deleted.', $result['message']);
 		self::assertSame('Existing reply', $this->rows[12]['message']);
 		self::assertSame(0, $this->writes);
@@ -221,12 +222,13 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	/** @return void A native exception and an unverifiable read-back cannot claim a saved change. */
 	public function testNativeExceptionsBeforeSaveDoNotConfirmTheChange(): void {
 		$this->failBeforeChange = true;
-		$expected = ['confirmed' => false, 'message' => 'Nothing was changed. Deck reported an error.'];
+		$expected = ['confirmed' => false, 'changed' => false, 'message' => 'Nothing was changed. Deck reported an error.'];
 		self::assertSame($expected, $this->confirmedChange('deck_edit_comment', ['message' => 'Edited']));
 		self::assertSame($expected, $this->confirmedChange('deck_delete_comment'));
 		$this->failReadback = true;
 		$uncertain = $this->confirmedChange('deck_delete_comment');
 		self::assertFalse($uncertain['confirmed']);
+		self::assertArrayNotHasKey('changed', $uncertain);
 		self::assertStringContainsString('Could not confirm', $uncertain['message']);
 		self::assertSame(0, $this->writes);
 	}

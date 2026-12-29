@@ -74,7 +74,7 @@ final class MoveMessageHandler {
 			'toUrl' => $links->mailbox((int)$destination['mailbox']->getId()),
 		];
 		if ($destination['kind'] === MailMoveDestination::SAME) {
-			return ToolResult::json($answer + ['moved' => false, 'notes' => [MailMoveMessages::alreadyThere()]]);
+			return ToolResult::json($answer + ['moved' => false, 'changed' => false, 'notes' => [MailMoveMessages::alreadyThere()]]);
 		}
 		$eventClass = $services->deleteEventClass($userId);
 		$newUid = $store->move($userId, $found['account'], $found['mailbox'], $found['message'], $destination['mailbox']);

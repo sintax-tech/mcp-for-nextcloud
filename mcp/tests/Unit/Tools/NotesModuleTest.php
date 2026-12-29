@@ -392,8 +392,17 @@ final class NotesModuleTest extends TestCase {
 		$this->assertArrayHasKey('/alice/files/Notes/Pessoal.md', $this->tree->nodes);
 	}
 
+	/** Nothing is written, and the answer says so: no Activity event may tell of a move or an edit. */
+	public function testWhatIsAlreadyAsAskedChangesNothing(): void {
+		$before = $this->tree->nodes;
+		$this->assertFalse($this->tool('notes_move', ['id' => $this->ata, 'category' => 'Reuniões'])['changed']);
+		$this->assertFalse($this->tool('notes_edit', ['id' => $this->ata, 'title' => 'Ata'])['changed']);
+		$this->assertSame($before, $this->tree->nodes);
+	}
+
 	public function testMoveBetweenCategoriesWithoutOverwriting(): void {
 		$moved = $this->tool('notes_move', ['id' => $this->ata, 'category' => 'Arquivo/2026']);
+		$this->assertArrayNotHasKey('changed', $moved);
 		$this->assertSame('Arquivo/2026', $moved['category']);
 		$this->assertArrayHasKey('/alice/files/Notes/Arquivo/2026/Ata.md', $this->tree->nodes);
 		$this->tree->addFile('/alice/files/Notes/Ata.md', 'raiz');

@@ -126,7 +126,8 @@ final class EditNoteHandler {
 				throw $saved ? NoteWrite::partialEdit($e) : $e;
 			}
 		}
-		return UncertainWriteFailure::after(fn (): array => $write->described($root, $userId, $arguments));
+		return UncertainWriteFailure::after(fn (): array => $write->described($root, $userId, $arguments))
+			+ ($saved || $rename !== null ? [] : ['changed' => false]);
 	}
 
 	/**

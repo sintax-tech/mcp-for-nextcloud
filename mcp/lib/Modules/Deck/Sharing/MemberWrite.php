@@ -68,7 +68,8 @@ final class MemberWrite {
 				DeckMemberBoard::refuse();
 			}
 			return ['confirmed' => true, 'board_id' => $plan['board']['id'], 'member' => DeckMemberText::member($member + ['display_name' => $this->effects->displayName($member)]),
-				'permissions_adjusted' => $member['permissions'] !== $plan['requested']];
+				'permissions_adjusted' => $member['permissions'] !== $plan['requested']]
+				+ ($target['permissions'] === $member['permissions'] ? ['changed' => false] : []);
 		}
 		if ($member !== null) {
 			DeckMemberBoard::refuse();

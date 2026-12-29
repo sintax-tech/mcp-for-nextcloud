@@ -496,16 +496,9 @@
                     "53": []
                 },
                 "imap": [
-                    "imap:status",
                     "imap:select",
-                    "imap:status(selected)",
-                    "imap:fetch:envelope,flags",
                     "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:fetch:envelope,flags",
-                    "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:logout"
+                    "imap:store:+\\seen"
                 ]
             }
         },
@@ -518,7 +511,7 @@
                 ],
                 "seen": true,
                 "confirm": true,
-                "plan_state": "<plan_state#2>"
+                "plan_state": "<plan_state#3>"
             },
             "response": {
                 "status": 200,
@@ -547,16 +540,9 @@
                     "53": []
                 },
                 "imap": [
-                    "imap:status",
                     "imap:select",
-                    "imap:status(selected)",
-                    "imap:fetch:envelope,flags",
                     "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:fetch:envelope,flags",
-                    "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:logout"
+                    "imap:store:+\\seen"
                 ]
             }
         },
@@ -596,16 +582,9 @@
                     "53": []
                 },
                 "imap": [
-                    "imap:status",
                     "imap:select",
-                    "imap:status(selected)",
-                    "imap:fetch:envelope,flags",
                     "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:fetch:envelope,flags",
-                    "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:logout"
+                    "imap:store:+\\seen"
                 ]
             }
         },
@@ -618,7 +597,7 @@
                 ],
                 "seen": true,
                 "confirm": true,
-                "plan_state": "<plan_state#2>"
+                "plan_state": "<plan_state#3>"
             },
             "response": {
                 "status": 200,
@@ -647,16 +626,9 @@
                     "53": []
                 },
                 "imap": [
-                    "imap:status",
                     "imap:select",
-                    "imap:status(selected)",
-                    "imap:fetch:envelope,flags",
                     "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:fetch:envelope,flags",
-                    "imap:store:+\\seen",
-                    "imap:fetch:envelope,flags",
-                    "imap:logout"
+                    "imap:store:+\\seen"
                 ]
             }
         },

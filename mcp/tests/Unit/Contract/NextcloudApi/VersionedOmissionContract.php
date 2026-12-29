@@ -24,6 +24,10 @@ final class VersionedOmissionContract {
 		if (!array_key_exists('omittedField', $gate)) {
 			return false;
 		}
+		if ($api === 'OCA\Deck\Service\ConfigService::getTrashRetention') {
+			self::deckRetention($gate, $majors, $surface, $serves);
+			return true;
+		}
 		Assert::assertSame('OCA\Polls\Db\Poll::getTimezoneName', $api);
 		Assert::assertSame(['31', '32'], $gate['missing']);
 		Assert::assertSame('timezoneName', $gate['omittedField']);
@@ -45,5 +49,20 @@ final class VersionedOmissionContract {
 			}
 		}
 		return true;
+	}
+
+	/** Verify the native pins for older Deck installs. Runtime omission is covered by DeckTrashEffectsContractTest. */
+	private static function deckRetention(array $gate, array $majors, callable $surface, callable $serves): void {
+		Assert::assertSame(['34' => '1.18.0', '35' => '1.19.0'], $gate['pins']);
+		Assert::assertSame('restore_until', $gate['omittedField']);
+		$class = 'OCA\Deck\Service\ConfigService';
+		foreach ($majors as $major) {
+			$available = !in_array($major, $gate['missing'], true);
+			$native = $surface($major, $class);
+			Assert::assertSame($available, $serves($native, 'getTrashRetention'));
+			if ($available) {
+				Assert::assertSame([], $native['methods']['getTrashRetention']);
+			}
+		}
 	}
 }

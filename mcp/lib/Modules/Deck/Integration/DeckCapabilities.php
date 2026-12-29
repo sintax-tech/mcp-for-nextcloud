@@ -39,7 +39,7 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes'];
+		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS)];
 	}
 
 	/**
@@ -54,6 +54,9 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 			'deck.comment-edit' => $this->commentChange('update'),
 			'deck.comment-delete' => $this->commentChange('delete'),
 			'deck.members', 'deck.member-writes' => $this->supportsVersion() && DeckMemberApi::supports($key, $this->nativeProbe ?? method_exists(...)),
+			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore' => $this->supportsVersion()
+				&& DeckTrashApi::supports($key, $this->nativeProbe ?? method_exists(...))
+				&& ($key !== 'deck.trash-restore' || $this->nativeProbe !== null || DeckTrashApi::restoreSignature()),
 			default => false,
 		};
 	}
@@ -77,18 +80,29 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
+		$read = $write = false;
+		$trash = [];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'deck')) {
 				return null;
 			}
 			$read = $this->supports('deck.members');
 			$write = $read && $this->supports('deck.member-writes');
+			foreach (DeckTrashApi::TOOLS as $key => $tool) {
+				if (!$this->supports($key)) {
+					$trash[] = $tool;
+				}
+			}
 		} catch (\Throwable) {
-			$read = $write = false;
+			$trash = array_values(DeckTrashApi::TOOLS);
 		}
-		return $write ? null : ['code' => 'deck_members_api', 'operations' => ['share'],
-			'tools' => [...($read ? [] : ['deck_list_members']),
-				'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member']];
+		$members = $write ? [] : [...($read ? [] : ['deck_list_members']),
+			'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'];
+		if ($members === [] && $trash === []) {
+			return null;
+		}
+		return ['code' => $members === [] ? 'deck_trash_api' : ($trash === [] ? 'deck_members_api' : 'deck_tools_api'),
+			'operations' => $members === [] ? [] : ['share'], 'tools' => [...$members, ...$trash]];
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

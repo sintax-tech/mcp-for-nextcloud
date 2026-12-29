@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+### Added
+
+- Deck lists archived cards and trashed items with their restoration deadline. Restore cards, lists and your own boards with their original IDs after confirmation. Deletion plans and receipts use the retention configured in Deck.
+
 ## 1.7.2 — 2026-12-19
 
 MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, restores support for recent Collectives releases, protects calendar subscription URLs, and clarifies when the connector blocks folder operations.

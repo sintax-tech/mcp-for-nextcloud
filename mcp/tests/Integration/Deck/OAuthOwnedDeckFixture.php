@@ -54,6 +54,9 @@ final class OAuthOwnedDeckFixture {
 		if (str_starts_with($action, 'oauth-owned-members-')) {
 			return BoardMembershipFixture::run($uid, $action, $in);
 		}
+		if (str_starts_with($action, 'oauth-owned-trash-')) {
+			return TrashFixture::run($uid, substr($action, strlen('oauth-owned-trash-')), $in);
+		}
 		$owned = self::rows('deck_boards', 'owner', [$uid], IQueryBuilder::PARAM_STR_ARRAY);
 		if ($action === 'oauth-owned-comments') {
 			return CardCommentFixture::observe($in);

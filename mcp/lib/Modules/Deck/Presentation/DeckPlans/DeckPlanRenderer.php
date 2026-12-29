@@ -28,7 +28,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 	public function render(string $tool, array $plan): ?string {
 		try {
 			$zone = $this->resolveZone($plan);
-			return match ($tool) {
+			$body = match ($tool) {
 				'deck_set_card_done', 'deck_set_card_archived' => (new CardStatusText())->render($plan),
 				'deck_link_card_file' => \OCA\Mcp\Modules\Deck\Attachments\CardLinkPlan::render($plan),
 				'deck_unlink_card_file' => $this->renderUnlinkFile($plan),
@@ -45,12 +45,18 @@ final class DeckPlanRenderer extends DeckPlanValues {
 				'deck_move_card' => (new CardPlanText())->renderMove($plan),
 				'deck_clone_card' => (new ClonePlanText())->render($plan),
 				'deck_delete_card' => (new CardPlanText())->renderDelete($plan),
+				'deck_restore_item' => \OCA\Mcp\Modules\Deck\Presentation\DeckTrashText::render($plan),
 				'deck_create_board' => (new StructurePlanText())->renderCreateBoard($plan, $zone),
 				'deck_create_stack' => (new StructurePlanText())->renderCreateStack($plan),
 				'deck_delete_stack' => (new StructurePlanText())->renderDeleteStack($plan),
 				'deck_delete_board' => (new StructurePlanText())->renderDeleteBoard($plan),
 				default => null,
 			};
+			if ($body !== null && in_array($tool, ['deck_delete_card', 'deck_delete_stack', 'deck_delete_board'], true)
+				&& isset($plan['restore_until'])) {
+				$body .= "\n\n" . \OCA\Mcp\Modules\Deck\Presentation\DeckTrashText::projectedDeadline($plan['restore_until']);
+			}
+			return $body;
 		} catch (\Throwable) {
 			return null;
 		}

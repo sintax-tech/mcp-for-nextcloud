@@ -52,7 +52,8 @@ final class LegacyCatalogContract {
 
 	/** @var array<string,string> DK-47 adds comment changes and DK-47b adds board membership tools. */
 	public const DECK_TOOLS_1_8_0 = ['deck_edit_comment' => 'comments.write', 'deck_delete_comment' => 'comments.write',
-		'deck_list_members' => 'read', 'deck_add_member' => 'share', 'deck_set_member_permissions' => 'share', 'deck_remove_member' => 'share'];
+		'deck_list_members' => 'read', 'deck_add_member' => 'share', 'deck_set_member_permissions' => 'share', 'deck_remove_member' => 'share',
+		'deck_list_archived' => 'read', 'deck_list_deleted' => 'read', 'deck_restore_item' => 'delete'];
 
 	/** @var array<string,string> BT-85 (#85) adds file transfer inside the call under the existing Files operations; no new grant cell. */
 	public const FILES_TOOLS_1_8_0 = ['files_upload_base64' => 'create', 'files_replace_base64' => 'edit', 'files_download' => 'read'];

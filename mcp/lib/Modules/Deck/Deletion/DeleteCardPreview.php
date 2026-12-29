@@ -41,11 +41,8 @@ final class DeleteCardPreview {
 			'card' => ['id' => $cardId] + VisibleText::fields($projection->fields(), ['title'], ['description']),
 			'board' => $this->context->board($board, $userId),
 			'shared' => $board['owner'] === $userId ? [] : [$this->context->board($board, $userId)],
-			// Deck soft-deletes, but no tool of this app brings a card back, so the plan says so instead of
-			// leaving the user to discover it.
-			'recoverable' => false,
 			'consequence' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planDeleteConsequence(),
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planDelete(),
-		];
+		] + $this->context->trashRetention()->forDelete();
 	}
 }

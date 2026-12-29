@@ -237,7 +237,7 @@ final class DeckPlanRendererTest extends TestCase {
 		$en = $this->renderer->render('deck_delete_card', $plan);
 		$this->assertNotNull($en);
 		$this->assertStringContainsString('Delete card in *Pessoal*: **Tarefa Antiga**', $en);
-		$this->assertStringContainsString('web interface', $en);
+		$this->assertStringContainsString('can be restored', $en);
 
 		// pt_BR
 		Translator::use(new JsonL10n('pt_BR'));
@@ -247,7 +247,7 @@ final class DeckPlanRendererTest extends TestCase {
 		$pt = $this->renderer->render('deck_delete_card', $planPt);
 		$this->assertNotNull($pt);
 		$this->assertStringContainsString('Excluir cartão em *Pessoal*: **Tarefa Antiga**', $pt);
-		$this->assertStringContainsString('interface web', $pt);
+		$this->assertStringContainsString('pode ser restaurado', $pt);
 	}
 
 	public function testModuleDelegatesToRenderer(): void {
@@ -315,6 +315,9 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_edit_card' => $this->module->preview('deck_edit_card', ['cardId' => 7, 'title' => 'Tarefa Nova'], 'alice'),
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
+			'deck_restore_item' => ['item' => ['id' => 7, 'type' => 'card', 'title' => '**Urgent** [x](javascript:alert(1))'],
+				'board' => ['id' => 20, 'title' => '<img src=x>', 'owner' => 'pedro', 'owner_name' => 'Paulo', 'shared' => true],
+				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
@@ -455,6 +458,9 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_edit_card' => $this->assigneePlan(),
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
+			'deck_restore_item' => ['item' => ['id' => 7, 'type' => 'card', 'title' => '**Urgent** [x](javascript:alert(1))'],
+				'board' => ['id' => 20, 'title' => '<img src=x>', 'owner' => 'pedro', 'owner_name' => 'Paulo', 'shared' => true],
+				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),

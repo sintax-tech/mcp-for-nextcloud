@@ -90,7 +90,7 @@ final class DeckPlanMessages {
 	 * @return string The message in the language of the current user.
 	 */
 	public static function planDeleteConsequence(): string {
-		return Translator::t('Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.');
+		return Translator::t('The card goes to the Deck trash and can be restored while it is still there.');
 	}
 
 	/** Constant and translated-message holder. */

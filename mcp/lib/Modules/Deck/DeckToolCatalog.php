@@ -46,6 +46,9 @@ final class DeckToolCatalog {
 		\OCA\Mcp\Modules\Deck\Tools\AddMember::class,
 		\OCA\Mcp\Modules\Deck\Tools\SetMemberPermissions::class,
 		\OCA\Mcp\Modules\Deck\Tools\RemoveMember::class,
+		\OCA\Mcp\Modules\Deck\Tools\ListArchived::class,
+		\OCA\Mcp\Modules\Deck\Tools\ListDeleted::class,
+		\OCA\Mcp\Modules\Deck\Tools\RestoreItem::class,
 	];
 
 	/** Constant holder. */

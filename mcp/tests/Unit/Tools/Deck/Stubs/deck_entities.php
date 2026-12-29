@@ -101,6 +101,10 @@ class Stack {
 		return (string)($this->fields['title'] ?? '');
 	}
 
+	public function getDeletedAt(): int {
+		return (int)($this->fields['deletedAt'] ?? 0);
+	}
+
 	public function getOrder(): int {
 		return (int)($this->fields['order'] ?? 0);
 	}
@@ -175,6 +179,10 @@ class Card {
 
 	public function getDuedate(): ?\DateTime {
 		return $this->fields['duedate'] ?? null;
+	}
+
+	public function getStartdate(): ?\DateTime {
+		return $this->fields['startdate'] ?? null;
 	}
 
 	public function getDone(): ?\DateTime {
@@ -259,6 +267,8 @@ class BoardMapper implements IPermissionMapper {
 
 /** Stack mapper double; signatures mirror Deck `v1.17.5` `lib/Db/StackMapper.php`. */
 class StackMapper implements IPermissionMapper {
+	public function findStackFromCardId(int $cardId): ?Stack { return null; }
+
 	/** @param int $id Exact stack ID. @return Stack Native stack. */
 	public function find(int $id): Stack {
 		throw new \LogicException('Stub: expected a PHPUnit mock.');
@@ -306,6 +316,9 @@ class StackMapper implements IPermissionMapper {
 class Attachment {}
 
 class CardMapper implements IPermissionMapper {
+	public function findAllByStack(int $stackId, ?int $limit = null, ?int $offset = null): array { return []; }
+	public function findDeleted(int $boardId, ?int $limit = null, int $offset = 0): array { return []; }
+
 	public function findDependenciesForCards(array $cardIds): array {
 		throw new \RuntimeException('stub');
 	}

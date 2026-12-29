@@ -10,12 +10,12 @@ namespace OCA\Mcp\Modules\Deck\Deletion;
 use OCA\Mcp\Modules\Deck\Integration\CardFormatter;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Mcp\Modules\Deck\Integration\TrashRetention;
 
 /**
  * Backs `deck_delete_card`.
  *
- * Deletion is irreversible from the tools: Deck soft-deletes the card the same way its web
- * interface does, and there is no tool to bring it back. The registry only reaches this handler
+ * Deck soft-deletes the card the same way its web interface does. The registry only reaches this handler
  * after the user confirmed the plan, and `confirm_shared` is still what a board of somebody else
  * needs before the card is deleted.
  */
@@ -32,6 +32,7 @@ final class DeleteCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 		DeckGatewayInterface $gateway,
 		LoggerInterface $logger,
 		private CardFormatter $formatter,
+		private ?TrashRetention $retention = null,
 	) {
 		parent::__construct($gateway, $logger);
 	}
@@ -74,7 +75,7 @@ final class DeleteCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				$warnings,
 			);
 
-			return $this->formatter->card($card, $boardId) + ($warnings === [] ? [] : ['warnings' => $warnings]);
+			return $this->formatter->card($card, $boardId) + ($this->retention?->forDelete((int)$card->getDeletedAt()) ?? []) + ($warnings === [] ? [] : ['warnings' => $warnings]);
 		});
 	}
 

@@ -49,9 +49,8 @@ final class DeleteBoardPreview {
 			'board' => ['id' => $boardId, 'title' => $ownership['name'], 'cards' => $cards],
 			'stacks' => (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($this->context->gateway()))->stackTitles($userId, $boardId),
 			'shared' => [],
-			'recoverable' => true,
 			'consequence' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planDeleteBoardConsequence(),
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planDeleteBoard(),
-		];
+		] + $this->context->trashRetention()->forDelete();
 	}
 }

@@ -103,6 +103,10 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Db\\AclMapper::findAll' => ['boardId'],
 		'OCA\\Deck\\Db\\BoardMapper::find' => ['id', 'withLabels', 'withAcl'],
 		'OCA\\Deck\\Db\\Acl::getPermission' => ['permission'],
+		'OCA\\Deck\\Service\\StackService::findAllArchived' => ['boardId'],
+		'OCA\\Deck\\Service\\StackService::fetchDeleted' => ['boardId'],
+		'OCA\\Deck\\Service\\CardService::fetchDeleted' => ['boardId'],
+		'OCA\\Deck\\Db\\StackMapper::findStackFromCardId' => ['cardId'],
 		'OCA\\Deck\\Service\\CommentService::create' => ['cardId', 'message', 'replyTo'],
 		'OCA\\Deck\\Service\\CommentService::getFormatted' => ['cardId', 'commentId'],
 		'OCA\\Deck\\Service\\CommentService::update' => ['cardId', 'commentId', 'message'],
@@ -575,6 +579,12 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{missing: list<string>, fallback?: string, by: string, omittedField?: string, pins?: array<string,string>, elsewhere?: array<string, string>}>
 	 */
 	public const VERSION_GATED = [
+		'OCA\\Deck\\Service\\ConfigService::getTrashRetention' => [
+			'missing' => ['34'],
+			'by' => \OCA\Mcp\Modules\Deck\Integration\TrashRetention::class,
+			'omittedField' => 'restore_until',
+			'pins' => ['34' => '1.18.0', '35' => '1.19.0'],
+		],
 		'OCA\\Deck\\Db\\Stack::getIsDoneColumn' => [
 			'missing' => ['31', '32', '33'],
 			'fallback' => 'OCA\\Deck\\Db\\Stack::getId',

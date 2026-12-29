@@ -72,6 +72,8 @@
 				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
 				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
 				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),
+				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),

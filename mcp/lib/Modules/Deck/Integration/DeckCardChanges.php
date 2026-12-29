@@ -99,7 +99,7 @@ final class DeckCardChanges {
 			null,
 			null,
 			new OptionalNullableValue($card->getDone()),
-			...$this->fieldsAfterDone($cardService, $card),
+			...self::fieldsAfterDone($cardService, $card),
 		), protection: $protection);
 	}
 
@@ -116,7 +116,7 @@ final class DeckCardChanges {
 	 * @param Card $card Card being updated, as Deck loaded it
 	 * @return list<mixed> arguments for the parameters after `done`, in order
 	 */
-	private function fieldsAfterDone(object $cardService, Card $card): array {
+	public static function fieldsAfterDone(object $cardService, Card $card): array {
 		$parameters = (new \ReflectionMethod($cardService, 'update'))->getParameters();
 		$names = array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(), $parameters);
 		$after = array_slice($parameters, (int)array_search('done', $names, true) + 1);
@@ -124,9 +124,7 @@ final class DeckCardChanges {
 		$arguments = [];
 		foreach ($after as $parameter) {
 			if ($parameter->getName() === 'startdate') {
-				$startdate = $card->getStartdate();
-				// Deck reads it back with `new \DateTime($startdate)`; ATOM keeps the instant and its offset.
-				$arguments[] = $startdate instanceof \DateTimeInterface ? $startdate->format(DATE_ATOM) : $startdate;
+				$arguments[] = self::startDate($card);
 			} elseif ($parameter->getName() === 'color') {
 				$type = $parameter->getType();
 				$arguments[] = $type instanceof \ReflectionNamedType && $type->getName() === OptionalNullableValue::class
@@ -137,6 +135,12 @@ final class DeckCardChanges {
 			}
 		}
 		return $arguments;
+	}
+
+	/** @return string|null The native start date as an instant Deck can store again. */
+	public static function startDate(Card $card): ?string {
+		$start = $card->getStartdate();
+		return $start instanceof \DateTimeInterface ? $start->format(DATE_ATOM) : $start;
 	}
 
 	/**

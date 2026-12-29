@@ -141,7 +141,14 @@ namespace OCA\Deck\Service {
 	}
 
 	/** Stack service double; signatures mirror Deck `v1.17.5` `lib/Service/StackService.php`. */
+	class ConfigService {
+		public function getTrashRetention(): int { throw new \LogicException('Stub'); }
+	}
+
 	class StackService {
+		public function fetchDeleted(int $boardId): array { return []; }
+		public function findAllArchived(int $boardId): array { return []; }
+
 		/**
 		 * @param int $stackId Stack to read.
 		 * @return Stack The stack, with its cards.
@@ -194,6 +201,8 @@ namespace OCA\Deck\Service {
 
 	/** Card service double; signatures mirror Deck `v1.17.5` `lib/Service/CardService.php`. */
 	class CardService {
+		public function fetchDeleted($boardId): array { return []; }
+
 		public function assignDependentCard(int $cardId, int $dependentCardId): Card { throw new \LogicException('Stub'); }
 		public function removeDependentCard(int $cardId, int $dependentCardId): Card { throw new \LogicException('Stub'); }
 

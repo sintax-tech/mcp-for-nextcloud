@@ -37,6 +37,19 @@ final class DeckUndo {
 	) {
 	}
 
+	/** @return Board Native restore for a board whose ownership and trash state were checked by the caller. */
+	public function restoreBoard(string $actor, int $boardId): Board {
+		$this->services->assertUser($actor);
+		return $this->services->get(BoardService::class)->deleteUndo($boardId);
+	}
+
+	/** @return Stack Native restore for a list whose permission and trash state were checked by the caller. */
+	public function restoreDeletedStack(string $actor, Stack $stack): Stack {
+		$this->services->assertUser($actor);
+		return $this->services->get(StackService::class)->update((int)$stack->getId(), (string)$stack->getTitle(),
+			(int)$stack->getBoardId(), (int)$stack->getOrder(), 0);
+	}
+
 	/**
 	 * Soft deletes a list, but only while it holds no card.
 	 *
@@ -87,7 +100,7 @@ final class DeckUndo {
 		// Soft delete: Deck stamps `deleted_at` on the list and keeps the row.
 		$stack = $stackService->delete($stackId);
 		if ($this->counts->cardsInStack($stackId) > 0) {
-			$this->restoreStack($userId, $stackService, $stack);
+			$this->restoreStack($userId, $stack);
 		}
 
 		return $stack;
@@ -132,7 +145,7 @@ final class DeckUndo {
 		// can be brought back from the Deck deleted items.
 		$board = $boardService->delete($boardId);
 		if ($this->counts->cardsInBoard($boardId) > 0) {
-			$this->undoBoardDelete($userId, $boardService, $boardId);
+			$this->undoBoardDelete($userId, $boardId);
 		}
 
 		return $board;
@@ -146,16 +159,15 @@ final class DeckUndo {
 	 * ({@see DeckStacks::deletedStack()}) and only a list that is still in the trash is reported as not restored.
 	 *
 	 * @param string $userId UID of the authenticated caller.
-	 * @param StackService $stackService Deck list service, already bound to the caller.
 	 * @param Stack $deleted The list as `StackService::delete()` returned it.
 	 * @return never
 	 * @throws DeckRefusalException Always: "nothing was deleted" when the list is back, a message that points to the
 	 *     Deck trash when it is still there (no Deck detail is carried).
 	 * @throws DeckUnconfirmedException When the restore threw and the list cannot be read again.
 	 */
-	private function restoreStack(string $userId, StackService $stackService, Stack $deleted): never {
+	private function restoreStack(string $userId, Stack $deleted): never {
 		try {
-			$stackService->update((int)$deleted->getId(), (string)$deleted->getTitle(), (int)$deleted->getBoardId(), (int)$deleted->getOrder(), 0);
+			$this->restoreDeletedStack($userId, $deleted);
 		} catch (\Throwable $e) {
 			try {
 				$stillDeleted = $this->stacks->deletedStack($userId, (int)$deleted->getId()) !== null;
@@ -176,16 +188,15 @@ final class DeckUndo {
 	 * board is read again among the caller's own boards and only one still in the trash is reported as not restored.
 	 *
 	 * @param string $userId UID of the authenticated caller, the owner.
-	 * @param BoardService $boardService Deck board service, already bound to the caller.
 	 * @param int $boardId Board that was just deleted.
 	 * @return never
 	 * @throws DeckRefusalException Always: "nothing was deleted" when the board is back, a message that points to the
 	 *     Deck trash when it is still there (no Deck detail is carried).
 	 * @throws DeckUnconfirmedException When the undo threw and the board cannot be read again.
 	 */
-	private function undoBoardDelete(string $userId, BoardService $boardService, int $boardId): never {
+	private function undoBoardDelete(string $userId, int $boardId): never {
 		try {
-			$boardService->deleteUndo($boardId);
+			$this->restoreBoard($userId, $boardId);
 		} catch (\Throwable $e) {
 			try {
 				$stillDeleted = null;

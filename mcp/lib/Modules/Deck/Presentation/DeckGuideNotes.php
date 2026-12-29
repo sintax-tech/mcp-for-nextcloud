@@ -66,6 +66,12 @@ final class DeckGuideNotes {
 			. 'also needs confirm_shared:true. Deck notifies new local users and groups. The server sharing policy also applies, and Deck may limit delegated permissions. '
 			. 'Removing direct user access also removes that person from the cards listed in the plan, even if group or team access remains. '
 			. 'Changes in Deck after the last check can still affect the native result. Check the board before repeating an unconfirmed write.');
+		$notes[] = new ToolGuideNote(['deck_list_archived'],
+			'deck_list_archived lists archived cards by board. Use next_offset to get the next page. deck_list_cards shows active cards.');
+		$notes[] = new ToolGuideNote(['deck_list_deleted', 'deck_restore_item'],
+			'Use deck_list_deleted with board_id for deleted cards and lists or without it for your own deleted boards. '
+			. 'Restore with deck_restore_item after approval, using confirm:true, plan_state, and confirm_shared:true when the plan marks a shared board. '
+			. 'Restore a deleted parent list first. Only the owner can restore a deleted board. Deck can purge items at any time after the deadline shown.');
 		return $notes;
 	}
 

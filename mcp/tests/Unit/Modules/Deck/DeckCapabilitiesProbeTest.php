@@ -39,7 +39,8 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	#[DataProvider('cells')]
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
-		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes'], $cap->keys());
+		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes',
+			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -131,6 +132,18 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		self::assertFalse($probe->supports('deck.member-writes'));
 	}
 
+	/** @return void A capability failure only affects tools that need the missing native call. */
+	public function testTrashCapabilitiesAndInspectorReason(): void {
+		$apps = $this->apps('1.19.4');
+		$probe = new DeckCapabilities($apps, 35, static fn (string $class, string $method): bool => $method !== 'getTrashRetention');
+		self::assertTrue($probe->supports('deck.archive-read'));
+		self::assertFalse($probe->supports('deck.trash-read'));
+		self::assertFalse($probe->supports('deck.trash-restore'));
+		self::assertTrue($probe->supports('deck.member-writes'));
+		self::assertSame(['code' => 'deck_trash_api', 'operations' => [],
+			'tools' => ['deck_list_deleted', 'deck_restore_item']], $probe->capabilityReason());
+	}
+
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
 	public static function capabilityKeys(): iterable {
 		yield 'dependencies' => ['deck.dependencies'];
@@ -139,6 +152,9 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		yield 'comment delete' => ['deck.comment-delete'];
 		yield 'members' => ['deck.members'];
 		yield 'member writes' => ['deck.member-writes'];
+		yield 'archive' => ['deck.archive-read'];
+		yield 'trash' => ['deck.trash-read'];
+		yield 'restore' => ['deck.trash-restore'];
 	}
 
 	/** @param string $key Capability key. @return void An app version exception is cached as a refusal. */

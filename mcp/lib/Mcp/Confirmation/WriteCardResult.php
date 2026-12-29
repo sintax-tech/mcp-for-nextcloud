@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Confirmation;
 
+use OCA\Mcp\Mcp\Batch\BatchReceiptRows;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\{RendersReceiptFields, ToolModule, ToolPresentation};
@@ -94,6 +95,7 @@ final class WriteCardResult {
 				}
 			}
 		}
+		yield from BatchReceiptRows::of($data);
 		if ($module instanceof RendersReceiptFields) {
 			foreach ($module->renderReceiptFields($data) as $row) {
 				yield ['kind' => 'field'] + $row;

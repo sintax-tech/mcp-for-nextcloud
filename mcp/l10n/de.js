@@ -3495,6 +3495,10 @@ OC.L10N.register(
     "Row %d of the list has the same value in a column that takes each value only once." : "Zeile %d der Liste hat denselben Wert in einer Spalte, die jeden Wert nur einmal zulässt.",
     "The table, the view or its columns changed." : "Die Tabelle, die Ansicht oder ihre Spalten haben sich geändert.",
     "A row could not be confirmed." : "Eine Zeile konnte nicht bestätigt werden.",
+    "Creating a list of rows needs the file locking of the server, which is disabled here; nothing was changed. An administrator can enable it. Rows can still be created one at a time with tables_create_row." : "Das Anlegen einer Liste von Zeilen benötigt die Dateisperren des Servers, die hier deaktiviert sind; nichts wurde geändert. Ein Administrator kann sie aktivieren. Einzelne Zeilen lassen sich weiterhin mit tables_create_row anlegen.",
+    "Tables could not confirm how many rows the table has. Nothing was changed; try again in a moment." : "Tables konnte nicht bestätigen, wie viele Zeilen die Tabelle hat. Nichts wurde geändert; versuche es gleich noch einmal.",
+    "This view fills in a value that may exist only once, and it is already taken or would repeat in this list. Add the rows to the table instead of the view." : "Diese Ansicht trägt einen Wert ein, den es nur einmal geben darf, und er ist bereits vergeben oder würde sich in dieser Liste wiederholen. Füge die Zeilen der Tabelle statt der Ansicht hinzu.",
+    "Your access to this table changed." : "Dein Zugriff auf diese Tabelle hat sich geändert.",
     "The installed Tables app does not provide what creating a list of rows needs." : "Die installierte App Tables bietet nicht, was das Anlegen einer Liste von Zeilen benötigt."
 },
 "nplurals=2; plural=(n != 1);");

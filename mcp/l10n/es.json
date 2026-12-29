@@ -3542,6 +3542,10 @@
     "Row %d of the list has the same value in a column that takes each value only once." : "La fila %d de la lista tiene el mismo valor en una columna que admite cada valor una sola vez.",
     "The table, the view or its columns changed." : "La tabla, la vista o sus columnas cambiaron.",
     "A row could not be confirmed." : "No se pudo confirmar una fila.",
+    "Creating a list of rows needs the file locking of the server, which is disabled here; nothing was changed. An administrator can enable it. Rows can still be created one at a time with tables_create_row." : "Crear una lista de filas necesita el bloqueo de archivos del servidor, que está desactivado aquí; no se cambió nada. Un administrador puede activarlo. Las filas aún se pueden crear de una en una con tables_create_row.",
+    "Tables could not confirm how many rows the table has. Nothing was changed; try again in a moment." : "Tables no pudo confirmar cuántas filas tiene la tabla. No se cambió nada; inténtalo de nuevo en un momento.",
+    "This view fills in a value that may exist only once, and it is already taken or would repeat in this list. Add the rows to the table instead of the view." : "Esta vista rellena un valor que solo puede existir una vez, y ya está en uso o se repetiría en esta lista. Añade las filas a la tabla y no a la vista.",
+    "Your access to this table changed." : "Tu acceso a esta tabla cambió.",
     "The installed Tables app does not provide what creating a list of rows needs." : "La aplicación Tables instalada no ofrece lo que necesita la creación de una lista de filas."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

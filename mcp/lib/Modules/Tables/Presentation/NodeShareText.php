@@ -28,8 +28,17 @@ final class NodeShareText {
 	}
 	/** @return string Conditional notice about reducing the actor's own manage permission. */
 	public static function selfReduction(): string {
-		return Translator::t('You may lose management access. Applications you already created can still use the data.');
+		return Translator::t('You may lose management access.');
 	}
+	/** @return string Consequence of taking manage rights away from a recipient. */
+	public static function applicationsKeepAccess(): string {
+		return Translator::t('Applications already created by this recipient can still use the data.');
+	}
+	/** @return string Scope of the effective permission projection. */
+	public static function effectiveNotice(): string {
+		return Translator::t('Effective permissions are for this share only. The recipient may also have access through a group or an application.');
+	}
+
 	/** @return string Receipt when a share permission change cannot be verified. */
 	public static function uncertain(): string {
 		return Translator::t('The resulting share permissions could not be verified. Check the share before trying again.');

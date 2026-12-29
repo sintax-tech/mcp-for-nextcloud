@@ -7,12 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Writing;
 
-use OCA\Mcp\Modules\Tables\Presentation\{NodeShareText, SchemaSnapshot};
+use OCA\Mcp\Modules\Tables\Presentation\SchemaSnapshot;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, ToolFailure};
-use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, SchemaAction, ShareAccessApi, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, SchemaAction, SchemaActionDetails, TablesWriteCapabilities};
 use OCA\Mcp\Modules\Tables\Presentation\SchemaMessages;
 use OCA\Mcp\Modules\Tables\Checking\{TableScopeRefusal, TableScopeUnavailable};
 use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
@@ -69,7 +69,7 @@ class SchemaFlow {
 			$this->admit($action, $uid);
 			$observed = $this->gateway->observe($action, $p, $returned, $uid);
 		} catch (\Throwable) {
-			return ToolResult::json(['status' => 'unverified', 'message' => $action->name() === 'update_share' ? NodeShareText::uncertain() : SchemaMessages::uncertain()]);
+			return ToolResult::json(['status' => 'unverified', 'message' => $action instanceof SchemaActionDetails ? $action->unverifiedMessage() : SchemaMessages::uncertain()]);
 		}
 		$different = SchemaReceiptComparison::differences($p['after'], $observed);
 		$matches = $different === [];
@@ -95,7 +95,7 @@ class SchemaFlow {
 		$share = $action->operation() === 'share';
 		if (!$this->grants->granted($uid, 'tables', $share ? 'share' : 'schema')) throw new ToolFailure(CommonMessages::forbidden());
 		$this->session->assertCaller($uid);
-		$key = $action->name() === 'update_share' ? ShareAccessApi::UPDATE : ($share ? 'tables.native_sharing_api' : 'tables.native_schema_api');
+		$key = $action instanceof SchemaActionDetails ? $action->capability() : ($share ? 'tables.native_sharing_api' : 'tables.native_schema_api');
 		if (!$this->registry->supports($key)) throw new ToolFailure(SchemaMessages::incompatible());
 	}
 	/**
@@ -110,18 +110,15 @@ class SchemaFlow {
 		$shown = ['intent' => $intent, 'version' => $p['version'], 'profile' => $p['profile'], 'shared' => $p['shared'],
 			'before' => $p['before'], 'after' => $p['after'], 'preserved' => $p['preserved'] ?? [], 'views' => $p['views'] ?? [], 'rewrittenFields' => $p['rewrittenFields'] ?? []];
 		if (isset($p['target'])) $shown['target'] = $p['target'];
-		if ($action->name() === 'update_share') $shown['selfReduction'] = $p['selfReduction'] ?? false;
+		if ($action instanceof SchemaActionDetails) $shown += $action->planState($p);
 		if (strlen(json_encode($shown, JSON_THROW_ON_ERROR)) > 60000) SchemaRequest::invalid('patch');
-		$shareUpdate = $action->name() === 'update_share';
-		$notes = $shareUpdate ? $action->notes() : [SchemaMessages::notice(), ...$action->notes()];
-		if ($p['selfReduction'] ?? false) $notes[] = NodeShareText::selfReduction();
-		$display = static function (array $snapshot) use ($p, $shareUpdate): array {
-			if ($shareUpdate && isset($p['recipientName'])) return NodeShareText::display($snapshot + ['recipientName' => $p['recipientName']]);
-			return SchemaSnapshot::display($snapshot);
-		};
+		$details = $action instanceof SchemaActionDetails ? $action->planDetails($p) : [
+			'before' => SchemaSnapshot::display($p['before']), 'after' => SchemaSnapshot::display($p['after']),
+			'notes' => [SchemaMessages::notice(), ...$action->notes()],
+		];
 		return ['requiresConfirmation' => true, 'action' => 'tables_' . $action->name(), 'target' => isset($p['target']) ? SchemaSnapshot::display($p['target']) : $intent,
-			'before' => $display($p['before']), 'after' => $display($p['after']),
-			'views' => array_map(SchemaSnapshot::display(...), $p['views'] ?? []), 'rewrittenFields' => $p['rewrittenFields'] ?? [], 'shared' => $p['shared'], 'recoveryGuaranteed' => false, 'backupCreated' => false, 'noop' => $p['noop'], 'notes' => $notes,
+			'before' => $details['before'], 'after' => $details['after'],
+			'views' => array_map(SchemaSnapshot::display(...), $p['views'] ?? []), 'rewrittenFields' => $p['rewrittenFields'] ?? [], 'shared' => $p['shared'], 'recoveryGuaranteed' => false, 'backupCreated' => false, 'noop' => $p['noop'], 'notes' => $details['notes'],
 			'notice' => TablesMessages::UNTRUSTED_NOTICE,
 			'plan_state' => $this->states->of('tables_' . $action->name(), $uid, $shown)];
 	}

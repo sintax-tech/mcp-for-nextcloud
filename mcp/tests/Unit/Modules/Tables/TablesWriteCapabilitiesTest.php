@@ -106,18 +106,71 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 		}
 	}
 
-	/** @return void Matching native class names alone do not prove the source. */
+	/** @return void When three capabilities are unavailable, the row batch reason keeps its own tool entry. */
+	public function testBatchReasonSurvivesWithOtherCapabilityReasons(): void {
+		$probe = $this->probe('2.5.0', 35, true, static fn (array $member): bool => !in_array($member[1], ['@layout', 'getRowsCount'], true));
+		$reason = $probe->capabilityReason();
+		self::assertSame(['schema', 'share'], $reason['operations']);
+		self::assertSame(['tables_list_shares', 'tables_update_share'], $reason['also']['tools']);
+		self::assertSame(['tables_create_rows'], $reason['tools']);
+		self::assertSame('tables_row_batch_api', $reason['toolReason']);
+	}
+
+	/** @return void Even exact native signatures are refused when the real probe detects different sources. */
 	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-	public function testAlteredNativeSourceIsRefusedEvenWithKnownClassNames(): void {
+	public function testRealShareProbeRejectsMatchingSignaturesWithUnpinnedSource(): void {
 		$source = tempnam(sys_get_temp_dir(), 'mcp-tables-share');
 		try {
-			file_put_contents($source, '<?php namespace OCA\Tables\Service { class ShareService {} class PermissionsService {} class ContextService {} } namespace OCA\Tables\Db { class Share {} }');
+			$members = [...\OCA\Mcp\Modules\Tables\Integration\SchemaApiShape::members('2.4.0'),
+				...ShareAccessApi::members(ShareAccessApi::LIST), ...ShareAccessApi::members(ShareAccessApi::UPDATE)];
+			file_put_contents($source, self::nativeClassSource($members));
 			require $source;
-			self::assertFalse(ShareAccessApi::pinned(ShareAccessApi::LIST));
-			self::assertFalse(ShareAccessApi::pinned(ShareAccessApi::UPDATE));
+			$apps = $this->createStub(IAppManager::class);
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			$apps->method('getAppVersion')->willReturn('2.5.0');
+			$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35);
+			self::assertTrue($probe->supports('tables.native_sharing_api'));
+			foreach ([ShareAccessApi::LIST, ShareAccessApi::UPDATE] as $key) {
+				foreach (ShareAccessApi::members($key) as $member) {
+					self::assertTrue(\OCA\Mcp\Modules\Tables\Integration\SchemaApiShape::matches($member), $member[1]);
+				}
+				self::assertFalse(ShareAccessApi::pinned($key));
+				self::assertFalse($probe->supports($key));
+			}
 		} finally {
 			unlink($source);
 		}
+	}
+
+	/** @param list<array> $members Pinned signatures. @return string Minimal synthetic native classes with exactly those signatures. */
+	private static function nativeClassSource(array $members): string {
+		$classes = [];
+		foreach ($members as [$class, $name, $params, $result]) {
+			$arguments = [];
+			foreach ($params as $param) {
+				$type = self::qualifiedType($param['type']);
+				$default = $param['optional'] ? match ($type) {
+					'bool' => ' = false', 'int' => ' = 0', 'string' => " = ''", 'array' => ' = []', default => ' = null',
+				} : '';
+				$arguments[] = trim($type . ' $' . $param['name']) . $default;
+			}
+			$returnType = $result === '' ? '' : ': ' . self::qualifiedType($result);
+			$classes[$class][$name] = str_starts_with($name, '@') ? 'public $' . substr($name, 1) . ';'
+				: 'public function ' . $name . '(' . implode(', ', $arguments) . ')' . $returnType . ' {}';
+		}
+		$source = '<?php ';
+		foreach ($classes as $class => $definitions) {
+			$boundary = strrpos($class, '\\');
+			$source .= 'namespace ' . substr($class, 0, $boundary) . ' { class ' . substr($class, $boundary + 1)
+				. ' { ' . implode(' ', $definitions) . ' } } ';
+		}
+		return $source;
+	}
+
+	/** @param string $type Pinned native type. @return string Source type for a stub in any namespace. */
+	private static function qualifiedType(string $type): string {
+		if (!str_contains($type, '\\')) return $type;
+		return (str_starts_with($type, '?') ? '?' : '') . '\\' . ltrim($type, '?');
 	}
 
 	/** @return void Discovery contains probe exceptions and logs once per request. */

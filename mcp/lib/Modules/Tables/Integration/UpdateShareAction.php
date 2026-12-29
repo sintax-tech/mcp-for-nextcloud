@@ -12,7 +12,7 @@ use OCA\Mcp\Modules\Tables\Presentation\{NodeShareText, SchemaMessages};
 use OCA\Mcp\Modules\Tables\Writing\SchemaRequest;
 
 /** Binds an explicit patch to an existing user/group share and verifies the untouched permission bits too. */
-final class UpdateShareAction implements SchemaAction {
+final class UpdateShareAction implements SchemaActionDetails {
 	/** @param NodeShareAccess $access Scoped native share state. @param SchemaServices $services One native write.
 	 * @param SchemaSharePolicy $policy Nextcloud's share restrictions for permission increases. */
 	public function __construct(private NodeShareAccess $access, private SchemaServices $services, private SchemaSharePolicy $policy) {}
@@ -22,7 +22,26 @@ final class UpdateShareAction implements SchemaAction {
 	/** {@inheritDoc} */
 	public function operation(): string { return 'share'; }
 	/** {@inheritDoc} */
-	public function notes(): array { return [NodeShareText::manageNotice()]; }
+	public function notes(): array { return [NodeShareText::manageNotice(), NodeShareText::effectiveNotice()]; }
+
+	/** {@inheritDoc} */
+	public function capability(): string { return ShareAccessApi::UPDATE; }
+	/** {@inheritDoc} */
+	public function unverifiedMessage(): string { return NodeShareText::uncertain(); }
+
+	/** {@inheritDoc} */
+	public function planDetails(array $prepared): array {
+		$notes = $this->notes();
+		$selfReduction = $prepared['selfReduction'] ?? false;
+		if ($selfReduction) $notes[] = NodeShareText::selfReduction();
+		if ($prepared['manageReduction'] ?? false) $notes[] = NodeShareText::applicationsKeepAccess();
+		$label = isset($prepared['recipientName']) ? ['recipientName' => $prepared['recipientName']] : [];
+		return ['before' => NodeShareText::display($prepared['before'] + $label),
+			'after' => NodeShareText::display($prepared['after'] + $label), 'notes' => $notes];
+	}
+
+	/** {@inheritDoc} */
+	public function planState(array $prepared): array { return ['selfReduction' => $prepared['selfReduction'] ?? false]; }
 
 	/** {@inheritDoc} */
 	public function prepare(array $args, string $uid, string $profile): array {
@@ -39,13 +58,14 @@ final class UpdateShareAction implements SchemaAction {
 		$increase = in_array(true, $changed, true);
 		if ($increase) $this->policy->check($before['recipient'], $uid);
 		$owned = $state['owner'] === $uid;
-		$selfReduction = !$owned && ($changed['manage'] ?? null) === false
+		$manageReduction = ($changed['manage'] ?? null) === false;
+		$selfReduction = !$owned && $manageReduction
 			&& $this->policy->includesActor($before['recipient'], $uid);
 		$name = $this->policy->recipientName($before['recipient']);
 		return ['arguments' => $args, 'target' => $state['target'], 'before' => $before, 'after' => $after,
 			'preserved' => ['revision' => $state['revision'], 'owner' => $state['owner']], 'version' => $this->services->version(), 'profile' => $profile,
 			'shared' => $increase || !$owned, 'sharedMessage' => $owned ? NodeShareText::increaseNotice() : SchemaMessages::shared(),
-			'noop' => $changed === [], 'selfReduction' => $selfReduction, 'recipientName' => $name];
+			'noop' => $changed === [], 'selfReduction' => $selfReduction, 'manageReduction' => $manageReduction, 'recipientName' => $name];
 	}
 
 	/** {@inheritDoc} */

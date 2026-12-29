@@ -2519,6 +2519,7 @@
 		{"path":"lib/Modules/Tables/Integration/CreateColumnAction.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\CreateColumnAction","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/CreateViewAction.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\CreateViewAction","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/SchemaAction.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaAction","target":"stays","owner":"Modules\\Tables","ticket":null},
+		{"path":"lib/Modules/Tables/Integration/SchemaActionDetails.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaActionDetails","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/UnshareNodeAction.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\UnshareNodeAction","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/UpdateViewAction.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\UpdateViewAction","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/ShareNodeAction.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\ShareNodeAction","target":"stays","owner":"Modules\\Tables","ticket":null},

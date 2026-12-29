@@ -11,7 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Presentation\NodeShareText;
-use OCP\{IGroupManager, IUser, IUserManager};
+use OCP\{IGroup, IGroupManager, IUser, IUserManager};
 use OCP\Share\IManager;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Tables\Checking\{TableParents, TableReferences, TableScope};
@@ -41,6 +41,8 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 	private bool $loseReadback = false;
 	private bool $readable = true;
 	private bool $owned = true;
+	private string $otherOwner = 'other';
+	private bool $inGroup = false;
 	private bool $allowedRecipient = true;
 	private bool $sharingDisabled = false;
 	private bool $nativeUpdate = true;
@@ -122,7 +124,7 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 
 		$plan = $this->plan(self::NODE + ['share_id' => 7, 'patch' => ['manage' => true]]);
 		self::assertSame(array_fill_keys(NodeShareText::PERMISSIONS, true), (array)$plan->after->effectivePermissions);
-		self::assertSame([NodeShareText::manageNotice()], $plan->notes);
+		self::assertSame([NodeShareText::manageNotice(), NodeShareText::effectiveNotice()], $plan->notes);
 	}
 
 	/** @return void A delegated manager cannot reduce someone else's access without shared confirmation. */
@@ -131,7 +133,9 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 		$args = self::NODE + ['share_id' => 7, 'patch' => ['read' => false]];
 		$plan = $this->plan($args);
 		self::assertTrue($plan->shared);
-		self::assertTrue($this->confirm($args, $plan)['requiresConfirmation']);
+		$repeat = $this->confirm($args, $plan);
+		self::assertTrue($repeat['requiresConfirmation']);
+		self::assertSame(\OCA\Mcp\Modules\Tables\Presentation\SchemaMessages::shared(), $repeat['message']);
 		self::assertSame([], $this->writes);
 		self::assertSame('observed', $this->confirm($args, $plan, true)['status']);
 	}
@@ -149,6 +153,49 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 		$receipt = $this->confirm($args, $plan, true);
 		self::assertSame('observed', $receipt['status']);
 		self::assertFalse($receipt['observed']['permissions']['manage']);
+	}
+
+	/** @return void A manager losing access through a group gets the warning and can read back that share. */
+	public function testGroupSelfReductionUsesGroupDisplayNameAndCanReadBack(): void {
+		$this->owned = false;
+		$this->kind = 'group';
+		$this->recipient = 'operators';
+		$this->name = "Night\u{202E} Shift";
+		$this->inGroup = true;
+		$this->bits['manage'] = true;
+		$args = self::NODE + ['share_id' => 7, 'patch' => ['manage' => false]];
+		$plan = $this->plan($args);
+		self::assertSame('operators', $plan->before->recipient->id);
+		self::assertSame("Night\u{FFFD} Shift", $plan->before->recipientName);
+		self::assertContains(NodeShareText::selfReduction(), $plan->notes);
+		self::assertSame('observed', $this->confirm($args, $plan, true)['status']);
+	}
+
+	/** @return void The application warning applies to another manager without implying self-removal. */
+	public function testRemovalOfAnotherRecipientsManagementWarnsAboutApplications(): void {
+		$this->bits['manage'] = true;
+		$plan = $this->plan(self::NODE + ['share_id' => 7, 'patch' => ['manage' => false]]);
+		self::assertContains(NodeShareText::applicationsKeepAccess(), $plan->notes);
+		self::assertNotContains(NodeShareText::selfReduction(), $plan->notes);
+	}
+
+	/** @return void Delete implies read independently of manage, update and the stored read flag. */
+	public function testDeleteAloneImpliesRead(): void {
+		$this->bits['read'] = false;
+		$plan = $this->plan(self::NODE + ['share_id' => 7, 'patch' => ['delete' => true]]);
+		self::assertFalse($plan->after->permissions->read);
+		self::assertTrue($plan->after->effectivePermissions->read);
+	}
+
+	/** @return void Changing between two other owners invalidates a prior shared plan. */
+	public function testApprovalBindsTheExactOtherOwner(): void {
+		$this->owned = false;
+		$before = $this->plan(self::REQUEST);
+		$this->otherOwner = 'different-other-owner';
+		$after = $this->plan(self::REQUEST);
+		self::assertTrue($before->shared);
+		self::assertTrue($after->shared);
+		self::assertNotSame($before->plan_state, $after->plan_state);
 	}
 
 	/** @return void Scope and native node readability are independent of native share visibility. */
@@ -252,7 +299,12 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 		$user = $this->createStub(IUser::class);
 		$user->method('getDisplayName')->willReturnCallback(fn (): string => $this->name);
 		$users->method('get')->willReturn($user);
-		$action = new Native\UpdateShareAction($access, $services, new Native\SchemaSharePolicy($manager, $users, $this->createStub(IGroupManager::class)));
+		$groups = $this->createStub(IGroupManager::class);
+		$groups->method('isInGroup')->willReturnCallback(fn (string $uid, string $gid): bool => $uid === EffectsGate::USER && $gid === $this->recipient && $this->inGroup);
+		$group = $this->createStub(IGroup::class);
+		$group->method('getDisplayName')->willReturnCallback(fn (): string => $this->name);
+		$groups->method('get')->willReturn($group);
+		$action = new Native\UpdateShareAction($access, $services, new Native\SchemaSharePolicy($manager, $users, $groups));
 		$this->preview = new UpdateSharePreview($flow, $action);
 		$container = $this->createStub(ContainerInterface::class);
 		$container->method('get')->willReturnMap([[ListShares::class, new ListShares(new ListSharesHandler($access))],
@@ -270,7 +322,7 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 				'getNodes' => static fn (): array => [['node_type' => 1, 'node_id' => 21], ['node_type' => 0, 'node_id' => 42]]])]]),
 			'tableMapper' => $this->double($name, ['find' => fn (): object => $this->double('table', [
 				'getId' => static fn (): int => 21, 'getTitle' => fn (): string => $this->title,
-				'getOwnership' => fn (): string => $this->owned ? EffectsGate::USER : 'other',
+				'getOwnership' => fn (): string => $this->owned ? EffectsGate::USER : $this->otherOwner,
 				'jsonSerialize' => static fn (): array => ['id' => 21],
 				'isFederated' => static fn (): bool => false,
 			])]),
@@ -285,7 +337,8 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 					$this->writes[] = [$id, $patch];
 					$this->bits = array_replace($this->bits, $patch);
 					$this->readback = !$this->loseReadback;
-					if ($this->recipient === EffectsGate::USER && ($patch['manage'] ?? null) === false) $this->manager = false;
+					$self = $this->kind === 'user' ? $this->recipient === EffectsGate::USER : $this->inGroup;
+					if ($self && ($patch['manage'] ?? null) === false) $this->manager = false;
 					return $this->share($id, $this->kind);
 				}]),
 		};

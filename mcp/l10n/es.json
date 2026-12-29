@@ -2154,6 +2154,7 @@
     "The source form belongs to %s." : "El formulario original pertenece a %s.",
     "People with edit access and people who can respond will see the new question immediately." : "Quienes puedan editar o responder verán la nueva pregunta de inmediato.",
     "People with edit access will see the new question immediately. Respondents will see it when they can respond again." : "Quienes puedan editar verán la nueva pregunta de inmediato. Quienes respondan la verán cuando puedan volver a responder.",
+    "Duplicating the question changes the source form. This plan expires after the copy is made." : "Duplicar la pregunta cambia el formulario original. Este plan deja de ser válido una vez hecha la copia.",
     "Confirming again can create another copy." : "Volver a confirmar puede crear otra copia.",
     "Format" : "Formato",
     "Responses" : "Respuestas",

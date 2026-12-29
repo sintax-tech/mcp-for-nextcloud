@@ -47,9 +47,9 @@ final class CreateRowsTest extends TestCase {
 		$plan = $this->rig->preview->preview($arguments, 'alice');
 		$this->assertSame([], $this->app->callsOf('RowService', 'create'), 'the plan writes nothing');
 		$this->assertSame([], $this->rig->taken, 'the plan takes no lock');
-		$this->assertSame([20, 2, 'Create 20 rows in “Clients”', 19], [$plan['count'], $plan['rowsInTable'], $plan['title'], $plan['items'][19]['index']]);
+		$this->assertSame([20, 2, 'Clients', 19], [$plan['count'], $plan['rowsInTable'], $plan['tableName'], $plan['items'][19]['index']]);
 		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), self::TOOL, $plan);
-		$this->assertStringContainsString('**Create 20 rows in “Clients”**', $text);
+		$this->assertStringContainsString('Create 20 rows in “Clients”', $text);
 		$this->assertStringContainsString("\n- Rows in the table now: 2\n- 1: **Title** Row 1; **Amount** 1", $text);
 		$this->assertStringContainsString("\n- 20: **Title** Row 20; **Amount** 20", $text);
 		$this->assertStringContainsString('This is not all or nothing', $text);

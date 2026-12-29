@@ -30,11 +30,11 @@ final class DeleteFormPlan {
 		}
 		$instance = ['permitAllUsers' => (bool)($form['access']['permitAllUsers'] ?? false),
 			'showToAllUsers' => (bool)($form['access']['showToAllUsers'] ?? false)];
-		return ['formId' => $form['id'], 'title' => VisibleText::markControls($form['title']),
+		return ['formId' => $form['id'], 'target' => self::text($form['title']),
 			'state' => $state['archived'] ? 'archived' : 'closed', 'permanent' => true, 'trash' => false,
 			'shared' => $shares !== [] || $links !== [] || in_array(true, $instance, true),
 			'questions' => array_map(static fn (array $q): array => ['questionId' => $q['id'],
-				'text' => VisibleText::markControls($q['text'], multiline: true), 'alreadyDeleted' => $q['order'] === 0], $state['questions']),
+				'alreadyDeleted' => $q['order'] === 0] + self::text($q['text']), $state['questions']),
 			'shares' => $shares, 'publicLinkIds' => $links, 'instanceAccess' => $instance,
 			'linkedResultsFile' => $form['fileId'] !== null];
 	}
@@ -46,25 +46,29 @@ final class DeleteFormPlan {
 	public static function render(array $plan): string {
 		$state = $plan['state'] === 'archived' ? Translator::t('Archived') : Translator::t('Closed');
 		$lines = [
-			'- ' . Translator::t('Form #%s: %s', [$plan['formId'], PlanText::inline($plan['title'], 2048)]),
+			PlanText::item(Translator::t('Form #%s: %s', [$plan['formId'], self::renderText($plan['target'])])),
 			'- ' . Translator::t('State') . ': ' . $state,
+			'',
 			Translator::t('Forms permanently deletes this form and its comments. Forms has no trash for forms.'),
 			Translator::t('MCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.'),
 		];
 		foreach ($plan['questions'] as $question) {
-			$text = PlanText::inline($question['text'], 2048);
-			$lines[] = '- ' . ($question['alreadyDeleted']
+			$text = self::renderText($question);
+			$lines[] = '- ' . PlanText::item($question['alreadyDeleted']
 				? Translator::t('Previously deleted question #%s: %s', [$question['questionId'], $text])
 				: Translator::t('Question #%s: %s', [$question['questionId'], $text]));
 		}
 		foreach ($plan['shares'] as $share) {
 			$lines[] = '- ' . Translator::t('Remove form share #%1$s (%2$s): %3$s.', [
 				$share['shareId'], PlanText::inline($share['type']),
-				PlanText::inline($share['displayName'] ?? Translator::t('Recipient unavailable')),
+				PlanText::inline(self::recipient($share)),
 			]);
 		}
 		foreach ($plan['publicLinkIds'] as $link) {
 			$lines[] = '- ' . Translator::t('Revoke public form link #%s.', [$link]);
+		}
+		if ($plan['questions'] !== [] || $plan['shares'] !== [] || $plan['publicLinkIds'] !== []) {
+			$lines[] = '';
 		}
 		if ($plan['instanceAccess']['permitAllUsers'] || $plan['instanceAccess']['showToAllUsers']) {
 			$lines[] = Translator::t('Instance-wide access to this form ends.');
@@ -76,5 +80,44 @@ final class DeleteFormPlan {
 			$lines[] = DeleteFormMessages::shared();
 		}
 		return implode("\n", $lines);
+	}
+
+	/**
+	 * @param string $raw Native form title or question text.
+	 * @return array{text:string,inexact:bool} Inert text and whether marking changed it.
+	 */
+	private static function text(string $raw): array {
+		$text = VisibleText::markControls($raw, multiline: true);
+		return ['text' => $text, 'inexact' => $text !== $raw];
+	}
+
+	/**
+	 * @param array{text:string,inexact:bool} $item Form title or question label.
+	 * @return string Reviewable text; inexact card rows cannot be approved from the card.
+	 */
+	private static function renderText(array $item): string {
+		$text = $item['text'];
+		if (!PlanText::onCard()) {
+			return PlanText::identifier($text);
+		}
+		$shown = PlanText::inline($text, 1200);
+		return $item['inexact'] || !PlanText::isPlain($text) || mb_strlen($text) > 1200
+			? PlanText::inexact($shown) : $shown;
+	}
+
+	/**
+	 * @param array $share Credential-free native share summary.
+	 * @return string Present recipient or a label identifying the removed recipient's share.
+	 */
+	private static function recipient(array $share): string {
+		if (trim($share['displayName'] ?? '') !== '') {
+			return $share['displayName'];
+		}
+		return match ($share['type']) {
+			'user' => Translator::t('Removed account for share #%s', [$share['shareId']]),
+			'group' => Translator::t('Removed group for share #%s', [$share['shareId']]),
+			'team' => Translator::t('Removed team for share #%s', [$share['shareId']]),
+			default => Translator::t('Recipient unavailable'),
+		};
 	}
 }

@@ -15,7 +15,7 @@
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			forms_write: t('mcp', 'Read and write forms'),
-			forms_write_results: t('mcp', 'Read responses, write, share and delete empty forms, manage public links, close and archive forms, and configure confirmation emails'),
+			forms_write_results: t('mcp', 'Read responses, write and share forms, delete empty forms, manage public links, close and archive forms, and configure confirmation emails'),
 			modify: t('mcp', 'Modify'),
 			draft: t('mcp', 'Draft'),
 			send: t('mcp', 'Send'),

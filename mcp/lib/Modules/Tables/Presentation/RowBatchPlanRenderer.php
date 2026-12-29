@@ -25,7 +25,8 @@ final class RowBatchPlanRenderer {
 			return null;
 		}
 		$name = isset($target['viewId']) ? 'view ' . (int)$target['viewId'] : 'table ' . (int)($target['tableId'] ?? 0);
-		$lines = [RowWriteMessages::planTarget(PlanText::code($name)), '- ' . RowBatchMessages::total((int)($plan['rowsInTable'] ?? 0)),
+		$lines = [RowWriteMessages::planTarget(PlanText::code($name)),
+			RowBatchMessages::planTitle(count($plan['items']), self::value((string)($plan['tableName'] ?? ''))), '- ' . RowBatchMessages::total((int)($plan['rowsInTable'] ?? 0)),
 			...BatchPlan::lines($plan, self::row(...))];
 		foreach ((array)($plan['notes'] ?? []) as $note) {
 			$lines[] = '- ' . PlanText::em((string)$note, 400);

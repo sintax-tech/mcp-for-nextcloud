@@ -68,6 +68,8 @@ final class McpFormsCloneTest extends IntegrationTestCase {
 			$plan = $editor->tool($tool, $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			self::assertTrue($plan->structured()['shared']);
+			self::assertSame('FM-48d fixture', $plan->structured()['target']['title']);
+			self::assertStringContainsString('FM-48d fixture', $plan->describe());
 			self::assertTrue($plan->structured()['confirmationEmail']['enabled']);
 			self::assertTrue($plan->structured()['confirmationEmail']['copiesRecipientQuestion']);
 			$confirm = $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']];
@@ -101,6 +103,8 @@ final class McpFormsCloneTest extends IntegrationTestCase {
 			$plan = $editor->tool($tool, $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			self::assertTrue($plan->structured()['shared']);
+			self::assertSame('FM-48d fixture', $plan->structured()['target']['title']);
+			self::assertStringContainsString('FM-48d fixture', $plan->describe());
 			$done = $editor->tool($tool, $args + ['confirm' => true, 'confirm_shared' => true,
 				'plan_state' => $plan->structured()['plan_state']]);
 			self::assertTrue($done->ok(), $done->describe());

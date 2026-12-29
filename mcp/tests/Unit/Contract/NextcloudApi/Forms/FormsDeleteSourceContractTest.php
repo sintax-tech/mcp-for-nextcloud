@@ -28,6 +28,7 @@ final class FormsDeleteSourceContractTest extends TestCase {
 		}
 		self::assertSame('public function deleteForm(Form $form): void', $sources['Service/FormsService']['methods']['deleteForm'][0]);
 		self::assertSame('public function deleteForm(Form $form): void', $sources['Db/FormMapper']['methods']['deleteForm'][0]);
+		self::assertSame('public function removeAllForForm(Form $form): void', $sources['Service/UploadedFilesShareService']['methods']['removeAllForForm'][0]);
 		self::assertSame('public function getFormsFolder(string $ownerId): ?Folder', $sources['Helper/FilePathHelper']['methods']['getFormsFolder'][0]);
 		self::assertSame(['5.5.2'], array_values(array_filter(array_keys(FormsVersionProfiles::PROFILES), FormsVersionProfiles::supportsDeletion(...))));
 		self::assertFalse(FormsVersionProfiles::supportsDeletion('5.5.3'));

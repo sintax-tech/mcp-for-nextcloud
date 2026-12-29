@@ -59,7 +59,7 @@ final class CreateRowsPlan {
 		$equal = self::equalRows($rows);
 		$plan = [
 			'action' => self::TOOL,
-			'title' => RowBatchMessages::planTitle(count($rows), TablesText::display($name)),
+			'tableName' => TablesText::display($name),
 			'target' => $this->plans->target($first),
 		] + BatchPlan::fields($items) + [
 			'rowsInTable' => $total,

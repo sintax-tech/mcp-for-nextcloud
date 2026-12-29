@@ -41,6 +41,8 @@ final class McpFormsDeleteTest extends IntegrationTestCase {
 			self::assertTrue($plan->ok(), $plan->describe());
 			$impact = $plan->structured();
 			self::assertFalse($impact['trash']);
+			self::assertSame('FM-48h verified deletion', $impact['target']['text']);
+			self::assertStringContainsString('FM-48h verified deletion', $plan->describe());
 			self::assertSame('Trial', $impact['questions'][0]['text']);
 			self::assertSame($share['id'], $impact['shares'][0]['shareId']);
 			self::assertSame([$link['id']], $impact['publicLinkIds']);

@@ -101,6 +101,15 @@
                     ]
                 }
             },
+            "Service/UploadedFilesShareService": {
+                "sha256": "9e2876c24e5648fdd24aaec70632a707d8eacffa5a273d3fbf473f5993c13d3d",
+                "methods": {
+                    "removeAllForForm": [
+                        "public function removeAllForForm(Form $form): void",
+                        "95ccd42f3b63772773169d7c4e56203d3f0044e981848a8b20eba54333aac828"
+                    ]
+                }
+            },
             "Helper/FilePathHelper": {
                 "sha256": "b007a55c65b9c4933078828fb0e4d41fd568e5b14d1c6ff4e484a90518136f77",
                 "methods": {

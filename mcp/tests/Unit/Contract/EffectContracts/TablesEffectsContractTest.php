@@ -118,8 +118,12 @@ final class TablesEffectsContractTest extends TestCase {
 	/** @return void tables_create_rows in an owned table: success, partial, unconfirmed and refused lists */
 	public function testCreatingAListOfRows(): void {
 		$row = static fn (string $title, int $amount): array => ['cells' => [['column_id' => 11, 'value' => $title], ['column_id' => 12, 'value' => $amount]]];
-		$flow = (new CriticalFlow('create-rows', 'tables_create_rows', 'tables', 'create',
-			['table_id' => WriteScene::TABLE, 'rows' => [$row('Gamma', 25), $row('Delta', 30)]], fn (): array => $this->state()))
+		$args = ['table_id' => WriteScene::TABLE, 'rows' => [$row('Gamma', 25), $row('Delta', 30)]];
+		$this->gate->grant('tables', 'create', true);
+		$result = $this->gate->call('tables_create_rows', $args)['body']->result;
+		self::assertSame('Table 1', $result->structuredContent->tableName);
+		self::assertStringContainsString('Table 1', $result->content[0]->text);
+		$flow = (new CriticalFlow('create-rows', 'tables_create_rows', 'tables', 'create', $args, fn (): array => $this->state()))
 			->changing(function (): void {
 				$this->app->withRow(WriteScene::TABLE, 9, [11 => 'Added by somebody else']);
 			})

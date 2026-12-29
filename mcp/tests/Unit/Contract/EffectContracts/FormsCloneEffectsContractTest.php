@@ -36,6 +36,10 @@ final class FormsCloneEffectsContractTest extends TestCase {
 				static fn (): CapabilityRegistry => new CapabilityRegistry(
 					[new StructureCapabilities($apps, $logger, 35, static fn (): bool => true)], $logger));
 			$args = static fn (): array => ['form_id' => 1] + ($form ? [] : ['question_id' => 4, 'position' => 1]);
+			$gate->grant('forms', $grant, true);
+			$result = $gate->call($tool, $args())['body']->result;
+			self::assertSame('Survey', $result->structuredContent->target->title);
+			self::assertStringContainsString('Form #1: Survey', $result->content[0]->text);
 			$flow = (new CriticalFlow($form ? 'clone-form' : 'clone-question', $tool, 'forms', $grant, $args,
 				static fn (): array => ['formIds' => array_keys($rig->forms),
 					'questionIds' => array_map(static fn (array $rows): array => array_column($rows, 'id'), $rig->questions), 'calls' => $rig->calls]))

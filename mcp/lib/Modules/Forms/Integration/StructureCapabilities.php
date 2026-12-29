@@ -39,6 +39,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	public const DELETE = 'forms.native_delete_form';
 	private const DELETE_MEMBERS = [
 		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'getShares', 'deleteForm'],
+		'OCA\\Forms\\Service\\UploadedFilesShareService' => ['removeAllForForm'],
 		'OCA\\Forms\\Db\\FormMapper' => ['findById', 'deleteForm'],
 		'OCA\\Forms\\Db\\Form' => ['read'],
 		'OCA\\Forms\\Db\\QuestionMapper' => ['findByForm'],

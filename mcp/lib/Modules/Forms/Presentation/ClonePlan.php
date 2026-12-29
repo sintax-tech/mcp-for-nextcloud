@@ -17,7 +17,7 @@ final class ClonePlan {
 	 * @return string Human-readable plan with inert source text.
 	 */
 	public static function render(array $plan): string {
-		$lines = ['- ' . Translator::t('Form #%s: %s', [(int)$plan['formId'], PlanText::inline($plan['title'], 2048)])];
+		$lines = [Translator::t('Form #%s: %s', [(int)$plan['formId'], PlanText::identifier($plan['target']['title'])])];
 		if (!isset($plan['questionId'])) {
 			$lines[] = '- ' . Translator::t('Copy title: %s', [PlanText::inline($plan['copyTitle'], 2048)]);
 			$lines[] = '- ' . Translator::t('Questions: %s', [(int)$plan['questionCount']]);

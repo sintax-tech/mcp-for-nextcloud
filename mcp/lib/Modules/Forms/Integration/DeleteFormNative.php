@@ -16,8 +16,10 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Forms\Editing\EditValues;
 use OCA\Mcp\Modules\Forms\FormsVersionProfiles;
 use OCA\Mcp\Modules\Forms\Presentation\DeleteFormMessages;
+use OCA\Mcp\Modules\Forms\Presentation\StructureMessages;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
 
 /** Gives the confirmed owner-only flow the exact collaborators used for native form deletion. */
 class DeleteFormNative {
@@ -42,7 +44,7 @@ class DeleteFormNative {
 			if (!FormsVersionProfiles::supportsDeletion($native['version'])) {
 				throw new ToolFailure(DeleteFormMessages::unavailable());
 			}
-			$container = (new \OCP\AppFramework\App('forms'))->getContainer();
+			$container = $this->container();
 			return $native + ['actor' => $actor, 'canReadFiles' => $canReadFiles,
 				'paths' => $container->get(FilePathHelper::class),
 				'uploads' => $container->get(UploadedFileMapper::class),
@@ -50,6 +52,11 @@ class DeleteFormNative {
 				'questions' => $container->get(QuestionMapper::class),
 				'options' => $container->get(OptionMapper::class)];
 		});
+	}
+
+	/** @return ContainerInterface Native Forms dependency resolver. */
+	protected function container(): ContainerInterface {
+		return (new \OCP\AppFramework\App('forms'))->getContainer();
 	}
 
 	/**
@@ -111,6 +118,9 @@ class DeleteFormNative {
 		}
 		if (!in_array($form->getState(), [Constants::FORM_STATE_CLOSED, Constants::FORM_STATE_ARCHIVED], true)) {
 			throw new ToolFailure(DeleteFormMessages::state());
+		}
+		if (StructureState::lockedByOther($form->read(), $context['actor'])) {
+			throw new ToolFailure(StructureMessages::locked());
 		}
 		return $form;
 	}

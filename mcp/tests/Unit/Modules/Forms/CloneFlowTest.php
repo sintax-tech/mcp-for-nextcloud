@@ -26,7 +26,7 @@ final class CloneFlowTest extends TestCase {
 		$flow = $this->flow($rig);
 		$args = ['form_id' => 1];
 		$plan = $flow->preview(CloneFlow::FORM, $args, 'alice');
-		self::assertSame('Survey�', $plan['title']);
+		self::assertSame('Survey�', $plan['target']['title']);
 		self::assertStringContainsString('Confirming again can create another copy.', ClonePlan::render($plan));
 		self::assertContains(['kind' => 'affected', 'text' => 'The source form belongs to bob.'],
 			iterator_to_array(PlanCardRows::body(ClonePlan::render($plan), CloneFlow::FORM)));

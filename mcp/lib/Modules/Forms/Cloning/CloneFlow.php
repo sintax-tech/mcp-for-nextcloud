@@ -88,7 +88,7 @@ final class CloneFlow {
 		$source = $this->native->read($context, $args['form_id']);
 		$form = $source['form'];
 		$thirdParty = $form['ownerId'] !== $uid;
-		$plan = ['action' => $tool, 'formId' => $form['id'], 'title' => VisibleText::markControls($form['title']),
+		$plan = ['action' => $tool, 'formId' => $form['id'], 'target' => ['title' => VisibleText::markControls($form['title'])],
 			'shared' => $thirdParty, 'notes' => $formCopy ? CloneMessages::formEffects() : CloneMessages::questionEffects()];
 		if ($thirdParty) {
 			$plan['sourceOwner'] = VisibleText::markControls($form['ownerId']);

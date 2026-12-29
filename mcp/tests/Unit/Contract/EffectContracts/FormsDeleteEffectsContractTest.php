@@ -32,6 +32,10 @@ final class FormsDeleteEffectsContractTest extends TestCase {
 			$gate->serve(fn (): array => [$rig->module($this, new PlanState($gate->config()))],
 				static fn (): CapabilityRegistry => new CapabilityRegistry(
 					[new StructureCapabilities($apps, $logger, 35, static fn (): bool => true)], $logger));
+			$gate->grant('forms', $grant, true);
+			$result = $gate->call($tool, ['form_id' => 5])['body']->result;
+			self::assertSame('Trial', $result->structuredContent->target->text);
+			self::assertStringContainsString('Form #5: Trial', $result->content[0]->text);
 			$flow = (new CriticalFlow('delete-form', $tool, 'forms', $grant, static fn (): array => ['form_id' => $rig->exists ? 5 : 6],
 				static fn (): array => ['exists' => $rig->exists, 'calls' => $rig->calls]))
 				->hiding(static function () use ($rig): void { $rig->allowed = false; }, static function () use ($rig): void { $rig->allowed = true; })

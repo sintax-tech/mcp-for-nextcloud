@@ -60,7 +60,7 @@ final class DeleteFormFlow {
 					throw new UncertainWriteFailure(DeleteFormMessages::uncertain());
 				}
 				return ToolResult::json(['status' => 'applied', 'deleted' => true, 'formId' => $id,
-					'title' => $plan['title'], 'permanent' => true, 'trash' => false]);
+					'title' => $plan['target']['text'], 'permanent' => true, 'trash' => false]);
 			});
 		} catch (\Throwable $failure) {
 			if ($attempted && !$failure instanceof UncertainWriteFailure) {

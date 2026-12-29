@@ -71,6 +71,27 @@ final class RowWritePlanNoticeTest extends TestCase {
 		}
 	}
 
+	/** @return void the chat has the stored and the new value exactly; a card that cuts or flattens one asks for the answer in the chat */
+	public function testAValueIsExactInTheChatAndACutOneLeavesTheCard(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		$long = str_repeat('0123456789', 130) . 'END-OF-TEXT';
+		foreach ([['short *text*', false], [str_repeat('x', 1000), false], [str_repeat('á', 650), true], [$long, true], ["line  1\nline\t2", true]] as [$value, $chat]) {
+			foreach ([[$value, 'new'], ['old', $value]] as [$before, $after]) {
+				$app = WriteScene::app()->withRow(1, 5, [11 => 'Alpha', 14 => 'ok', 22 => $before]);
+				$plan = TablesWriteWiring::flow($this, $app, 'alice')->preview(UpdateRowHandler::TOOL,
+					['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 22, 'value' => $after]]], 'alice', true);
+				$result = PlanRenderer::result($module, UpdateRowHandler::TOOL, $plan, true, false);
+				$this->assertSame(1, preg_match('/^- \*\*Notes\*\*: (.*) → (.*)$/mu', $result['content'][0]['text'], $match));
+				$shown = array_map(static fn (string $text): string => (string)preg_replace('/\\\\([^\w\s])/u', '$1', $text), [$match[1], $match[2]]);
+				$exact = array_map(static fn (string $text): string => str_starts_with($text, '"') ? json_decode($text, flags: JSON_THROW_ON_ERROR) : $text, $shown);
+				$this->assertSame([$before, $after], $exact);
+				$card = $result['structuredContent'][PlanCard::KEY];
+				$this->assertSame($chat, $card['replyInChat'] ?? false, mb_substr($value, 0, 20));
+				$this->assertStringNotContainsString('END-OF-TEXT', (string)json_encode($card));
+			}
+		}
+	}
+
 	/**
 	 * A numberMax of 2e-9 is not printed as 0, and the same text keeps more than eight decimal places.
 	 *

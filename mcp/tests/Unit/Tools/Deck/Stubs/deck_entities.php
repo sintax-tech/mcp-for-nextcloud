@@ -65,6 +65,9 @@ class Board {
 		return (string)($this->fields['owner'] ?? '');
 	}
 
+	/** @return int|null ID of a received federated board. */
+	public function getExternalId(): ?int { return $this->fields['externalId'] ?? null; }
+
 	/** @return list<Acl>|null Hydrated sharing entries. */
 	public function getAcl(): ?array {
 		return $this->fields['acl'] ?? null;
@@ -316,6 +319,8 @@ class StackMapper implements IPermissionMapper {
 class Attachment {}
 
 class CardMapper implements IPermissionMapper {
+	/** @param list<int> $stackIds Active list IDs. @return array<int,list<Card>> Archived cards per list. */
+	public function findAllArchivedForStacks(array $stackIds): array { return []; }
 	public function findAllByStack(int $stackId, ?int $limit = null, ?int $offset = null): array { return []; }
 	public function findDeleted(int $boardId, ?int $limit = null, int $offset = 0): array { return []; }
 
@@ -414,6 +419,8 @@ class Assignment {
 
 /** Assignment mapper double; signatures mirror Deck `v1.17.5` `lib/Db/AssignmentMapper.php`. */
 class AssignmentMapper {
+	/** @param int $cardId Native card. @return list<Assignment> Its stored assignments. */
+	public function findAll(int $cardId): array { return []; }
 	/**
 	 * @param array<int> $cardIds Cards whose assignments are read in one query.
 	 * @return Assignment[] Assignments of those cards.
@@ -445,6 +452,8 @@ class Label {
 	public function getColor(): string { return $this->fields['color'] ?? ''; }
 }
 class LabelMapper {
+	/** @param int $cardId Native card. @return list<Label> Its attached labels. */
+	public function findAssignedLabelsForCard(int $cardId): array { return []; }
 	public function findAll(int $boardId, ?int $limit = null, int $offset = 0): array {
 		throw new \LogicException('Stub: expected a PHPUnit mock.');
 	}

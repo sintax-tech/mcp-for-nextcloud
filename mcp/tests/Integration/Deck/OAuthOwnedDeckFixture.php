@@ -54,6 +54,9 @@ final class OAuthOwnedDeckFixture {
 		if (str_starts_with($action, 'oauth-owned-members-')) {
 			return BoardMembershipFixture::run($uid, $action, $in);
 		}
+		if (str_starts_with($action, 'oauth-owned-board-clone-')) {
+			return BoardCloneFixture::run($uid, $action === 'oauth-owned-board-clone-seed', $in);
+		}
 		if (str_starts_with($action, 'oauth-owned-board-edit-')) {
 			return BoardEditFixture::run($uid, substr($action, strlen('oauth-owned-board-edit-')), $in);
 		}

@@ -52,10 +52,21 @@ final class McpClient {
 
 	/** @return int HTTP status of tools/list with this credential (200 while the login is valid) */
 	public function listStatus(): int {
+		return $this->listResponse()['status'];
+	}
+
+	/** @return list<string> Tool names advertised by the OAuth endpoint. */
+	public function listToolNames(): array {
+		$body = json_decode($this->listResponse()['body'], true, 512, JSON_THROW_ON_ERROR);
+		return array_column($body['result']['tools'], 'name');
+	}
+
+	/** @return array{status:int,body:string} Raw authenticated catalog reply. */
+	private function listResponse(): array {
 		return Http::request('POST', Http::BASE . '/index.php/apps/mcp/', [
 			'Authorization: ' . $this->credential->authorization(),
 			'Content-Type: application/json',
 			'Accept: application/json, text/event-stream',
-		], json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], JSON_THROW_ON_ERROR))['status'];
+		], json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], JSON_THROW_ON_ERROR));
 	}
 }

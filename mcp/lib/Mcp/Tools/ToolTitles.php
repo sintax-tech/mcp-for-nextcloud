@@ -127,6 +127,7 @@ final class ToolTitles {
 			'deck_delete_comment' => Translator::t('Delete Deck card comment'),
 			'deck_list_archived' => Translator::t('List archived Deck cards'),
 			'deck_list_deleted' => Translator::t('List deleted Deck items'),
+			'deck_clone_board' => Translator::t('Duplicate Deck board'),
 			'deck_edit_board' => Translator::t('Edit Deck board'),
 			'deck_set_board_archived' => Translator::t('Set Deck board archive state'),
 			'deck_edit_stack' => Translator::t('Rename Deck list'),

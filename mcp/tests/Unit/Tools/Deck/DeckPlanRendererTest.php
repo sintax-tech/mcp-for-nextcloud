@@ -319,6 +319,7 @@ final class DeckPlanRendererTest extends TestCase {
 				'board' => ['id' => 20, 'title' => '<img src=x>', 'owner' => 'pedro', 'owner_name' => 'Paulo', 'shared' => true],
 				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
+			'deck_clone_board' => self::boardClonePlan(),
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
@@ -462,10 +463,25 @@ final class DeckPlanRendererTest extends TestCase {
 				'board' => ['id' => 20, 'title' => '<img src=x>', 'owner' => 'pedro', 'owner_name' => 'Paulo', 'shared' => true],
 				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
+			'deck_clone_board' => self::boardClonePlan(),
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
 		] + self::boardEditPlans() + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+	}
+
+	/** @return array<string,mixed> A board clone with access and third-party display fields. */
+	private static function boardClonePlan(): array {
+		$people = [['id' => 'bob', 'display_name' => 'Bob']];
+		return [
+			'board' => ['id' => 7, 'title' => 'Project', 'owner_name' => 'Alice', 'owner' => 'alice'],
+			'copy_title' => 'Project (copy)', 'copy_owner' => 'alice',
+			'lists' => [['id' => 8, 'title' => 'Inbox']], 'label_count' => 1, 'card_count' => 2,
+			'options' => ['with_labels' => false, 'with_assignments' => true, 'with_due_date' => false],
+			'access' => [['type' => 'user', 'participant_id' => 'bob', 'display_name' => 'Bob', 'accounts' => $people,
+				'permissions' => ['edit' => true, 'manage' => false, 'share' => false]]],
+			'board_notices' => $people, 'assignment_notices' => $people, 'requiresSharedConfirmation' => true,
+		];
 	}
 
 	/** @return array<string,array<string,mixed>> Confirmation fixtures with untrusted board and list titles. */

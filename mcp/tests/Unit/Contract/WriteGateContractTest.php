@@ -35,7 +35,7 @@ final class WriteGateContractTest extends TestCase {
 		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class));
 		if ($class === \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities::class) {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('1.19.0');
+			$apps->method('getAppVersion')->willReturn('1.19.4');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			return new \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities($apps, 35, static fn (): bool => true);
 		}

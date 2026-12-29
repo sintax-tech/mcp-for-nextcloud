@@ -6,10 +6,10 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
 
-/** Adds only the Deck LabelService surface parsed from checksum-pinned official sources, without executing them. */
+/** Adds the Deck Label and LabelService surfaces parsed from checksum-pinned official sources, without executing them. */
 final class LabelApiFixtures {
-	/** The class the board label tools resolve by name. */
-	public const CLASSES = ['OCA\\Deck\\Service\\LabelService'];
+	/** The native classes used by the Deck label operations. */
+	public const CLASSES = ['OCA\\Deck\\Db\\Label', 'OCA\\Deck\\Service\\LabelService'];
 
 	/**
 	 * @param string $major Server major present in label-sources.json.

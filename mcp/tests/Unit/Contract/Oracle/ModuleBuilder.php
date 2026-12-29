@@ -56,7 +56,7 @@ final class ModuleBuilder {
 		if ($class === \OCA\Mcp\Modules\News\Integration\NewsCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\News\NewsDiscoveryProbe();
 		if ($class === DeckCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('1.19.0');
+			$apps->method('getAppVersion')->willReturn('1.19.4');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$native = $this->deckDependencies;
 			return new DeckCapabilities($apps, 35, static fn (string $class, string $member): bool =>

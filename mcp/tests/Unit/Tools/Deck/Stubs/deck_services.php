@@ -73,6 +73,12 @@ namespace OCA\Deck\Service {
 
 	/** Board service double; signatures mirror Deck `v1.17.5` `lib/Service/BoardService.php`. */
 	class BoardService {
+		/** Native Deck 1.19.4 board duplication. */
+		public function clone(int $id, string $userId, bool $withCards = false, bool $withAssignments = false,
+			bool $withLabels = false, bool $withDueDate = false, bool $moveCardsToLeftStack = false, bool $restoreArchivedCards = false): Board {
+			throw new \LogicException('Stub: expected a PHPUnit mock.');
+		}
+
 		public function update(int $id, string $title, string $color, bool $archived): Board { throw new \LogicException('Stub'); }
 		public function addAcl(int $boardId, int $type, $participant, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
 		public function updateAcl(int $id, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
@@ -295,6 +301,8 @@ namespace OCA\Deck\Service {
 
 	/** Permission service double; signature mirrors Deck `v1.17.5` `lib/Service/PermissionService.php:112`. */
 	class PermissionService {
+		/** @return bool Whether Deck board creation is allowed for the caller. */
+		public function canCreate(): bool { return false; }
 		public function findUsers($boardId, $refresh = false): array { return []; }
 		public function userCan(array $acls, $permission, $userId = null): bool { return false; }
 

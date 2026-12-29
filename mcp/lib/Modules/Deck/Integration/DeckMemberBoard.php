@@ -52,7 +52,9 @@ final class DeckMemberBoard {
 			default => Acl::PERMISSION_SHARE,
 		};
 		try {
-			$permissions->checkPermission($boards, $id, $required);
+			if (!$permissions->checkPermission($boards, $id, $required)) {
+				self::refuse();
+			}
 			$board = $boards->find($id);
 		} catch (NoPermissionException|DoesNotExistException) {
 			self::refuse();

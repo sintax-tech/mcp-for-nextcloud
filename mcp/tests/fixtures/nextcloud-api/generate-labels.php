@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 /**
- * Reproduces the Deck LabelService surface from the official sources pinned in label-sources.json; tokenization only.
+ * Reproduces the Deck Label and LabelService surfaces from the official sources pinned in label-sources.json; tokenization only.
  * Usage: php generate-labels.php <major> <tree>, where <tree> holds each pinned file at its relative path.
  */
 require __DIR__ . '/../../../vendor/autoload.php';

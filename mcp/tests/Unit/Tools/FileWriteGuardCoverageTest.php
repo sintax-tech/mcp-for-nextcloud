@@ -54,6 +54,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Tools/UndoBatch.php#definition:literal-move:1' => 'label: files_undo_batch operation metadata',
 			'Modules/Logs/Presentation/LogRedactor.php#<global>:literal-copy:1' => 'label: allowed HTTP verb for redacted log rendering',
 			'Modules/Logs/Presentation/LogRedactor.php#<global>:literal-move:1' => 'label: allowed HTTP verb for redacted log rendering',
+			'Modules/Deck/Integration/DeckBoardClone.php#identity:literal-copy:1' => 'label: translation key for the native Deck board title suffix',
 			'Modules/Deck/Tools/MoveCard.php#definition:literal-move:1' => 'label: move-card operation metadata',
 			'Modules/Calendar/Tools/MoveEvent.php#definition:literal-move:1' => 'label: calendar_move_event operation metadata',
 			'Modules/Mail/Moving/MailMoveTools.php#<global>:literal-move:1' => 'label: mail_move_message operation metadata',
@@ -140,7 +141,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(37, $literals);
+		self::assertCount(38, $literals);
 		self::assertCount(63, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);

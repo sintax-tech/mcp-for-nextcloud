@@ -175,6 +175,7 @@ final class NextcloudApiUsage {
 		// Deck, resolved by class name in the Deck area classes.
 		'OCA\\Deck\\Service\\AssignmentService::assignUser' => ['cardId', 'userId'],
 		'OCA\\Deck\\Service\\AssignmentService::unassignUser' => ['cardId', 'userId'],
+		'OCA\\Deck\\Service\\BoardService::clone' => ['id', 'userId', 'withCards', 'withAssignments', 'withLabels', 'withDueDate', 'moveCardsToLeftStack', 'restoreArchivedCards'],
 		'OCA\\Deck\\Service\\BoardService::create' => ['title', 'userId', 'color'],
 		'OCA\\Deck\\Service\\BoardService::delete' => ['id'],
 		'OCA\\Deck\\Service\\BoardService::deleteUndo' => ['id'],
@@ -620,7 +621,7 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Db\\CardMapper::findAllForStacks' => [
 			'missing' => ['31', '32'],
 			'fallback' => 'OCA\\Deck\\Db\\CardMapper::findAll',
-			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckFollowup::class,
+			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckActiveCards::class,
 		],
 		// Deck 1.18 (Nextcloud 34) gave cards a start date and a colour, and CardService::update() clears both when they
 		// are left out. Up to 1.17 the update ends at `done`, so there is nothing to send back.
@@ -663,6 +664,8 @@ final class NextcloudApiUsage {
 				'Modules/Mail/Integration/MailTagGateway.php' => 'OCA\\Mail\\Db\\Tag::getColor, available in both supported Mail versions',
 				'Modules/Deck/Integration/CardFormatter.php' => 'OCA\\Deck\\Db\\Board::getColor',
 				'Modules/Deck/Integration/ManagedBoard.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/DeckBoardClone.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/BoardCloneContents.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/CardColors.php' => 'Card::getColor/setColor and Label::getColor for the read and the clone of #64 (present on NC34/35, the only supported majors)',
 				'Modules/Deck/Reading/ListLabelsHandler.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/DeckBoardLabels.php' => 'OCA\\Deck\\Db\\Label::getColor',

@@ -39,7 +39,7 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS), ...array_keys(BoardEditApi::TOOLS)];
+		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS), ...array_keys(BoardEditApi::TOOLS), BoardCloneApi::KEY];
 	}
 
 	/**
@@ -49,6 +49,9 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 	 */
 	public function supports(string $key): bool {
 		return match ($key) {
+			BoardCloneApi::KEY => $this->supportsVersion() && version_compare((string)$this->apps->getAppVersion('deck'), '1.19.4', '==')
+				&& BoardCloneApi::supports($this->nativeProbe ?? method_exists(...))
+				&& ($this->nativeProbe !== null || BoardCloneApi::signature()),
 			'deck.dependencies' => $this->dependencies(),
 			'deck.comments' => $this->comments(),
 			'deck.comment-edit' => $this->commentChange('update'),
@@ -84,10 +87,12 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 	public function capabilityReason(): ?array {
 		$read = $write = false;
 		$trash = $editing = [];
+		$clone = [BoardCloneApi::TOOL];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'deck')) {
 				return null;
 			}
+			$clone = $this->supports(BoardCloneApi::KEY) ? [] : $clone;
 			$read = $this->supports('deck.members');
 			$write = $read && $this->supports('deck.member-writes');
 			foreach (DeckTrashApi::TOOLS as $key => $tool) {
@@ -106,13 +111,13 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 		}
 		$members = $write ? [] : [...($read ? [] : ['deck_list_members']),
 			'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'];
-		$codes = array_keys(array_filter(['deck_members_api' => $members, 'deck_trash_api' => $trash, 'deck_board_edit_api' => $editing]));
+		$codes = array_keys(array_filter(['deck_members_api' => $members, 'deck_trash_api' => $trash, 'deck_board_edit_api' => $editing, 'deck_board_clone_api' => $clone]));
 		if ($codes === []) {
 			return null;
 		}
 		return ['code' => count($codes) === 1 ? $codes[0] : 'deck_tools_api',
 			'operations' => [...($members === [] ? [] : ['share']), ...(count($editing) === 4 ? ['boards'] : [])],
-			'tools' => [...$members, ...$trash, ...$editing]];
+			'tools' => [...$members, ...$trash, ...$editing, ...$clone]];
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

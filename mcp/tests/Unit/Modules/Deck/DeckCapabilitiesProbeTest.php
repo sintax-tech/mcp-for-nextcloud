@@ -40,7 +40,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
 		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes',
-			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore', 'deck.board-update', 'deck.stack-update', 'deck.stack-reorder'], $cap->keys());
+			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore', 'deck.board-update', 'deck.stack-update', 'deck.stack-reorder', 'deck.board-clone'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -152,6 +152,20 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		self::assertSame(['code' => 'deck_board_edit_api', 'operations' => [], 'tools' => ['deck_reorder_stacks']], $probe->capabilityReason());
 	}
 
+	/** @return void Unsupported clone effects disappear independently of board editing and grants. */
+	public function testBoardCloneNamesTheUnavailableTool(): void {
+		foreach (['clone', 'canCreate', 'findAllArchivedForStacks'] as $missing) {
+			$probe = new DeckCapabilities($this->apps('1.19.4'), 35, static fn (string $class, string $name): bool => $name !== $missing);
+			self::assertFalse($probe->supports('deck.board-clone'));
+			self::assertTrue($probe->supports('deck.board-update'));
+			self::assertSame(['code' => 'deck_board_clone_api', 'operations' => [], 'tools' => ['deck_clone_board']], $probe->capabilityReason());
+		}
+		$complete = new DeckCapabilities($this->apps('1.19.4'), 35, static fn (): bool => true);
+		self::assertTrue($complete->supports('deck.board-clone'));
+		$older = new DeckCapabilities($this->apps('1.19.3'), 35, static fn (): bool => true);
+		self::assertFalse($older->supports('deck.board-clone'));
+	}
+
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
 	public static function capabilityKeys(): iterable {
 		yield 'dependencies' => ['deck.dependencies'];
@@ -163,6 +177,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		yield 'archive' => ['deck.archive-read'];
 		yield 'trash' => ['deck.trash-read'];
 		yield 'restore' => ['deck.trash-restore'];
+		yield 'board clone' => ['deck.board-clone'];
 	}
 
 	/** @param string $key Capability key. @return void An app version exception is cached as a refusal. */

@@ -17,13 +17,14 @@ final class WriteAuditSetting {
 	public function __construct(private IAppConfig $config) {
 	}
 
-	/** @return bool false by default and when the setting cannot be read */
+	/**
+	 * A setting that cannot be read is not the same as one turned off: whoever asks decides what to tell.
+	 *
+	 * @return bool false by default
+	 * @throws \Throwable when the setting cannot be read
+	 */
 	public function enabled(): bool {
-		try {
-			return $this->config->getValueBool('mcp', self::CONFIG_KEY, false);
-		} catch (\Throwable) {
-			return false;
-		}
+		return $this->config->getValueBool('mcp', self::CONFIG_KEY, false);
 	}
 
 	/** @param bool $enabled whether to record the next writes */

@@ -19,6 +19,7 @@ use OCA\Mcp\Tests\Unit\InMemoryAppConfig;
 use OCA\Mcp\Tests\Unit\Mcp\Activity\WriteSignals;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
+use OCP\IAppConfig;
 use OCP\Log\Audit\CriticalActionPerformedEvent;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -71,6 +72,17 @@ final class WriteAuditTest extends TestCase {
 		$events = $this->createMock(IEventDispatcher::class);
 		$events->expects($this->once())->method('dispatchTyped')->willThrowException(new \RuntimeException('Secret title'));
 		$this->audit(true, $events, $logger)->record(self::TOOL, 'alice', ToolResult::json(['id' => 7]));
+	}
+
+	/** An unreadable switch is neither on nor off: nothing is recorded, and the log says so once. */
+	public function testASwitchThatCannotBeReadRecordsNothingAndLeavesOneWarning(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueBool')->willThrowException(new \RuntimeException('Secret title'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->anything(), $this->callback(static fn (array $context): bool =>
+			$context['tool'] === 'deck_edit_card' && !str_contains((string)json_encode($context), 'Secret')));
+		(new WriteAudit(new WriteAuditSetting($config), new WriteOutcomeReader(), $this->dispatcher(), $logger))->record(self::TOOL, 'alice', ToolResult::json(['id' => 7]));
+		self::assertSame([], $this->events);
 	}
 
 	/** A waived write leaves two lines, before and after: neither can be taken for the other. */

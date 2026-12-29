@@ -83,7 +83,7 @@ class AdminSettings implements ISettings {
 			'serviceEnabled' => $this->policy->globalEnabled(),
 			'chatAppsEnabled' => $this->chatApps?->enabled() ?? true,
 			'writeActivityEnabled' => $this->writeActivity?->enabled() ?? false,
-			'writeAuditEnabled' => $this->writeAudit?->enabled() ?? false,
+			'writeAuditEnabled' => $this->writeAuditEnabled(),
 			'auditLogState' => $this->config === null ? AuditLogState::Ready->value : AuditLogState::of($this->appManager, $this->config)->value,
 			// Both pages keep these addresses in Nextcloud 34 and 35, while the names of their routes differ.
 			'auditAppUrl' => $this->urlGenerator->getAbsoluteURL('/index.php/settings/apps/disabled/' . AuditLogState::APP),
@@ -100,6 +100,15 @@ class AdminSettings implements ISettings {
 			'reviewNotices' => $this->reviewNotices?->forAdmin() ?? [],
 			'grantFoldBlocked' => array_map(ToolPresentation::moduleTitle(...), $this->grantFoldGate?->blocked() ?? []),
 		], '');
+	}
+
+	/** @return bool state of the switch; off when it cannot be read, because nothing is recorded then */
+	private function writeAuditEnabled(): bool {
+		try {
+			return $this->writeAudit?->enabled() ?? false;
+		} catch (\Throwable) {
+			return false;
+		}
 	}
 
 	/**

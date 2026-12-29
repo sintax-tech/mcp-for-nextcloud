@@ -18,8 +18,8 @@ use Psr\Log\LoggerInterface;
  * Tells the administrator's audit log about each MCP write, of every account, with the public event of the server.
  *
  * The native Auditing app listens to it and keeps the line. The line has the account, the tool, its module and the
- * result: never a title, a path, an argument or a recipient. It comes after the write, so a failure here is logged
- * once and never reaches the caller.
+ * result: never a title, a path, an argument or a recipient. It comes after the write, so a failure here, the switch
+ * that cannot be read included, is logged once and never reaches the caller.
  */
 final class WriteAudit {
 	/** The Auditing app fills the placeholders in order; {@see \OCA\Mcp\Mcp\Confirmation\ConfirmationAudit} has another text. */

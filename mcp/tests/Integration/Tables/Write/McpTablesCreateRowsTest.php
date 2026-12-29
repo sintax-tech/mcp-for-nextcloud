@@ -8,9 +8,12 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Tables\Write;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient, ToolReply};
+use OCP\IDBConnection;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -74,10 +77,7 @@ final class McpTablesCreateRowsTest extends IntegrationTestCase {
 
 	/** @return void twenty rows through a view of the owner enter its table; the plan says that a row may not show in the view */
 	public function testTwentyRowsEnterThroughAView(): void {
-		$view = (int)$this->api('POST', "/tables/$this->table/views", ['title' => 'LT-4 view', 'emoji' => null])['id'];
-		$settings = [['columnId' => $this->columns['title'], 'order' => 0, 'readonly' => false, 'mandatory' => false], ['columnId' => $this->columns['amount'], 'order' => 1, 'readonly' => false, 'mandatory' => false]];
-		$this->api('PUT', "/views/$view", ['data' => ['columnSettings' => json_encode($settings, JSON_THROW_ON_ERROR),
-			'filter' => json_encode([[['columnId' => $this->columns['amount'], 'operator' => 'is-greater-than', 'value' => '10']]], JSON_THROW_ON_ERROR)]]);
+		$view = $this->view(['title', 'amount'], [[['columnId' => $this->columns['amount'], 'operator' => 'is-greater-than', 'value' => '10']]]);
 		$arguments = ['view_id' => $view, 'rows' => $this->rows(20, false)];
 		$plan = $this->plan($arguments);
 		$this->assertNotSame([], $plan['notes']);
@@ -184,6 +184,87 @@ final class McpTablesCreateRowsTest extends IntegrationTestCase {
 		$this->assertStringContainsString('tables_create_row', $reply->text());
 	}
 
+	/** @return void who may add rows through a view but not read its table gets one answer for a taken and for a free unique value */
+	public function testATakenUniqueValueIsNotDisclosedThroughAView(): void {
+		$first = ['table_id' => $this->table, 'rows' => $this->rows(1)];
+		$this->confirmed($first, $this->plan($first));
+		$view = $this->view(['title', 'code']);
+		$this->api('POST', '/shares', ['nodeId' => $view, 'nodeType' => 'view', 'receiver' => WriteCellScene::VIEWER, 'receiverType' => 'user',
+			'permissionRead' => true, 'permissionCreate' => true, 'permissionUpdate' => false]);
+		$answers = [];
+		foreach (['code-1', 'free'] as $code) {
+			$arguments = ['view_id' => $view, 'rows' => [['cells' => [['column_id' => $this->columns['title'], 'value' => 'New'], ['column_id' => $this->columns['code'], 'value' => $code]]]]];
+			foreach ([[], ['confirm' => true, 'confirm_shared' => true, 'plan_state' => 'none']] as $confirmation) {
+				$reply = $this->client(WriteCellScene::VIEWER)->tool(self::TOOL, $arguments + $confirmation);
+				$this->assertTrue($reply->isError(), $reply->describe());
+				$answers[] = $reply->text();
+			}
+		}
+		$this->assertCount(1, array_unique($answers), json_encode($answers));
+		$this->assertStringContainsString('tables_create_row', $answers[0]);
+		$this->assertCount(1, $this->stored());
+	}
+
+	/** @return void values that differ in letter case only: twice in a list they are refused before writing; against a stored one Tables decides, as for one row */
+	public function testUniqueValuesThatDifferInLetterCaseOnly(): void {
+		$rows = $this->rows(3);
+		$rows[2]['cells'][2]['value'] = 'CODE-2';
+		$twice = $this->client()->tool(self::TOOL, ['table_id' => $this->table, 'rows' => $rows]);
+		$this->assertTrue($twice->isError(), $twice->describe());
+		$this->assertStringContainsString('rows[2]', $twice->text());
+		$this->assertSame([], $this->stored());
+
+		$first = ['table_id' => $this->table, 'rows' => $this->rows(1)];
+		$this->confirmed($first, $this->plan($first));
+		$cells = $this->rows(1)[0]['cells'];
+		$cells[2]['value'] = 'CODE-1';
+		$list = !$this->client()->tool(self::TOOL, ['table_id' => $this->table, 'rows' => [['cells' => $cells]]])->isError();
+		$single = ['table_id' => $this->table, 'cells' => $cells];
+		$plan = $this->client()->tool('tables_create_row', $single);
+		$this->assertTrue($plan->ok(), $plan->describe());
+		$written = $this->client()->tool('tables_create_row', $single + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
+		$this->assertSame(!$written->isError(), $list, 'the list and the single creation take the same values');
+		$this->assertCount($list ? 2 : 1, $this->stored());
+		$database = Server::get(IDBConnection::class);
+		$collation = '';
+		if ($database->getDatabaseProvider() === IDBConnection::PLATFORM_MYSQL) {
+			$query = $database->executeQuery("SHOW FULL COLUMNS FROM `*PREFIX*tables_row_cells_text` LIKE 'value'");
+			$collation = ', collation ' . ($query->fetch()['Collation'] ?? 'unknown');
+			$query->closeCursor();
+		}
+		$this->observe('"code-1" stored, then "CODE-1": Tables ' . ($list ? 'takes it' : 'refuses it') . ' (' . $database->getDatabaseProvider() . $collation . ')');
+	}
+
+	/** @return void a unique value the view fills in by itself is found before writing: repeated in the list, or in the table */
+	public function testAHiddenUniqueValueOfAViewIsRefusedBeforeWriting(): void {
+		$view = $this->view(['title', 'amount'], [[['columnId' => $this->columns['code'], 'operator' => 'is-equal', 'value' => 'hidden-code']]]);
+		$two = $this->client()->tool(self::TOOL, ['view_id' => $view, 'rows' => $this->rows(2, false)]);
+		$this->assertTrue($two->isError(), $two->describe());
+		$this->assertSame([], $this->stored());
+		$one = ['view_id' => $view, 'rows' => $this->rows(1, false)];
+		$this->assertSame(1, $this->confirmed($one, $this->plan($one))['batch']['applied']);
+		$this->assertSame(['hidden-code'], array_column($this->stored(), $this->columns['code']));
+		$again = $this->client()->tool(self::TOOL, $one);
+		$this->assertTrue($again->isError(), $again->describe());
+		$this->assertStringNotContainsString('hidden-code', $two->text() . $again->text());
+		$this->assertCount(1, $this->stored());
+	}
+
+	/** @return void the MCP grant or scope an administrator takes away while the third row is stored ends the list there */
+	public function testMcpAccessTakenAwayMidwayStopsTheList(): void {
+		foreach (['grant', 'scope'] as $round => $access) {
+			try {
+				$receipt = $this->interrupted(WriteCellScene::OWNER, ['table_id' => $this->table, 'rows' => $this->rows(8, false)], 3, $access);
+			} finally {
+				Server::get(GrantPolicy::class)->setGrant(WriteCellScene::OWNER, 'tables', 'create', true);
+				Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', WriteCellScene::OWNER, 'tables', null);
+			}
+			$this->assertSame(['total' => 8, 'applied' => 3, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 5], $receipt['batch'], json_encode($receipt));
+			$this->assertNotSame('', $receipt['stopped']);
+			$this->assertCount(3 * ($round + 1), $this->stored());
+		}
+	}
+
 	/** @return void one, twenty and thirty rows fit the time of one call */
 	public function testAListFitsTheTimeOfOneCall(): void {
 		foreach ([1, 20, 30] as $count) {
@@ -198,6 +279,14 @@ final class McpTablesCreateRowsTest extends IntegrationTestCase {
 			$this->assertSame($count, $receipt['batch']['applied'], json_encode($receipt));
 			$this->assertLessThan(BatchClock::WINDOW - BatchClock::RESERVE, $seconds);
 		}
+	}
+
+	/** @param list<string> $columns names of the columns it shows @param list<mixed> $filter its saved rules @return int a new view of the table */
+	private function view(array $columns, array $filter = []): int {
+		$view = (int)$this->api('POST', "/tables/$this->table/views", ['title' => 'LT-4 view', 'emoji' => null])['id'];
+		$settings = array_map(fn (string $name, int $order): array => ['columnId' => $this->columns[$name], 'order' => $order, 'readonly' => false, 'mandatory' => false], $columns, array_keys($columns));
+		$this->api('PUT', "/views/$view", ['data' => ['columnSettings' => json_encode($settings, JSON_THROW_ON_ERROR)] + ($filter === [] ? [] : ['filter' => json_encode($filter, JSON_THROW_ON_ERROR)])]);
+		return $view;
 	}
 
 	/** @param array<string, mixed> $arguments the list @return array<string, mixed> its plan */
@@ -233,16 +322,17 @@ final class McpTablesCreateRowsTest extends IntegrationTestCase {
 	 * @param string $uid who creates the rows
 	 * @param array<string, mixed> $arguments the list
 	 * @param int $row the row after which the request goes, counted from one
-	 * @param array{string, string, array<string, mixed>} $request method, path below the API and body
+	 * @param array{string, string, array<string, mixed>}|string $request method, path below the API and body; or the MCP access an administrator takes away then, 'grant' or 'scope'
 	 * @param array<string, mixed>|null $plan the approved plan, null to ask for one
 	 * @return array<string, mixed> the receipt
 	 */
-	private function interrupted(string $uid, array $arguments, int $row, array $request, ?array $plan = null): array {
+	private function interrupted(string $uid, array $arguments, int $row, array|string $request, ?array $plan = null): array {
 		$plan ??= WriteActor::run($uid, 'call', ['tool' => self::TOOL, 'arguments' => $arguments])['structured'];
-		$request[1] = '/index.php/apps/tables/api/1' . $request[1];
+		$during = is_string($request) ? ['requests' => [], 'withdraw' => $request]
+			: ['requests' => [[$request[0], '/index.php/apps/tables/api/1' . $request[1], $request[2]]]];
 		$answer = WriteActor::run($uid, 'call', ['tool' => self::TOOL,
 			'arguments' => $arguments + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']],
-			'during' => ['row' => $row, 'authorization' => self::credential(WriteCellScene::OWNER)->authorization(), 'requests' => [$request]]]);
+			'during' => $during + ['row' => $row, 'authorization' => self::credential(WriteCellScene::OWNER)->authorization()]]);
 		$this->assertFalse($answer['isError'], $answer['text']);
 		$this->assertArrayHasKey('batch', $answer['structured'], $answer['text']);
 		return $answer['structured'];

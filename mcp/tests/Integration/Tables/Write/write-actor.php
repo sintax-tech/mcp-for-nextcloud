@@ -10,14 +10,18 @@ declare(strict_types=1);
  * - call: one tools/call of tables_create_row, tables_create_rows or tables_update_row through the real ToolRegistry, with or without
  *   confirm; the session holds the input's `session` user (default: the user, "" for no session user); with
  *   `failAfterInsert` a listener of the Tables app's RowAddedEvent throws, after RowService wrote the row; with
- *   `during` a listener of that event sends another user's requests to the server once, after the given row;
+ *   `during` a listener of that event sends another user's requests to the server once, after the given row, or takes the
+ *   access of the user away in another process, as an administrator does meanwhile;
+ * - withdraw: takes away the `grant` to create rows, or leaves the table out of the `scope`;
  * - native: every row of a table as RowService::findAllByTable() and formatRows() give it to the user (session = user);
  * - column-limit: sets the numberMax of a column of the scene through ColumnMapper, as a column edit stores it, and
  *   answers the previous one, so a test can change a limit between a plan and its confirmation and restore it.
  */
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Tests\Integration\Tables\Write\WriteCellScene;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Db\PolicyStateMapper;
+use OCA\Mcp\Tests\Integration\Tables\Write\{WriteActor, WriteCellScene};
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Modules\Tables\TablesModule;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
@@ -58,9 +62,13 @@ switch ($action) {
 		if (isset($in['during'])) {
 			// Somebody else's requests, sent once, right after Tables stored that row of this call.
 			['row' => $row, 'authorization' => $authorization, 'requests' => $requests] = $in['during'];
-			Server::get(IEventDispatcher::class)->addListener('OCA\\Tables\\Event\\RowAddedEvent', static function () use (&$row, $authorization, $requests): void {
+			$withdraw = $in['during']['withdraw'] ?? null;
+			Server::get(IEventDispatcher::class)->addListener('OCA\\Tables\\Event\\RowAddedEvent', static function () use (&$row, $authorization, $requests, $withdraw, $uid): void {
 				if (--$row !== 0) {
 					return;
+				}
+				if ($withdraw !== null) {
+					WriteActor::run($uid, 'withdraw', ['what' => $withdraw]);
 				}
 				foreach ($requests as [$method, $path, $body]) {
 					$response = Http::request($method, Http::BASE . $path, ['Authorization: ' . $authorization, 'Content-Type: application/json',
@@ -78,6 +86,12 @@ switch ($action) {
 		$result = $policy->within($uid, static fn (): array => $registry->call($in['tool'], $in['arguments'], $uid));
 		$out = ['isError' => ($result['isError'] ?? false) === true, 'text' => (string)($result['content'][0]['text'] ?? ''),
 			'structured' => $result['structuredContent'] ?? null];
+		break;
+	case 'withdraw':
+		$in['what'] === 'scope'
+			? Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', $uid, 'tables', [])
+			: Server::get(GrantPolicy::class)->setGrant($uid, 'tables', 'create', false);
+		$out = [];
 		break;
 	case 'native':
 		$rows = Server::get('OCA\\Tables\\Service\\RowService');

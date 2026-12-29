@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{ApplicationApi, DeletionApiShape, RelationApiShape, SchemaApiShape, ShareAccessApi, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Integration\{ApplicationApi, DeletionApiShape, ImportApiShape, ImportSources, RelationApiShape, SchemaApiShape, ShareAccessApi, TablesWriteCapabilities};
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -59,19 +59,68 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			$this->assertFalse($probe->supports('tables.row_batch_api'), $missing);
 			if ($missing !== 'canReadRowsByElementId') {
 				$this->assertTrue($probe->supports('tables.native_schema_api'), $missing);
-				$this->assertSame(['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']], $probe->capabilityReason());
+				$this->assertSame(['code' => 'tables_capability_unknown', 'operations' => ['import_file'], 'also' => [$tool]], $probe->capabilityReason(), 'the import counts and checks rows with the same members');
 			}
 			$this->assertSame('tables_version', $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['code']);
 			$also = $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['also'];
 			$this->assertSame(['tables_application_version', $tool['code']], array_column($also, 'code'));
 			$this->assertSame($tool, $also[1]);
 		}
+		$alone = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry[0] !== 'OCA\\Tables\\Service\\ColumnTypes\\TextLineBusiness');
+		$this->assertSame(['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']], $alone->capabilityReason());
 		$this->assertTrue($this->probe('2.6.0', 35)->supports('tables.row_batch_api'), 'the members decide, not the version');
 		$this->assertSame('tables_application_version', $this->probe('2.6.0', 35)->capabilityReason()['also'][0]['code']);
 		$this->assertNull($this->probe('2.5.0', 35)->capabilityReason());
 		$this->assertFalse($this->probe('2.5.0', 35, false)->supports('tables.row_batch_api'));
 		$this->assertNull($this->probe('2.5.0', 35, false, static fn (): bool => false)->capabilityReason());
 	}
+	/** @return void The import opens with the releases whose importer was read, and needs each member it uses. */
+	public function testTheImportNeedsItsReleaseAndEveryMember(): void {
+		foreach ([['2.2.2', 34, false], ['2.3.1', 35, false], ['2.3.2', 35, false], ['2.4.0', 35, true], ['2.5.0', 34, true], ['2.5.0', 35, true], ['2.5.1', 35, false], ['2.5.0', 36, false]] as [$version, $major, $open]) {
+			self::assertSame($open, $this->probe($version, $major)->supports(TablesWriteCapabilities::IMPORT), $version . '/' . $major);
+		}
+		self::assertFalse($this->probe('2.5.0', 35, false)->supports(TablesWriteCapabilities::IMPORT));
+		foreach (ImportApiShape::MEMBERS as $missing) {
+			$probe = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry !== $missing);
+			self::assertFalse($probe->supports(TablesWriteCapabilities::IMPORT), $missing[0] . '::' . $missing[1]);
+			self::assertContains('import_file', $probe->capabilityReason()['operations'], $missing[1]);
+		}
+		$gone = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry[1] !== 'importV2');
+		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['import_file']], $gone->capabilityReason());
+		self::assertTrue($gone->supports('tables.native_schema_api'), 'only the import closes');
+	}
+
+	/** @return void An older release that keeps the other tools says which ones have the import. */
+	public function testAnOlderReleaseSaysWhichOnesHaveTheImport(): void {
+		$reason = $this->probe('2.3.2', 35)->capabilityReason();
+		self::assertSame('tables_import_version', $reason['code']);
+		self::assertSame('2.3.2', $reason['version']);
+		self::assertSame(['import_file'], $reason['operations']);
+		self::assertSame(['tables_application_version', ['apps']], [$reason['also'][0]['code'], $reason['also'][0]['operations']]);
+		self::assertSame(['2.4.0', '2.5.0'], $reason['supportedVersions']);
+		$broken = $this->probe('2.3.2', 35, true, static fn (array $entry): bool => !str_contains($entry[0], 'Share'))->capabilityReason();
+		self::assertSame(['tables_capability_unknown', ['share', 'delete']], [$broken['code'], $broken['operations']]);
+		self::assertSame(['tables_import_version', ['import_file']], [$broken['also'][0]['code'], $broken['also'][0]['operations']], 'the version is still the reason of the import');
+	}
+
+	/** @return void Exact signatures over sources nobody read keep the import closed: the real probe looks at the files. */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testTheRealProbeRefusesAnImporterNobodyRead(): void {
+		$source = tempnam(sys_get_temp_dir(), 'mcp-tables-import');
+		try {
+			file_put_contents($source, self::nativeClassSource(ImportApiShape::MEMBERS));
+			require $source;
+			foreach (ImportApiShape::MEMBERS as $member) self::assertTrue(SchemaApiShape::matches($member), $member[0] . '::' . $member[1]);
+			$apps = $this->createStub(IAppManager::class);
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			$apps->method('getAppVersion')->willReturn('2.5.0');
+			self::assertFalse(ImportSources::pinned());
+			self::assertFalse((new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35))->supports(TablesWriteCapabilities::IMPORT));
+		} finally {
+			unlink($source);
+		}
+	}
+
 	/** @return void Direct share tools fail independently when an audited method is unavailable. */
 	public function testShareAccessNeedsThePinnedVersionAndAllMembers(): void {
 		foreach ([ShareAccessApi::LIST => 'tables_list_shares', ShareAccessApi::UPDATE => 'tables_update_share'] as $capability => $tool) {
@@ -102,10 +151,12 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 				$this->probe($version, 35),
 				$this->createStub(\OCA\Mcp\Access\Grants\FormsAvailability::class),
 			);
-			self::assertSame([
-				'code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => ApplicationApi::TOOLS,
-				'also' => [['code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share']],
-					...($version === '2.4.0' ? [] : [['code' => 'tables_relation_version', 'tools' => ['tables_list_relation_targets']]])],
+			$share = ['code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share']];
+			$apps = ['code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => ApplicationApi::TOOLS];
+			$relation = ['code' => 'tables_relation_version', 'tools' => ['tables_list_relation_targets']];
+			self::assertSame($version === '2.4.0' ? $apps + ['also' => [$share]] : [
+				'code' => 'tables_import_version', 'operations' => ['import_file'], 'tools' => ['tables_import_file'],
+				'version' => $version, 'supportedVersions' => ['2.4.0', '2.5.0'], 'also' => [$apps, $share, $relation],
 			], $reasons->all()['tables'], $version);
 		}
 	}
@@ -114,7 +165,7 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 	public function testBatchReasonSurvivesWithOtherCapabilityReasons(): void {
 		$probe = $this->probe('2.5.0', 35, true, static fn (array $member): bool => !in_array($member[1], ['@layout', 'getRowsCount'], true));
 		$reason = $probe->capabilityReason();
-		self::assertSame(['schema', 'share'], $reason['operations']);
+		self::assertSame(['schema', 'share', 'import_file'], $reason['operations']);
 		self::assertSame([
 			['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']],
 			['code' => 'tables_row_batch_api', 'tools' => ['tables_create_rows']],
@@ -177,7 +228,8 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 
 	/** @param string $type Pinned native type. @return string Source type for a stub in any namespace. */
 	private static function qualifiedType(string $type): string {
-		if (!str_contains($type, '\\')) return $type;
+		if (str_contains($type, '|')) return implode('|', array_map(self::qualifiedType(...), explode('|', $type)));
+		if (!str_contains($type, '\\') && !class_exists($type)) return $type;
 		return (str_starts_with($type, '?') ? '?' : '') . '\\' . ltrim($type, '?');
 	}
 

@@ -81,12 +81,9 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
 		$reason = $this->operationsReason();
-		$hidden = $this->hiddenTools();
-		$application = $this->applicationReason();
-		if ($application !== null && $reason !== null) {
-			array_unshift($hidden, $application);
-		}
-		$reason ??= $application;
+		$own = array_values(array_filter([$this->importReason(), $this->applicationReason()]));
+		$reason ??= array_shift($own);
+		$hidden = [...$own, ...$this->hiddenTools()];
 		if ($reason === null && $hidden !== []) {
 			$first = array_shift($hidden);
 			$reason = ['code' => $first['code'], 'operations' => [], 'tools' => $first['tools']];
@@ -173,9 +170,22 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 			}
 			$unconfirmed[] = $operation;
 		}
-		if ($unconfirmed !== []) return $this->unknownReason($unconfirmed, $error);
-		return $profile === ImportApiShape::PROFILE ? null : [
-			'code' => 'tables_import_version', 'version' => $version, 'operations' => ['import_file'],
+		return $unconfirmed === [] ? null : $this->unknownReason($unconfirmed, $error);
+	}
+
+	/** @return array{code:string,operations:list<string>,tools:list<string>,version:string,supportedVersions:list<string>}|null The releases that have the import, when the other tools work and it is missing. */
+	private function importReason(): ?array {
+		try {
+			if (!AppEnablement::forAnyone($this->apps, 'tables')) return null;
+			$version = (string)$this->apps->getAppVersion('tables');
+			$major = $this->serverMajor();
+			if (in_array(SchemaVersionFamily::of($version, $major), [null, ImportApiShape::PROFILE], true)) return null;
+		} catch (Throwable) {
+			// The reason of the operations already covers an installation that cannot be inspected.
+			return null;
+		}
+		return [
+			'code' => 'tables_import_version', 'operations' => ['import_file'], 'tools' => ['tables_import_file'], 'version' => $version,
 			'supportedVersions' => array_values(array_filter(SchemaVersionFamily::supportedVersions($major), static fn (string $known): bool => SchemaVersionFamily::of($known, $major) === ImportApiShape::PROFILE)),
 		];
 	}

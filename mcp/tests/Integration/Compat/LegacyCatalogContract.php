@@ -50,6 +50,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,list<string>> TB-49d (#49) optional arguments; those of tables_update_column are fields of patch. */
 	public const TABLES_COLUMN_ARGUMENTS_1_8_0 = ['tables_create_column' => ['technical_name', 'relation'], 'tables_update_column' => ['technical_name', 'relation_label_column_id']];
 
+	/** Importing a CSV or XLSX file into a table, under its own grant, added in 1.8.0. */
+	public const TABLES_IMPORT_TOOLS_1_8_0 = ['tables_import_file' => 'import_file'];
+
 	/** @var list<string> TB-49b (#49) adds this optional argument to tables_list_rows. */
 	public const TABLES_LIST_ROWS_1_8_0 = ['include_total'];
 
@@ -111,7 +114,7 @@ final class LegacyCatalogContract {
 		$expected['files'][] = 'delete';
 		$expected += [
 			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
-			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps'],
+			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file'],
 			'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
@@ -140,7 +143,7 @@ final class LegacyCatalogContract {
 				unset($row['grants']['files']['delete']);
 				foreach ([
 					'mail' => ['read' => false, 'read_attachments' => false, 'save_attachments' => false, 'flags' => false, 'move' => false, 'draft' => false, 'send' => false],
-					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false, 'delete' => false, 'apps' => false],
+					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false, 'delete' => false, 'apps' => false, 'import_file' => false],
 					'forms' => ['read' => true, 'results' => false, 'create' => false, 'edit' => false, 'settings' => false, 'share' => false, 'link' => false, 'delete' => false],
 					'polls' => ['read' => true, 'results' => false, 'links' => false, 'create' => false, 'configure' => false, 'options' => false, 'options.remove' => false, 'share' => false, 'invite' => false],
 					'collectives' => ['read' => true, 'create' => false, 'edit' => false, 'move' => false, 'collective.create' => false, 'members' => false],

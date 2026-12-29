@@ -129,11 +129,14 @@ final class TablesApiUsage {
 	 * @var array<string, array{missing: list<string>, fallback?: string, omittedTool?: string, by: string}>
 	 */
 	public const VERSION_GATED = [
-		// The validators of a value are private to RowService before 2.2.2, so a list of rows is not offered there.
+		// The validators of a value are private to RowService before 2.2.2, so neither a list of rows nor an import is offered there.
 		'OCA\\Tables\\Helper\\ColumnsHelper::getColumnBusinessObject' => [
 			'missing' => ['34'],
 			'omittedTool' => 'tables_create_rows',
 			'by' => \OCA\Mcp\Modules\Tables\Integration\RowBatchReader::class,
+			'elsewhere' => [
+				'Modules/Tables/Integration/ImportValues.php' => 'tables_import_file, which its own capability hides before Tables 2.4.0.',
+			],
 		],
 		// The saved sort of a table exists from 2.2.2 on (NC35 pin); before, RowReader reads the rows of a table with no
 		// saved sort, as RowService::findAllByTable() does there. Kept out of POSITIONAL, which has no member gate.

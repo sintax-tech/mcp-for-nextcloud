@@ -92,7 +92,7 @@ final class TablesScopeInventoryTest extends TestCase {
 			$this->assertFalse(str_starts_with($class, 'OCA\\Mcp\\'), 'Never double an internal gate');
 			return $this->createMock($class);
 		});
-		$this->assertCount(25, TablesToolCatalog::TOOLS);
+		$this->assertCount(26, TablesToolCatalog::TOOLS);
 		$entries = 0;
 		foreach (TablesToolCatalog::TOOLS as $class) {
 			$this->assertInstanceOf($class, $resolver->get($class));
@@ -103,7 +103,7 @@ final class TablesScopeInventoryTest extends TestCase {
 				$entries++;
 			}
 		}
-		$this->assertSame(42, $entries);
+		$this->assertSame(43, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
 		$source = $resolver->get(NativeTables::class);
 		$this->assertInstanceOf(Native\TablesScopeResources::class, $source);
@@ -139,13 +139,13 @@ final class TablesScopeInventoryTest extends TestCase {
 		}
 		$nativeFiles = array_keys($nativeReferences); sort($nativeFiles);
 		$this->assertSame([
-			'Integration/ApplicationApi.php', 'Integration/DeletionApiShape.php', 'Integration/RelationApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
+			'Integration/ApplicationApi.php', 'Integration/DeletionApiShape.php', 'Integration/ImportApiShape.php', 'Integration/ImportCellValue.php', 'Integration/ImportSources.php', 'Integration/RelationApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
 			'Integration/SchemaServices.php', 'Integration/SchemaViewInput.php', 'Integration/SchemaViewShape.php',
-			'Integration/ScopeNativeServices.php', 'Integration/ShareAccessApi.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
+			'Integration/ScopeNativeServices.php', 'Integration/ShareAccessApi.php', 'Integration/SheetReader.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/ApplicationNative.php', 'Integration/NativeActivityLink.php', 'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/ApplicationNative.php', 'Integration/ImportValues.php', 'Integration/NativeActivityLink.php', 'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
 			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RelationTargets.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',

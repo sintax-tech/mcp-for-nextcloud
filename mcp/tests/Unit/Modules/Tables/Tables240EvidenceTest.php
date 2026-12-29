@@ -19,6 +19,8 @@ final class Tables240EvidenceTest extends TestCase {
 	public function testConsumedReadAndRowSurfacesAreComplete(): void {
 		$data = self::fixture();
 		self::assertSame('47847b64ee65a58afd2a8ac3f943c53128a927a1b321ed94c4a322daa6b5eb99', $data['archiveSha256']);
+		$import = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/nextcloud-api/tables/tables-import.json'), true, 512, JSON_THROW_ON_ERROR)['2.4.0'];
+		$data['surfaces'] += $import['surfaces'];
 		foreach (array_keys((new LibScanner(dirname(__DIR__, 4) . '/lib'))->classes()) as $class) {
 			if (str_starts_with($class, 'OCA\\Tables\\')) self::assertNotEmpty($data['surfaces'][$class] ?? null, $class);
 		}

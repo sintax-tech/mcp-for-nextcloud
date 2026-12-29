@@ -144,6 +144,7 @@ final class NextcloudApiContractTest extends TestCase {
 	public function testEveryNextcloudClassTheAppNamesExists(string $class, string $major): void {
 		if (\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaSurfaceContract::handles($this, $class, $major)) return;
 		$fixture = self::fixture($major)['classes'];
+		if (!array_key_exists($class, $fixture) && \OCA\Mcp\Tests\Unit\Modules\Tables\ImportSurfaceContract::handles($this, $class, $major)) return;
 		$this->assertArrayHasKey($class, $fixture, "$class is new in lib/: regenerate the fixtures with tests/fixtures/nextcloud-api/generate.php");
 		if (self::gated($class, $major)) {
 			$this->assertNull($fixture[$class], "$class exists in $major now: drop it from NextcloudApiUsage::VERSION_GATED");

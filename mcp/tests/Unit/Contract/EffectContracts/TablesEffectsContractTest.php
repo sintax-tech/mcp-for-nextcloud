@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\CreateRowsRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\DeletionRig;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\ImportRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesTestModule;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
@@ -50,13 +51,15 @@ use Psr\Log\NullLogger;
 final class TablesEffectsContractTest extends TestCase {
 	private FakeTablesWriteApp $app;
 	private EffectsGate $gate;
+	/** @var array<string, string> files alice can read */
+	private array $files = [];
 
 	/** @return void builds the Tables scene and the endpoint */
 	protected function setUp(): void {
 		$this->app = WriteScene::app();
 		$this->gate = new EffectsGate($this);
 		$probe = $this->createStub(CapabilityProbe::class);
-		$probe->method('keys')->willReturn(['tables.row_batch_api', 'tables.native_deletion_api']);
+		$probe->method('keys')->willReturn(['tables.row_batch_api', 'tables.native_deletion_api', 'tables.native_import_api']);
 		$probe->method('supports')->willReturn(true);
 		$this->gate->serve(fn (): array => [$this->module()], static fn (): CapabilityRegistry => new CapabilityRegistry([$probe], new NullLogger()));
 	}
@@ -73,8 +76,10 @@ final class TablesEffectsContractTest extends TestCase {
 		$flow = $this->flow();
 		$rows = new CreateRowsRig($this, $flow, $this->app, new PlanState($this->gate->config()));
 		$deletions = new DeletionRig($this, $flow, $this->app, new PlanState($this->gate->config()), EffectsGate::USER);
+		$import = new ImportRig($this, $flow, $this->app, new PlanState($this->gate->config()));
+		$import->files = $this->files;
 		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'),
-			new CreateRowHandler($flow), new UpdateRowHandler($flow), $rows->handler, $rows->preview, ...$deletions->services());
+			new CreateRowHandler($flow), new UpdateRowHandler($flow), $rows->handler, $rows->preview, $import->handler, $import->preview, ...$deletions->services());
 	}
 
 	/**
@@ -176,6 +181,23 @@ final class TablesEffectsContractTest extends TestCase {
 			->confirmingWith(static fn (object $body, array $args): array => $args + ['confirm' => true, 'confirm_shared' => true,
 				'plan_state' => $body->result->structuredContent->plan_state])
 			->withoutVisibility('Tables views live in the Tables database, not in Files: no system tag or excluded folder can hide a view from MCP');
+		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
+	}
+
+	/** @return void tables_import_file into an owned table: the rows of the file enter once, only from the file the plan showed, and a hidden file is refused */
+	public function testImportingAFile(): void {
+		$this->files = ['/Clients.csv' => "Title,Amount\nGamma,10\nDelta,20\n"];
+		$this->gate->grant('files', 'read', true);
+		$flow = (new CriticalFlow('import-file', 'tables_import_file', 'tables', 'import_file', ['table_id' => WriteScene::TABLE, 'path' => '/Clients.csv'],
+			fn (): array => $this->state() + ['imports' => count($this->app->callsOf('ImportService', 'importV2'))]))
+			->changing(function (): void {
+				$this->files['/Clients.csv'] = "Title,Amount\nGamma,10\nEpsilon,30\n";
+			})
+			->hiding(function (): void {
+				$this->files = [];
+			}, function (): void {
+				$this->files = ['/Clients.csv' => "Title,Amount\nGamma,10\nEpsilon,30\n"];
+			});
 		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
 	}
 

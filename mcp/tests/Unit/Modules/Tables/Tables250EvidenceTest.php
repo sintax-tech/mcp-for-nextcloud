@@ -103,7 +103,7 @@ final class Tables250EvidenceTest extends TestCase {
 		}
 	}
 
-	/** @return void A failed sharing surface check leaves the proven schema capability available; a view deletion reads shares too. */
+	/** @return void A failed sharing surface check leaves the proven schema capability available; a view deletion and an import read shares too. */
 	public function testProbeExceptionNamesOnlyTheUnconfirmedOperation(): void {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('2.5.0');
@@ -112,14 +112,14 @@ final class Tables250EvidenceTest extends TestCase {
 		$error = new \RuntimeException('Native sharing API unavailable');
 		$logger->expects(self::once())->method('warning')->with(
 			'The Tables app compatibility could not be confirmed.',
-			['operations' => ['share', 'delete'], 'exception' => $error],
+			['operations' => ['share', 'delete', 'import_file'], 'exception' => $error],
 		);
 		$probe = new TablesWriteCapabilities($apps, $logger, 35, static function (array $member) use ($error): bool {
 			if (str_contains($member[0], 'Share') && $member[1] !== 'jsonSerialize' && $member[1] !== 'findAll') throw $error;
 			return true;
 		});
 		self::assertTrue($probe->supports('tables.native_schema_api'));
-		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share', 'delete'],
+		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share', 'delete', 'import_file'],
 			'also' => [['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']]]], $probe->capabilityReason());
 	}
 

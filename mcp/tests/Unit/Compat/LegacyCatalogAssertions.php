@@ -17,7 +17,7 @@ final class LegacyCatalogAssertions {
 	/** @var array<string, list<string>> Explicit operations added after the released baseline. */
 	private const MODULES = [
 		'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
-		'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps'],
+		'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file'],
 		'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'],
 		'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 		// C01–C04: each reviewed operation is explicit and every write starts denied.

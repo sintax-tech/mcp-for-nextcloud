@@ -219,6 +219,7 @@ final class WriteSignals {
 		'tables_create_application' => ['shared', 'partial-status', 'after-write'],
 		'tables_update_application' => ['shared', 'partial-status', 'after-write'],
 		'tables_set_application_items' => ['shared', 'partial-status', 'after-write'],
+		'tables_import_file' => ['shared', 'batch-refused', 'batch-part', 'batch-uncertain', 'after-write'],
 		'forms_create_form' => ['refused', 'partial-status', 'unconfirmed-status'],
 		'forms_configure' => ['shared', 'not-attempted', 'uncertain-status'],
 		'forms_set_state' => ['shared', 'not-attempted', 'uncertain-status'],

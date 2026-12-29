@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
 use OCA\Mcp\Platform\FileAccess\{DestinationWrite, NodeAccess};
 use OCP\Files\{Folder, NotPermittedException};
+use OCP\Lock\LockedException;
 
 /** Makes the attachment folder of a page, and never takes a folder somebody else made for its own. */
 final class AttachmentFolder {
@@ -27,6 +28,7 @@ final class AttachmentFolder {
 	 * @param FilesAccessGuard $visibility Files scope, Guests and native node exclusions
 	 * @return Folder the created folder, visible
 	 * @throws AttachmentTargetChanged when somebody else took the name first; nothing was written
+	 * @throws LockedException when somebody else holds the name; nothing was written
 	 * @throws AttachmentFolderUnconfirmed when the folder found is not proven to be the one made here
 	 */
 	public static function make(array $target, FilesAccessGuard $visibility): Folder {
@@ -38,6 +40,9 @@ final class AttachmentFolder {
 			};
 			$folder = NodeAccess::mutate(static fn (): Folder => DestinationWrite::run($parent, $name, null,
 				static fn (): Folder => $parent->newFolder($name), occupied: static fn (): ToolFailure => new AttachmentTargetChanged(), after: $record), $visibility);
+		} catch (LockedException $locked) {
+			// Two requests at the same time refuse each other the exclusive lock, and then neither one wrote.
+			throw $id === 0 ? $locked : new AttachmentFolderUnconfirmed();
 		} catch (NotPermittedException) {
 			throw new ToolFailure(AttachmentMessages::destinationReadOnly());
 		}

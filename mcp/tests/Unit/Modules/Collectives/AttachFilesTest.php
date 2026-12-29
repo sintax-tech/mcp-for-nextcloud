@@ -413,6 +413,27 @@ final class AttachFilesTest extends TestCase {
 		$this->assertStringContainsString('attachment folder could not be confirmed', $receipt['stopped']);
 	}
 
+	/** @return void a folder whose lock somebody else holds was not made: a refusal to try again, not a folder to go and check */
+	public function testALockedFolderIsARefusalWithNothingWritten(): void {
+		$arguments = $this->arguments($this->ports->photos(2));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		CollectivesScene::$tree->beforeDestination = function (string $path): void {
+			if ($path === $this->directory) {
+				throw new LockedException($path);
+			}
+		};
+		try {
+			$this->confirm($arguments, $plan);
+			$this->fail('A locked folder gave a receipt');
+		} catch (ToolFailure $refusal) {
+			$this->assertSame(CommonMessages::locked(), $refusal->getMessage());
+			$this->assertSame([], $this->ports->written);
+			$this->assertArrayNotHasKey($this->directory, CollectivesScene::$tree->nodes);
+		}
+		CollectivesScene::$tree->beforeDestination = null;
+		$this->assertSame(2, $this->confirm($arguments, $plan)['batch']['applied'], 'the same approval still works');
+	}
+
 	/** @return void the time of the call ends before the proxy's, between two files and never inside one */
 	public function testTheCallStopsBeforeItsTimeIsOver(): void {
 		$now = 0.0;

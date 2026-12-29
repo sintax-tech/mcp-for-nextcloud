@@ -243,28 +243,44 @@ final class McpCollectivesAttachFilesTest extends IntegrationTestCase {
 
 	/** @return void two confirmations of the same plan at the same time attach every file at most once and account for it in one receipt */
 	public function testTwoConfirmationsAtTheSameTimeNeverRepeatACopy(): void {
-		[$cid, $pid] = $this->page('LT-3 twice');
-		$arguments = ['collective_id' => $cid, 'page_id' => $pid, 'files' => $this->images(6)];
-		$plan = $this->client()->tool(self::TOOL, $arguments)->structured();
-		$body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => self::TOOL,
-			'arguments' => $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']]]], JSON_THROW_ON_ERROR);
-		$applied = [];
-		$receipts = 0;
-		foreach ($this->together($body) as $reply) {
-			if (!$reply->ok() || !isset($reply->json()['batch'])) {
-				continue;
+		$files = $this->images(6);
+		// Who gets which lock changes from run to run, so one round would prove only one of the orders.
+		for ($round = 1; $round <= 8; $round++) {
+			[$cid, $pid] = $this->page('LT-3 twice ' . $round);
+			$arguments = ['collective_id' => $cid, 'page_id' => $pid, 'files' => $files];
+			$plan = $this->client()->tool(self::TOOL, $arguments)->structured();
+			$body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => self::TOOL,
+				'arguments' => $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']]]], JSON_THROW_ON_ERROR);
+			$applied = [];
+			$answers = [];
+			foreach ($this->together($body) as $reply) {
+				$receipt = $reply->ok() ? $reply->json() : [];
+				if (!isset($receipt['batch'])) {
+					// A refusal or a new plan: this call wrote nothing.
+					$answers[] = $reply->isError() ? $reply->text() : 'new plan';
+					continue;
+				}
+				$answers[] = json_encode($receipt['batch']) . ' ' . $receipt['attachment_folder'] . ' ' . ($receipt['stopped'] ?? '');
+				$this->assertSame([6, 0], [array_sum(array_diff_key($receipt['batch'], ['total' => true])), $receipt['batch']['uncertain']], $reply->describe());
+				$this->assertNotSame('uncertain', $receipt['attachment_folder'], $reply->describe());
+				array_push($applied, ...array_column($receipt['applied'], 'name'));
 			}
-			$receipt = $reply->json();
-			$receipts++;
-			$this->assertSame([6, 0], [array_sum(array_diff_key($receipt['batch'], ['total' => true])), $receipt['batch']['uncertain']], $reply->describe());
-			array_push($applied, ...array_column($receipt['applied'], 'name'));
+			$this->observe('two confirmations at once: ' . implode(' | ', $answers));
+			$native = array_column($this->nativeAttachments($cid, $pid), 'name');
+			sort($applied);
+			sort($native);
+			$this->assertSame($native, $applied, 'every attachment belongs to exactly one receipt');
+
+			// Both may refuse each other a lock; whatever is missing is still attached by asking again.
+			$missing = array_values(array_filter($files, static fn (array $file): bool => !in_array(basename($file['source_path']), $native, true)));
+			if ($missing !== []) {
+				$again = ['files' => $missing] + $arguments;
+				$plan = $this->client()->tool(self::TOOL, $again)->structured();
+				$receipt = $this->json($this->client()->tool(self::TOOL, $again + ['confirm' => true, 'plan_state' => $plan['plan_state']]));
+				$this->assertSame(count($missing), $receipt['batch']['applied'], json_encode($receipt));
+			}
+			$this->assertCount(6, $this->nativeAttachments($cid, $pid));
 		}
-		$this->assertGreaterThan(0, $receipts);
-		$native = array_column($this->nativeAttachments($cid, $pid), 'name');
-		sort($applied);
-		sort($native);
-		$this->assertSame($native, $applied, 'every attachment belongs to exactly one receipt');
-		$this->assertNotSame([], $applied);
 	}
 
 	/** @return void a source whose download was denied by its owner after the plan is refused, and nothing is written */

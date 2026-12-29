@@ -15,7 +15,7 @@ use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
 use OCA\Mcp\Platform\FileAccess\{ActorRoot, CommonMessages, ExclusiveLocking, FileNameTaken, LockAwareWrite, NewFileDestination};
 use OCP\Files\{File, Folder, IFilenameValidator, InvalidPathException, NotFoundException, NotPermittedException};
 use OCP\IConfig;
-use OCP\Lock\ILockingProvider;
+use OCP\Lock\{ILockingProvider, LockedException};
 
 /**
  * Resolves the directory that Collectives AttachmentService lists beside a page. Its upload method automatically
@@ -147,8 +147,8 @@ final class PageAttachments {
 			$admit();
 			try {
 				return (int)AttachmentFolder::make($current, $this->visibility)->getId();
-			} catch (AttachmentTargetChanged $taken) {
-				throw $taken;
+			} catch (AttachmentTargetChanged|LockedException $refused) {
+				throw $refused;
 			} catch (ToolFailure $failure) {
 				// Nextcloud refused the folder itself; any other failure comes after the request.
 				throw $failure->getMessage() === AttachmentMessages::destinationReadOnly() ? $failure : new AttachmentFolderUnconfirmed();

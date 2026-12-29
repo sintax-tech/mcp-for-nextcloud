@@ -22,7 +22,8 @@ case "${1:-}" in
 		echo "$SHA  $WORK/tools/polls.tar.gz" | shasum -a 256 -c -
 		docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/polls.tar.gz -C /var/www/html/custom_apps
 		occ app:enable polls
-		[ "$(occ config:app:get polls installed_version)" = "$VERSION" ]
+		actual=$(occ config:app:get polls installed_version)
+		[ "$actual" = "$VERSION" ] || { echo "Unexpected installed Polls $actual" >&2; exit 1; }
 		password=$(openssl rand -hex 24)
 		for uid in owner viewer delegate outsider admin; do
 			docker exec -u www-data -e OC_PASS="$password" "$NC" php /var/www/html/occ user:add --password-from-env "mcp-it-polls-$uid"

@@ -56,14 +56,7 @@ ADMIN_PASSWORD=mcp-it-admin-password
 # narrow one at a subdirectory of it.
 GF_NAME=mcp-it-gf
 EXT_ROOT=/mcp-it-ext
-# The Mail part of a cell (MCP_IT_WITH_MAIL=1): IMAP server, Mail app and accounts.
-MAIL_CELL="$REPO_ROOT/mcp/tests/Integration/ci/mail-cell.sh"
-# The Tables part of a cell (MCP_IT_WITH_TABLES=1): Tables app, users and scene.
-TABLES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/tables/cell.sh"
-FORMS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/forms/cell.sh"
-POLLS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/polls/cell.sh"
-COLLECTIVES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/collectives/cell.sh"
-NEWS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/news/cell.sh"
+# The scripts of the harness, among them the one of each optional app (see run_cell).
 CI_DIR="$REPO_ROOT/mcp/tests/Integration/ci"
 . "$CI_DIR/releases.sh"
 check_releases
@@ -95,6 +88,35 @@ wait_for() {
     echo "$label is ready"
 }
 
+# last_line <command...>: the last line the command prints. A pipe to tail would lose the status of the command.
+last_line() {
+    printed=$("$@") || return
+    printf '%s\n' "$printed" | tail -n 1
+}
+
+# cell_apps: the optional apps this cell has (MCP_IT_WITH_*=1), one per line.
+cell_apps() {
+    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || echo mail
+    [ "${MCP_IT_WITH_TABLES:-0}" != 1 ] || echo tables
+    [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || echo forms
+    [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || echo polls
+    [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || echo collectives
+    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || echo news
+}
+
+# run_cell <app> <provision|test-env|collect>: the script of an optional app.
+run_cell() {
+    case "$1" in
+        mail) sh "$CI_DIR/mail-cell.sh" "$2" ;;
+        *) sh "$CI_DIR/$1/cell.sh" "$2" ;;
+    esac
+}
+
+# is_missing <part>: whether the provisioning of the part failed.
+is_missing() {
+    grep -qx "$1" "$WORK/provision-failures" 2>/dev/null
+}
+
 info_version() {
     sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$1"
 }
@@ -118,8 +140,10 @@ build_package() {
     rm -rf "$package_root"
     src="$package_root/mcp"
     mkdir -p "$src"
-    (cd "$1" && COPYFILE_DISABLE=1 tar --exclude ./tests --exclude ./build --exclude ./vendor --exclude ./node_modules -cf - .) \
-        | (cd "$src" && tar -xf -)
+    # Through a file: a pipe would lose the status of the tar that reads the app.
+    (cd "$1" && COPYFILE_DISABLE=1 tar --exclude ./tests --exclude ./build --exclude ./vendor --exclude ./node_modules -cf "$package_root/app.tar" .)
+    tar -xf "$package_root/app.tar" -C "$src"
+    rm "$package_root/app.tar"
     if [ -f "$1/../CHANGELOG.md" ]; then
         cp "$1/../CHANGELOG.md" "$package_root/CHANGELOG.md"
     fi
@@ -171,7 +195,7 @@ cmd_start_db() {
 }
 
 nextcloud_ready() {
-    occ status --output=json | grep -q '"installed":true' \
+    server_status=$(occ status --output=json) && printf '%s\n' "$server_status" | grep -q '"installed":true' \
         && docker exec "$NC" php -r 'exit(@file_get_contents("http://localhost/status.php") === false ? 1 : 0);'
 }
 
@@ -191,8 +215,16 @@ cmd_start_nextcloud() {
             set -- "$@" -e SQLITE_DATABASE=nextcloud
             ;;
     esac
-    # shellcheck disable=SC2046
-    set -- "$@" $(sh "$CRASH_EVIDENCE" run-args) $(sh "$PHP_CONFIG" run-args)
+    # One argument per line; the checkout they name may have spaces in its path.
+    crash_args=$(sh "$CRASH_EVIDENCE" run-args)
+    php_args=$(sh "$PHP_CONFIG" run-args)
+    set -f
+    IFS='
+'
+    # shellcheck disable=SC2086
+    set -- "$@" $crash_args $php_args
+    unset IFS
+    set +f
     docker run -d --name "$NC" --network "$NET" "$@" \
         -v "$REPO_ROOT:/mcp-it-src:ro" -v "$TOOLS_DIR:/mcp-it-tools:ro" \
         "$MCP_IT_NC_IMAGE" >/dev/null
@@ -208,7 +240,11 @@ assert_installed_version() {
         echo "Expected mcp $1 to be installed, found '$actual'" >&2
         exit 1
     fi
-    occ app:list --enabled | grep -q -- '- mcp:' || { echo "mcp is not enabled" >&2; exit 1; }
+    enabled=$(occ app:list --enabled)
+    case "$enabled" in
+        *"- mcp:"*) ;;
+        *) echo "mcp is not enabled" >&2; exit 1 ;;
+    esac
     echo "mcp $actual is installed and enabled"
 }
 
@@ -350,7 +386,7 @@ pin_releases() {
 provision_groupfolders() {
     install_release_app groupfolders groupfolders "$GF_TAG" "$GF_SHA"
     # The last line of the command is the new folder's id.
-    folder_id=$(occ groupfolders:create "$GF_NAME" | tail -n 1)
+    folder_id=$(last_line occ groupfolders:create "$GF_NAME")
     case "$folder_id" in
         ''|*[!0-9]*) echo "groupfolders:create gave no folder id: '$folder_id'" >&2; return 1 ;;
     esac
@@ -367,7 +403,7 @@ provision_files_external() {
     for spec in "wide:$EXT_ROOT" "alias:$EXT_ROOT" "narrow:$EXT_ROOT/Open"; do
         name=${spec%%:*}
         dir=${spec#*:}
-        mount_id=$(occ files_external:create --output=json "/mcp-it-ext-$name" local null::null -c "datadir=$dir" | tail -n 1)
+        mount_id=$(last_line occ files_external:create --output=json "/mcp-it-ext-$name" local null::null -c "datadir=$dir")
         case "$mount_id" in
             ''|*[!0-9]*) echo "files_external:create gave no mount id for $name: '$mount_id'" >&2; return 1 ;;
         esac
@@ -407,9 +443,27 @@ provision_deck() {
         "$hit" "$((downloaded-started))" "$((finished-downloaded))" "$((finished-started))" > "$ARTIFACTS/deck-cost.tsv"
 }
 
+# provision_part <part>: one part of the provisioning.
+provision_part() {
+    case "$1" in
+        groupfolders) provision_groupfolders ;;
+        files_external) provision_files_external ;;
+        talk) install_release_app spreed spreed "$TALK_TAG" "$TALK_SHA" ;;
+        notes) install_release_app notes notes "$NOTES_TAG" "$NOTES_SHA" ;;
+        calendar) install_release_app calendar calendar "$CAL_TAG" "$CAL_SHA" ;;
+        contacts) install_release_app contacts contacts "$CONTACTS_TAG" "$CONTACTS_SHA" ;;
+        activity) occ app:enable activity ;;
+        deck) provision_deck ;;
+        # Unpacked only: Guests/GuestRestrictionsTest enables it for its own scenarios, since it adds a user and a
+        # group backend every other test would see.
+        guests) unpack_release_app guests guests "$GUESTS_TAG" "$GUESTS_SHA" ;;
+        *) run_cell "$1" provision ;;
+    esac
+}
+
 # Each part is attempted on its own and a failure is recorded, so one run names everything that is missing, with this log in
-# the uploaded artifact. Any failure then ends the cell: the tests of a missing app skip themselves, and a filtered run would
-# pass with nothing tested.
+# the uploaded artifact. What the selected tests use (scripts/ci/PhpunitIntegrationApps.php, by the shard or the filter) ends
+# the cell: those tests would skip themselves, and a filtered run would pass with nothing tested. The rest is a warning.
 cmd_provision() {
     pin_releases
     case "${MCP_IT_WITH_DECK:-1}" in 0|1) ;; *) echo "MCP_IT_WITH_DECK must be 0 or 1" >&2; return 1 ;; esac
@@ -418,42 +472,21 @@ cmd_provision() {
     # suite has no such cache. Most scenarios change the exclusion list and read it back at once, so the cache is off
     # here. Its real window is measured, with the cache on, by Exclusion/AppConfigCacheWindowTest.
     occ config:system:set cache_app_config --value=false --type=boolean
+    shard=0
+    [ "${MCP_IT_CI_REPORTS:-0}" != 1 ] || shard=${MCP_IT_SHARD:-0}
+    needed=$(php "$REPO_ROOT/mcp/scripts/ci/phpunit.php" integration-apps "${MCP_IT_SHARDS:-2}" "$shard" "${MCP_IT_PHPUNIT_ARGS:-}")
     log="$ARTIFACTS/provision.log"
     : > "$log"
     : > "$WORK/provision-failures"
     parts="groupfolders files_external talk notes calendar contacts guests activity"
     [ "${MCP_IT_WITH_DECK:-1}" != 1 ] || parts="$parts deck"
-    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || parts="$parts mail"
-    [ "${MCP_IT_WITH_TABLES:-0}" != 1 ] || parts="$parts tables"
-    [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || parts="$parts forms"
-    [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || parts="$parts polls"
-    [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || parts="$parts collectives"
-    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || parts="$parts news"
+    parts="$parts $(cell_apps)"
     for part in $parts; do
         echo "=== provisioning $part" | tee -a "$log"
-        case "$part" in
-            groupfolders) step=provision_groupfolders ;;
-            files_external) step=provision_files_external ;;
-            talk) step="install_release_app spreed spreed $TALK_TAG $TALK_SHA" ;;
-            notes) step="install_release_app notes notes $NOTES_TAG $NOTES_SHA" ;;
-            calendar) step="install_release_app calendar calendar $CAL_TAG $CAL_SHA" ;;
-            contacts) step="install_release_app contacts contacts $CONTACTS_TAG $CONTACTS_SHA" ;;
-            activity) step="occ app:enable activity" ;;
-            deck) step=provision_deck ;;
-            mail) step="sh $MAIL_CELL provision" ;;
-            tables) step="sh $TABLES_CELL provision" ;;
-            forms) step="sh $FORMS_CELL provision" ;;
-            polls) step="sh $POLLS_CELL provision" ;;
-            collectives) step="sh $COLLECTIVES_CELL provision" ;;
-            news) step="sh $NEWS_CELL provision" ;;
-            # Unpacked only: Guests/GuestRestrictionsTest enables it for its own scenarios, since it adds a user and a
-            # group backend every other test would see.
-            guests) step="unpack_release_app guests guests $GUESTS_TAG $GUESTS_SHA" ;;
-        esac
         # Not inside an if or ||: there errexit would be ignored in the subshell and a failing command would not
         # fail the part.
         set +e
-        (set -e; $step) >> "$log" 2>&1
+        (set -e; provision_part "$part") >> "$log" 2>&1
         status=$?
         set -e
         if [ "$status" -eq 0 ]; then
@@ -465,8 +498,14 @@ cmd_provision() {
     done
     occ app:list --enabled >> "$log" 2>&1 || true
     cat "$log"
-    if [ -s "$WORK/provision-failures" ]; then
-        echo "Not provisioned, so their tests would be skipped: $(tr '\n' ' ' < "$WORK/provision-failures")(see $log)" >&2
+    missing=""
+    unused=""
+    for part in $(cat "$WORK/provision-failures"); do
+        if printf '%s\n' "$needed" | grep -qx "$part"; then missing="$missing $part"; else unused="$unused $part"; fi
+    done
+    [ -z "$unused" ] || echo "WARNING: not provisioned, but the selected tests do not use:$unused (see $log)" >&2
+    if [ -n "$missing" ]; then
+        echo "Not provisioned, so the selected tests that use them would be skipped:$missing (see $log)" >&2
         return 1
     fi
 }
@@ -513,10 +552,13 @@ cmd_report() {
     expected=$(report_value "expected MCP version" cat "$WORK/expected-version")
     pin_releases
     deck=disabled-for-comparison
-    if [ "${MCP_IT_WITH_DECK:-1}" = 1 ]; then
+    if is_missing deck; then
+        deck='not provisioned'
+    elif [ "${MCP_IT_WITH_DECK:-1}" = 1 ]; then
         deck="$(report_value "Deck installed_version" occ config:app:get deck installed_version) (expected ${DECK_TAG#v}; archive sha256 $DECK_SHA)"
     fi
-    contacts="$(report_value "Contacts installed_version" occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
+    contacts='not provisioned'
+    is_missing contacts || contacts="$(report_value "Contacts installed_version" occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
     fence='```'
     report="$ARTIFACTS/runtime.md"
     cat > "$report" <<REPORT
@@ -555,16 +597,9 @@ cmd_test() {
     if [ "$MCP_IT_DB" = pgsql ]; then
         set -- "$@" -e MCP_IT_PG_LOG=/mcp-it-pglog/postgresql.log
     fi
-    cells=""
-    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || cells="$cells $MAIL_CELL"
-    [ "${MCP_IT_WITH_TABLES:-0}" != 1 ] || cells="$cells $TABLES_CELL"
-    [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || cells="$cells $FORMS_CELL"
-    [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || cells="$cells $POLLS_CELL"
-    [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || cells="$cells $COLLECTIVES_CELL"
-    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || cells="$cells $NEWS_CELL"
-    for cell in $cells; do
+    for app in $(cell_apps); do
         # An assignment of its own: set -e does not see a command that fails inside the arguments of set.
-        cell_env=$(sh "$cell" test-env)
+        cell_env=$(run_cell "$app" test-env)
         # shellcheck disable=SC2086
         set -- "$@" $cell_env
     done
@@ -600,7 +635,7 @@ cmd_collect() {
     if [ -f "$PG_LOG_DIR/postgresql.log" ]; then
         cp "$PG_LOG_DIR/postgresql.log" "$ARTIFACTS/postgresql.log"
     fi
-    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || sh "$MAIL_CELL" collect || true
+    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || run_cell mail collect || true
 }
 
 case "${1:-}" in

@@ -82,7 +82,7 @@ up() {
 		-e NEXTCLOUD_ADMIN_USER=admin -e NEXTCLOUD_ADMIN_PASSWORD="$ADMIN_PASSWORD" -e SQLITE_DATABASE=nextcloud \
 		-e NEXTCLOUD_TRUSTED_DOMAINS="localhost 127.0.0.1" "$pinned" >/dev/null
 	tries=0
-	until occ "$nc" status --output=json 2>/dev/null | grep -q '"installed":true'; do
+	until state=$(occ "$nc" status --output=json 2>/dev/null) && printf '%s\n' "$state" | grep -q '"installed":true'; do
 		tries=$((tries + 1))
 		[ "$tries" -lt "$TRIES" ] || { docker logs "$nc" >&2 || true; exit 1; }
 		sleep 2
@@ -98,7 +98,8 @@ up() {
 	done
 	occ "$nc" group:adduser staff alice
 	occ "$nc" group:adduser staff bob
-	port=$(docker port "$nc" 80/tcp | head -n 1 | sed 's/.*://')
+	port=$(docker port "$nc" 80/tcp)
+	port=$(printf '%s\n' "$port" | head -n 1 | sed 's/.*://')
 	trap - EXIT INT TERM
 	echo "Admin page: http://localhost:$port/settings/admin/mcp"
 	echo "Accounts: admin / $ADMIN_PASSWORD; alice, bob, carol / $USER_PASSWORD (alice and bob in group staff)"

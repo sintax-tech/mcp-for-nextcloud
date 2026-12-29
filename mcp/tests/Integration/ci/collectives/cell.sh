@@ -34,7 +34,8 @@ case "${1:-}" in
 		docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/collectives.tar.gz -C /var/www/html/custom_apps
 		occ app:enable circles
 		occ app:enable collectives
-		[ "$(occ config:app:get collectives installed_version)" = "$VERSION" ]
+		actual=$(occ config:app:get collectives installed_version)
+		[ "$actual" = "$VERSION" ] || { echo "Unexpected installed Collectives $actual" >&2; exit 1; }
 		password=$(openssl rand -hex 24)
 		for uid in "$OWNER" "$OUTSIDER"; do
 			docker exec -u www-data -e OC_PASS="$password" "$NC" php /var/www/html/occ user:add --password-from-env "$uid"

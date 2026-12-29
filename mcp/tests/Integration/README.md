@@ -79,7 +79,7 @@ What the suite gives later tests:
 
 `ci/harness.sh provision` installs the Calendar release pinned per Nextcloud major (`v6.6.2`, whose `info.xml`
 declares `min-version 32` and `max-version 35`, so one build serves the whole matrix) next to groupfolders, external
-storage, Talk and Notes; a part that cannot be installed is named in `provision.log` and ends the cell, never swallowed.
+storage, Talk and Notes; a part that cannot be installed is named in `provision.log`, and ends the cell when a selected test uses it.
 
 `Calendar/CalendarToolsTest.php` calls `calendar_list_calendars` over the MCP endpoint with a real app password and
 checks the answer is the list of the caller's own calendars. The personal calendar it expects is the server's own
@@ -366,8 +366,11 @@ controls; `Unit/Contract/EXCLUSION-MATRIX.md` holds the verdict and the limits.
   and Notes from the project release repositories, pinned per Nextcloud major by tag and SHA-256, and three global local
   external mounts for both fixture users: `mcp-it-ext-wide` (`/mcp-it-ext`), `mcp-it-ext-alias` (the same directory) and
   `mcp-it-ext-narrow` (`/mcp-it-ext/Open`). Each part, and each app the cell asks for
-  (`MCP_IT_WITH_*=1`), is attempted on its own. If any of them fails, the cell ends with an error that names them all, with
-  `provision.log` in its artifact: the tests of a missing app skip themselves. `ProvisioningTest` checks what is left.
+  (`MCP_IT_WITH_*=1`), is attempted on its own, and a failure is recorded in `provision.log`, in the cell's
+  artifact. The tests of a missing app skip themselves, so a failure ends the cell when a selected test uses the app. What each
+  test uses is in `scripts/ci/PhpunitIntegrationApps.php`; the selection is the `--filter` of `MCP_IT_PHPUNIT_ARGS`, else the
+  shard, else everything. Any other failure is a warning with the name of the app: `ProvisioningTest` still fails on it, and
+  the coverage verifier refuses a skip that is not expected.
   A release that is not pinned (`MCP_IT_TABLES_RELEASE`, `MCP_IT_COLLECTIVES_RELEASE`, `MCP_IT_NEWS_RELEASE`,
   `MCP_IT_FORMS_ANALYSIS_PIN`) ends the run before anything is started.
 - **Real logins**: an app password (HTTP Basic, created through the core token provider) and an OAuth access token from the

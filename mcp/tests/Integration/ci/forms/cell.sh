@@ -30,7 +30,8 @@ provision() {
  sh "$(dirname "$0")/archive.sh" "$VERSION" "$SHA" "$archive"
  docker exec -u www-data "$NC" tar -xzf "/mcp-it-tools/forms-v$VERSION.tar.gz" -C /var/www/html/custom_apps
  occ app:enable forms
- [ "$(occ config:app:get forms installed_version)" = "$VERSION" ]
+ actual=$(occ config:app:get forms installed_version)
+ [ "$actual" = "$VERSION" ] || { echo "Unexpected installed Forms $actual" >&2; exit 1; }
  password=$(openssl rand -hex 24)
  for uid in mcp-it-forms-owner mcp-it-forms-reader mcp-it-forms-editor mcp-it-forms-outside; do
   docker exec -u www-data -e OC_PASS="$password" "$NC" php /var/www/html/occ user:add --password-from-env "$uid"

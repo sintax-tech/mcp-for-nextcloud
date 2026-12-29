@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult, UncertainWriteFailure};
 use OCA\Mcp\Modules\Tables\Integration\RowBatchLock;
 use OCA\Mcp\Modules\Tables\Presentation\{RowBatchMessages, RowWriteMessages, TablesMessages, TablesText};
-use OCA\Mcp\Modules\Tables\Writing\{RowCellRefusal, RowValueConflict, RowWritePlan, RowWriteRequest, RowWriter, TablesSharedGuard};
+use OCA\Mcp\Modules\Tables\Writing\{RowAccessRevoked, RowCellRefusal, RowValueConflict, RowWritePlan, RowWriteRequest, RowWriter, TablesSharedGuard};
 use Psr\Log\LoggerInterface;
 
 /**
@@ -135,6 +135,9 @@ final class CreateRowsHandler {
 	private function reason(\Throwable $cause): string {
 		if ($cause instanceof UncertainWriteFailure) {
 			return RowBatchMessages::stoppedUncertain();
+		}
+		if ($cause instanceof RowAccessRevoked) {
+			return RowBatchMessages::accessChanged();
 		}
 		if ($cause instanceof PolicyUnavailable) {
 			return RowBatchMessages::policyUnavailable();

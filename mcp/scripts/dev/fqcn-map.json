@@ -2518,6 +2518,7 @@
 		{"path":"lib/Modules/Tables/Presentation/RowBatchMessages.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Presentation\\RowBatchMessages","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Presentation/RowBatchPlanRenderer.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Presentation\\RowBatchPlanRenderer","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Tools/CreateRows.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Tools\\CreateRows","target":"stays","owner":"Modules\\Tables","ticket":null},
+		{"path":"lib/Modules/Tables/Writing/RowAccessRevoked.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Writing\\RowAccessRevoked","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Writing/RowCellRefusal.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Writing/RowValueConflict.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Writing\\RowValueConflict","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Collectives/CollectivesModule.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\CollectivesModule","target":"stays","owner":"Modules\\Collectives","ticket":null},

@@ -96,6 +96,11 @@ final class RowBatchMessages {
 		return Translator::t('The table, the view or its columns changed.');
 	}
 
+	/** @return string the user may no longer do in the table what the list needs */
+	public static function accessChanged(): string {
+		return Translator::t('Your access to this table changed.');
+	}
+
 	/** @return string the policy could not be read */
 	public static function policyUnavailable(): string {
 		return Translator::t('The access policy could not be read.');

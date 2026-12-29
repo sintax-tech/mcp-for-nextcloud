@@ -281,6 +281,35 @@ final class CreateRowsTest extends TestCase {
 		$this->assertSame([], $this->app->callsOf('RowService', 'getRowsCount'));
 	}
 
+	/** @return void who may add rows through a view but not read its table learns nothing about the values the table has */
+	public function testAUniqueValueIsNeverDisclosedWithoutTheRightToReadTheTable(): void {
+		$this->app->withView(42, 1, [11, 23])->withRow(1, 7, [11 => 'Old', 23 => 'A-1'])->grant('bob', 'view', 42, 'create');
+		$rig = CreateRowsRig::of($this, $this->app, 'bob');
+		foreach (['A-1', 'free'] as $code) {
+			$arguments = ['view_id' => 42, 'rows' => [['cells' => [['column_id' => 11, 'value' => 'New'], ['column_id' => 23, 'value' => $code]]]]];
+			$this->assertSame(RowBatchMessages::totalUnreadable(), $this->refusal(fn () => $rig->preview->preview($arguments, 'bob')));
+			$this->assertSame(RowBatchMessages::totalUnreadable(), $this->refusal(fn () => $rig->handler->handle($arguments + ['confirm' => true, 'plan_state' => 'x'], 'bob')));
+		}
+		$this->assertSame([], $this->app->callsOf('ColumnBusiness', 'validateValue'));
+		$this->assertSame([], $this->app->callsOf('RowService', 'getRowsCount'));
+	}
+
+	/** @return void the right to read the table, lost between two rows, ends the list before the next value is looked up */
+	public function testTheRightToReadIsAskedAgainForEveryRow(): void {
+		$this->app->withView(42, 1, [11, 23])->withRow(1, 7, [11 => 'Old', 23 => 'A-1'])->grant('bob', 'view', 42, 'create')->grant('bob', 'table', 1, 'read');
+		$rig = CreateRowsRig::of($this, $this->app, 'bob');
+		$arguments = ['view_id' => 42, 'confirm_shared' => true, 'rows' => array_map(static fn (string $code): array =>
+			['cells' => [['column_id' => 11, 'value' => 'New'], ['column_id' => 23, 'value' => $code]]], ['B-1', 'C-1'])];
+		$plan = $rig->preview->preview($arguments, 'bob');
+		$this->app->afterCreate = function (): void {
+			$this->app->revoke('bob', 'table', 1)->withRow(1, 8, [23 => 'C-1']);
+		};
+		$receipt = $this->answer($rig->handler->handle($arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'bob'));
+		$this->assertSame([1, 0, 1, RowBatchMessages::accessChanged()],
+			[$receipt['batch']['applied'], $receipt['batch']['failed'], $receipt['batch']['not_attempted'], $receipt['stopped']]);
+		$this->assertArrayNotHasKey('target', $receipt);
+	}
+
 	/** @return void a missing table and one the user may not write are refused alike, without naming a row */
 	public function testATargetRefusalNamesNoRow(): void {
 		foreach ([['alice', 404], ['alice', 2], ['dave', 1]] as [$user, $table]) {

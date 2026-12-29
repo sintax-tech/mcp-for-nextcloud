@@ -10,9 +10,45 @@ namespace OCA\Mcp\Modules\Forms;
 use OCA\Mcp\Mcp\Tools\CatalogModule;
 use OCA\Mcp\Modules\Forms\Presentation\FormsGuideNotes;
 use OCA\Mcp\Modules\Forms\Presentation\FormsPlanRenderer;
+use OCP\App\IAppManager;
+use Psr\Container\ContainerInterface;
 
 /** Publishes the Forms catalog, its original scope notes and complete plan presentation. */
 final class FormsModule extends CatalogModule {
+	private ?IAppManager $apps = null;
+	/**
+	 * @param ContainerInterface $container Lazy tool resolver.
+	 * @param IAppManager|null $apps Runtime Forms version for projected discovery.
+	 */
+	public function __construct(ContainerInterface $container, ?IAppManager $apps = null) {
+		parent::__construct($container);
+		$this->apps = $apps;
+	}
+
+	/** {@inheritDoc} */
+	public function definitions(): array {
+		$definitions = parent::definitions();
+		if ($this->apps === null || $this->supportsSearch()) {
+			return $definitions;
+		}
+		foreach ($definitions as &$definition) {
+			if ($definition['name'] === 'forms_list_submissions') {
+				unset($definition['inputSchema']['properties']['query']);
+				break;
+			}
+		}
+		return $definitions;
+	}
+
+	/** @return bool Whether the installed profile can advertise the native search argument. */
+	private function supportsSearch(): bool {
+		try {
+			return FormsVersionProfiles::supportsSubmissionSearch((string)$this->apps?->getAppVersion('forms'));
+		} catch (\Throwable) {
+			return false;
+		}
+	}
+
 	/** {@inheritDoc} */
 	public static function catalog(): array {
 		return FormsToolCatalog::TOOLS;

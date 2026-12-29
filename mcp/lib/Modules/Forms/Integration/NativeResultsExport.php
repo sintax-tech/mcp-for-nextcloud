@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Forms\Integration;
 use OCA\Forms\Db\Answer;
 use OCA\Forms\Service\SubmissionService;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Forms\Presentation\{FormsMessages, ResultsMessages};
+use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
 use OCA\Mcp\Modules\Forms\ResultFileAccess;
 use Psr\Container\ContainerInterface;
 
@@ -73,7 +73,7 @@ final class NativeResultsExport {
 					if ($size > self::MAX_BYTES) {
 						throw new ToolFailure(ResultsMessages::budget(true));
 					}
-					if ($schema[$data['questionId']]['type'] === 'file') {
+					if ($schema[$data['questionId']]['type'] === 'file' || $data['fileId'] !== null) {
 						$references[(int)$data['fileId']] = true;
 					}
 				}
@@ -82,11 +82,11 @@ final class NativeResultsExport {
 			hash_update($hash, serialize($values));
 		}
 		if ($references !== [] && !$this->files->begin($uid)) {
-			throw new ToolFailure(FormsMessages::notFound());
+			throw new ToolFailure(ResultsMessages::exportAttachmentUnavailable());
 		}
 		foreach ($references as $fileId => $_) {
 			if ($this->files->resolve($uid, $fileId) === null) {
-				throw new ToolFailure(FormsMessages::notFound());
+				throw new ToolFailure(ResultsMessages::exportAttachmentUnavailable());
 			}
 		}
 		return ['count' => count($rows), 'digest' => hash_final($hash)];

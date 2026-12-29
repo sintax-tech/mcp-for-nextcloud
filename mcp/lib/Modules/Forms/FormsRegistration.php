@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Forms;
 use OCA\Mcp\Access\Grants\FormsAvailability;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Forms\Integration\StructureCapabilities;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
@@ -17,6 +18,7 @@ use Psr\Container\ContainerInterface;
 final class FormsRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(FormsModule::class, static fn (ContainerInterface $c): FormsModule => new FormsModule($c, $c->get(IAppManager::class)));
 		$context->registerService(FormsAvailability::class, static fn (ContainerInterface $c): FormsAvailability => $c->get(StructureCapabilities::class));
 	}
 

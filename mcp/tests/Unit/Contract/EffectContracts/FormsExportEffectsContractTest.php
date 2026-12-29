@@ -73,6 +73,53 @@ final class FormsExportEffectsContractTest extends TestCase {
 		self::assertSame([], $target->writes);
 	}
 
+	/** @return void Personal audiences are capped, while received folders disclose counts only. */
+	public function testAudiencePrivacyAndCompleteFingerprint(): void {
+		$gate = new EffectsGate($this);
+		$target = new ExportDestinationFixture();
+		$target->audience = ['alice', ...array_map(static fn (int $n): string => sprintf('recipient-%02d', $n), range(1, 30))];
+		$target->mail = ['recipient@example.test'];
+		$flow = $this->flow($gate, $target);
+		$args = ['form_id' => 5, 'folder' => '/', 'format' => 'csv', 'name' => 'custom.csv'];
+		$personal = $flow->run($args, 'alice', false);
+		self::assertSame('/custom.csv', $personal['path']);
+		self::assertSame(30, $personal['audience']['userCount']);
+		self::assertCount(20, $personal['audience']['users']);
+		self::assertSame(['recipient@example.test'], $personal['audience']['mail']);
+		$target->audience[30] = 'recipient-z';
+		$changed = $flow->run($args, 'alice', false);
+		self::assertSame($personal['audience'], $changed['audience']);
+		self::assertNotSame($personal['plan_state'], $changed['plan_state']);
+
+		$target->scope = 'shared';
+		$target->owner = 'owner-only';
+		$shared = $flow->run($args, 'alice', false);
+		self::assertSame('owner-only', $shared['access']['owner']);
+		self::assertSame(31, $shared['audience']['userCount'] + $shared['audience']['mailCount']);
+		self::assertSame([], $shared['audience']['users']);
+		self::assertSame([], $shared['audience']['mail']);
+		self::assertStringNotContainsString('recipient-', json_encode($shared, JSON_THROW_ON_ERROR));
+		$target->audience[30] = 'recipient-changed';
+		$changed = $flow->run($args, 'alice', false);
+		self::assertSame($shared['audience'], $changed['audience']);
+		self::assertNotSame($shared['plan_state'], $changed['plan_state']);
+	}
+
+	/** @return void A custom name cannot move the output to another path or use a conflicting extension. */
+	public function testCustomNameCannotEscapeOrChangeType(): void {
+		$target = new ExportDestinationFixture();
+		$flow = $this->flow(new EffectsGate($this), $target);
+		foreach (['../outer.csv', 'inner/file.csv', 'inner\\file.csv', 'file.xlsx'] as $name) {
+			try {
+				$flow->run(['form_id' => 5, 'folder' => '/', 'format' => 'csv', 'name' => $name], 'alice', false);
+				self::fail('Invalid export name was admitted');
+			} catch (\OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException $error) {
+				self::assertSame('Invalid argument: name', $error->getMessage());
+			}
+		}
+		self::assertSame([], $target->writes);
+	}
+
 	/** @return void The export preserves the protected port's uncertain outcome and never retries. */
 	public function testUncertainDestinationReceiptIsPreserved(): void {
 		$gate = new EffectsGate($this);
@@ -102,13 +149,16 @@ final class FormsExportEffectsContractTest extends TestCase {
 		$folder = $this->createStub(Folder::class);
 		$folder->method('getPath')->willReturn('/alice/files');
 		$folder->method('getId')->willReturn(8);
+		$owner = $this->createStub(IUser::class);
+		$owner->method('getUID')->willReturnCallback(static fn (): string => $target->owner);
+		$folder->method('getOwner')->willReturn($owner);
 		$storage = $this->createMockForIntersectionOfInterfaces([IStorage::class, ILockingStorage::class]);
 		$storage->method('instanceOfStorage')->willReturn(true);
 		$folder->method('getStorage')->willReturn($storage);
 		$root->method('getUserFolder')->willReturn($folder);
 		$shares = $this->createStub(IManager::class);
 		$shares->method('getAccessList')->willReturnCallback(static fn (): array => [
-			'users' => $target->audience, 'mail' => [], 'public' => false, 'remote' => false]);
+			'users' => $target->audience, 'mail' => $target->mail, 'public' => false, 'remote' => false]);
 		$destination = new ResultsDestination($target, new ActorRoot($root, $session), $shares, $gate->config(),
 			$this->createStub(ILockingProvider::class));
 		$access = $this->createStub(ResultsAccess::class);
@@ -130,6 +180,9 @@ final class ExportDestinationFixture implements NewFileDestination {
 	public bool $visible = true;
 	public bool $uncertain = false;
 	public array $audience = ['alice'];
+	public array $mail = [];
+	public string $scope = 'personal';
+	public string $owner = 'alice';
 	public array $writes = [];
 
 	/** {@inheritDoc} */
@@ -137,7 +190,7 @@ final class ExportDestinationFixture implements NewFileDestination {
 		if (!$this->visible) {
 			throw new ToolFailure('Resource not found.');
 		}
-		return ['path' => $path, 'folderId' => 8, 'requiresSharedConfirmation' => false, 'access' => ['scope' => 'personal']];
+		return ['path' => $path, 'folderId' => 8, 'requiresSharedConfirmation' => $this->scope !== 'personal', 'access' => ['scope' => $this->scope, 'owner' => $this->owner]];
 	}
 
 	/** {@inheritDoc} */

@@ -16,12 +16,11 @@ final class ExportPlan {
 	 * @return string Human-readable destination and sharing effects.
 	 */
 	public static function render(array $plan): string {
-		$destination = PlanText::inline($plan['path']);
+		$destination = PlanText::inline($plan['path'], 2048);
 		$format = PlanText::inline($plan['format']);
 		$access = $plan['access'];
 		$audience = $plan['audience'];
 		$lines = [
-			'**Export form responses**',
 			'- Destination: ' . $destination,
 			'- Format: ' . $format,
 			'- Responses: ' . (int)$plan['submissionCount'],
@@ -32,9 +31,10 @@ final class ExportPlan {
 				$lines[] = '- ' . $label . ': ' . PlanText::inline($access[$key]);
 			}
 		}
-		foreach (['users' => 'Accounts', 'mail' => 'Email recipients'] as $key => $label) {
-			if ($audience[$key] !== []) {
-				$lines[] = '- ' . $label . ': ' . implode(', ', array_map(PlanText::inline(...), $audience[$key]));
+		foreach (['users' => ['Accounts', 'userCount'], 'mail' => ['Email recipients', 'mailCount']] as $key => [$label, $count]) {
+			if ($audience[$count] > 0) {
+				$names = $audience[$key] === [] ? '' : ' — ' . implode(', ', array_map(PlanText::inline(...), $audience[$key]));
+				$lines[] = '- ' . $label . ': ' . (int)$audience[$count] . $names;
 			}
 		}
 		if ($audience['public']) {

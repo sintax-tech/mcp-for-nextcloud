@@ -71,8 +71,8 @@ final class ExportSubmissionsFlow {
 			});
 		} catch (ToolFailure|PolicyUnavailable|PlanChanged|ArgumentValidationException $error) {
 			throw $error;
-		} catch (\Throwable) {
-			throw new ToolFailure(FormsMessages::unavailable());
+		} catch (\Throwable $error) {
+			throw new ToolFailure(FormsMessages::unavailable(), 0, $error);
 		}
 	}
 
@@ -85,7 +85,12 @@ final class ExportSubmissionsFlow {
 		$id = $arguments['form_id'];
 		$format = $arguments['format'];
 		$context = $this->access->full($uid, $id);
-		$dest = $this->destination->inspect($uid, $arguments['folder'], "forms-$id.$format");
+		$name = $arguments['name'] ?? "forms-$id.$format";
+		if (strpbrk($name, "/\\") !== false || strlen($name) <= strlen($format) + 1
+			|| !str_ends_with(strtolower($name), '.' . $format)) {
+			throw new ArgumentValidationException('Invalid argument: name', 'name', ResultsMessages::exportName());
+		}
+		$dest = $this->destination->inspect($uid, $arguments['folder'], $name);
 		$snapshot = $this->native->snapshot($id, $uid);
 		$plan = ['action' => self::TOOL, 'formId' => $id, 'format' => $format,
 			'path' => VisibleText::markControls($dest['path']), 'submissionCount' => $snapshot['count'],

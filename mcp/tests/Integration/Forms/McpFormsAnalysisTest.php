@@ -109,6 +109,10 @@ final class McpFormsAnalysisTest extends IntegrationTestCase {
 			$spreadsheets = $folder->newFolder('spreadsheets');
 			foreach (['ods' => 'content.xml', 'xlsx' => 'xl/worksheets/sheet1.xml'] as $format => $entry) {
 				$request = $args + ['folder' => $folderPath . '/spreadsheets', 'format' => $format];
+				$sheetName = $format === 'ods' ? 'analysis.ods' : "forms-$id.$format";
+				if ($format === 'ods') {
+					$request['name'] = $sheetName;
+				}
 				$sheetPlan = $owner->tool($tool, $request);
 				self::assertTrue($sheetPlan->ok(), $sheetPlan->describe());
 				$sheet = $owner->tool($tool, $request + ['confirm' => true, 'plan_state' => $sheetPlan->structured()['plan_state']]);
@@ -116,7 +120,7 @@ final class McpFormsAnalysisTest extends IntegrationTestCase {
 				self::assertTrue($sheet->json()['verified']);
 				$path = tempnam(sys_get_temp_dir(), 'fm48g-');
 				try {
-					file_put_contents($path, $spreadsheets->get("forms-$id.$format")->getContent());
+					file_put_contents($path, $spreadsheets->get($sheetName)->getContent());
 					$zip = new \ZipArchive();
 					self::assertTrue($zip->open($path) === true);
 					try {

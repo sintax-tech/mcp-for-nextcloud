@@ -43,8 +43,13 @@ final class ResultState {
 			foreach ($this->headers as $row) { if ($row->getId() === $args[0]) { return $row; } }
 			throw new \OCP\AppFramework\Db\DoesNotExistException('private missing id');
 		}
-		if ($kind === 'QuestionMapper') { return $this->questions; }
+		if ($kind === 'QuestionMapper') {
+			return $args[1] ? $this->questions : array_values(array_filter($this->questions, static fn ($item) => $item->getOrder() !== 0));
+		}
 		if ($kind === 'OptionMapper') { return $this->options[$args[0]] ?? []; }
+		if ($method === 'findBySubmissions') {
+			return array_merge([], ...array_map(fn (int $id): array => $this->answers[$id] ?? [], $args[0]));
+		}
 		$value = $this->answers[$args[0]] ?? [];
 		if ($this->afterAnswers !== null) { ($this->afterAnswers)(); }
 		return $value;

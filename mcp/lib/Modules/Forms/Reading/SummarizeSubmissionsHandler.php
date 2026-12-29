@@ -12,21 +12,23 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Modules\Forms\Integration\{ResultsAccess, ResultsSchema, SubmissionReads, SummaryAnswers};
 use OCA\Mcp\Modules\Forms\Presentation\{FormsMessages, ResultsBudget, ResultsMessages};
+use OCA\Mcp\Platform\Time\UserTimezone;
+use DateTimeImmutable;
 
 /** Counts a bounded set of authorized submissions without projecting identities or answers. */
 final class SummarizeSubmissionsHandler {
 	private const MAX_SUBMISSIONS = 1000;
-	private const PAGE = 50;
 
 	/**
 	 * @param GrantPolicy $policy MCP Results grant.
 	 * @param ResultsAccess $access Native Results authorization.
 	 * @param ResultsSchema $schema Active questions and sanitized option labels.
 	 * @param SubmissionReads $reads Bounded native submission pages.
-	 * @param SummaryAnswers $answers Presence and numeric choices only.
+	 * @param SummaryAnswers $answers Presence and choice aggregates only.
+	 * @param UserTimezone $timezones Actor date grouping.
 	 */
 	public function __construct(private GrantPolicy $policy, private ResultsAccess $access, private ResultsSchema $schema,
-		private SubmissionReads $reads, private SummaryAnswers $answers) {}
+		private SubmissionReads $reads, private SummaryAnswers $answers, private UserTimezone $timezones) {}
 
 	/**
 	 * @param array{form_id:int} $arguments Validated arguments.
@@ -43,15 +45,15 @@ final class SummarizeSubmissionsHandler {
 			});
 		} catch (ToolFailure|PolicyUnavailable $error) {
 			throw $error;
-		} catch (\Throwable) {
-			throw new ToolFailure(FormsMessages::unavailable());
+		} catch (\Throwable $error) {
+			throw new ToolFailure(FormsMessages::unavailable(), 0, $error);
 		}
 	}
 
 	/**
 	 * @param int $id Form ID.
 	 * @param string $uid Authenticated actor.
-	 * @return array MCP aggregate response, ordered by native question order and UTC date.
+	 * @return array MCP aggregate response, ordered by native question order and local date.
 	 */
 	private function summarize(int $id, string $uid): array {
 		$this->access->full($uid, $id);
@@ -64,33 +66,26 @@ final class SummarizeSubmissionsHandler {
 				$options[$questionId] = array_column($question['options'], null, 'id');
 			}
 		}
-		$complete = false;
-		for ($offset = 0; $offset < self::MAX_SUBMISSIONS; $offset += self::PAGE) {
-			$page = $this->reads->allPage($id, self::PAGE, $offset);
-			foreach ($page as $submission) {
-				$submissionId = $submission['id'];
-				if (isset($seen[$submissionId])) {
-					throw new ToolFailure(ResultsMessages::stale());
-				}
-				$seen[$submissionId] = true;
-				$day = gmdate('Y-m-d', $submission['timestamp']);
-				$byDay[$day] = ($byDay[$day] ?? 0) + 1;
-				foreach ($this->answers->of($submissionId, $questions) as $questionId => $choices) {
-					$counts[$questionId]['answered'] = ($counts[$questionId]['answered'] ?? 0) + 1;
-					foreach ($choices as $choice => $_) {
-						if (isset($options[$questionId][$choice]) || ($questions[$questionId]['type'] === 'linearscale' && $choice <= 10)) {
-							$counts[$questionId]['choices'][$choice] = ($counts[$questionId]['choices'][$choice] ?? 0) + 1;
-						}
-					}
-				}
+		$zone = $this->timezones->forUser($uid);
+		$headers = $this->reads->allPage($id, self::MAX_SUBMISSIONS + 1, 0);
+		$complete = count($headers) <= self::MAX_SUBMISSIONS;
+		foreach (array_slice($headers, 0, self::MAX_SUBMISSIONS) as $submission) {
+			$submissionId = $submission['id'];
+			if (isset($seen[$submissionId])) {
+				throw new ToolFailure(ResultsMessages::stale());
 			}
-			if (count($page) < self::PAGE) {
-				$complete = true;
-				break;
-			}
+			$seen[$submissionId] = true;
+			$day = (new DateTimeImmutable('@' . $submission['timestamp']))->setTimezone($zone)->format('Y-m-d');
+			$byDay[$day] = ($byDay[$day] ?? 0) + 1;
 		}
-		if (!$complete) {
-			$complete = $this->reads->allPage($id, 1, self::MAX_SUBMISSIONS) === [];
+		foreach ($this->answers->of(array_keys($seen), $questions) as $answers) {
+			foreach ($answers as $questionId => $answer) {
+				$counts[$questionId]['answered'] = ($counts[$questionId]['answered'] ?? 0) + 1;
+				$counts[$questionId]['unmatched'] = ($counts[$questionId]['unmatched'] ?? 0) + $answer['unmatched'];
+				foreach ($answer['choices'] as $choice => $_) {
+					$counts[$questionId]['choices'][$choice] = ($counts[$questionId]['choices'][$choice] ?? 0) + 1;
+				}
+			}
 		}
 		$this->access->full($uid, $id);
 		$processed = count($seen);
@@ -98,8 +93,12 @@ final class SummarizeSubmissionsHandler {
 		foreach ($questions as $questionId => $question) {
 			$choices = $counts[$questionId]['choices'] ?? [];
 			$answered = $counts[$questionId]['answered'] ?? 0;
-			$row = ['questionId' => $questionId, 'type' => $question['type'], 'unanswered' => $processed - $answered];
+			$row = ['questionId' => $questionId, 'type' => $question['type']];
+			if ($question['type'] !== 'file') {
+				$row['unanswered'] = $processed - $answered;
+			}
 			if (isset($options[$questionId])) {
+				$row['unmatched'] = $counts[$questionId]['unmatched'] ?? 0;
 				$row['choices'] = [];
 				foreach ($options[$questionId] as $choice => $option) {
 					$row['choices'][] = ['optionId' => $choice, 'text' => $option['text'], 'count' => $choices[$choice] ?? 0];
@@ -115,7 +114,7 @@ final class SummarizeSubmissionsHandler {
 		}
 		ksort($byDay);
 		$result = ['formId' => $id, 'total' => $complete ? $processed : null, 'processed' => $processed,
-			'complete' => $complete, 'submissionLimit' => self::MAX_SUBMISSIONS, 'timezone' => 'UTC', 'byDay' => (object)$byDay,
+			'complete' => $complete, 'submissionLimit' => self::MAX_SUBMISSIONS, 'timezone' => $zone->getName(), 'byDay' => (object)$byDay,
 			'untrusted' => ['notice' => ResultsMessages::notice(), 'questions' => $rows]];
 		if (strlen(json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) > ResultsBudget::BYTES) {
 			throw new ToolFailure(ResultsMessages::budget(true));

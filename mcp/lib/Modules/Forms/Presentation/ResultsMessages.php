@@ -56,7 +56,25 @@ final class ResultsMessages {
 	}
 	/** @return string Refusal before native search can match an excluded upload name. */
 	public static function searchFileQuestions(): string {
-		return Translator::t('Search is unavailable for forms with active upload questions because native search can match restricted file names.');
+		return Translator::t('Search is unavailable when the form has or has had uploads because native search can match restricted file names.');
+	}
+	/** @return string Version-specific refusal for optional native search. */
+	public static function searchVersion(): string {
+		return Translator::t('Search requires a supported Forms release starting at 5.4.4.');
 	}
 
+	/** @return string Refusal when a complete search privacy check would exceed its budget. */
+	public static function searchLimit(): string {
+		return Translator::t('Search cannot verify attachment privacy for more than 1,000 submissions. List submissions without a query.');
+	}
+
+	/** @return string Refusal that cannot disclose an attachment name or distinguish a hidden file from a missing file. */
+	public static function exportAttachmentUnavailable(): string {
+		return Translator::t('The export includes an attachment you cannot read through MCP. Check Files access or download the results directly in Forms.');
+	}
+
+	/** @return string File names must stay in the specified folder and match the chosen format. */
+	public static function exportName(): string {
+		return Translator::t('Use a single file name ending in the chosen export format.');
+	}
 }

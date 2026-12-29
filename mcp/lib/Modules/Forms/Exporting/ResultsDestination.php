@@ -17,6 +17,7 @@ use OCP\Share\IManager;
 
 /** Admits a free name through Files and describes the audience of the containing folder. */
 final class ResultsDestination {
+	private const MAX_SHOWN_PER_TYPE = 20;
 	/**
 	 * @param NewFileDestination $files Protected Files creation port.
 	 * @param ActorRoot $roots Actor-bound Files root.
@@ -50,14 +51,22 @@ final class ResultsDestination {
 		if (!is_array($users) || !is_array($mail) || !is_bool($public) || !is_bool($remote)) {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
-		$users = array_values(array_unique(array_diff($users, [$uid])));
+		$users = array_values(array_unique($users));
+		$mail = array_values(array_unique($mail));
 		sort($users, SORT_STRING);
 		sort($mail, SORT_STRING);
-		$shared = $dest['requiresSharedConfirmation'] || $users !== [] || $mail !== [] || $public || $remote;
-		return $dest + ['audience' => ['users' => $users,
-			'mail' => array_map(static fn (string $value): string => VisibleText::markControls($value), $mail),
-			'public' => $public, 'remote' => $remote, 'fullyEnumerated' => $dest['access']['scope'] === NodeAccessInfo::PERSONAL],
-			'needsConfirmation' => $shared, 'audienceDigest' => hash('sha256', serialize([$users, $mail, $public, $remote]))];
+		$digest = hash('sha256', serialize([$users, $mail, $public, $remote]));
+		$otherUsers = array_values(array_diff($users, [$uid]));
+		$showIdentities = $dest['access']['scope'] === NodeAccessInfo::PERSONAL && $folder->getOwner()?->getUID() === $uid;
+		$counts = ['userCount' => count($otherUsers), 'mailCount' => count($mail)];
+		$shared = $dest['requiresSharedConfirmation'] || $otherUsers !== [] || $mail !== [] || $public || $remote;
+		return $dest + ['audience' => $counts + [
+			'users' => $showIdentities ? array_slice($otherUsers, 0, self::MAX_SHOWN_PER_TYPE) : [],
+			'mail' => $showIdentities ? array_map(static fn (string $value): string => VisibleText::markControls($value),
+				array_slice($mail, 0, self::MAX_SHOWN_PER_TYPE)) : [],
+			'public' => $public, 'remote' => $remote, 'identitiesVisible' => $showIdentities,
+			'fullyEnumerated' => $dest['access']['scope'] === NodeAccessInfo::PERSONAL,
+		], 'needsConfirmation' => $shared, 'audienceDigest' => $digest];
 	}
 
 	/**

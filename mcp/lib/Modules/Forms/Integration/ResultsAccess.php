@@ -52,5 +52,4 @@ class ResultsAccess {
 		}
 		return $context;
 	}
-
 }

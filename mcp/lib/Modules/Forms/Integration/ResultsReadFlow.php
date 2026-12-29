@@ -13,6 +13,8 @@ use OCA\Mcp\Modules\Forms\Reading\SubmissionCursor;
 use OCA\Mcp\Modules\Forms\Reading\SubmissionOrder;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Forms\Db\Question;
+use OCA\Mcp\Modules\Forms\FormsVersionProfiles;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Forms\ResultFileAccess;
 use OCA\Mcp\Modules\Forms\Presentation\FormsMessages;
@@ -48,8 +50,8 @@ class ResultsReadFlow {
 				$meta = []; $headers = [];
 				if ($list) {
 					$query = $arguments['query'] ?? null;
-					if ($query !== null && in_array('file', array_column($this->schema->active($formId), 'type'), true)) {
-						throw new ToolFailure(ResultsMessages::searchFileQuestions());
+					if ($query !== null && !FormsVersionProfiles::supportsSubmissionSearch($context['version'])) {
+						throw new ToolFailure(ResultsMessages::searchVersion());
 					}
 					$binding = ['formId' => $formId, 'mode' => $context['mode'], 'version' => $context['version'], 'limit' => $limit];
 					if ($query !== null) {
@@ -59,7 +61,7 @@ class ResultsReadFlow {
 					$given = $cursor->decode($arguments['cursor'] ?? null);
 					$headers = SubmissionOrder::sorted($query === null
 						? $this->reads->headers($formId, $uid, $context['mode'])
-						: $this->reads->matchingHeaders($formId, $uid, $context['mode'], $query));
+						: $this->search($formId, $uid, $context['mode'], $query));
 					$state = SubmissionOrder::digest($this->mac, $uid, $headers);
 					if ($given['s'] !== null && !hash_equals($state, $given['s'])) { throw new ToolFailure(ResultsMessages::stale()); }
 					$selected = array_slice($headers, $given['o'], $limit); $next = $given['o'] + count($selected); $more = $next < count($headers); $reachable = $more && $next <= $this->maxOffset();
@@ -83,6 +85,7 @@ class ResultsReadFlow {
 				}
 				if ($list && $query !== null) {
 					$matching = SubmissionOrder::sorted($this->reads->matchingHeaders($formId, $uid, $current['mode'], $query));
+					$this->assertSearchUniverse($formId, $uid, $current['mode'], $matching);
 					if (!hash_equals($state, SubmissionOrder::digest($this->mac, $uid, $matching))) {
 						throw new ToolFailure(ResultsMessages::stale());
 					}
@@ -95,6 +98,46 @@ class ResultsReadFlow {
 		catch (\OCA\Forms\Exception\NoSuchFormException $error) { throw new ToolFailure(FormsMessages::notFound(), 0, $error); }
 		catch (\Throwable $error) { throw new ToolFailure(FormsMessages::unavailable(), 0, $error); }
 	}
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param string $query Native query.
+	 * @return array Matching headers only after checking uploads independently of the query.
+	 */
+	private function search(int $formId, string $uid, string $mode, string $query): array {
+		$this->assertSearchUniverse($formId, $uid, $mode, []);
+		return $this->reads->matchingHeaders($formId, $uid, $mode, $query);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param array $matching The filtered headers when checking after a native query.
+	 */
+	private function assertSearchUniverse(int $formId, string $uid, string $mode, array $matching): void {
+		foreach ($this->reads->questions($formId, true) as $question) {
+			if (!$question instanceof Question || (int)$question->getFormId() !== $formId) {
+				throw new ToolFailure(ResultsMessages::structure());
+			}
+			if ($question->getType() === 'file') {
+				throw new ToolFailure(ResultsMessages::searchFileQuestions());
+			}
+		}
+		$headers = $this->reads->searchUniverse($formId, $uid, $mode, 1000);
+		foreach ($this->reads->answerGroups(array_column($headers, 'id')) as $answers) {
+			foreach ($answers as $answer) {
+				if ($answer->getFileId() !== null) {
+					throw new ToolFailure(ResultsMessages::searchFileQuestions());
+				}
+			}
+		}
+		if (array_diff(array_column($matching, 'id'), array_column($headers, 'id')) !== []) {
+			throw new ToolFailure(ResultsMessages::stale());
+		}
+	}
+
 	/** Keeps the cursor producer and consumer ceiling identical, reducible in boundary tests.
 	 * @return int Largest reachable offset.
 	 */

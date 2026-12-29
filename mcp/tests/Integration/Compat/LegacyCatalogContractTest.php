@@ -29,6 +29,28 @@ final class LegacyCatalogContractTest extends TestCase {
 		]);
 	}
 
+	/** @return void The documented Forms analysis surface matches the published tools and argument names. */
+	public function testApprovedFormsAnalysisAdditions(): void {
+		$tools = [];
+		foreach (\OCA\Mcp\Modules\Forms\FormsToolCatalog::TOOLS as $toolClass) {
+			$definition = $toolClass::definition();
+			$tools[$definition->name] = $definition;
+		}
+		self::assertSame(['forms_summarize_submissions' => 'read', 'forms_export_submissions' => 'results'],
+			LegacyCatalogContract::FORMS_ANALYSIS_TOOLS_1_8_0);
+		foreach (LegacyCatalogContract::FORMS_ANALYSIS_TOOLS_1_8_0 as $name => $operation) {
+			self::assertSame($operation, $tools[$name]->operation);
+		}
+		self::assertSame(['forms_list_submissions' => ['query'], 'forms_export_submissions' => ['name']],
+			LegacyCatalogContract::FORMS_ANALYSIS_ARGUMENTS_1_8_0);
+		foreach (LegacyCatalogContract::FORMS_ANALYSIS_ARGUMENTS_1_8_0 as $name => $arguments) {
+			foreach ($arguments as $argument) {
+				self::assertArrayHasKey($argument, $tools[$name]->inputSchema['properties']);
+				self::assertNotContains($argument, $tools[$name]->inputSchema['required'] ?? []);
+			}
+		}
+	}
+
 	/** @return void Only the reviewed additions are removed from the legacy comparison. */
 	public function testOnlyDocumentedAdditionsAreAccepted(): void {
 		self::assertSame(self::BASELINE, LegacyCatalogContract::baseline(self::BASELINE, $this->current()));

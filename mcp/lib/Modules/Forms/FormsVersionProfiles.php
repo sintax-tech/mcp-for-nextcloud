@@ -44,6 +44,14 @@ final class FormsVersionProfiles {
 		return self::PROFILES[$version] ?? null;
 	}
 
+	/**
+	 * @param string $version Installed Forms version.
+	 * @return bool Whether this known native mapper excludes inactive answers from search.
+	 */
+	public static function supportsSubmissionSearch(string $version): bool {
+		return self::get($version) !== null && version_compare($version, '5.4.4', '>=');
+	}
+
 	/** Checks the manifest range for the newer source pins while retaining the legacy probe range. */
 	public static function supportsServer(string $version, int $major): bool {
 		return self::get($version) !== null

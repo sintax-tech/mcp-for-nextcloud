@@ -96,7 +96,7 @@ final class AllFormsPlanContract extends TestCase {
 			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans + $linkPlans + ['forms_export_submissions' => [
 				'path' => '/Reports/forms-1.csv', 'format' => 'csv', 'submissionCount' => 7, 'shared' => true,
 				'access' => ['scope' => 'personal', 'ownerDisplayName' => 'Alice'],
-				'audience' => ['users' => ['bob'], 'mail' => [], 'public' => false, 'remote' => false, 'fullyEnumerated' => true],
+				'audience' => ['userCount' => 1, 'mailCount' => 0, 'users' => ['bob'], 'mail' => [], 'public' => false, 'remote' => false, 'fullyEnumerated' => true],
 				'notice' => \OCA\Mcp\Modules\Forms\Presentation\ResultsMessages::exportNotice(),
 			]]);
 		self::assertStringContainsString(str_repeat('z', 1024), $module->renderPlan('forms_create_form', $plan));

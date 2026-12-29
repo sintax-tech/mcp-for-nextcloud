@@ -19,43 +19,52 @@ final class SummaryAnswers {
 	public function __construct(private SubmissionReads $reads) {}
 
 	/**
-	 * @param int $submissionId Admitted submission ID.
+	 * @param list<int> $ids Admitted submission IDs.
 	 * @param array<int,array> $questions Active question map.
-	 * @return array<int,array<int,true>> Answered question IDs and distinct choice values per submission.
+	 * @return iterable<array> Per-submission presence, choices and unmatched counts.
 	 */
-	public function of(int $submissionId, array $questions): array {
+	public function of(array $ids, array $questions): iterable {
+		foreach ($this->reads->answerGroups($ids) as $answers) {
+			yield $this->reduce($answers, $questions);
+		}
+	}
+
+	/**
+	 * @param list<Answer> $answers Identity-checked native answers.
+	 * @param array<int,array> $questions Active question map.
+	 * @return array<int,array{choices:array<int,true>,unmatched:int}> Answered questions and aggregates.
+	 */
+	private function reduce(array $answers, array $questions): array {
 		$items = [];
-		$answers = $this->reads->answers($submissionId);
 		if (count($answers) > 2000) {
 			throw new ToolFailure(ResultsMessages::budget(true));
 		}
 		foreach ($answers as $answer) {
-			if (!$answer instanceof Answer || (int)$answer->getSubmissionId() !== $submissionId) {
-				throw new ToolFailure(ResultsMessages::structure());
-			}
 			$id = (int)$answer->getQuestionId();
-			if (!isset($questions[$id])) {
+			if (!isset($questions[$id]) || $questions[$id]['type'] === 'file' || $answer->getFileId() !== null) {
 				continue;
 			}
 			$text = $answer->getText();
-			if ($answer->getFileId() === null && (!is_string($text) || trim($text) === '')) {
+			if (!is_string($text) || trim($text) === '') {
 				continue;
 			}
-			$items[$id] ??= [];
+			$items[$id] ??= ['choices' => [], 'unmatched' => 0];
 			$type = $questions[$id]['type'];
-			if (!is_string($text) || !in_array($type, self::CHOICE_TYPES, true)) {
+			if (!in_array($type, self::CHOICE_TYPES, true)) {
 				continue;
 			}
 			if ($type === 'linearscale') {
 				if (preg_match('/^(?:[0-9]|10)$/D', $text) === 1) {
-					$items[$id][(int)$text] = true;
+					$items[$id]['choices'][(int)$text] = true;
 				}
 				continue;
 			}
 			// Native Forms stores the option label, not the option ID sent by the client.
 			$choice = $questions[$id]['choiceLabels'][base64_encode($text)] ?? null;
-			if ($choice !== null) {
-				$items[$id][$choice] = true;
+			if ($choice === null) {
+				$items[$id]['unmatched']++;
+			} else {
+				$items[$id]['choices'][$choice] = true;
 			}
 		}
 		return $items;

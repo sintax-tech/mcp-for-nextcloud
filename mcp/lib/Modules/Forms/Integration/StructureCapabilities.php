@@ -35,7 +35,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'getPermissions'],
 		'OCA\\Forms\\Service\\SubmissionService' => ['getSubmissionsData'],
 		'OCA\\Forms\\Db\\SubmissionMapper' => ['findByForm'],
-		'OCA\\Forms\\Db\\AnswerMapper' => ['findBySubmission'],
+		'OCA\\Forms\\Db\\AnswerMapper' => ['findBySubmission', 'findBySubmissions'],
 		'OCA\\Forms\\Db\\QuestionMapper' => ['findByForm'],
 		'OCA\\Forms\\Db\\OptionMapper' => ['findByQuestion'],
 	];

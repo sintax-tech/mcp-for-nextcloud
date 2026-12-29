@@ -12,7 +12,7 @@ use OCA\Mcp\Modules\Tables\Integration\ApplicationApi;
 use OCA\Mcp\Modules\Tables\Presentation\ApplicationSchema;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient};
-use OCA\Tables\Db\TableMapper;
+use OCA\Tables\Db\{TableMapper, ViewMapper};
 use OCA\Tables\Service\ContextService;
 use OCP\App\IAppManager;
 use OCP\Server;
@@ -94,7 +94,8 @@ final class McpTablesApplicationsTest extends IntegrationTestCase {
 		self::assertSame('applied', $this->confirm($owner, ApplicationSchema::ITEMS, $remove)['status']);
 		self::assertFalse($reader->tool('tables_list_rows', ['table_id' => $second])->ok());
 		self::assertTrue($owner->tool('tables_list_rows', ['table_id' => $second])->ok(), 'Only membership in the application was removed');
-		$this->checkNativeImport($owner, $ownerId, $id, $table, $second);
+		$this->checkNativeImport($owner, $ownerId, $id, $table, $second, orphan: false);
+		$this->checkNativeImport($owner, $ownerId, $id, $this->tableWithoutMatchingView($ownerId), $second, orphan: true);
 	}
 
 	/**
@@ -102,16 +103,17 @@ final class McpTablesApplicationsTest extends IntegrationTestCase {
 	 * @param string $uid Native owner.
 	 * @param int $healthy ID of the unaffected application.
 	 * @param int $table Destination table.
-	 * @param int $second Second table from the exported application.
+	 * @param int $second Original ID of the second exported item.
+	 * @param bool $orphan Whether the import should produce a view with no corresponding row.
 	 * @return void
 	 */
-	private function checkNativeImport(McpClient $owner, string $uid, int $healthy, int $table, int $second): void {
+	private function checkNativeImport(McpClient $owner, string $uid, int $healthy, int $table, int $second, bool $orphan): void {
 		$nativeTable = Server::get(TableMapper::class)->find($table);
 		$context = Server::get(ContextService::class)->importContext($nativeTable, [
-			'name' => 'TB-49f imported', 'iconName' => 'apps',
+			'name' => $orphan ? 'TB-49f imported view' : 'TB-49f imported duplicates', 'iconName' => 'apps',
 			'nodes' => [
 				['id' => 910, 'node_id' => $table, 'node_type' => 0, 'permissions' => 1],
-				['id' => 911, 'node_id' => $second, 'node_type' => 0, 'permissions' => 4],
+				['id' => 911, 'node_id' => $second, 'node_type' => $orphan ? 1 : 0, 'permissions' => 4],
 			],
 			'pages' => [['id' => 720, 'page_type' => 'startpage', 'content' => [
 				['node_rel_id' => 910, 'order' => 10], ['node_rel_id' => 911, 'order' => 20],
@@ -120,7 +122,9 @@ final class McpTablesApplicationsTest extends IntegrationTestCase {
 		self::assertNotNull($context);
 		$id = $context->getId();
 		$this->cleanup[] = [$uid, '/ocs/v2.php/apps/tables/api/2/contexts/' . $id];
-		self::assertSame([$table, $table], array_column($this->context($uid, $id)['nodes'], 'node_id'));
+		$nodes = $this->context($uid, $id)['nodes'];
+		self::assertSame([$table, $table], array_column($nodes, 'node_id'));
+		self::assertSame($orphan ? [0, 1] : [0, 0], array_column($nodes, 'node_type'));
 		$listing = $owner->tool(ApplicationSchema::LIST, ['limit' => 50]);
 		self::assertTrue($listing->ok(), $listing->describe());
 		$ids = array_column($listing->json()['applications'], 'id');
@@ -129,10 +133,32 @@ final class McpTablesApplicationsTest extends IntegrationTestCase {
 		$read = $owner->tool(ApplicationSchema::READ, ['application_id' => $id]);
 		self::assertTrue($read->ok(), $read->describe());
 		$items = $read->json()['application']['items'];
+		if ($orphan) {
+			self::assertSame([$table, $table], array_column($items, 'id'));
+			self::assertSame(['table', 'view'], array_column($items, 'type'));
+			self::assertFalse($items[1]['available']);
+			self::assertArrayNotHasKey('title', $items[1]);
+			$remove = ['application_id' => $id, 'changes' => [['action' => 'remove', 'type' => 'view', 'id' => $table]]];
+			$plan = $this->plan($owner, ApplicationSchema::ITEMS, $remove);
+			self::assertSame([$items[1]], $plan['removed']);
+			self::assertSame('applied', $this->confirm($owner, ApplicationSchema::ITEMS, $remove)['status']);
+			self::assertSame([0], array_column($this->context($uid, $id)['nodes'], 'node_type'));
+			return;
+		}
 		self::assertSame([$table], array_column($items, 'id'));
 		self::assertSame(['read', 'update'], $items[0]['permissions']);
 		$denied = $owner->tool(ApplicationSchema::UPDATE, ['application_id' => $id, 'name' => 'TB-49f ambiguous']);
 		self::assertFalse($denied->ok(), $denied->describe());
+	}
+
+	/** @param string $uid Native owner. @return int A real table whose ID cannot resolve as a view. */
+	private function tableWithoutMatchingView(string $uid): int {
+		$views = Server::get(ViewMapper::class);
+		for ($i = 0; $i < 50; $i++) {
+			$id = $this->table('TB-49f orphan destination', $uid);
+			if ($views->findMany([$id]) === []) return $id;
+		}
+		self::fail('The import fixture requires a table without a matching view ID.');
 	}
 
 	/** @return void Delete fixture contexts before their tables, using the native API. */

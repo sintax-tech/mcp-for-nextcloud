@@ -27,6 +27,10 @@ final class ApplicationHarness {
 	public array $titles = [];
 	public array $foreign = [];
 	public array $viewColumns = [];
+	public array $viewFilters = [];
+	public array $viewSorts = [];
+	public array $missingViews = [];
+	public array $brokenViews = [];
 	public array $columnMetadata = [];
 	public string $version = '2.5.0';
 	public bool $sessionAllowed = true;
@@ -44,7 +48,7 @@ final class ApplicationHarness {
 
 	/** @param int $id Application ID. @param string $uid Caller. @return object Native application entity double. */
 	public function findById(int $id, string $uid): object {
-		if (!$this->visible || $id !== 5 || $uid !== 'alice') throw new \OCP\AppFramework\Db\DoesNotExistException();
+		if (!$this->visible || $id !== 5 || $uid !== 'alice') throw new \OCP\AppFramework\Db\DoesNotExistException('Fixture row is missing');
 		return self::entity($this->context);
 	}
 
@@ -109,7 +113,8 @@ final class ApplicationHarness {
 		};
 		$services->method('get')->willReturnCallback(fn (string $key): object => match ($key) {
 			'shares' => $service,
-			'tableMapper', 'viewMapper' => $this->mapper(),
+			'tableMapper' => $this->mapper('table'),
+			'viewMapper' => $this->mapper('view'),
 			default => $this,
 		});
 		$services->method('nodeType')->willReturnCallback(static fn (string $kind): int => $kind === 'table' ? 0 : 1);
@@ -124,7 +129,7 @@ final class ApplicationHarness {
 		$parents->method('tableOf')->willReturnCallback(static fn (string $uid, string $type, int $id): int => $id);
 		$references = new TableReferences($scope, $parents);
 		$metadata = $test->getMockBuilder(TableMetadataServices::class)->getMock();
-		$metadata->method('get')->willReturnCallback(fn (string $key): object => $this->mapper($key === 'column'));
+		$metadata->method('get')->willReturnCallback(fn (string $key): object => $this->mapper($key));
 		$native = new ApplicationNative($tables, $services, $guard, $app, new TableQueryScope($references, $metadata));
 		$plans = new ApplicationPlan($native, $references, $scope, $tokens);
 		return [ApplicationPreview::class => new ApplicationPreview($plans), ApplicationWriter::class => new ApplicationWriter($plans, $native, $references),
@@ -145,19 +150,25 @@ final class ApplicationHarness {
 		});
 	}
 
-	/** @param bool $columns Whether to resolve relation metadata. @return object Native mapper double. */
-	private function mapper(bool $columns = false): object {
-		return new class($this, $columns) {
-			public function __construct(private ApplicationHarness $rig, private bool $columns) {}
+	/** @param string $kind Kind of entity to resolve. @return object Native mapper double. */
+	private function mapper(string $kind): object {
+		return new class($this, $kind) {
+			public function __construct(private ApplicationHarness $rig, private string $kind) {}
 			public function find(int $id): object {
-				return new class($this->rig, $id, $this->columns) {
+				if ($this->kind === 'view' && in_array($id, $this->rig->missingViews, true)) {
+					throw new \OCP\AppFramework\Db\DoesNotExistException('Fixture row is missing');
+				}
+				if ($this->kind === 'view' && in_array($id, $this->rig->brokenViews, true)) {
+					throw new \RuntimeException('Mapper failure');
+				}
+				return new class($this->rig, $id, $this->kind === 'column') {
 					public function __construct(private ApplicationHarness $rig, private int $id, private bool $columns) {}
 					public function getTitle(): string { return $this->rig->titles[$this->id] ?? 'Item ' . $this->id; }
 					public function getOwnership(): string { return in_array($this->id, $this->rig->foreign, true) ? 'bob' : 'alice'; }
 					public function getTableId(): int { return $this->id; }
 					public function getColumnIds(): array { return $this->rig->viewColumns[$this->id] ?? []; }
-					public function getFilterArray(): array { return []; }
-					public function getSortArray(): array { return []; }
+					public function getFilterArray(): array { return $this->rig->viewFilters[$this->id] ?? []; }
+					public function getSortArray(): array { return $this->rig->viewSorts[$this->id] ?? []; }
 					public function jsonSerialize(): array { return $this->columns ? $this->rig->columnMetadata[$this->id] : []; }
 				};
 			}

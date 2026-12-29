@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Presentation\ApplicationMessages;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCP\App\IAppManager;
+use OCP\AppFramework\Db\DoesNotExistException;
 
 /** Actor-bound native reads and the single application mutation. */
 final class ApplicationNative {
@@ -73,13 +74,17 @@ final class ApplicationNative {
 	 * @param array $item Already admitted table or view.
 	 * @param string $uid Caller.
 	 * @param bool $checkRelations Check the view's relation columns and rules for a restricted write.
-	 * @return array{title:string,owner:string} Native title and the table's owner.
+	 * @return array{title:string,owner:string}|null Native metadata, or null for a missing mapper row.
 	 */
-	public function itemMetadata(array $item, string $uid, bool $checkRelations = false): array {
-		return SchemaNativeCalls::run(function () use ($item, $uid, $checkRelations): array {
+	public function itemMetadata(array $item, string $uid, bool $checkRelations = false): ?array {
+		return SchemaNativeCalls::run(function () use ($item, $uid, $checkRelations): ?array {
 			$view = $item['type'] === 'view';
-			$node = $this->services->get($view ? 'viewMapper' : 'tableMapper', $uid)->find($item['id']);
-			$table = $view ? $this->services->get('tableMapper', $uid)->find($node->getTableId()) : $node;
+			try {
+				$node = $this->services->get($view ? 'viewMapper' : 'tableMapper', $uid)->find($item['id']);
+				$table = $view ? $this->services->get('tableMapper', $uid)->find($node->getTableId()) : $node;
+			} catch (DoesNotExistException) {
+				return null;
+			}
 			if ($view && $checkRelations) {
 				$this->queries->view($uid, $item['id']);
 				$this->queries->columns($uid, (array)$node->getColumnIds());

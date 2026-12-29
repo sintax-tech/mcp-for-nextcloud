@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Presentation;
 
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 
 /** The behavior notes published alongside the Tables tools. */
@@ -22,6 +23,7 @@ final class TablesGuideNotes {
 			new ToolGuideNote(['tables_delete_row', 'tables_delete_view'], DeletionMessages::GUIDE_NOTE),
 			new ToolGuideNote([ApplicationSchema::LIST, ApplicationSchema::READ], 'On Tables 2.5.0, list and read applications and their visible tables and views. Lists use limit and offset.'),
 			new ToolGuideNote(ApplicationSchema::WRITES, 'On Tables 2.5.0, create applications, change metadata without reordering items, or add, remove and set item permissions. Review the audience and confirm shared changes separately. Read is always included in item grants. Removing an item ends that route to it without deleting the table or view.'),
+			new ToolGuideNote([ApplicationSchema::LIST, ApplicationSchema::READ, ApplicationSchema::ITEMS], Translator::t('A missing table or view is marked unavailable. An application manager can remove that item through the reviewed plan.')),
 			new ToolGuideNote(ApplicationSchema::WRITES, ApplicationMessages::ownerAccess() . ' ' . ApplicationMessages::directAccess()),
 			'Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.',
 			new ToolGuideNote(['tables_list_shares'], 'List the direct recipients and applications visible to you on one table or view with tables.share. Only managers can check whether a public link exists.'),

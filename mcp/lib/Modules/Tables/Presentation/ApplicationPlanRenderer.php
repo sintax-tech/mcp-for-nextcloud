@@ -27,8 +27,12 @@ final class ApplicationPlanRenderer {
 		foreach (['added', 'removed', 'updated'] as $change) {
 			foreach ($plan[$change] as $item) {
 				$label = $item['type'] === 'table' ? Translator::t('Table #%s', [$item['id']]) : Translator::t('View #%s', [$item['id']]);
-				$label .= ': ' . self::value($item['title'], false, $item['titleInexact']);
-				if ($item['otherOwner']) $label .= ' ' . Translator::t('(table owned by someone else)');
+				if (($item['available'] ?? true) === false) {
+					$label .= ': ' . Translator::t('Unavailable');
+				} else {
+					$label .= ': ' . self::value($item['title'], false, $item['titleInexact']);
+					if ($item['otherOwner']) $label .= ' ' . Translator::t('(table owned by someone else)');
+				}
 				$rights = implode(', ', array_map(self::permission(...), $item['permissions']));
 				$lines[] = '- ' . PlanText::item(match ($change) {
 					'added' => Translator::t('Add %1$s with %2$s.', [$label, $rights]),

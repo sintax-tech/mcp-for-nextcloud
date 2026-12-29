@@ -68,6 +68,9 @@ final class ApplicationPlan {
 				throw new ToolFailure(ApplicationMessages::refused());
 			}
 			$items[$key] = $this->native->itemMetadata($item, $uid, $restricted && isset($expanded[$key]));
+			if ($items[$key] === null && !isset($removed[$key])) {
+				throw new ToolFailure(ApplicationMessages::refused());
+			}
 		}
 		$notes = $removed === [] ? [] : [ApplicationMessages::removal()];
 		if ($items !== []) {
@@ -124,7 +127,7 @@ final class ApplicationPlan {
 
 	/**
 	 * @param array<string,array> $items Changed nodes.
-	 * @param array<string,array{title:string,owner:string}> $details Authorized native titles and owners.
+	 * @param array<string,array{title:string,owner:string}|null> $details Authorized native metadata or null for an orphan.
 	 * @param string $uid Caller.
 	 * @param array<string,array> $previous Optional previous permissions for the changed items.
 	 * @return list<array> Inert titles, technical IDs and named permissions.
@@ -132,6 +135,10 @@ final class ApplicationPlan {
 	private static function displayItems(array $items, array $details, string $uid, array $previous = []): array {
 		$result = [];
 		foreach ($items as $key => $item) {
+			if ($details[$key] === null) {
+				$result[] = ApplicationItems::present($item) + ['available' => false];
+				continue;
+			}
 			$raw = $details[$key]['title'];
 			$shown = TablesText::display($raw, true);
 			$row = ApplicationItems::present($item) + [

@@ -56,7 +56,8 @@ final class ApplicationReader {
 			if (!$this->scope->allows($uid, $node['type'], $node['id'])) continue;
 			if (!$this->native->readsItem($node, $uid)) continue;
 			$metadata = $this->native->itemMetadata($node, $uid);
-			$items[] = ApplicationItems::present($node) + ['title' => TablesText::display($metadata['title'], true)];
+			$items[] = ApplicationItems::present($node) + ($metadata === null
+				? ['available' => false] : ['title' => TablesText::display($metadata['title'], true)]);
 		}
 		if ($items === [] && $this->scope->restricted($uid)) return null;
 		return ['id' => $row['id']] + self::metadata($row) + ['items' => $items];

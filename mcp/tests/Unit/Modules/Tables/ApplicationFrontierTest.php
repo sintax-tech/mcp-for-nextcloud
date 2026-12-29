@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
-use OCA\Mcp\Modules\Tables\Presentation\{ApplicationMessages, ApplicationSchema};
+use OCA\Mcp\Modules\Tables\Presentation\{ApplicationMessages, ApplicationPlanRenderer, ApplicationSchema, SchemaMessages};
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -129,6 +129,81 @@ final class ApplicationFrontierTest extends TestCase {
 	public static function unavailableNativeSession(): iterable {
 		yield 'unpinned version' => ['2.5.1', true, ApplicationMessages::refused()];
 		yield 'session' => ['2.5.0', false, 'Session mismatch'];
+	}
+
+	public function testAnImportedOrphanIsListedWithoutATitleAndCanBeRemoved(): void {
+		$rig = new ApplicationHarness();
+		$rig->setNodes([['id' => 7, 'type' => 0, 'permissions' => 1], ['id' => 7, 'type' => 1, 'permissions' => 1]]);
+		$rig->missingViews = [7];
+		$rig->moreContexts[] = array_replace($rig->context, ['id' => 6, 'nodes' => [], 'pages' => []]);
+		[$preview, $writer, $reader] = $this->flow($rig);
+		$listing = self::payload($reader->listing([], 'alice'))['applications'];
+		self::assertSame([5, 6], array_column($listing, 'id'));
+		$items = self::payload($reader->read(5, 'alice'))['application']['items'];
+		self::assertSame($listing[0]['items'], $items);
+		$missing = ['type' => 'view', 'id' => 7, 'permissions' => ['read'], 'available' => false];
+		self::assertSame($missing, $items[1]);
+		$args = ['application_id' => 5, 'changes' => [['action' => 'remove', 'type' => 'view', 'id' => 7]]];
+		$tool = ApplicationSchema::ITEMS;
+		$plan = $preview->preview($args, 'alice', $tool);
+		self::assertSame([$missing], $plan['removed']);
+		self::assertStringContainsString('View #7: Unavailable', ApplicationPlanRenderer::render($plan));
+		$outcome = self::payload($writer->write($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice', $tool));
+		self::assertSame('applied', $outcome['status']);
+		self::assertSame(['table'], array_column($outcome['application']['items'], 'type'));
+	}
+
+	public function testOtherMapperFailuresStillRefuseTheList(): void {
+		$rig = new ApplicationHarness();
+		$rig->setNodes([['id' => 9, 'type' => 1, 'permissions' => 1]]);
+		$rig->brokenViews = [9];
+		[, , $reader] = $this->flow($rig);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(SchemaMessages::incompatible());
+		$reader->listing([], 'alice');
+	}
+
+	#[DataProvider('reductions')]
+	public function testRemovingOrReducingAnExistingItemRequiresRead(string $action, array $rights): void {
+		$rig = new ApplicationHarness();
+		$rig->setNodes([['id' => 7, 'type' => 0, 'permissions' => 5]]);
+		$rig->unreadable = [7];
+		[$preview] = $this->flow($rig);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(ApplicationMessages::refused());
+		$preview->preview(['application_id' => 5, 'changes' => [
+			['action' => $action, 'type' => 'table', 'id' => 7] + $rights,
+		]], 'alice', ApplicationSchema::ITEMS);
+	}
+
+	/** @return iterable<string,array{string,array}> Reductions that would otherwise disclose the item title. */
+	public static function reductions(): iterable {
+		yield 'remove' => ['remove', []];
+		yield 'reduce' => ['set_permissions', ['permissions' => []]];
+	}
+
+	public function testPlanTargetMarksHiddenCharacters(): void {
+		$rig = new ApplicationHarness();
+		$rig->context['name'] = "Plan\u{202E}ning";
+		[$preview] = $this->flow($rig);
+		$plan = $preview->preview(['application_id' => 5, 'name' => 'Changed'], 'alice', ApplicationSchema::UPDATE);
+		self::assertSame('Plan�ning', $plan['target']['title']);
+		self::assertTrue($plan['targetInexact']);
+	}
+
+	public function testListFollowsStartPageOrderInsteadOfMapperOrRelationOrder(): void {
+		$rig = new ApplicationHarness();
+		$rig->setNodes([['id' => 7, 'type' => 0, 'permissions' => 1], ['id' => 9, 'type' => 1, 'permissions' => 1]]);
+		$rig->context['pages'][6]['content'][56]['order'] = 5;
+		$rig->context['nodes'] = array_reverse($rig->context['nodes'], true);
+		[, , $reader] = $this->flow($rig);
+		$items = self::payload($reader->read(5, 'alice'))['application']['items'];
+		self::assertSame([9, 7], array_column($items, 'id'));
+	}
+
+	/** @param array $reply MCP reply. @return array Tool result payload. */
+	private static function payload(array $reply): array {
+		return json_decode($reply['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 	}
 
 	/** @param ApplicationHarness $rig Native fixture. @return array Confirmation and read services. */

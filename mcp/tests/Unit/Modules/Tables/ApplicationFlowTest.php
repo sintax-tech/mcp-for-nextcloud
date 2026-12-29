@@ -150,6 +150,8 @@ final class ApplicationFlowTest extends TestCase {
 		yield 'existing item outside scope' => ['rename', ['9']];
 		yield 'creation in a restricted selection' => ['create', ['3']];
 		yield 'view has a relation leaving the selection' => ['relation', ['3', '9', '12']];
+		yield 'saved filter uses outside relation' => ['filter', ['3', '9', '12']];
+		yield 'saved sort uses outside relation' => ['sort', ['3', '9', '12']];
 	}
 
 	#[DataProvider('guardedItems')]
@@ -158,7 +160,9 @@ final class ApplicationFlowTest extends TestCase {
 		$rig->scope = $scope;
 		$rig->setNodes([['id' => 3, 'type' => 0, 'permissions' => 1]]);
 		$rig->unmanaged = $mode === 'raise' ? [3] : [];
-		$rig->viewColumns[9] = [12];
+		if ($mode === 'relation') $rig->viewColumns[9] = [12];
+		if ($mode === 'filter') $rig->viewFilters[9] = [[['columnId' => 12]]];
+		if ($mode === 'sort') $rig->viewSorts[9] = [['columnId' => 12]];
 		$rig->columnMetadata[12] = ['tableId' => 9, 'type' => 'relation',
 			'customSettings' => ['relationType' => 'table', 'targetId' => 99, 'labelColumn' => 99]];
 		[$preview] = $this->flow($rig);

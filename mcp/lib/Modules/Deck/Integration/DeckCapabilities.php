@@ -39,7 +39,7 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS), ...array_keys(BoardEditApi::TOOLS), BoardCloneApi::KEY];
+		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS), ...array_keys(BoardEditApi::TOOLS), BoardCloneApi::KEY, LabelAlignmentApi::COMPARE, LabelAlignmentApi::ALIGN];
 	}
 
 	/**
@@ -52,6 +52,8 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 			BoardCloneApi::KEY => $this->supportsVersion()
 				&& BoardCloneApi::supports($this->nativeProbe ?? method_exists(...))
 				&& ($this->nativeProbe !== null || BoardCloneApi::signature()),
+			LabelAlignmentApi::COMPARE, LabelAlignmentApi::ALIGN => $this->supportsVersion()
+				&& LabelAlignmentApi::supports($key === LabelAlignmentApi::ALIGN, $this->nativeProbe ?? method_exists(...)),
 			'deck.dependencies' => $this->dependencies(),
 			'deck.comments' => $this->comments(),
 			'deck.comment-edit' => $this->commentChange('update'),
@@ -88,11 +90,17 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 		$read = $write = false;
 		$trash = $editing = [];
 		$clone = [BoardCloneApi::TOOL];
+		$align = ['deck_compare_labels', 'deck_align_labels'];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'deck')) {
 				return null;
 			}
 			$clone = $this->supports(BoardCloneApi::KEY) ? [] : $clone;
+			foreach ([LabelAlignmentApi::COMPARE => 'deck_compare_labels', LabelAlignmentApi::ALIGN => 'deck_align_labels'] as $key => $tool) {
+				if ($this->supports($key)) {
+					$align = array_values(array_diff($align, [$tool]));
+				}
+			}
 			$read = $this->supports('deck.members');
 			$write = $read && $this->supports('deck.member-writes');
 			foreach (DeckTrashApi::TOOLS as $key => $tool) {
@@ -111,13 +119,13 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 		}
 		$members = $write ? [] : [...($read ? [] : ['deck_list_members']),
 			'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'];
-		$codes = array_keys(array_filter(['deck_members_api' => $members, 'deck_trash_api' => $trash, 'deck_board_edit_api' => $editing, 'deck_board_clone_api' => $clone]));
+		$codes = array_keys(array_filter(['deck_members_api' => $members, 'deck_trash_api' => $trash, 'deck_board_edit_api' => $editing, 'deck_board_clone_api' => $clone, 'deck_label_alignment_api' => $align]));
 		if ($codes === []) {
 			return null;
 		}
 		return ['code' => count($codes) === 1 ? $codes[0] : 'deck_tools_api',
 			'operations' => [...($members === [] ? [] : ['share']), ...(count($editing) === 4 ? ['boards'] : [])],
-			'tools' => [...$members, ...$trash, ...$editing, ...$clone]];
+			'tools' => [...$members, ...$trash, ...$editing, ...$clone, ...$align]];
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

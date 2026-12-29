@@ -89,6 +89,7 @@ path = [
   "mcp/tests/Unit/Contract/baseline/*.txt",
   "mcp/tests/Unit/Contract/effects/*.json",
   "mcp/tests/Unit/Contract/golden/*.json",
+  "mcp/tests/Unit/Mcp/Activity/incomplete-answers.json",
   "mcp/tests/Unit/Modules/Polls/mutations/mutations.json",
   "mcp/tests/Unit/Tools/Forms/forms-characterization.json",
   "mcp/tests/Unit/Tools/Logs/logs-characterization.json",

@@ -67,7 +67,7 @@ final class LegacyCatalogContract {
 		'deck_list_members' => 'read', 'deck_add_member' => 'share', 'deck_set_member_permissions' => 'share', 'deck_remove_member' => 'share',
 		'deck_list_archived' => 'read', 'deck_list_deleted' => 'read', 'deck_restore_item' => 'delete',
 		'deck_edit_board' => 'boards', 'deck_set_board_archived' => 'boards', 'deck_edit_stack' => 'boards', 'deck_reorder_stacks' => 'boards',
-		'deck_clone_board' => 'create'];
+		'deck_clone_board' => 'create', 'deck_compare_labels' => 'read', 'deck_align_labels' => 'labels'];
 
 	/** @var array<string,string> BT-85 (#85) adds file transfer inside the call under the existing Files operations; no new grant cell. */
 	public const FILES_TOOLS_1_8_0 = ['files_upload_base64' => 'create', 'files_replace_base64' => 'edit', 'files_download' => 'read'];

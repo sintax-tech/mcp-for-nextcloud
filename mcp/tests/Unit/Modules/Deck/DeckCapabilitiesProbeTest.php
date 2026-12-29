@@ -40,7 +40,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
 		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes',
-			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore', 'deck.board-update', 'deck.stack-update', 'deck.stack-reorder', 'deck.board-clone'], $cap->keys());
+			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore', 'deck.board-update', 'deck.stack-update', 'deck.stack-reorder', 'deck.board-clone', 'deck.label-compare', 'deck.label-align'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -166,6 +166,15 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			$probe = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
 			self::assertSame($expected, $probe->supports('deck.board-clone'));
 		}
+	}
+
+	/** @return void A missing native writer does not affect label comparison. */
+	public function testAlignmentCapabilityNamesOnlyUnavailableOperations(): void {
+		$probe = new DeckCapabilities($this->apps('1.19.4'), 35, static fn (string $class, string $method): bool =>
+			$class !== \OCA\Deck\Service\LabelService::class || $method !== 'create');
+		self::assertTrue($probe->supports('deck.label-compare'));
+		self::assertFalse($probe->supports('deck.label-align'));
+		self::assertSame(['code' => 'deck_label_alignment_api', 'operations' => [], 'tools' => ['deck_align_labels']], $probe->capabilityReason());
 	}
 
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */

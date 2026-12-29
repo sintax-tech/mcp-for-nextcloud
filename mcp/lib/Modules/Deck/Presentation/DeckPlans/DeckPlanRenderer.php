@@ -43,6 +43,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 				'deck_edit_comment', 'deck_delete_comment' => \OCA\Mcp\Modules\Deck\Presentation\DeckCommentChangeText::render($plan),
 				'deck_edit_card' => (new CardPlanText())->renderEdit($plan, $zone),
 				'deck_move_card' => (new CardPlanText())->renderMove($plan),
+				'deck_align_labels' => \OCA\Mcp\Modules\Deck\Presentation\AlignmentText::render($plan),
 				'deck_clone_board' => \OCA\Mcp\Modules\Deck\Presentation\BoardCloneText::render($plan),
 				'deck_clone_card' => (new ClonePlanText())->render($plan),
 				'deck_delete_card' => (new CardPlanText())->renderDelete($plan),

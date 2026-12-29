@@ -11,6 +11,8 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ### Added
 
+- Compare labels across Deck boards and align up to 30 exact names and colors after confirmation. Similar names stay for review and existing card assignments are preserved.
+
 - Duplicate a Deck board with its lists, labels and access. Optionally include active and archived cards and their labels, assignments and due dates. The plan shows inherited access and expected notices before confirmation. Requires both Deck create and share permissions.
 - Users with Deck board management rights and the new opt-in `deck.boards` permission can edit board titles and colors, archive or reactivate boards, and rename or reorder lists after confirmation. The upgrade keeps the new permission denied for existing Full access policies.
 - Deck lists archived cards and trashed items with their restoration deadline. Restore cards, lists and your own boards with their original IDs after confirmation. Deletion plans and receipts use the retention configured in Deck.

@@ -79,6 +79,11 @@ final class DeckGuideNotes {
 			. 'Copy active and archived cards with with_cards; with_labels, with_assignments and with_due_date are optional. '
 			. 'Review the people gaining access and receiving notices, then send confirm:true, plan_state and confirm_shared:true when required. '
 			. 'Deck omits card colors, start dates, comments and attachments. Deck can leave a partial copy, and native edits after the last check can affect the result. Check your boards before trying again.');
+		$notes[] = new ToolGuideNote(['deck_compare_labels', 'deck_align_labels'],
+			'Compare labels against a reference board on up to 10 boards. Alignment needs deck.labels and management rights on each destination. '
+			. 'It creates missing exact names and recolors exact matches, by at most 30 changes per plan. Review similar names yourself. '
+			. 'Keep the same arguments and plan_state, use confirm:true and confirm_shared:true for another owner. '
+			. 'The receipt lists changes, skipped boards and partial outcomes. Read before retrying uncertain items.');
 		return $notes;
 	}
 

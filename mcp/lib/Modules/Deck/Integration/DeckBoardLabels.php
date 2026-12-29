@@ -44,7 +44,9 @@ final class DeckBoardLabels implements DeckLabelCatalog {
 	public function boardLabelState(string $userId, int $boardId): array {
 		$boards = $this->services->bindUser($userId);
 		$this->requireApi();
-		$this->services->get(PermissionService::class)->checkPermission(null, $boardId, Acl::PERMISSION_MANAGE);
+		if (!$this->services->get(PermissionService::class)->checkPermission(null, $boardId, Acl::PERMISSION_MANAGE)) {
+			throw new NoPermissionException('Permission denied');
+		}
 		$board = null;
 		// BoardService::find() answers from the entity cache of the request; the listing queries anew.
 		foreach ($boards->findAll(CardReferenceFilter::FRESH_BOARD_SINCE, false, true) as $candidate) {
@@ -198,7 +200,7 @@ final class DeckBoardLabels implements DeckLabelCatalog {
 	 * @param int $boardId Board whose own labels are read, sorted by id.
 	 * @return list<array{id: int, boardId: int, title: string, color: string}>
 	 */
-	private function catalog(int $boardId): array {
+	public function catalog(int $boardId): array {
 		$labels = [];
 		foreach ($this->services->get(LabelMapper::class)->findAll($boardId) as $label) {
 			if ((int)$label->getBoardId() === $boardId) {

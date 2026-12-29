@@ -54,6 +54,8 @@ final class DeckToolCatalog {
 		\OCA\Mcp\Modules\Deck\Tools\EditStack::class,
 		\OCA\Mcp\Modules\Deck\Tools\ReorderStacks::class,
 		\OCA\Mcp\Modules\Deck\Tools\CloneBoard::class,
+		\OCA\Mcp\Modules\Deck\Tools\CompareLabels::class,
+		\OCA\Mcp\Modules\Deck\Tools\AlignLabels::class,
 	];
 
 	/** Constant holder. */

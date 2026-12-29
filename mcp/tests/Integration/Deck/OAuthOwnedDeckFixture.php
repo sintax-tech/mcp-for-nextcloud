@@ -51,6 +51,16 @@ final class OAuthOwnedDeckFixture {
 				'cardId' => $a->getId(), 'peerId' => $b->getId(), 'keepId' => $keep->getId(), 'emptyBoardId' => $empty->getId(),
 				'fileId' => (int)$file->getId(), 'fileName' => $file->getName(), 'keepLabelId' => $keepLabel->getId()];
 		}
+		if ($action === 'oauth-owned-alignment-reference') {
+			$board = $boards->create('Q3 label reference', $uid, '112233');
+			$labels = Server::get(\OCA\Deck\Service\LabelService::class);
+			$labels->create('Q3 preserved label', '654321', $board->getId());
+			$labels->create('Q3 new label', 'aabbcc', $board->getId());
+			return ['boardId' => $board->getId()];
+		}
+		if ($action === 'oauth-owned-alignment-inspect') {
+			return BoardLabelFixture::run($uid, 'board-label-inspect', $in);
+		}
 		if (str_starts_with($action, 'oauth-owned-members-')) {
 			return BoardMembershipFixture::run($uid, $action, $in);
 		}

@@ -184,6 +184,7 @@ final class WriteSignals {
 		'deck_edit_stack' => self::DEPENDENCY,
 		'deck_reorder_stacks' => [...self::DEPENDENCY, 'partial'],
 		'deck_clone_board' => ['shared', 'unconfirmed'],
+		'deck_align_labels' => ['shared', 'noop', 'batch-refused', 'batch-part', 'batch-cut', 'batch-uncertain'],
 		'talk_reply' => ['after-write'],
 		'talk_attach_file' => ['caption-lost', 'after-write'],
 		'talk_quote_file' => ['after-write'],

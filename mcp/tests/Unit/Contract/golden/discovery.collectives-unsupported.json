@@ -6907,6 +6907,156 @@
                         }
                     },
                     {
+                        "name": "deck_list_archived",
+                        "title": "List archived",
+                        "description": "List archived Deck cards of a board. Use next_offset to get the next page.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "description": "Maximum items per page.",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 25
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "description": "Items to skip.",
+                                    "minimum": 0,
+                                    "maximum": 10000,
+                                    "default": 0
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "board_id"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "List archived",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "visibility": [
+                                    "model"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "deck_list_deleted",
+                        "title": "List deleted",
+                        "description": "List items in the Deck trash with their restoration deadline. Pass board_id for its cards and lists, or omit it for your deleted boards. Use next_offset to get the next page.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "description": "Maximum items per page.",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 25
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "description": "Items to skip.",
+                                    "minimum": 0,
+                                    "maximum": 10000,
+                                    "default": 0
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "annotations": {
+                            "title": "List deleted",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "visibility": [
+                                    "model"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "deck_restore_item",
+                        "title": "Restore item",
+                        "description": "Restore a deleted Deck card, list or board with its original ID. Preview first. After explicit approval, pass confirm:true and plan_state, plus confirm_shared:true for a board owned by somebody else.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "card",
+                                        "stack",
+                                        "board"
+                                    ],
+                                    "description": "Type of the deleted Deck item."
+                                },
+                                "id": {
+                                    "type": "integer",
+                                    "description": "ID of the deleted Deck item.",
+                                    "minimum": 1
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Confirm a restore on a board owned by somebody else."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "type",
+                                "id"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Restore item",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

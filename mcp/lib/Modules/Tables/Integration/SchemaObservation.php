@@ -7,15 +7,15 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
-use OCA\Mcp\Modules\Tables\Writing\{SchemaReceiptComparison, SchemaTargetChanged};
+use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, SchemaReceiptComparison, SchemaTargetChanged};
 use OCA\Mcp\Modules\Tables\Presentation\SchemaViewSnapshot;
 use OCA\Mcp\Modules\Tables\Presentation\{SchemaSnapshot, SchemaMessages};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /** Fresh authorized readback only; no native mutations or retries. */
 class SchemaObservation {
-	/** @param SchemaTargetReader $reader Uncached native metadata boundary. */
-	public function __construct(private SchemaTargetReader $reader) {}
+	/** @param SchemaTargetReader $reader Uncached native metadata boundary. @param RelationWriteGate $gate Uncached check of what a relation points to now. */
+	public function __construct(private SchemaTargetReader $reader, private RelationWriteGate $gate) {}
 	/**
 	 * @param array<string,mixed> $p Prepared node.
 	 * @param int|null $id Native target ID.
@@ -26,8 +26,23 @@ class SchemaObservation {
 		$a = $p['arguments'];
 		if ($id === null) throw new ToolFailure(SchemaMessages::uncertain());
 		$node = $this->reader->target($p['kind'], $id, $uid, $p['kind'] !== 'table' ? $a['table_id'] : null);
-		$observed = SchemaSnapshot::of(SchemaNativeSnapshot::of($node), $p['kind'], isset($p['changes']['technicalName']));
-		return ($p['relationHidden'] ?? false) ? SchemaSnapshot::withoutRelation($observed) : $observed;
+		$native = SchemaNativeSnapshot::of($node);
+		$observed = SchemaSnapshot::of($native, $p['kind'], isset($p['changes']['technicalName']));
+		return $p['kind'] === 'column' && ($observed['type'] ?? '') === 'relation' ? $this->relation($observed, $native, $p, $uid) : $observed;
+	}
+	/**
+	 * What may be shown is decided for the relation just read, not for the one of the plan.
+	 *
+	 * @param array<string,mixed> $observed Snapshot of the column.
+	 * @param array<string,mixed> $native Column as Tables has it now.
+	 * @param array<string,mixed> $p Prepared column.
+	 * @param string $uid Caller.
+	 * @return array<string,mixed> The snapshot, without the IDs the user cannot read, and whether the relation is another one.
+	 */
+	private function relation(array $observed, array $native, array $p, string $uid): array {
+		$changed = !SchemaReceiptComparison::same($p['expectedRelation'], SchemaSnapshot::relation($observed));
+		if (!ColumnReferences::reads($this->gate, $native, $uid, $p['version'])) $observed = SchemaSnapshot::withoutRelation($observed);
+		return $observed + ($changed ? ['relationChanged' => true] : []);
 	}
 	/**
 	 * Tables has no conditional update and writes the whole column again, so the snapshot of the plan is compared right before.

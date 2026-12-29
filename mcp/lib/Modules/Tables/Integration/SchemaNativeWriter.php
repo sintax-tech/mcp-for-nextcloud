@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
+use OCA\Mcp\Modules\Tables\Writing\SchemaTargetChanged;
+
 /** Named official-service sinks; each tool selects its own method through its typed action. */
 class SchemaNativeWriter {
 	/** @param SchemaServices $services Native collaborators. */
@@ -40,12 +42,19 @@ class SchemaNativeWriter {
 		return $this->id($this->services->get('columns', $uid)->create($uid, $a['table_id'], null, $prepared['dto'], $a['view_ids'] ?? []));
 	}
 	/**
+	 * Tables updates the entity its mapper read, and writes only the fields that differ from it. Reading that entity here and
+	 * comparing it with the plan makes every field the plan preserves equal, customSettings included, so a target that somebody
+	 * changes after this read stays as they left it. Only a request for another label writes the settings of the relation.
+	 *
 	 * @param array<string,mixed> $prepared Revalidated intent.
 	 * @param string $uid Caller.
 	 * @return int|null Native returned ID.
+	 * @throws SchemaTargetChanged When the column is no longer the one of the plan.
 	 */
 	public function updateColumn(array $prepared, string $uid): ?int {
 		$a = $prepared['arguments'];
+		$state = SchemaNativeSnapshot::of($this->services->get('columnState', $uid)->find($a['column_id']));
+		if (json_encode($state, JSON_THROW_ON_ERROR) !== json_encode($prepared['preserved'], JSON_THROW_ON_ERROR)) throw new SchemaTargetChanged();
 		return $this->id($this->services->get('columns', $uid)->update($a['column_id'], $uid, $prepared['dto']));
 	}
 	/**

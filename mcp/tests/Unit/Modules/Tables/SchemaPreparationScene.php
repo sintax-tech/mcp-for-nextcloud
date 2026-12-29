@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{ColumnReferences, NodeAudience, SchemaColumnInput, SchemaPreparation, SchemaServices, SchemaSharePolicy, SchemaTargetReader, TableMetadataServices, TableQueryScope, TablesServices, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Integration\{ColumnReferences, NodeAudience, SchemaColumnInput, SchemaPreparation, SchemaServices, SchemaSharePolicy, SchemaTargetReader, TableMetadataServices, TableQueryScope, TablesServices, TablesWriteCapabilities, ViewRelationUse};
 use OCA\Mcp\Modules\Tables\Checking\TableReferences;
 use OCA\Mcp\Modules\Tables\Sharing\ShareChanges;
 use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, ScopedRelationWriteGate, UsergroupWhitelist};
@@ -35,6 +35,12 @@ final class SchemaPreparationScene {
 	public array $shares = [['id' => 9, 'nodeId' => 1, 'nodeType' => 'table', 'receiver' => 'bob', 'receiverType' => 'user', 'permissionRead' => true]];
 	/** @var object|null Native ColumnService that records writes, when a test follows one. */
 	public ?object $columnService = null;
+	/** @var array<int,SchemaNativeEntity> Columns the mapper of ColumnService already read, as its cache keeps them. */
+	public array $columnState = [];
+	/** @var bool Whether the columns of all tables can be read together. */
+	public bool $columnsReadable = true;
+	/** @var RelationWriteGate Real check of a relation target over this native state. */
+	public RelationWriteGate $gate;
 	/** @var TableReferences|null Scope of the account, when it is restricted. */
 	public ?TableReferences $scoped = null;
 	/** @var SchemaServices Native service boundary. */
@@ -69,18 +75,31 @@ final class SchemaPreparationScene {
 				/** @return array Native authorized shares. */
 				public function findAll(): array { return array_map(static fn (array $share): SchemaNativeEntity => new SchemaNativeEntity($share), $this->scene->shares); }
 			};
+			if ($name === 'columnState') return new class($this) {
+				/** @param SchemaPreparationScene $scene State. */
+				public function __construct(private SchemaPreparationScene $scene) {}
+				/** @param int $id Column. @return SchemaNativeEntity The entity ColumnService changes, read once. */
+				public function find(int $id): SchemaNativeEntity { return $this->scene->columnState[$id] ??= clone ($this->scene->entities['column'][$id] ?? throw new ToolFailure(CommonMessages::notFound())); }
+			};
 			if ($name === 'columns' && $this->columnService !== null) return $this->columnService;
 			return new class($this, $name === 'columns' ? 'column' : str_replace('Mapper', '', $name)) {
 				/** @param SchemaPreparationScene $scene State. @param string $kind Entity kind. */
 				public function __construct(private SchemaPreparationScene $scene, private string $kind) {}
 				/** @param int $id Identifier. @return object Native entity or the common absent response. */
 				public function find(int $id): object { return $this->scene->entities[$this->kind][$id] ?? throw new ToolFailure(CommonMessages::notFound()); }
-				/** @return array Native columns available through the authorized view. */
-				public function findAllByManagedView(): array { return array_values($this->scene->entities['column']); }
+				/** @param object $view Authorized view. @return array Native columns available through it; the relation of another table is never one of them. */
+				public function findAllByManagedView(object $view): array {
+					return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => ($column->data['type'] ?? '') !== 'relation' || $column->getTableId() === $view->getTableId()));
+				}
 				/** @param int $tableId Table. @return array Native columns. */
 				public function findAllByTable(int $tableId): array { return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => $column->getTableId() === $tableId)); }
-				/** @param int $tableId Table. @return array Native views. */
-				public function findAll(int $tableId): array { return array_values(array_filter($this->scene->entities['view'], static fn (SchemaNativeEntity $view): bool => $view->getTableId() === $tableId)); }
+				/** @param int|null $tableId Table of the views, null for the tables of everyone. @return array Native nodes. */
+				public function findAll(?int $tableId = null): array { return $tableId === null ? array_values($this->scene->entities[$this->kind]) : array_values(array_filter($this->scene->entities['view'], static fn (SchemaNativeEntity $view): bool => $view->getTableId() === $tableId)); }
+				/** @param list<int> $ids Tables. @return array Native columns of all of them. */
+				public function findAllByTableIds(array $ids): array {
+					if (!$this->scene->columnsReadable) throw new \RuntimeException('unavailable');
+					return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => in_array($column->getTableId(), $ids, true)));
+				}
 				/** @return list<int> Places of a node in applications. */
 				public function getRelIdsForNode(): array { return $this->scene->applications; }
 			};
@@ -92,7 +111,7 @@ final class SchemaPreparationScene {
 		$users->method('userExists')->willReturn(true);
 		$groups = $mock->invoke($test, IGroupManager::class);
 		$columns = new SchemaColumnInput($this->services, $mock->invoke($test, UsergroupWhitelist::class));
-		$this->preparation = new SchemaPreparation($this->services, new SchemaTargetReader($this->services), $columns, new SchemaSharePolicy($shares, $users, $groups), new ShareChanges(), $this->references($mock));
+		$this->preparation = new SchemaPreparation($this->services, new SchemaTargetReader($this->services), $columns, new SchemaSharePolicy($shares, $users, $groups), new ShareChanges(), $this->references($mock), new ViewRelationUse($this->services));
 	}
 	/** @param \ReflectionMethod $mock Mock factory. @return ColumnReferences Real relation and name checks over this native state. */
 	private function references(\ReflectionMethod $mock): ColumnReferences {
@@ -107,6 +126,7 @@ final class SchemaPreparationScene {
 			$native = new RelationWriteGate($tables);
 			return ($this->scoped === null ? $native : new ScopedRelationWriteGate($native, $this->scoped, new TableQueryScope($this->scoped, $metadata)))->check($column, $uid, $version);
 		});
+		$this->gate = $gate;
 		return new ColumnReferences($this->services, $gate, new NodeAudience($this->services), $capabilities);
 	}
 	/** @param string $action Tool suffix. @param array $args Intent. @param string $uid Caller. @param string $profile API. @return array Real preparation through the typed action. */

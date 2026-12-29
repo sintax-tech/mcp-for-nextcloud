@@ -35,6 +35,8 @@ class SchemaServices {
 			'permissions' => 'OCA\\Tables\\Service\\PermissionsService', 'tableMapper' => 'OCA\\Tables\\Db\\TableMapper',
 			'viewMapper' => 'OCA\\Tables\\Db\\ViewMapper', 'columnMapper' => 'OCA\\Tables\\Db\\ColumnMapper', 'contextNodeMapper' => 'OCA\\Tables\\Db\\ContextNodeRelationMapper',
 			'contexts' => 'OCA\\Tables\\Service\\ContextService',
+			// The instance ColumnService updates from, with what it already read in this request.
+			'columnState' => 'OCA\\Tables\\Db\\ColumnMapper',
 			'validator' => 'OCA\\Tables\\Validation\\ColumnDtoValidator',
 			'circles' => 'OCA\\Tables\\Helper\\CircleHelper',
 		};

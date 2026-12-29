@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Integration\Tables;
 use RuntimeException;
 
 /**
- * Runs tables-actor.php in a fresh PHP process for one user of the scene, so the Tables services and the MCP registry
+ * Runs tables-actor.php, or another actor script, in a fresh PHP process for one user of the scene, so the Tables services and the MCP registry
  * are built by the real DI for that process only and nothing of another actor stays in memory.
  */
 final class TablesActor {
@@ -20,11 +20,12 @@ final class TablesActor {
 	 * @param string $uid user the tools are called for
 	 * @param string $action action of tables-actor.php
 	 * @param array<string, mixed> $input JSON input of the action
+	 * @param string $script actor script of this directory
 	 * @return array<string, mixed> the decoded JSON output
 	 * @throws RuntimeException when the process fails or answers no JSON
 	 */
-	public static function run(string $uid, string $action, array $input = []): array {
-		$process = proc_open([PHP_BINARY, '-d', 'memory_limit=512M', __DIR__ . '/tables-actor.php', $uid, $action],
+	public static function run(string $uid, string $action, array $input = [], string $script = 'tables-actor.php'): array {
+		$process = proc_open([PHP_BINARY, '-d', 'memory_limit=512M', __DIR__ . '/' . $script, $uid, $action],
 			[0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
 		if (!is_resource($process)) {
 			throw new RuntimeException('Cannot start the Tables actor');

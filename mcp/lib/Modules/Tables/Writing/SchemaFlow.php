@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, ToolFailure};
 use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, SchemaAction, SchemaActionDetails, TablesWriteCapabilities};
-use OCA\Mcp\Modules\Tables\Presentation\SchemaMessages;
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
 use OCA\Mcp\Modules\Tables\Checking\{TableScopeRefusal, TableScopeUnavailable};
 use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
@@ -74,9 +74,13 @@ class SchemaFlow {
 		} catch (\Throwable) {
 			return ToolResult::json(['status' => 'unverified', 'message' => $action instanceof SchemaActionDetails ? $action->unverifiedMessage() : SchemaMessages::uncertain()]);
 		}
-		$different = SchemaReceiptComparison::differences($p['after'], $observed);
+		$relationChanged = $observed['relationChanged'] ?? false;
+		unset($observed['relationChanged']);
+		// A relation the user no longer reads is absent from the receipt, which is not a difference by itself.
+		$expected = SchemaSnapshot::relation($observed) === [] ? SchemaSnapshot::withoutRelation($p['after']) : $p['after'];
+		$different = [...SchemaReceiptComparison::differences($expected, $observed), ...($relationChanged ? ['relation'] : [])];
 		$matches = $different === [];
-		return ToolResult::json(['status' => $matches ? 'observed' : 'different', 'differentFields' => $different, 'attemptFailed' => $failed, 'noop' => $p['noop'], 'observed' => SchemaSnapshot::display($observed), 'notice' => TablesMessages::UNTRUSTED_NOTICE]);
+		return ToolResult::json(['status' => $matches ? 'observed' : 'different', 'differentFields' => $different, 'attemptFailed' => $failed, 'noop' => $p['noop'], 'observed' => SchemaSnapshot::display($observed), ...($relationChanged ? ['message' => RelationMessages::changedMeanwhile()] : []), 'notice' => TablesMessages::UNTRUSTED_NOTICE]);
 	}
 	/**
 	 * @param SchemaAction $action Tool-specific action.

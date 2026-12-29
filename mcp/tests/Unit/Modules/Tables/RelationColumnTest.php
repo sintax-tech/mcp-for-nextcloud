@@ -234,6 +234,53 @@ final class RelationColumnTest extends TestCase {
 		$this->assertSame([], $native->calls);
 	}
 
+	/** @return void A target changed after the last read of the column survives a rename, and the receipt says which one is there now. */
+	public function testAChangeDuringTheNativeWriteSurvivesARename(): void {
+		$native = $this->recorder();
+		$rename = ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'Buyer', 'technical_name' => 'buyer']];
+		$other = ['relationType' => 'view', 'targetId' => 6, 'labelColumn' => 51];
+		foreach (['race' => 'before the update of Tables', 'later' => 'before the receipt'] as $moment => $case) {
+			$this->scene->entities['column'][3] = $this->relationColumn();
+			$plan = $this->flow()->preview($this->action(false), $rename, 'alice');
+			$native->race = $native->later = null;
+			$native->$moment = function () use ($other): void {
+				$column = $this->scene->entities['column'][3];
+				$column->data['customSettings'] = $other + $column->data['customSettings'];
+			};
+			$receipt = $this->answer($this->flow(), false, $rename, $plan);
+			$stored = $this->scene->entities['column'][3]->data;
+			$this->assertSame(['Buyer', 'buyer', 6], [$stored['title'], $stored['technicalName'], $stored['customSettings']['targetId']], $case);
+			$this->assertSame(['different', RelationMessages::changedMeanwhile()], [$receipt['status'], $receipt['message']], $case);
+			$this->assertContains('relation', $receipt['differentFields'], $case);
+			$this->assertSame($other, array_intersect_key($receipt['observed'], $other), $case);
+			$this->assertArrayNotHasKey('relationChanged', $receipt['observed'], $case);
+		}
+	}
+
+	/** @return void The receipt shows the relation it read only when the user reads that one, whatever the plan could show. */
+	public function testTheReceiptChecksTheRelationItRead(): void {
+		$native = $this->recorder();
+		$rename = ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'Buyer']];
+		$ids = ['relationType' => 1, 'targetId' => 1, 'labelColumn' => 1];
+		$this->scene->entities['table'][7] = new SchemaNativeEntity(['id' => 7, 'title' => 'Salaries', 'ownership' => 'bob']);
+		$this->scene->entities['column'][71] = new SchemaNativeEntity(['id' => 71, 'tableId' => 7, 'title' => 'Person', 'type' => 'text', 'subtype' => 'line']);
+		$cases = ['another target' => ['different', ['relation'], function (): void {
+			$this->scene->read = ['table:7' => false];
+			$this->scene->entities['column'][3]->data['customSettings'] = ['relationType' => 'table', 'targetId' => 7, 'labelColumn' => 71];
+		}], 'access lost' => ['observed', [], function (): void { $this->scene->read = ['table:5' => false]; }]];
+		foreach ($cases as $case => [$status, $fields, $later]) {
+			$this->scene->read = [];
+			$this->scene->entities['column'][3] = $this->relationColumn();
+			$plan = $this->flow()->preview($this->action(false), $rename, 'alice');
+			$this->assertSame(5, $plan['after']['targetId'], $case);
+			$native->later = $later;
+			$receipt = $this->answer($this->flow(), false, $rename, $plan);
+			$this->assertSame([$status, $fields], [$receipt['status'], $receipt['differentFields']], $case);
+			$this->assertSame([], array_intersect_key($receipt['observed'], $ids), $case);
+			$this->assertSame('relation', $receipt['observed']['type'], $case);
+		}
+	}
+
 	/** @return void A target outside the scope of the account gets one refusal, whether the relation is new or already there. */
 	public function testTheScopeRefusalIsTheSameForANewAndAnExistingRelation(): void {
 		$policy = $this->createMock(GrantPolicy::class);
@@ -349,7 +396,7 @@ final class RelationColumnTest extends TestCase {
 
 	/** @param bool $create Whether the column is new. @return CreateColumnAction|UpdateColumnAction Real action over the native state of the scene. */
 	private function action(bool $create): CreateColumnAction|UpdateColumnAction {
-		$parts = [$this->scene->preparation, new SchemaNativeWriter($this->scene->services), new SchemaObservation(new SchemaTargetReader($this->scene->services))];
+		$parts = [$this->scene->preparation, new SchemaNativeWriter($this->scene->services), new SchemaObservation(new SchemaTargetReader($this->scene->services), $this->scene->gate)];
 		return $create ? new CreateColumnAction(...$parts) : new UpdateColumnAction(...$parts);
 	}
 
@@ -377,14 +424,33 @@ final class RelationColumnTest extends TestCase {
 		return $this->scene->columnService = new class($this->scene) {
 			/** @var list<array<string,mixed>> Fields of each native write. */
 			public array $calls = [];
+			/** @var (\Closure():void)|null What happens in Tables between the last read of the column by the app and the update of ColumnService. */
+			public ?\Closure $race = null;
+			/** @var (\Closure():void)|null What happens in Tables right after the write. */
+			public ?\Closure $later = null;
 			/** @param SchemaPreparationScene $scene Native state. */
 			public function __construct(private SchemaPreparationScene $scene) {}
 			/** @param string $uid Actor. @param int $tableId Table. @param int|null $viewId View. @param object $dto Native fields. @param list<int> $views Views. @return SchemaNativeEntity New column. */
 			public function create(string $uid, int $tableId, ?int $viewId, object $dto, array $views): SchemaNativeEntity {
 				return $this->store(30, ['id' => 30, 'tableId' => $tableId, 'type' => $dto->getType(), 'subtype' => $dto->getSubtype()], $uid, $dto);
 			}
-			/** @param int $id Column. @param string $uid Actor. @param object $dto Native fields. @return SchemaNativeEntity Changed column. */
-			public function update(int $id, string $uid, object $dto): SchemaNativeEntity { return $this->store($id, $this->scene->entities['column'][$id]->data, $uid, $dto); }
+			/**
+			 * @param int $id Column.
+			 * @param string $uid Actor.
+			 * @param object $dto Native fields.
+			 * @return SchemaNativeEntity Changed column: as the native entity, only what differs from the column it read is written.
+			 */
+			public function update(int $id, string $uid, object $dto): SchemaNativeEntity {
+				$read = $this->scene->columnState[$id] ?? null;
+				$this->scene->columnState = [];
+				if ($this->race !== null) ($this->race)();
+				$now = $this->scene->entities['column'][$id]->data;
+				$read = $read === null ? $now : $read->data;
+				$changed = array_filter($this->store($id, $read, $uid, $dto)->data, static fn (mixed $value, string $field): bool => $value !== ($read[$field] ?? null), ARRAY_FILTER_USE_BOTH);
+				$this->scene->entities['column'][$id] = new SchemaNativeEntity($changed + $now);
+				if ($this->later !== null) ($this->later)();
+				return $this->scene->entities['column'][$id];
+			}
 			/** @param int $id Column. @param array<string,mixed> $data Stored fields. @param string $uid Actor. @param object $dto Native fields. @return SchemaNativeEntity Stored column. */
 			private function store(int $id, array $data, string $uid, object $dto): SchemaNativeEntity {
 				$settings = $dto->getCustomSettings() === null ? null : json_decode($dto->getCustomSettings(), true);

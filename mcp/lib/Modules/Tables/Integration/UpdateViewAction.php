@@ -29,7 +29,10 @@ final class UpdateViewAction implements SchemaAction {
 		return $this->preparation->view($base, $uid);
 	}
 	/** {@inheritDoc} */
-	public function apply(array $prepared, string $uid): ?int { return $this->writer->updateView($prepared, $uid); }
+	public function apply(array $prepared, string $uid): ?int {
+		$this->preparation->relationUseUnchanged($prepared, $uid);
+		return $this->writer->updateView($prepared, $uid);
+	}
 	/** {@inheritDoc} */
 	public function observe(array $prepared, ?int $returned, string $uid): array { return $this->observation->node($prepared, $prepared['id'], $uid); }
 }

@@ -153,8 +153,10 @@ class ToolRegistry {
 					break 2;
 				}
 				// An argument with its own grant is admitted by its presence, before its content is validated.
-				if (($refusal = ArgumentGrants::refusal($this->policy, $definition, $arguments, $userId)) !== null) {
-					$audit(RestrictedModule::DENIED);
+				$denied = ArgumentGrants::refusal($this->policy, $definition, $arguments, $userId);
+				$refusal = $denied ?? ($module instanceof ExplainsUnsupportedArguments ? $module->unsupportedArgument($name, $arguments) : null);
+				if ($refusal !== null) {
+					$audit($denied !== null ? RestrictedModule::DENIED : RestrictedModule::INVALID);
 					return ToolResult::error($refusal);
 				}
 				$published = WriteGate::publish($definition);

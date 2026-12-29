@@ -7,6 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
+use OCA\Mcp\Modules\Tables\Reading\ViewFilterAudience;
+use OCA\Mcp\Modules\Tables\Writing\SchemaTargetChanged;
 use OCA\Mcp\Modules\Tables\Writing\SchemaViewChanges;
 use OCA\Mcp\Modules\Tables\Writing\SchemaViewPreservation;
 use OCA\Mcp\Modules\Tables\Sharing\ShareChanges;
@@ -21,9 +25,10 @@ class SchemaPreparation {
 	 * @param SchemaSharePolicy $policy Sharing restrictions.
 	 * @param ShareChanges $shares Pure share intent.
 	 * @param ColumnReferences $references Technical name and relation target of a column.
+	 * @param ViewRelationUse $relationUse Relations that point to a view.
 	 */
 	public function __construct(private SchemaServices $services, private SchemaTargetReader $reader, private SchemaColumnInput $columns,
-		private SchemaSharePolicy $policy, private ShareChanges $shares, private ColumnReferences $references) {}
+		private SchemaSharePolicy $policy, private ShareChanges $shares, private ColumnReferences $references, private ViewRelationUse $relationUse) {}
 	/**
 	 * @param string $kind Native entity kind.
 	 * @param int|null $id Existing native target.
@@ -80,6 +85,7 @@ class SchemaPreparation {
 		$p['rewrittenFields'] = $column['rewrittenFields'];
 		$p['dto'] = $column['dto'];
 		$p['changes'] = SchemaSnapshot::of($column['data'], 'column', isset($changes['technicalName']));
+		$p['expectedRelation'] = SchemaSnapshot::relation($p['changes']);
 		if ($p['relationHidden'] ?? false) $p['changes'] = SchemaSnapshot::withoutRelation($p['changes']);
 		// Technical settings are part of confirmation too, even though they never enter the visible plan.
 		$p['preserved'] = $before;
@@ -101,7 +107,36 @@ class SchemaPreparation {
 		SchemaViewInput::of($p['changes'], $profile);
 		$p['after'] = array_replace($p['before'], $p['changes']);
 		if (array_key_exists('columnSettings', $p['changes'])) $p['after']['columns'] = array_column($p['changes']['columnSettings'], 'columnId');
+		return $this->personalFilter($p, $uid);
+	}
+	/**
+	 * Tables resolves the filter of a related view as the reader, so a view that a relation uses keeps a fixed filter.
+	 *
+	 * @param array<string,mixed> $p Validated view intent.
+	 * @param string $uid Caller.
+	 * @return array<string,mixed> The intent, with a separate confirmation when the relations could not be checked.
+	 * @throws ToolFailure When a relation points to the view.
+	 */
+	private function personalFilter(array $p, string $uid): array {
+		$filter = $p['changes']['filter'] ?? null;
+		if ($filter === null || $filter === ($p['preserved']['filter'] ?? []) || !ViewFilterAudience::dependsOnReader(json_encode($filter, JSON_THROW_ON_ERROR))) return $p;
+		$p['relationUse'] = $this->relationUse->of($p['id'], $uid);
+		if ($p['relationUse'] === ViewRelationUse::USED) throw new ToolFailure(RelationMessages::viewInUse());
+		if ($p['relationUse'] === ViewRelationUse::UNKNOWN) {
+			$p['notes'][] = RelationMessages::viewUseUnknown();
+			$p['sharedMessage'] = ($p['shared'] ? SchemaMessages::shared() . ' ' : '') . RelationMessages::viewUseUnknown() . ' ' . RelationMessages::confirmDisclosure();
+			$p['shared'] = true;
+		}
 		return $p;
+	}
+	/**
+	 * @param array<string,mixed> $p Approved view intent.
+	 * @param string $uid Caller.
+	 * @return void
+	 * @throws SchemaTargetChanged When a relation started to use the view after the plan was checked.
+	 */
+	public function relationUseUnchanged(array $p, string $uid): void {
+		if (isset($p['relationUse']) && $this->relationUse->of($p['id'], $uid) !== $p['relationUse']) throw new SchemaTargetChanged();
 	}
 	/**
 	 * @param array<string,mixed> $p Authorized node.

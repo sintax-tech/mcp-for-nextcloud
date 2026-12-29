@@ -41,6 +41,10 @@ final class SchemaSnapshot {
 	public static function withoutRelation(array $snapshot): array {
 		return array_diff_key($snapshot, array_flip(ColumnOptions::CUSTOM_SETTINGS['relation']));
 	}
+	/** @param array<string,mixed> $snapshot Column snapshot. @return array<string,mixed> Only the target and the label of its relation, empty without one. */
+	public static function relation(array $snapshot): array {
+		return array_intersect_key($snapshot, array_flip(ColumnOptions::CUSTOM_SETTINGS['relation']));
+	}
 	/**
 	 * @param array<string,mixed> $share Authorized user/group share.
 	 * @return array<string,mixed> Closed public representation.

@@ -44,7 +44,7 @@ final class ColumnReferences {
 		if (($current['type'] ?? $p['changes']['type'] ?? '') !== 'relation') return $p;
 		if (!$this->capabilities->supports(TablesWriteCapabilities::RELATION)) throw new ToolFailure(RelationMessages::unsupported());
 		$changed = isset($p['changes']['customSettings']);
-		if ($current !== null && !$this->reads($p, $uid)) {
+		if ($current !== null && !self::reads($this->gate, $current, $uid, $p['version'])) {
 			$p['before'] = SchemaSnapshot::withoutRelation($p['before']);
 			// A new label is checked below and shown; without one the plan and the receipt only say that a relation exists.
 			$p['relationHidden'] = !$changed;
@@ -54,14 +54,16 @@ final class ColumnReferences {
 	}
 
 	/**
-	 * @param array<string, mixed> $p plan of an existing relation column
+	 * @param RelationWriteGate $gate the check of a target, within the scope of the account
+	 * @param array<string, mixed> $column native relation column
 	 * @param string $uid authenticated user UID
-	 * @return bool whether the user reads the target and the label the column has now
+	 * @param string $version installed Tables version
+	 * @return bool whether the user reads the target and the label the column has
 	 * @throws TablesUnavailableException when Tables is not available for the user
 	 */
-	private function reads(array $p, string $uid): bool {
+	public static function reads(RelationWriteGate $gate, array $column, string $uid, string $version): bool {
 		try {
-			$this->gate->check($p['preserved'], $uid, $p['version']);
+			$gate->check($column, $uid, $version);
 			return true;
 		} catch (TablesUnavailableException $e) {
 			throw $e;

@@ -106,6 +106,33 @@ final class TablesRelationHttpProof {
 		$labels = json_encode(self::reader('GET', "tables/$table/relations")[$column['observed']['id']] ?? null, JSON_THROW_ON_ERROR);
 		Assert::assertStringContainsString('Curitiba', $labels);
 		Assert::assertStringNotContainsString('Londrina', $labels, 'only what the view shows');
+		$this->personalFilterOnARelatedView($target, $view, $label);
+		$this->targetChangedDuringARename($table, $column['observed']['id'], $target, $label);
+	}
+
+	/** @param int $target Table of the view. @param int $view View that a relation uses. @param int $label Its text column. @return void Its filter stays fixed, and a view that no relation uses takes a personal one. */
+	private function personalFilterOnARelatedView(int $target, int $view, int $label): void {
+		$person = $this->apply('tables_create_column', ['table_id' => $target, 'title' => 'Responsible', 'type' => 'usergroup', 'subtype' => '',
+			'options' => [['name' => 'usergroupSelectUsers', 'value' => true]]])['id'];
+		$filter = static fn (int $id, int $column, string $operator, string $value): array => ['table_id' => $target, 'view_id' => $id,
+			'patch' => ['filter' => [[['column_id' => $column, 'operator' => $operator, 'value' => $value]]]]];
+		$before = TablesSchemaScene::snapshot();
+		$reply = $this->client->tool('tables_update_view', $filter($view, $person, 'contains', '@me'));
+		Assert::assertFalse($reply->ok(), $reply->describe());
+		Assert::assertStringContainsString('target of a relation', $reply->text());
+		Assert::assertSame($before, TablesSchemaScene::snapshot());
+		$this->apply('tables_update_view', $filter($view, $label, 'is-equal', 'Londrina'));
+		$other = $this->apply('tables_create_view', ['table_id' => $target, 'title' => 'My cities'])['id'];
+		$this->apply('tables_update_view', $filter($other, $person, 'contains', '@me'));
+	}
+
+	/** @param int $table Source. @param int $column Its relation to a view. @param int $target Table that becomes its target. @param int $label Label column. @return void The rename writes the title only, and the receipt says the relation is another one. */
+	private function targetChangedDuringARename(int $table, int $column, int $target, int $label): void {
+		$settings = ['relationType' => 'table', 'targetId' => $target, 'labelColumn' => $label];
+		$raced = TablesActor::run(WriteCellScene::OWNER, 'rename', ['table_id' => $table, 'column_id' => $column, 'title' => 'Raced city', 'settings' => $settings], 'relation-race-actor.php');
+		$stored = array_values(array_filter($this->native->api('GET', "tables/$table/columns"), static fn (array $c): bool => $c['id'] === $column))[0];
+		Assert::assertSame(['Raced city', $settings], [$stored['title'], array_intersect_key($stored['customSettings'], $settings)], 'the change of the other person stays');
+		Assert::assertSame([1, true, $settings], [$raced['changes'], $raced['observed']['relationChanged'] ?? false, array_intersect_key($raced['observed'], $settings)]);
 	}
 
 	/** @param int $table Source. @param int $foreign Table of another account. @param int $label Its label column. @return void A rename keeps a relation whose target is no longer readable, and shows none of its IDs. */

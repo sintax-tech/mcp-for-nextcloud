@@ -44,7 +44,7 @@ final class TablesScopeInventoryTest extends TestCase {
 	private const INTERNAL = [
 		Native\ApplicationNative::class => ['audience', 'checkIcon', 'itemMetadata', 'list', 'managesApplication', 'managesItem', 'read', 'readsItem', 'write'],
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
-		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
+		Native\SchemaPreparation::class => ['base', 'column', 'relationUseUnchanged', 'revocation', 'sharing', 'view'],
 		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing', 'unchanged'],
 		Native\SchemaServices::class => ['get', 'nodeType', 'version'],
 		Native\RowRemover::class => ['remove'],
@@ -53,7 +53,8 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\RowFingerprint::class => ['of'],
 		Native\NodeAudience::class => ['directShares', 'of', 'table', 'visibleApplications'],
 		Native\NodeShareAccess::class => ['afterSelfReduction', 'list', 'managed'],
-		Native\ColumnReferences::class => ['resolve'],
+		Native\ColumnReferences::class => ['reads', 'resolve'],
+		Native\ViewRelationUse::class => ['of'],
 		Read\RelationTargets::class => ['describe', 'readable'],
 		Native\SavedViewFilter::class => ['of'],
 		Native\ViewDefinition::class => ['read'],

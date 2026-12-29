@@ -52,6 +52,15 @@ final class RelationMessages {
 	/** @return string refusal of a view whose saved filter gives each person other rows */
 	public static function personalFilter(): string { return Translator::t('This view cannot be the target of a relation: its filter depends on who opens it, so other people would receive rows that you cannot see. Choose the table, or a view with a fixed filter.'); }
 
+	/** @return string refusal of a personal filter on a view that a relation uses */
+	public static function viewInUse(): string { return Translator::t('This view is the target of a relation. With a filter that depends on who opens the view, people who open the other table would receive rows chosen by their own account. Use a fixed filter, or create another view for this filter.'); }
+
+	/** @return string plan note of a personal filter when the relations could not be checked */
+	public static function viewUseUnknown(): string { return Translator::t('It could not be checked whether this view is the target of a relation. If it is, people who open the other table will receive the ID and the label of the rows that this filter selects for their own account, even without access to this view.'); }
+
+	/** @return string receipt note of a relation that is not the one of the plan */
+	public static function changedMeanwhile(): string { return Translator::t('The relation of this column changed in Tables during this update. Nothing was undone: check the column before repeating.'); }
+
 	/** @return string plan note of a relation whose target the user cannot read */
 	public static function hidden(): string { return Translator::t('This column is related to a table or view that you cannot read. The relation stays as it is.'); }
 

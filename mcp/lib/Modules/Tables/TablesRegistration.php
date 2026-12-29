@@ -72,6 +72,9 @@ final class TablesRegistration implements ModuleRegistration {
 		$context->registerService(Native\SchemaGateway::class, static fn (ContainerInterface $c): Native\SchemaGateway => new Native\ScopedSchemaGateway(
 			new Native\SchemaGateway(), $c->get(TableScope::class), $c->get(TableReferences::class),
 		));
+		$context->registerService(Native\SchemaObservation::class, static fn (ContainerInterface $c): Native\SchemaObservation => new Native\SchemaObservation(
+			$c->get(Native\SchemaTargetReader::class), self::relations($c, $c->get(Native\FreshTablesServices::class)),
+		));
 		$context->registerService(Native\SchemaTargetReader::class, static fn (ContainerInterface $c): Native\SchemaTargetReader => new Native\ScopedSchemaTargetReader(
 			new Native\SchemaTargetReader($c->get(Native\SchemaServices::class)), $c->get(TableReferences::class), $c->get(Native\TableQueryScope::class),
 		));

@@ -10,13 +10,13 @@ namespace OCA\Mcp\Modules\Tables;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Batch\BatchReceipt;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
-use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
+use OCA\Mcp\Mcp\Tools\{CatalogModule, ExplainsUnsupportedArguments, RendersReceiptFields};
 use OCA\Mcp\Modules\Tables\Creation\CreateRowsPlan;
 use OCA\Mcp\Modules\Tables\Deletion\{RowDeletionPlan, ViewDeletionPlan};
 use OCA\Mcp\Modules\Tables\Presentation\{ApplicationPlanRenderer, ApplicationSchema, DeletionPlanRenderer};
 use OCA\Mcp\Modules\Tables\Presentation\RowBatchPlanRenderer;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
-use OCA\Mcp\Modules\Tables\Presentation\{SchemaPlanRenderer, SchemaToolSchema};
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages, SchemaPlanRenderer, SchemaToolSchema};
 use OCA\Mcp\Modules\Tables\Presentation\TablesGuideNotes;
 use OCA\Mcp\Modules\Tables\Presentation\RowWritePlanRenderer;
 use OCA\Mcp\Modules\Tables\Creation\CreateRowHandler;
@@ -24,7 +24,7 @@ use OCA\Mcp\Modules\Tables\Editing\UpdateRowHandler;
 use Psr\Container\ContainerInterface;
 
 /** Delegates the Tables catalog, guide notes and row plan rendering. */
-final class TablesModule extends CatalogModule implements RendersReceiptFields {
+final class TablesModule extends CatalogModule implements RendersReceiptFields, ExplainsUnsupportedArguments {
 	/** Grant module of the tools. */
 	public const MODULE = 'tables';
 
@@ -46,14 +46,29 @@ final class TablesModule extends CatalogModule implements RendersReceiptFields {
 
 	/** @return list<array<string, mixed>> the catalog without the fields the installation refuses */
 	private function supportedDefinitions(): array {
-		if (!isset($this->capabilities)) return parent::definitions();
-		try {
-			$relation = $this->capabilities->supports(TablesWriteCapabilities::RELATION);
-			$technicalName = $this->capabilities->profile() !== '1.0.10';
-		} catch (\Throwable) {
-			$relation = $technicalName = false;
-		}
+		[$relation, $technicalName] = $this->columnFields();
 		return array_map(static fn (array $tool): array => SchemaToolSchema::supported($tool, $relation, $technicalName), parent::definitions());
+	}
+
+	/** @return array{0:bool, 1:bool} whether this installation has relation columns, and technical names */
+	private function columnFields(): array {
+		if (!isset($this->capabilities)) return [true, true];
+		try {
+			return [$this->capabilities->supports(TablesWriteCapabilities::RELATION), $this->capabilities->profile() !== '1.0.10'];
+		} catch (\Throwable) {
+			return [false, false];
+		}
+	}
+
+	/** {@inheritDoc} */
+	public function unsupportedArgument(string $name, #[\SensitiveParameter] array $arguments): ?string {
+		if (!in_array($name, ['tables_create_column', 'tables_update_column'], true)) return null;
+		$fields = $name === 'tables_create_column' ? $arguments : (array)($arguments['patch'] ?? []);
+		$relation = isset($fields['relation']) || isset($fields['relation_label_column_id']) || ($fields['type'] ?? null) === 'relation';
+		if (!$relation && !isset($fields['technical_name'])) return null;
+		[$relations, $technicalNames] = $this->columnFields();
+		if ($relation && !$relations) return RelationMessages::unsupported();
+		return isset($fields['technical_name']) && !$technicalNames ? SchemaMessages::incompatible() : null;
 	}
 
 	/** {@inheritDoc} */

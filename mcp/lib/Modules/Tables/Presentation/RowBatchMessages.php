@@ -81,6 +81,11 @@ final class RowBatchMessages {
 		return Translator::t('A list of rows needs permission to read the whole table, to notice a repeated list. Nothing was changed. Create the rows one at a time with tables_create_row.');
 	}
 
+	/** @return string refusal when Tables cannot tell how many rows there are */
+	public static function totalUnconfirmed(): string {
+		return Translator::t('Tables could not confirm how many rows the table has. Nothing was changed; try again in a moment.');
+	}
+
 	/** @return string a unique value that another row has */
 	public static function valueTaken(): string {
 		return Translator::t('Another row already has this value in a column that takes each value only once.');

@@ -53,7 +53,7 @@ final class CreateRowsPlan {
 		}
 		self::assertUniqueInList($rows);
 		$first = $rows[0]['prepared'];
-		$total = $this->reader->total($first->target->tableId, $userId);
+		$total = $this->reader->total($first->target->tableId, array_column($first->cells, 'columnId'), $userId);
 		$name = $this->reader->title($first->target, $userId);
 		$items = array_map(static fn (array $row): array => ['cells' => self::cells($row['prepared'])], $rows);
 		$equal = self::equalRows($rows);

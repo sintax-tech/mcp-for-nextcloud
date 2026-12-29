@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Presentation\{RowBatchMessages, RowWriteMessages};
 use OCA\Mcp\Modules\Tables\Writing\{RowAccessRevoked, RowValueConflict, RowWritePrepared, RowWriteTarget};
 
@@ -35,18 +36,27 @@ class RowBatchReader {
 	}
 
 	/**
-	 * How many rows the table has. Tables logs a failed count and answers 0, so 0 is only ever compared with the approved
-	 * total, never read as an empty table.
+	 * How many rows the table has. Tables logs a failed count and answers 0, so 0 only counts once a read of the rows,
+	 * which does fail with an error, finds none either.
 	 *
 	 * @param int $tableId table the rows go to
+	 * @param non-empty-list<int> $columnIds columns of the table, without which Tables answers no row
 	 * @param string $userId authenticated user UID
 	 * @return int the total, hidden rows included
 	 * @throws RowAccessRevoked when the user may not read the rows of the table: without the total a repeated list would not be noticed
+	 * @throws ToolFailure when the total cannot be confirmed
 	 */
-	public function total(int $tableId, string $userId): int {
+	public function total(int $tableId, array $columnIds, string $userId): int {
 		$this->assertReadable($tableId, $userId);
 		$rows = $this->services->rowService($userId);
-		return TablesCalls::run(static fn (): int => (int)$rows->getRowsCount($tableId));
+		$total = TablesCalls::run(static fn (): int => (int)$rows->getRowsCount($tableId));
+		if ($total < 1) {
+			$mapper = $this->services->rowMapper($userId);
+			if (TablesCalls::run(static fn (): array => (array)$mapper->findAll($columnIds, $tableId, 1, null, null, null, $userId)) !== []) {
+				throw new ToolFailure(RowBatchMessages::totalUnconfirmed());
+			}
+		}
+		return $total;
 	}
 
 	/**

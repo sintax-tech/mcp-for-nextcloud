@@ -49,6 +49,12 @@ final class FakeTablesWriteApp extends TablesServices {
 	/** @var \Closure(array<int, mixed>): array<int, mixed>|null changes the values a creation answers with */
 	public ?\Closure $tamper = null;
 
+	/** @var bool RowService::getRowsCount() fails: Tables logs it and answers 0 */
+	public bool $countFails = false;
+
+	/** @var \Throwable|null what Row2Mapper::findAll() throws once set */
+	public ?\Throwable $rowsFail = null;
+
 	/** @var \Throwable|null what every reader throws once set */
 	public ?\Throwable $broken = null;
 
@@ -249,7 +255,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u),
 				'getColumnBusinessObject' => fn (): TablesDouble => new TablesDouble('ColumnBusiness', ['validateValue' => $this->validate(...)], $this->journal)], $this->journal),
 			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...),
-				'getRowsCount' => fn (int $tableId): int => count($this->rows[$tableId] ?? [])], $this->journal),
+				'getRowsCount' => fn (int $tableId): int => $this->countFails ? 0 : count($this->rows[$tableId] ?? [])], $this->journal),
 			default => throw new \LogicException($class . ' must not be resolved by the row writes'),
 		};
 	}
@@ -383,6 +389,9 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @return list<TablesDouble> the rows
 	 */
 	private function findRows(array $columnIds, int $tableId, ?int $limit = null, ?int $offset = null, ?array $filter = null, ?array $sort = null, ?string $userId = null): array {
+		if ($this->rowsFail !== null) {
+			throw $this->rowsFail;
+		}
 		$found = [];
 		foreach ($this->rows[$tableId] ?? [] as $id => $row) {
 			if ($filter === null || self::matches($id, $row['data'], $filter)) {

@@ -281,6 +281,21 @@ final class CreateRowsTest extends TestCase {
 		$this->assertSame([], $this->app->callsOf('RowService', 'getRowsCount'));
 	}
 
+	/** @return void a zero that comes from a failed count is refused, in the plan and when confirmed; an empty table is not */
+	public function testAFailedCountIsNeverAnEmptyTable(): void {
+		$arguments = $this->rows([1]);
+		$this->app->withoutRow(1, 5)->withoutRow(1, 6);
+		$plan = $this->rig->preview->preview($arguments, 'alice');
+		$this->assertSame(0, $plan['rowsInTable']);
+		$this->app->withRow(1, 5, [11 => 'Alpha']);
+		$this->app->countFails = true;
+		$this->assertSame(RowBatchMessages::totalUnconfirmed(), $this->refusal(fn () => $this->rig->preview->preview($arguments, 'alice')));
+		$this->assertSame(RowBatchMessages::totalUnconfirmed(), $this->refusal(fn () => $this->confirm($arguments, $plan)));
+		$this->app->rowsFail = new \RuntimeException('database gone');
+		$this->assertSame(TablesMessages::failed(), $this->refusal(fn () => $this->confirm($arguments, $plan)));
+		$this->assertSame([], $this->app->callsOf('RowService', 'create'));
+	}
+
 	/** @return void who may add rows through a view but not read its table learns nothing about the values the table has */
 	public function testAUniqueValueIsNeverDisclosedWithoutTheRightToReadTheTable(): void {
 		$this->app->withView(42, 1, [11, 23])->withRow(1, 7, [11 => 'Old', 23 => 'A-1'])->grant('bob', 'view', 42, 'create');

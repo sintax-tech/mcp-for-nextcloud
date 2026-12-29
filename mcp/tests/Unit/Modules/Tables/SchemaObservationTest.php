@@ -37,7 +37,8 @@ final class SchemaObservationTest extends TestCase {
 			public function jsonSerialize(): array { return ['id' => 2, 'tableId' => 1, 'type' => 'text', 'subtype' => 'line']; }
 		};
 		$reader = $this->createMock(SchemaTargetReader::class);
-		$reader->method('target')->willReturnCallback(static fn ($kind): object => $kind === 'column' ? $column : $view);
+		$reader->method('written')->willReturn($column);
+		$reader->method('target')->willReturn($view);
 		$observed = (new SchemaObservation($reader, $this->createMock(RelationWriteGate::class)))->columnCreated(['arguments' => ['table_id' => 1, 'view_ids' => [7]], 'kind' => 'column', 'views' => [7 => ['columnSettings' => [$old]]]], 2, 'alice');
 		$this->assertSame(!$lost, $observed['viewsVerified']);
 	}

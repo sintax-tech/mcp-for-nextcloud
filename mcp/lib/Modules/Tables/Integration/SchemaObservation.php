@@ -25,7 +25,8 @@ class SchemaObservation {
 	public function node(array $p, ?int $id, string $uid): array {
 		$a = $p['arguments'];
 		if ($id === null) throw new ToolFailure(SchemaMessages::uncertain());
-		$node = $this->reader->target($p['kind'], $id, $uid, $p['kind'] !== 'table' ? $a['table_id'] : null);
+		$node = $p['kind'] === 'column' ? $this->reader->written($id, $uid, $a['table_id'])
+			: $this->reader->target($p['kind'], $id, $uid, $p['kind'] === 'view' ? $a['table_id'] : null);
 		$native = SchemaNativeSnapshot::of($node);
 		$observed = SchemaSnapshot::of($native, $p['kind'], isset($p['changes']['technicalName']));
 		return $p['kind'] === 'column' && ($observed['type'] ?? '') === 'relation' ? $this->relation($observed, $native, $p, $uid) : $observed;

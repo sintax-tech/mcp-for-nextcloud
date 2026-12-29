@@ -11,6 +11,18 @@ namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 final class SchemaNativeEntity {
 	/** @param array<string,mixed> $data Native values. */
 	public function __construct(public array $data) {}
+	/** @var string|null Settings as stored, when their text is not the compact one. */
+	public ?string $storedSettings = null;
+	/** @return string Type of a column. */
+	public function getType(): string { return $this->data['type'] ?? ''; }
+	/** @return array<string,mixed> Decoded settings of a column. */
+	public function getCustomSettingsArray(): array { return $this->data['customSettings'] ?? []; }
+	/** @return string Settings as stored. */
+	public function getCustomSettings(): string { return $this->storedSettings ?? json_encode($this->getCustomSettingsArray(), JSON_THROW_ON_ERROR); }
+	/** @param string $settings Encoded settings. @return void */
+	public function setCustomSettings(string $settings): void { $this->storedSettings = $settings; $this->data['customSettings'] = json_decode($settings, true, 512, JSON_THROW_ON_ERROR); }
+	/** @return void As the native entity, whose changed fields are not followed here. */
+	public function resetUpdatedFields(): void {}
 	/** @return int Native identifier. */
 	public function getId(): int { return $this->data['id']; }
 	/** @return int Parent. */

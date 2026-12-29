@@ -10,7 +10,6 @@ namespace OCA\Mcp\Modules\Tables\Integration;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
 use OCA\Mcp\Modules\Tables\Reading\ViewFilterAudience;
-use OCA\Mcp\Modules\Tables\Writing\SchemaTargetChanged;
 use OCA\Mcp\Modules\Tables\Writing\SchemaViewChanges;
 use OCA\Mcp\Modules\Tables\Writing\SchemaViewPreservation;
 use OCA\Mcp\Modules\Tables\Sharing\ShareChanges;
@@ -111,6 +110,8 @@ class SchemaPreparation {
 	}
 	/**
 	 * Tables resolves the filter of a related view as the reader, so a view that a relation uses keeps a fixed filter.
+	 * A filter equal to the saved one is checked too, because it is sent again. The plan and its confirmation prepare the view
+	 * once each, so each reads the relations once and the confirmation does it right before the native call.
 	 *
 	 * @param array<string,mixed> $p Validated view intent.
 	 * @param string $uid Caller.
@@ -119,7 +120,7 @@ class SchemaPreparation {
 	 */
 	private function personalFilter(array $p, string $uid): array {
 		$filter = $p['changes']['filter'] ?? null;
-		if ($filter === null || $filter === ($p['preserved']['filter'] ?? []) || !ViewFilterAudience::dependsOnReader(json_encode($filter, JSON_THROW_ON_ERROR))) return $p;
+		if ($filter === null || !ViewFilterAudience::dependsOnReader(json_encode($filter, JSON_THROW_ON_ERROR))) return $p;
 		$p['relationUse'] = $this->relationUse->of($p['id'], $uid);
 		if ($p['relationUse'] === ViewRelationUse::USED) throw new ToolFailure(RelationMessages::viewInUse());
 		if ($p['relationUse'] === ViewRelationUse::UNKNOWN) {
@@ -128,15 +129,6 @@ class SchemaPreparation {
 			$p['shared'] = true;
 		}
 		return $p;
-	}
-	/**
-	 * @param array<string,mixed> $p Approved view intent.
-	 * @param string $uid Caller.
-	 * @return void
-	 * @throws SchemaTargetChanged When a relation started to use the view after the plan was checked.
-	 */
-	public function relationUseUnchanged(array $p, string $uid): void {
-		if (isset($p['relationUse']) && $this->relationUse->of($p['id'], $uid) !== $p['relationUse']) throw new SchemaTargetChanged();
 	}
 	/**
 	 * @param array<string,mixed> $p Authorized node.

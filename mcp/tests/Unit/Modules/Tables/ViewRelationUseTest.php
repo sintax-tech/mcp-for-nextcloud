@@ -8,9 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Integration\{SchemaNativeWriter, SchemaObservation, SchemaServices, UpdateViewAction, ViewRelationUse};
+use OCA\Mcp\Modules\Tables\Integration\{SchemaServices, ViewRelationUse};
 use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
-use OCA\Mcp\Modules\Tables\Writing\SchemaTargetChanged;
 use PHPUnit\Framework\TestCase;
 
 /** The filter of a view that a relation uses stays the same for everyone, because Tables resolves it as the reader of the other table. */
@@ -85,16 +84,72 @@ final class ViewRelationUseTest extends TestCase {
 		$this->assertFalse($this->prepare($this->filter('@me'))['shared']);
 	}
 
-	/** @return void A relation created after the last preparation stops the native call. */
-	public function testARelationCreatedBeforeTheWriteStopsIt(): void {
-		$writer = $this->createMock(SchemaNativeWriter::class);
-		$writer->expects($this->once())->method('updateView')->willReturn(3);
-		$action = new UpdateViewAction($this->scene->preparation, $writer, $this->createMock(SchemaObservation::class));
-		$plan = $this->prepare($this->filter('@me'));
-		$this->assertSame(3, $action->apply($plan, 'alice'));
+	/** @return void A relation created after the plan refuses the confirmation: it reads the relations again, once, and nothing is written. */
+	public function testTheConfirmationReadsTheRelationsAgain(): void {
+		$this->assertSame(ViewRelationUse::UNUSED, $this->prepare($this->filter('@me'))['relationUse']);
+		$this->assertSame(1, $this->scene->columnScans);
 		$this->relate(3);
-		$this->expectException(SchemaTargetChanged::class);
-		$action->apply($plan, 'alice');
+		$this->expectExceptionMessage(RelationMessages::viewInUse());
+		$this->prepare($this->filter('@me'));
+	}
+
+	/** @return void A personal filter that is already saved is sent again, so it is checked like a new one. */
+	public function testASavedPersonalFilterIsCheckedToo(): void {
+		$this->scene->entities['view'][3]->data['filter'] = [[['columnId' => 2, 'operator' => 'contains', 'value' => '@me']]];
+		$same = $this->prepare($this->filter('@me'));
+		$this->assertSame([ViewRelationUse::UNUSED, $same['preserved']['filter']], [$same['relationUse'], $same['changes']['filter']]);
+		$this->relate(3);
+		$this->assertArrayNotHasKey('relationUse', $this->prepare(['title' => 'New name']), 'a title does not send the filter');
+		$this->expectExceptionMessage(RelationMessages::viewInUse());
+		$this->prepare($this->filter('@me'));
+	}
+
+	/** @return void A column that cannot be read leaves the answer open, unless another relation settles it; only relations have their settings read. */
+	public function testAColumnThatCannotBeReadIsUnknown(): void {
+		$use = new ViewRelationUse($this->scene->services);
+		$broken = static fn (string $type): object => new class($type) {
+			public function __construct(private string $type) {}
+			public function getTableId(): int { return 9; }
+			public function getType(): string { return $this->type === '' ? throw new \TypeError('type') : $this->type; }
+			public function getCustomSettingsArray(): array { throw new \TypeError('settings'); }
+			public function jsonSerialize(): array { throw new \TypeError('all fields'); }
+		};
+		$this->scene->entities['column'] = [80 => $broken('text')] + $this->scene->entities['column'];
+		$this->assertSame(ViewRelationUse::UNUSED, $use->of(3, 'alice'));
+		foreach (['relation', ''] as $type) {
+			unset($this->scene->entities['column'][90]);
+			$this->scene->entities['column'][80] = $broken($type);
+			$this->assertSame(ViewRelationUse::UNKNOWN, $use->of(3, 'alice'));
+			$this->relate(3);
+			$this->assertSame(ViewRelationUse::USED, $use->of(3, 'alice'));
+		}
+		$services = $this->createMock(SchemaServices::class);
+		$services->method('version')->willThrowException(new \Error('gone'));
+		$this->assertSame(ViewRelationUse::UNKNOWN, (new ViewRelationUse($services))->of(3, 'alice'));
+	}
+
+	/** @return void Past the limits the answer is open, and a relation found before them still counts. */
+	public function testTheSearchIsBounded(): void {
+		$answer = function (int $tables, int $columns, bool $related): string {
+			$column = new SchemaNativeEntity(['id' => 1, 'type' => 'text']);
+			$mapper = new class(array_fill(0, $tables, new SchemaNativeEntity(['id' => 1])), array_fill(0, $columns, $column), $related) {
+				public function __construct(private array $tables, private array $columns, private bool $related) {}
+				public function findAll(): array { return $this->tables; }
+				public function findAllByTableIds(array $ids): array {
+					$relation = new SchemaNativeEntity(['id' => 2, 'type' => 'relation', 'customSettings' => ['relationType' => 'view', 'targetId' => 3]]);
+					return $this->related ? [$relation, ...$this->columns] : $this->columns;
+				}
+			};
+			$services = $this->createMock(SchemaServices::class);
+			$services->method('version')->willReturn('2.5.0');
+			$services->method('get')->willReturn($mapper);
+			return (new ViewRelationUse($services))->of(3, 'alice');
+		};
+		$this->assertSame(ViewRelationUse::UNUSED, $answer(ViewRelationUse::MAX_TABLES, 0, false));
+		$this->assertSame(ViewRelationUse::UNKNOWN, $answer(ViewRelationUse::MAX_TABLES + 1, 0, false));
+		$this->assertSame(ViewRelationUse::UNUSED, $answer(1, ViewRelationUse::MAX_COLUMNS, false));
+		$this->assertSame(ViewRelationUse::UNKNOWN, $answer(1, ViewRelationUse::MAX_COLUMNS + 1, false));
+		$this->assertSame(ViewRelationUse::USED, $answer(ViewRelationUse::MAX_TABLES + 1, ViewRelationUse::MAX_COLUMNS + 1, true));
 	}
 
 	/** @param int $view Target. @param array<string,mixed> $settings Other settings. @return void A relation column in bob's table. */

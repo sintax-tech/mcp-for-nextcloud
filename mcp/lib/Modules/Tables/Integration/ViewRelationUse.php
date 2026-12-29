@@ -7,12 +7,15 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-
 /**
  * Whether any relation column points to a view. Tables keeps no reverse index, so the columns of every local table are read
  * through its own mappers, whoever owns them: a relation in a table the user cannot open discloses rows just the same. Only
  * the answer leaves this class, never which table or column it was.
+ *
+ * Cost: one query for the tables and one for the columns of each group of TABLES_PER_QUERY, only when a filter that depends on
+ * the reader is asked for, once for the plan and once for its confirmation. It stops at the first relation to the view. Of
+ * a column that is no relation only the type is read. Past MAX_TABLES or MAX_COLUMNS the search ends and the answer is
+ * UNKNOWN, as it is when anything could not be read; the mapper has no narrower or limited query for the list of tables.
  */
 final class ViewRelationUse {
 	/** A relation points to the view. */
@@ -21,39 +24,54 @@ final class ViewRelationUse {
 	/** No relation points to it. */
 	public const UNUSED = 'unused';
 
-	/** Tables did not let the columns be read. */
+	/** Not everything could be read, or there is too much to read. */
 	public const UNKNOWN = 'unknown';
+
+	/** Most tables whose columns are read. */
+	public const MAX_TABLES = 5000;
+
+	/** Most columns looked at. */
+	public const MAX_COLUMNS = 50000;
 
 	/** First Tables version with relation columns. */
 	private const SINCE = '2.2.0';
 
-	/** Tables per query, below the limit of every supported database. */
-	private const CHUNK = 500;
+	/** Tables per query: bounds the columns in memory, below the parameter limit of every supported database. */
+	private const TABLES_PER_QUERY = 100;
 
 	/** @param SchemaServices $services native mappers without a request cache */
 	public function __construct(private SchemaServices $services) {
 	}
 
-	/** @param int $viewId View already authorized for the user. @param string $uid Caller. @return self::USED|self::UNUSED|self::UNKNOWN Whether a relation points to it. */
+	/** @param int $viewId View already authorized for the user. @param string $uid Caller. @return self::USED|self::UNUSED|self::UNKNOWN Whether a relation points to it; a failure is an answer, never an error. */
 	public function of(int $viewId, string $uid): string {
-		if (version_compare($this->services->version(), self::SINCE, '<')) return self::UNUSED;
 		try {
-			$tables = SchemaNativeCalls::run(fn (): array => $this->services->get('tableMapper', $uid)->findAll());
-			$ids = array_map(static fn (object $table): int => (int)$table->getId(), array_values($tables));
-			foreach (array_chunk($ids, self::CHUNK) as $chunk) {
-				foreach (SchemaNativeCalls::run(fn (): array => $this->services->get('columnMapper', $uid)->findAllByTableIds($chunk)) as $column) {
-					if (self::pointsTo((array)$column->jsonSerialize(), $viewId)) return self::USED;
+			if (version_compare($this->services->version(), self::SINCE, '<')) return self::UNUSED;
+			$ids = array_map(static fn (object $table): int => (int)$table->getId(), array_values($this->services->get('tableMapper', $uid)->findAll()));
+			$complete = count($ids) <= self::MAX_TABLES;
+			$seen = 0;
+			foreach (array_chunk(array_slice($ids, 0, self::MAX_TABLES), self::TABLES_PER_QUERY) as $chunk) {
+				foreach ($this->services->get('columnMapper', $uid)->findAllByTableIds($chunk) as $column) {
+					if (++$seen > self::MAX_COLUMNS) return self::UNKNOWN;
+					$points = self::pointsTo($column, $viewId);
+					if ($points === true) return self::USED;
+					$complete = $complete && $points !== null;
 				}
 			}
-			return self::UNUSED;
-		} catch (ToolFailure) {
+			return $complete ? self::UNUSED : self::UNKNOWN;
+		} catch (\Throwable) {
 			return self::UNKNOWN;
 		}
 	}
 
-	/** @param array<string,mixed> $column Native column. @param int $viewId View. @return bool Whether it is a relation to that view. */
-	private static function pointsTo(array $column, int $viewId): bool {
-		$settings = (array)($column['customSettings'] ?? []);
-		return ($column['type'] ?? '') === 'relation' && ($settings['relationType'] ?? '') === 'view' && (int)($settings['targetId'] ?? 0) === $viewId;
+	/** @param object $column Native column. @param int $viewId View. @return bool|null Whether it is a relation to that view, null when the column cannot be read. */
+	private static function pointsTo(object $column, int $viewId): ?bool {
+		try {
+			if ($column->getType() !== 'relation') return false;
+			$settings = $column->getCustomSettingsArray();
+			return ($settings['relationType'] ?? '') === 'view' && (int)($settings['targetId'] ?? 0) === $viewId;
+		} catch (\Throwable) {
+			return null;
+		}
 	}
 }

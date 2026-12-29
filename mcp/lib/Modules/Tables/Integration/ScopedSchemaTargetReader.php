@@ -28,6 +28,12 @@ final class ScopedSchemaTargetReader extends SchemaTargetReader {
 		}
 		return $node;
 	}
+	/** @param int $id Column. @param string $uid Actor. @param int $parent Expected table. @return object Column of an admitted table, even when its relation now leaves the scope. */
+	public function written(int $id, string $uid, int $parent): object {
+		SchemaScopeCalls::check(fn () => $this->references->require($uid, 'column', $id));
+		SchemaScopeCalls::check(fn () => $this->references->require($uid, 'table', $parent));
+		return $this->inner->written($id, $uid, $parent);
+	}
 	/** @param int $tableId Parent. @param string $uid Actor. @param object|null $view Optional managed view. @return array<int,array<string,mixed>> Complete admitted schema; never silently change a preservation plan. */
 	public function columns(int $tableId, string $uid, ?object $view = null): array {
 		SchemaScopeCalls::check(fn () => $this->references->require($uid, 'table', $tableId));

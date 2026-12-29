@@ -29,12 +29,18 @@ Server::get(IUserSession::class)->setUser(Server::get(IUserManager::class)->get(
 Server::get(IAppManager::class)->loadApp('tables');
 
 $services = Server::get(SchemaServices::class);
-$racing = new class($services, $in['column_id'], $in['settings']) extends SchemaServices {
+$mapper = $services->get('columnMapper', $uid);
+$column = $mapper->find($in['column_id']);
+// As an older Tables stored it: other spacing, and the author not at the end.
+$legacy = json_encode(array_reverse($column->getCustomSettingsArray()), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+$column->setCustomSettings($legacy);
+$mapper->update($column);
+$racing = new class($services, $in['column_id'], $in['settings'] ?? null) extends SchemaServices {
 	/** @var int How many times the target was changed. */
 	public int $changes = 0;
 
-	/** @param SchemaServices $inner Real services. @param int $column Relation column. @param array<string,mixed> $settings Its new target and label. */
-	public function __construct(private SchemaServices $inner, private int $column, private array $settings) {
+	/** @param SchemaServices $inner Real services. @param int $column Relation column. @param array<string,mixed>|null $settings Its new target and label, null to change nothing. */
+	public function __construct(private SchemaServices $inner, private int $column, private ?array $settings) {
 	}
 
 	/** @return string Installed Tables version. */
@@ -44,11 +50,11 @@ $racing = new class($services, $in['column_id'], $in['settings']) extends Schema
 
 	/** @param string $name Native service. @param string $uid Caller. @return object The real one; the target changes right before ColumnService is handed over. */
 	public function get(string $name, string $uid): object {
-		if ($name === 'columns') {
+		if ($name === 'columns' && $this->settings !== null) {
 			$this->changes++;
 			$mapper = $this->inner->get('columnMapper', $uid);
 			$column = $mapper->find($this->column);
-			$column->setCustomSettings(json_encode($this->settings + $column->getCustomSettingsArray(), JSON_THROW_ON_ERROR));
+			$column->setCustomSettings(json_encode($this->settings + $column->getCustomSettingsArray(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 			$mapper->update($column);
 		}
 		return $this->inner->get($name, $uid);
@@ -60,4 +66,5 @@ $observed = Server::get(GrantPolicy::class)->within($uid, static function () use
 	$prepared = $action->prepare($args, $uid, (string)Server::get(TablesWriteCapabilities::class)->profile());
 	return $action->observe($prepared, $action->apply($prepared, $uid), $uid);
 });
-echo json_encode(['changes' => $racing->changes, 'observed' => $observed], JSON_THROW_ON_ERROR);
+$stored = $services->get('columnMapper', $uid)->find($in['column_id'])->getCustomSettings();
+echo json_encode(['kept' => $stored === $legacy, 'text' => $stored, 'changes' => $racing->changes, 'observed' => $observed], JSON_THROW_ON_ERROR);

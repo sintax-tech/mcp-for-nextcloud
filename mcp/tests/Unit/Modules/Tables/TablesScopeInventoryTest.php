@@ -33,7 +33,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		Write\RelationWriteGate::class => [Write\ScopedRelationWriteGate::class, ['check']],
 		Write\ViewDefaultsGate::class => [Write\ScopedViewDefaultsGate::class, ['referenced', 'resolve']],
 		Native\SchemaGateway::class => [Native\ScopedSchemaGateway::class, ['apply', 'observe', 'prepare']],
-		Native\SchemaTargetReader::class => [Native\ScopedSchemaTargetReader::class, ['columns', 'shares', 'target']],
+		Native\SchemaTargetReader::class => [Native\ScopedSchemaTargetReader::class, ['columns', 'shares', 'target', 'written']],
 	];
 	/** Static predicates over supplied metadata; no actor, lookup or tool operation enters through them. */
 	private const PREDICATES = [
@@ -44,7 +44,7 @@ final class TablesScopeInventoryTest extends TestCase {
 	private const INTERNAL = [
 		Native\ApplicationNative::class => ['audience', 'checkIcon', 'itemMetadata', 'list', 'managesApplication', 'managesItem', 'read', 'readsItem', 'write'],
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
-		Native\SchemaPreparation::class => ['base', 'column', 'relationUseUnchanged', 'revocation', 'sharing', 'view'],
+		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
 		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing', 'unchanged'],
 		Native\SchemaServices::class => ['get', 'nodeType', 'version'],
 		Native\RowRemover::class => ['remove'],

@@ -39,6 +39,8 @@ final class SchemaPreparationScene {
 	public array $columnState = [];
 	/** @var bool Whether the columns of all tables can be read together. */
 	public bool $columnsReadable = true;
+	/** @var int Reads of the columns of many tables. */
+	public int $columnScans = 0;
 	/** @var RelationWriteGate Real check of a relation target over this native state. */
 	public RelationWriteGate $gate;
 	/** @var TableReferences|null Scope of the account, when it is restricted. */
@@ -89,7 +91,7 @@ final class SchemaPreparationScene {
 				public function find(int $id): object { return $this->scene->entities[$this->kind][$id] ?? throw new ToolFailure(CommonMessages::notFound()); }
 				/** @param object $view Authorized view. @return array Native columns available through it; the relation of another table is never one of them. */
 				public function findAllByManagedView(object $view): array {
-					return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => ($column->data['type'] ?? '') !== 'relation' || $column->getTableId() === $view->getTableId()));
+					return array_values(array_filter($this->scene->entities['column'], static fn (object $column): bool => $column->getType() !== 'relation' || $column->getTableId() === $view->getTableId()));
 				}
 				/** @param int $tableId Table. @return array Native columns. */
 				public function findAllByTable(int $tableId): array { return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => $column->getTableId() === $tableId)); }
@@ -97,8 +99,9 @@ final class SchemaPreparationScene {
 				public function findAll(?int $tableId = null): array { return $tableId === null ? array_values($this->scene->entities[$this->kind]) : array_values(array_filter($this->scene->entities['view'], static fn (SchemaNativeEntity $view): bool => $view->getTableId() === $tableId)); }
 				/** @param list<int> $ids Tables. @return array Native columns of all of them. */
 				public function findAllByTableIds(array $ids): array {
+					$this->scene->columnScans++;
 					if (!$this->scene->columnsReadable) throw new \RuntimeException('unavailable');
-					return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => in_array($column->getTableId(), $ids, true)));
+					return array_values(array_filter($this->scene->entities['column'], static fn (object $column): bool => in_array($column->getTableId(), $ids, true)));
 				}
 				/** @return list<int> Places of a node in applications. */
 				public function getRelIdsForNode(): array { return $this->scene->applications; }

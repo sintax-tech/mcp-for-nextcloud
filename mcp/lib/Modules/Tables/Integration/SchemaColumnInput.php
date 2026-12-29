@@ -54,6 +54,10 @@ class SchemaColumnInput {
 		if (isset($changes['technicalName'])) $fields[] = 'technicalName';
 		if ($current === null) $fields = [...$fields, 'type', 'subtype'];
 		$native = array_intersect_key($data, array_flip($fields));
+		if (isset($native['customSettings']['targetSetBy'])) {
+			// Tables writes the author of a relation last: the same place here makes the preserved settings the same text.
+			$native['customSettings'] = array_diff_key($native['customSettings'], ['targetSetBy' => true]) + $native['customSettings'];
+		}
 		foreach (['selectionOptions', 'selectionDefault', 'usergroupDefault', 'customSettings'] as $key) {
 			if (array_key_exists($key, $native) && $native[$key] !== null && !is_string($native[$key])) $native[$key] = json_encode($native[$key], JSON_THROW_ON_ERROR);
 		}

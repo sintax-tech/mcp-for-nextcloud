@@ -257,6 +257,43 @@ final class RelationColumnTest extends TestCase {
 		}
 	}
 
+	/** @return void Settings stored with other spacing and order keep their text in a rename, and a target changed meanwhile keeps its own. */
+	public function testSettingsOfAnOlderVersionAreNotWrittenAgain(): void {
+		$native = $this->recorder();
+		$rename = ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'Buyer']];
+		$old = '{ "targetSetBy": "alice", "width": 300, "labelColumn": 51, "targetId": 5, "relationType": "table" }';
+		$other = '{ "relationType": "view", "targetId": 6, "labelColumn": 51 }';
+		foreach (['quiet' => [null, $old, 'observed'], 'changed meanwhile' => [$other, $other, 'different']] as $case => [$race, $kept, $status]) {
+			$this->scene->entities['column'][3] = $this->relationColumn();
+			$this->scene->entities['column'][3]->setCustomSettings($old);
+			$plan = $this->flow()->preview($this->action(false), $rename, 'alice');
+			$native->race = $race === null ? null : fn () => $this->scene->entities['column'][3]->setCustomSettings($race);
+			$this->assertSame($status, $this->answer($this->flow(), false, $rename, $plan)['status'], $case);
+			$stored = $this->scene->entities['column'][3];
+			$this->assertSame(['Buyer', $kept], [$stored->getTitle(), $stored->getCustomSettings()], $case);
+		}
+	}
+
+	/** @return void A target outside the scope of the account, put there during a rename, is a difference like any other and stays unnamed. */
+	public function testATargetThatLeavesTheScopeDuringARenameIsADifference(): void {
+		$native = $this->recorder();
+		$policy = $this->createMock(GrantPolicy::class);
+		$policy->method('scopeItems')->willReturn(['1', '5']);
+		$this->scene->scoped = TableScopeScene::references(new TableScope($policy), ['column:3' => 1, 'column:51' => 5, 'column:71' => 7]);
+		$this->scene->entities['table'][7] = new SchemaNativeEntity(['id' => 7, 'title' => 'Salaries', 'ownership' => 'bob']);
+		$this->scene->entities['column'][71] = new SchemaNativeEntity(['id' => 71, 'tableId' => 7, 'title' => 'Person', 'type' => 'text', 'subtype' => 'line']);
+		$this->scene->entities['column'][3] = $this->relationColumn();
+		$rename = ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'Buyer']];
+		$plan = $this->flow()->preview($this->action(false), $rename, 'alice');
+		$native->race = function (): void { $this->scene->entities['column'][3]->data['customSettings'] = ['relationType' => 'table', 'targetId' => 7, 'labelColumn' => 71]; };
+		$receipt = $this->answer($this->flow(), false, $rename, $plan);
+		$this->assertSame(['different', ['relation'], RelationMessages::changedMeanwhile()], [$receipt['status'], $receipt['differentFields'], $receipt['message']]);
+		$this->assertSame('Buyer', $receipt['observed']['title']);
+		$this->assertSame([], array_intersect_key($receipt['observed'], ['relationType' => 1, 'targetId' => 1, 'labelColumn' => 1]));
+		$this->assertStringNotContainsString('Salaries', json_encode($receipt, JSON_THROW_ON_ERROR));
+		$this->assertSame(7, $this->scene->entities['column'][3]->data['customSettings']['targetId']);
+	}
+
 	/** @return void The receipt shows the relation it read only when the user reads that one, whatever the plan could show. */
 	public function testTheReceiptChecksTheRelationItRead(): void {
 		$native = $this->recorder();
@@ -396,7 +433,9 @@ final class RelationColumnTest extends TestCase {
 
 	/** @param bool $create Whether the column is new. @return CreateColumnAction|UpdateColumnAction Real action over the native state of the scene. */
 	private function action(bool $create): CreateColumnAction|UpdateColumnAction {
-		$parts = [$this->scene->preparation, new SchemaNativeWriter($this->scene->services), new SchemaObservation(new SchemaTargetReader($this->scene->services), $this->scene->gate)];
+		$reader = new SchemaTargetReader($this->scene->services);
+		if ($this->scene->scoped !== null) $reader = new ScopedSchemaTargetReader($reader, $this->scene->scoped, new TableQueryScope($this->scene->scoped, $this->createMock(TableMetadataServices::class)));
+		$parts = [$this->scene->preparation, new SchemaNativeWriter($this->scene->services), new SchemaObservation($reader, $this->scene->gate)];
 		return $create ? new CreateColumnAction(...$parts) : new UpdateColumnAction(...$parts);
 	}
 
@@ -445,11 +484,22 @@ final class RelationColumnTest extends TestCase {
 				$this->scene->columnState = [];
 				if ($this->race !== null) ($this->race)();
 				$now = $this->scene->entities['column'][$id]->data;
+				$text = ($read ?? $this->scene->entities['column'][$id])->getCustomSettings();
+				$stored = $this->scene->entities['column'][$id]->storedSettings;
 				$read = $read === null ? $now : $read->data;
 				$changed = array_filter($this->store($id, $read, $uid, $dto)->data, static fn (mixed $value, string $field): bool => $value !== ($read[$field] ?? null), ARRAY_FILTER_USE_BOTH);
+				if ($dto->getCustomSettings() !== null && self::encoded($dto->getCustomSettings()) !== $text) $changed['customSettings'] = json_decode(self::encoded($dto->getCustomSettings()), true);
 				$this->scene->entities['column'][$id] = new SchemaNativeEntity($changed + $now);
+				if (!isset($changed['customSettings'])) $this->scene->entities['column'][$id]->storedSettings = $stored;
 				if ($this->later !== null) ($this->later)();
 				return $this->scene->entities['column'][$id];
+			}
+			/** @param string $settings Settings received. @return string The text ColumnService::setRelationTargetAuthor compares: compact, with the author last. */
+			private static function encoded(string $settings): string {
+				$data = json_decode($settings, true);
+				$author = $data['targetSetBy'] ?? null;
+				unset($data['targetSetBy']);
+				return json_encode($data + ($author === null ? [] : ['targetSetBy' => $author]), JSON_THROW_ON_ERROR);
 			}
 			/** @param int $id Column. @param array<string,mixed> $data Stored fields. @param string $uid Actor. @param object $dto Native fields. @return SchemaNativeEntity Stored column. */
 			private function store(int $id, array $data, string $uid, object $dto): SchemaNativeEntity {

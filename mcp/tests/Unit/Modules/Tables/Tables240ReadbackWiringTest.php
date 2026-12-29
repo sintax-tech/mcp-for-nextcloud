@@ -36,7 +36,8 @@ final class Tables240ReadbackWiringTest extends TestCase {
 		$view = new SchemaNativeEntity(array_replace($before, ['columnSettings' => [$old, $new], $field => $value]));
 		$column = new SchemaNativeEntity(['id' => 2, 'tableId' => 1, 'type' => 'text', 'subtype' => 'line']);
 		$reader = $this->createMock(SchemaTargetReader::class);
-		$reader->method('target')->willReturnCallback(static fn (string $kind): object => $kind === 'column' ? $column : $view);
+		$reader->method('written')->willReturn($column);
+		$reader->method('target')->willReturn($view);
 		$observed = (new SchemaObservation($reader, $this->createMock(RelationWriteGate::class)))->columnCreated(['kind' => 'column', 'arguments' => ['table_id' => 1, 'view_ids' => [3]],
 			'views' => [3 => $before]], 2, 'alice');
 		self::assertFalse($observed['viewsVerified']);

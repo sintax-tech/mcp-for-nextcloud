@@ -19,8 +19,8 @@ const mcpPlanReplyFeedback = {
 function mcpPlanReplyFields(card, readable) {
 	const action = readable(card.title).trim()
 	if (!action || mcpPlanUnsafeReplyText.test(card.title) || card.omittedRows > 0) return null
-	// A shortened value cannot be approved from here: the complete one is in the chat.
-	if (card.truncated === true) return null
+	// A shortened target or list item cannot be approved from here: the complete one is in the chat.
+	if (card.replyInChat === true) return null
 	const targets = []
 	for (const row of card.rows) {
 		if (row.kind !== 'target') continue

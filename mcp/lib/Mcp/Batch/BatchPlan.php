@@ -43,4 +43,9 @@ final class BatchPlan {
 	public static function lines(array $plan, callable $describe): array {
 		return array_map(static fn (array $item): string => '- ' . ($item['index'] + 1) . ': ' . $describe($item), $plan['items']);
 	}
+
+	/** @param string $row a plan row without its bullet @return bool whether it is one of {@see self::lines()}, which says what the person approves */
+	public static function isItem(string $row): bool {
+		return preg_match('/\A\d{1,2}: /', $row) === 1;
+	}
 }

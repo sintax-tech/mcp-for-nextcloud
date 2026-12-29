@@ -357,11 +357,12 @@ test('plan replies quote each target and update the badge in all four languages'
 	}
 })
 
-test('a plan with a shortened value is answered in the chat, not on the card', { skip }, async () => {
+test('only a shortened target or list item is answered in the chat, not on the card', { skip }, async () => {
 	const view = mount()
 	await view.initialize({ locale: 'en' }, textMessages)
 	const plan = replyPlan()
 	plan.structuredContent.writeCard.truncated = true
+	plan.structuredContent.writeCard.replyInChat = true
 	view.notify('tool-result', plan)
 	assert.equal(view.node('mcp-plan-truncated').hidden, false)
 	assert.match(view.node('mcp-plan-truncated').text, /See the response in the chat/)
@@ -369,8 +370,13 @@ test('a plan with a shortened value is answered in the chat, not on the card', {
 	assert.equal(view.node('mcp-plan-confirmation').text, 'To confirm, reply in the chat.')
 	await view.node('mcp-plan-approve').click(trusted)
 	assert.equal(messages(view).length, 0)
-	view.notify('tool-result', replyPlan('b'))
+	const detail = replyPlan('b')
+	detail.structuredContent.writeCard.truncated = true
+	detail.structuredContent.writeCard.rows.push({ kind: 'field', text: 'Folders that will be created: /a, /a/b…' })
+	view.notify('tool-result', detail)
+	assert.equal(view.node('mcp-plan-truncated').hidden, false)
 	assert.equal(view.node('mcp-plan-reply-actions').hidden, false)
+	assert.equal(view.node('mcp-plan-confirmation').text, 'Nothing is saved until you confirm.')
 })
 
 test('invisible characters in actions or targets leave the reply in the chat', { skip }, async () => {

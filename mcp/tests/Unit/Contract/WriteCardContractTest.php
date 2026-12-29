@@ -160,6 +160,32 @@ final class WriteCardContractTest extends TestCase {
 		self::assertSame($path, $decoded['structuredContent']['draft']['file']['path']);
 	}
 
+	/** Only a cut target or list item takes the reply off the card; a cut detail leaves the approved target complete. */
+	public function testOnlyACutTargetOrListItemIsAnsweredInTheChat(): void {
+		$files = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		$collectives = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Collectives\CollectivesModule::class);
+		$levels = [];
+		for ($i = 1; $i <= 9; $i++) {
+			$levels[] = end($levels) . '/' . str_pad('level-' . $i, 30, 'x');
+		}
+		$long = '/' . str_repeat('folder/', 200) . 'a.png';
+		$page = ['page' => ['title' => 'Guide'], 'creates_attachment_folder' => false, 'warnings' => []];
+		$list = static fn (string $path): array => $page + ['count' => 1, 'total_size' => 1,
+			'items' => [['index' => 0, 'name' => 'a.png', 'source_path' => $path, 'size' => 1]]];
+		foreach ([
+			[$files, 'files_mkdir', ['path' => end($levels), 'created' => $levels, 'createdIn' => '/'], true, false],
+			[$collectives, 'collectives_attach_file', $page + ['name' => 'a.png', 'size' => 1, 'source_path' => $long], true, false],
+			[$collectives, 'collectives_attach_files', $list($long), true, true],
+			[$collectives, 'collectives_attach_files', $list('/a.png'), false, false],
+			[$files, 'files_mkdir', ['path' => $long, 'created' => [$long], 'createdIn' => '/'], true, true],
+		] as [$module, $tool, $plan, $truncated, $chat]) {
+			$card = PlanRenderer::result($module, $tool, $plan, true, false)['structuredContent'][PlanCard::KEY];
+			self::assertSame([$truncated, $chat], [$card['truncated'], $card['replyInChat'] ?? false], $tool);
+			self::assertSame($chat, str_contains(self::rows($card, 'target'), '…') || str_contains(implode("\n",
+				preg_grep('/^1: /', array_column($card['rows'], 'text'))), '…'), 'the cut row is one the person approves');
+		}
+	}
+
 	/** A run of hidden controls stops before any character that should survive in the card. */
 	public function testPlanCardPreservesOnlyTheInitialBomAndKeepsJoinersBetweenMarks(): void {
 		$card = PlanCard::make('plan', "\u{FEFF}Title\u{FEFF}", [

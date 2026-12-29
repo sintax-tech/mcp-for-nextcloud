@@ -12,6 +12,7 @@ use OCA\Deck\Model\OptionalNullableValue;
 use OCA\Deck\Service\{BoardService, CardService, ConfigService, PermissionService, StackService};
 use OCA\Mcp\Access\Excluding\Cards\{CardAdministrativeRule, CardProtections, CardProtectionSnapshot, CardRuleCodec, CardRuleConfig, CardRuleDocument};
 use OCA\Mcp\Access\Excluding\CollectionExclusions;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
@@ -24,6 +25,7 @@ use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -36,6 +38,7 @@ final class DeckTrashEffectsContractTest extends TestCase {
 	private int $seconds = 10800;
 	private int $time = self::DELETED + 60;
 	private bool $hidden = false;
+	private ?PolicyUnavailable $unavailable = null;
 	private bool $shared = false;
 	private bool $canEdit = true;
 	private bool $protected = false;
@@ -124,6 +127,23 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		self::assertSame([], $retention->forDelete(self::DELETED));
 	}
 
+	/** @return iterable<array{string,array<string,mixed>}> Trash and archive tools that read the board scope. */
+	public static function policyReads(): iterable {
+		yield 'restore preview' => ['deck_restore_item', ['type' => 'card', 'id' => 70]];
+		yield 'archive' => ['deck_list_archived', ['board_id' => 7]];
+		yield 'board trash' => ['deck_list_deleted', ['board_id' => 7]];
+		yield 'own trash' => ['deck_list_deleted', []];
+	}
+
+	/** @param string $tool Exact capability. @param array<string,mixed> $arguments Scoped target.
+	 * @return void Unavailable policy is propagated to the HTTP adapter. */
+	#[DataProvider('policyReads')]
+	public function testUnavailablePolicyIsPropagated(string $tool, array $arguments): void {
+		$this->unavailable = new PolicyUnavailable('Board scope is unavailable');
+		$this->expectExceptionObject($this->unavailable);
+		$this->gate->call($tool, $arguments);
+	}
+
 	private function module(DeckCapabilities $capabilities): DeckModule {
 		$native = $this->createStub(ContainerInterface::class);
 		$native->method('get')->willReturnMap($this->native());
@@ -136,7 +156,12 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$config = new CardRuleConfig($app);
 		$cards->method('snapshot')->willReturn(CardProtectionSnapshot::fromConfig($config));
 		$excluded = $this->createStub(CollectionExclusions::class);
-		$excluded->method('snapshot')->willReturn($this->hidden ? ['deck.board:7' => true] : []);
+		$excluded->method('snapshot')->willReturnCallback(function (): array {
+			if ($this->unavailable !== null) {
+				throw $this->unavailable;
+			}
+			return $this->hidden ? ['deck.board:7' => true] : [];
+		});
 		$scope = new BoardScope($this->gate->policy(), $excluded, $cards);
 		$counts = new DeckCardCounts($services);
 		$boards = new DeckBoards($services, $counts);

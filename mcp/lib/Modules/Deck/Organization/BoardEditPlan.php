@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Organization;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -39,7 +40,7 @@ final class BoardEditPlan {
 		$listChange = in_array($tool, [self::EDIT_LIST, self::REORDER], true);
 		try {
 			$board = $this->boards->read($actor, $arguments['board_id'], $listChange);
-		} catch (ToolFailure $error) {
+		} catch (ToolFailure|PolicyUnavailable $error) {
 			throw $error;
 		} catch (\Throwable $error) {
 			throw new ToolFailure(DeckErrors::messageFor($error));

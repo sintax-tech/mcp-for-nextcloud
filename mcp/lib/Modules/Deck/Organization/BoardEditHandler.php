@@ -108,8 +108,10 @@ final class BoardEditHandler {
 			BoardEditPlan::REORDER => array_column($lists, 'id') === $args['stack_ids'],
 		};
 		$partial = $tool === BoardEditPlan::REORDER && !$matched && array_column($lists, 'id') !== array_column($before['lists'], 'id');
-		return ['confirmed' => $matched, 'partial' => $partial, 'board' => BoardEditText::board($actual),
-			'lists' => BoardEditText::lists($lists), 'untrusted_content' => true, 'message' => match (true) {
+		$listReceipt = in_array($tool, [BoardEditPlan::EDIT_LIST, BoardEditPlan::REORDER], true)
+			? ['lists' => BoardEditText::lists($lists)] : [];
+		return ['confirmed' => $matched, 'partial' => $partial, 'board' => BoardEditText::board($actual)]
+			+ $listReceipt + ['untrusted_content' => true, 'message' => match (true) {
 				$matched => Translator::t('Deck confirmed the board state.'),
 				$partial => Translator::t('The Deck reorder stopped before completion. The receipt shows the current list order.'),
 				default => Translator::t('Deck could not verify the board change. Read the board before trying again.'),

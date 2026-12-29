@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Trash;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, ToolFailure};
 use OCA\Mcp\Modules\Deck\Integration\{DeckErrors, DeckTrash, TrashRetention, TrashTarget};
 use OCA\Mcp\Modules\Deck\Presentation\DeckTrashText;
@@ -42,6 +43,8 @@ final class ListTrashHandler {
 			$seconds = $archived ? null : $this->retention->seconds();
 			$zone = $this->timezones->forUser($actor);
 			$page = array_map(fn ($item): array => $this->row($item, $seconds, $zone), array_slice($items, $offset, $limit));
+		} catch (PolicyUnavailable $error) {
+			throw $error;
 		} catch (\Throwable $error) {
 			throw new ToolFailure(DeckErrors::messageFor($error));
 		}

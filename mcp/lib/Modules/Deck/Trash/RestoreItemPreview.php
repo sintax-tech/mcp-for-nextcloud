@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Trash;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Deck\Integration\{DeckErrors, DeckServiceContext, DeckTrash, TrashRetention, TrashTarget};
@@ -70,7 +71,7 @@ final class RestoreItemPreview {
 			] + $window;
 			$plan[PlanState::ARGUMENT] = $this->signatures->of(RestoreItemHandler::TOOL, $actor, [$target->state(), $seconds, $window['expired']]);
 			return [$target, $plan];
-		} catch (ToolFailure $error) {
+		} catch (ToolFailure|PolicyUnavailable $error) {
 			throw $error;
 		} catch (Throwable $error) {
 			throw new ToolFailure(DeckErrors::messageFor($error));

@@ -57,7 +57,7 @@ final class BoardEditText {
 		return match ($tool) {
 			BoardEditPlan::EDIT_BOARD => PlanText::inline($state['title']) . ' (#' . PlanText::inline($state['color']) . ')',
 			BoardEditPlan::EDIT_LIST => $list($state),
-			BoardEditPlan::ARCHIVE => $state['archived'] ? Translator::t('archived') : Translator::t('active'),
+			BoardEditPlan::ARCHIVE => $state['archived'] ? Translator::t('Board archived') : Translator::t('Board active'),
 			default => implode(' → ', array_map($list, $state)),
 		};
 	}

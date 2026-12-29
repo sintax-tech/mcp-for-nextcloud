@@ -11,6 +11,7 @@ use OCA\Deck\Db\{Acl, AclMapper, Board, BoardMapper, Stack, StackMapper};
 use OCA\Deck\Service\{BoardService, PermissionService, StackService};
 use OCA\Mcp\Access\Excluding\Cards\{CardProtections, CardProtectionSnapshot, CardRuleConfig};
 use OCA\Mcp\Access\Excluding\CollectionExclusions;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
@@ -36,6 +37,7 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 	private array $order = [10, 11, 12, 13];
 	private array $titles = [10 => 'Inbox', 11 => 'Ready', 12 => 'Doing', 13 => 'Done'];
 	private bool $hidden = false;
+	private ?PolicyUnavailable $unavailable = null;
 	private bool $manage = true;
 	private bool $shared = false;
 	private int $reorders = 0;
@@ -105,10 +107,22 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 		self::assertSame($this->order, array_column($out->lists, 'id'));
 	}
 
+	/** @return void The protocol keeps scope storage failures available for HTTP 503 handling. */
+	public function testUnavailablePolicyStopsBoardPreview(): void {
+		$this->unavailable = new PolicyUnavailable('Board scope is unavailable');
+		$this->expectExceptionObject($this->unavailable);
+		$this->gate->call('deck_edit_board', ['board_id' => 7, 'title' => 'New title']);
+	}
+
 	/** @param DeckCapabilities $probe Enabled API. @return DeckModule Real tools around shared per-test storage. */
 	private function module(DeckCapabilities $probe): DeckModule {
 		$exclusions = $this->createStub(CollectionExclusions::class);
-		$exclusions->method('snapshot')->willReturn($this->hidden ? ['deck.board:7' => true] : []);
+		$exclusions->method('snapshot')->willReturnCallback(function (): array {
+			if ($this->unavailable !== null) {
+				throw $this->unavailable;
+			}
+			return $this->hidden ? ['deck.board:7' => true] : [];
+		});
 		$rules = $this->createStub(CardProtections::class);
 		$rules->method('snapshot')->willReturn(CardProtectionSnapshot::fromConfig(new CardRuleConfig($this->createStub(IAppConfig::class))));
 		$scope = new BoardScope($this->gate->policy(), $exclusions, $rules);

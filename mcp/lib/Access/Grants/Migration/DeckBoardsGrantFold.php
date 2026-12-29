@@ -9,8 +9,13 @@ namespace OCA\Mcp\Access\Grants\Migration;
 
 /** Keeps board organization denied for existing Deck Full policies. */
 final class DeckBoardsGrantFold {
+	/** Persisted id of the board management migration. */
 	public const ID = '1.8.0-deck-boards';
+	/** Review notice shown to admins of existing Full policies. */
 	public const NOTICE = 'deck_boards';
+
+	/** Static migration definition. */
+	private function __construct() {}
 
 	/** @param bool $beforeShare The same upgrade introduces board sharing.
 	 * @param bool $beforeComments The same upgrade introduces comments.

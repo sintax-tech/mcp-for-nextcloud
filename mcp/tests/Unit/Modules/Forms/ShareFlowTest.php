@@ -14,6 +14,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Forms\Presentation\ShareMessages;
 use OCA\Mcp\Modules\Forms\Sharing\ShareFlow;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Sharing preserves existing native flags and checks shared confirmation and policy at execution. */
@@ -57,6 +58,59 @@ final class ShareFlowTest extends TestCase {
 		$rig = new ShareHarness();
 		$this->expectException(ToolFailure::class);
 		$this->flow($rig)->preview(ShareFlow::REMOVE, ['form_id' => 1, 'share_id' => 13], 'alice');
+	}
+
+	/** @return iterable<string,array{string}> Disabled recipient and changed native group restriction. */
+	public static function audienceRefusals(): iterable {
+		yield 'disabled recipient' => [ShareMessages::recipient()];
+		yield 'recipient outside allowed groups' => [ShareMessages::policy('group_members')];
+	}
+
+	/** @return void A previously admitted recipient can still lose ACL permissions. */
+	#[DataProvider('audienceRefusals')]
+	public function testReductionAfterAudienceBecomesForbidden(string $reason): void {
+		$rig = new ShareHarness();
+		$rig->rows[11]['permissions'] = ['results', 'submit'];
+		$rig->fileId = 425;
+		$rig->unlinkSpreadsheet = true;
+		$rig->audienceDenial = $reason;
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'share_id' => 11, 'permissions' => ['submit']];
+		$plan = $flow->preview(ShareFlow::UPDATE, $args, 'alice');
+		self::assertContains(ShareMessages::spreadsheet(), $plan['notes']);
+		$rig->audienceAllowed = false;
+		$result = $flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		$receipt = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame('applied', $receipt['status']);
+		self::assertContains(ShareMessages::spreadsheet(), $receipt['notes']);
+		self::assertTrue($receipt['observed']['resultsSpreadsheetUnlinked']);
+		self::assertStringNotContainsString('425', $result['content'][0]['text']);
+		self::assertSame([[11, ['submit']]], $rig->calls);
+	}
+
+	/** @return void Reducing edit access while retaining results requires no new grant to the upload destination. */
+	public function testReductionThatKeepsResultsSkipsFolderAndAudienceGrantChecks(): void {
+		$rig = new ShareHarness();
+		$rig->rows[11]['permissions'] = ['edit', 'results', 'submit'];
+		$rig->folderAllowed = $rig->audienceAllowed = false;
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'share_id' => 11, 'permissions' => ['submit', 'results']];
+		$plan = $flow->preview(ShareFlow::UPDATE, $args, 'alice');
+		$result = $flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertStringContainsString('"resultsSpreadsheetUnlinked": false', $result['content'][0]['text']);
+		self::assertSame([[11, ['results', 'submit']]], $rig->calls);
+	}
+
+	/** @return void The Team route sends the exact chosen identity to the native ACL. */
+	public function testTeamRecipientUsesTheNativeTeamShareType(): void {
+		$rig = new ShareHarness();
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'recipient_type' => 'team', 'recipient_id' => 'Team:Exact', 'permissions' => ['submit']];
+		$plan = $flow->preview(ShareFlow::ADD, $args, 'alice');
+		self::assertSame('team', $plan['after']['type']);
+		$flow->handle(ShareFlow::ADD, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertSame('Team:Exact', $rig->rows[14]['shareWith']);
+		self::assertSame(\OCP\Share\IShare::TYPE_CIRCLE, $rig->rows[14]['shareType']);
 	}
 
 	private function flow(ShareHarness $rig): ShareFlow {

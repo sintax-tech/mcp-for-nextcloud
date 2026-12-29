@@ -32,10 +32,20 @@ use Psr\Log\LoggerInterface;
 
 /** Opens an owner-authorized Forms graph and calls only the pinned public controller signatures. */
 class ShareNative {
+	/**
+	 * @param FormsServices $forms Actor-verified native Forms services.
+	 * @param IUserSession $session Live authenticated Nextcloud actor.
+	 * @param GuestRestrictions $guests Per-actor native app restriction.
+	 * @param PolicyResolver $policy Current MCP sharing grant.
+	 */
 	public function __construct(private FormsServices $forms, private IUserSession $session,
 		private GuestRestrictions $guests, private PolicyResolver $policy) {}
 
-	/** @return array{form:Form, access:array, shares:array, archived:bool, config:ConfigService, graph:array, get:callable} Fresh native state. */
+	/**
+	 * @param string $actor Authenticated owner user ID.
+	 * @param int $id Exact form ID.
+	 * @return array{form:Form, access:array, shares:array, archived:bool, config:ConfigService, graph:array, get:callable} Fresh native state.
+	 */
 	public function open(string $actor, int $id): array {
 		return FormsCalls::run(function () use ($actor, $id): array {
 			if ($actor === '' || $this->session->getUser()?->getUID() !== $actor || !$this->guests->allowsApp($actor, 'forms')) {
@@ -66,7 +76,11 @@ class ShareNative {
 		});
 	}
 
-	/** @return DataResponse Native response from creating or changing one direct ACL, removing it or changing instance access. */
+	/**
+	 * @param array<string,mixed> $state Owner-authorized native graph from the confirmed plan.
+	 * @param array<string,mixed> $change Admitted technical ACL or instance access change.
+	 * @return DataResponse Native response from creating or changing one direct ACL, removing it or changing instance access.
+	 */
 	public function apply(array $state, array $change): DataResponse {
 		$get = $state['get'];
 		$graph = $state['graph'];

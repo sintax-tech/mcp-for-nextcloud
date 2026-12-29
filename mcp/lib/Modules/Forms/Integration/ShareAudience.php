@@ -19,10 +19,22 @@ use OCP\Share\IManager;
 
 /** Resolves exact native recipients and reuses the server's local audience restrictions. */
 class ShareAudience {
+	/**
+	 * @param ShareAudienceRules $rules Central Nextcloud audience rules.
+	 * @param IManager $shares Native administrator sharing configuration.
+	 * @param IUserManager $users Native account directory.
+	 * @param IGroupManager $groups Native group directory.
+	 */
 	public function __construct(private ShareAudienceRules $rules, private IManager $shares,
 		private IUserManager $users, private IGroupManager $groups) {}
 
-	/** @return array{label:string, members:list<string>} Display label and the verified local audience when restricted. */
+	/**
+	 * @param string $actor Owner user ID.
+	 * @param string $type Native recipient kind.
+	 * @param string $id Exact recipient ID.
+	 * @param callable(string):object $get Forms-scoped service resolver.
+	 * @return array{label:string, members:list<string>} Display label and the verified local audience when restricted.
+	 */
 	public function direct(string $actor, string $type, string $id, callable $get): array {
 		$this->requireAllowed($this->rules->serverDenial($actor, $type));
 		$members = [];
@@ -41,7 +53,12 @@ class ShareAudience {
 		return ['label' => $label, 'members' => $members];
 	}
 
-	/** @return void Requires instance-wide sharing to be allowed by both the server and Forms. */
+	/**
+	 * @param string $actor Owner user ID.
+	 * @param object $config Current native Forms configuration.
+	 * @param array{permitAllUsers:bool,showToAllUsers:bool} $access Requested instance-wide flags.
+	 * @return void Requires instance-wide sharing to be allowed by both the server and Forms.
+	 */
 	public function instance(string $actor, object $config, array $access): void {
 		if (!$access['permitAllUsers']) {
 			return;
@@ -53,25 +70,39 @@ class ShareAudience {
 		}
 	}
 
-	/** @return string|null Exact, enabled local account label. */
+	/**
+	 * @param string $id Exact account ID.
+	 * @return string|null Exact, enabled local account label.
+	 */
 	private function exactUser(string $id): ?string {
 		$user = $this->users->get($id);
 		return $user !== null && $user->getUID() === $id && $user->isEnabled() ? $user->getDisplayName() : null;
 	}
 
-	/** @return string|null Exact native group label. */
+	/**
+	 * @param string $id Exact group ID.
+	 * @return string|null Exact native group label.
+	 */
 	private function exactGroup(string $id): ?string {
 		$group = $this->groups->get($id);
 		return $group !== null && $group->getGID() === $id ? $group->getDisplayName() : null;
 	}
 
-	/** @return string|null Exact local Team visible to the actor. */
+	/**
+	 * @param CirclesService $circles The native Forms Teams visibility service.
+	 * @param string $id Exact Team ID.
+	 * @return string|null Exact local Team visible to the actor.
+	 */
 	private function exactTeam(CirclesService $circles, string $id): ?string {
 		$team = $circles->getVisibleCircle($id);
 		return $team !== null && $team->getSingleId() === $id && $team->isLocal() ? $team->getDisplayName() : null;
 	}
 
-	/** @return list<string> Complete eligible local membership of an already visible Team, or a refusal. */
+	/**
+	 * @param CirclesManager $manager Manager for the already visible Team.
+	 * @param string $id Exact Team ID.
+	 * @return list<string> Complete eligible local membership of an already visible Team, or a refusal.
+	 */
 	private function teamMembers(CirclesManager $manager, string $id): array {
 		$manager->startSuperSession();
 		try {
@@ -97,7 +128,10 @@ class ShareAudience {
 		}
 	}
 
-	/** @return void Reports the administrator policy that refuses the proposed audience. */
+	/**
+	 * @param string|null $reason Central administrator policy result.
+	 * @return void Reports the administrator policy that refuses the proposed audience.
+	 */
 	private function requireAllowed(?string $reason): void {
 		if ($reason !== null) {
 			throw new ToolFailure(ShareMessages::policy($reason));

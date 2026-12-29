@@ -31,6 +31,12 @@ final class ShareMessages {
 	/** @return string Folder precheck refusal without disclosing the path. */
 	public static function uploads(): string { return Translator::t('The upload folder could not be verified for this form share change.'); }
 
+	/** @return string The configured exclusion tag prevents new exposure of the upload folder. */
+	public static function uploadExclusion(): string { return Translator::t('Forms cannot share the upload folder through this connector while at least one system tag is configured as “Excluded from MCP access”.'); }
+
+	/** @return string Native spreadsheet side effect of revoking results access. */
+	public static function spreadsheet(): string { return Translator::t('Forms may unlink the results spreadsheet stored in the account of the person losing results access.'); }
+
 	/** @return string Reason for an admin policy refusal. */
 	public static function policy(string $reason): string {
 		return match ($reason) {

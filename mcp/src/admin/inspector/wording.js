@@ -52,6 +52,9 @@
 			}
 			if (gate === 'forms_version' && version) {
 				const versions = capability.supportedVersions
+				if (capability.operations?.length === 1 && capability.operations[0] === 'share' && versions?.length) {
+					return t('mcp', 'Forms {version} does not support sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+				}
 				return versions?.length
 					? t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
 					: t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. No Forms versions are supported for these tools on this server.', { version })

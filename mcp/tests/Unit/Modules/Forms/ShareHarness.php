@@ -35,6 +35,9 @@ final class ShareHarness extends ShareNative {
 	public bool $audienceAllowed = true;
 	public bool $folderAllowed = true;
 	public bool $archived = false;
+	public ?int $fileId = null;
+	public bool $unlinkSpreadsheet = false;
+	public ?string $audienceDenial = null;
 
 	public function __construct() {}
 
@@ -43,10 +46,11 @@ final class ShareHarness extends ShareNative {
 		if (!$this->allowed || $actor !== 'alice') {
 			throw new ToolFailure(ShareMessages::refused());
 		}
-		$form = new class($id, $this->title) {
-			public function __construct(private int $id, private string $title) {}
+		$form = new class($id, $this->title, $this->fileId) {
+			public function __construct(private int $id, private string $title, private ?int $fileId) {}
 			public function getId(): int { return $this->id; }
 			public function getTitle(): string { return $this->title; }
+			public function getFileId(): ?int { return $this->fileId; }
 			public function getLockedBy(): ?string { return null; }
 			public function getLockedUntil(): int { return 0; }
 		};
@@ -68,6 +72,9 @@ final class ShareHarness extends ShareNative {
 		} else {
 			$this->rows[$id] = ['id' => $id] + $change['after'];
 		}
+		if ($this->unlinkSpreadsheet) {
+			$this->fileId = null;
+		}
 		return $change['before'] === null ? new DataResponse($this->rows[$id], 201) : new DataResponse($id);
 	}
 
@@ -75,15 +82,15 @@ final class ShareHarness extends ShareNative {
 	public function flow(TestCase $test, PlanState $tokens): Sharing\ShareFlow {
 		$audience = $test->getMockBuilder(ShareAudience::class)->disableOriginalConstructor()->getMock();
 		$audience->method('direct')->willReturnCallback(function (string $actor, string $type, string $id): array {
-			if (!$this->audienceAllowed) { throw new ToolFailure(ShareMessages::recipient()); }
+			if (!$this->audienceAllowed) { throw new ToolFailure($this->audienceDenial ?? ShareMessages::recipient()); }
 			return ['label' => $id === 'bob' ? "B\u{202E}ob" : $id, 'members' => []];
 		});
 		$audience->method('instance')->willReturnCallback(function (): void {
 			if (!$this->audienceAllowed) { throw new ToolFailure(ShareMessages::instanceDenied()); }
 		});
 		$uploads = $test->getMockBuilder(ShareUploads::class)->disableOriginalConstructor()->getMock();
-		$uploads->method('inspect')->willReturnCallback(function (array $state, array $recipient): array {
-			if (!$this->folderAllowed) { throw new ToolFailure(ShareMessages::uploads()); }
+		$uploads->method('inspect')->willReturnCallback(function (array $state, array $recipient, bool $granting): array {
+			if ($granting && !$this->folderAllowed) { throw new ToolFailure(ShareMessages::uploads()); }
 			$ids = [];
 			foreach ($this->rows as $row) {
 				if ($row['shareType'] === $recipient['shareType'] && $row['shareWith'] === $recipient['shareWith']
@@ -91,9 +98,9 @@ final class ShareHarness extends ShareNative {
 					$ids[] = (string)$row['id'];
 				}
 			}
-			return ['parent' => 1, 'target' => 2, 'matches' => [2 => $ids]];
+			return ['parent' => $granting ? 1 : null, 'target' => $granting ? 2 : null, 'matches' => [2 => $ids]];
 		});
-		return new Sharing\ShareFlow($this, $audience, $uploads, $tokens);
+		return new Sharing\ShareFlow($this, $audience, $uploads, new Sharing\ShareReadback($uploads), $tokens);
 	}
 
 	/** @return FormsModule Real tools served by the MCP effect runner. */

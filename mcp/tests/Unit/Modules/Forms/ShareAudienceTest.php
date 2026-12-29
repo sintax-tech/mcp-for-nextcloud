@@ -7,12 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Forms;
 
+use OCA\Circles\CirclesManager;
+use OCA\Circles\Model\Circle;
+use OCA\Circles\Model\Member;
+use OCA\Forms\Service\CirclesService;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Forms\Integration\ShareAudience;
 use OCA\Mcp\Modules\Forms\Presentation\ShareMessages;
 use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
 use OCP\{IGroup, IGroupManager, IUser, IUserManager};
 use OCP\Share\IManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Tests Forms' connection to the real shared administrator audience rules. */
@@ -55,4 +60,73 @@ final class ShareAudienceTest extends TestCase {
 		$this->expectExceptionMessage(ShareMessages::instanceDenied());
 		$audience->instance('alice', new \stdClass(), ['permitAllUsers' => true, 'showToAllUsers' => false]);
 	}
+	/** @return iterable<string,array{bool,string,int,bool,bool}> Team resolution and membership outcomes. */
+	public static function teamCases(): iterable {
+		yield 'exact local Team at the limit' => [true, 'exact-team', 1000, false, true];
+		yield 'different native ID' => [true, 'other-team', 1, false, false];
+		yield 'remote Team' => [false, 'exact-team', 1, false, false];
+		yield 'external member' => [true, 'exact-team', 1, true, false];
+		yield 'too many members' => [true, 'exact-team', 1001, false, false];
+	}
+
+	/** @return void Team grants verify the visible local ID and bound complete local membership. */
+	#[DataProvider('teamCases')]
+	public function testRestrictedTeamUsesExactIdentityAndBoundedLocalMembership(bool $local, string $nativeId,
+		int $size, bool $external, bool $allowed): void {
+		require_once __DIR__ . '/../Collectives/NativeTeams.php';
+		require_once __DIR__ . '/../../Tools/Deck/Stubs/recipient_circle.php';
+		if (!class_exists(CirclesService::class)) {
+			class_alias(ShareNativeCirclesStub::class, CirclesService::class);
+		}
+		$member = new class($external) {
+			public function __construct(private bool $external) {}
+			public function getLevel(): int { return Member::LEVEL_MEMBER; }
+			public function getUserType(): int { return Member::TYPE_USER; }
+			public function getUserId(): string { return 'bob'; }
+			public function isLocal(): bool { return !$this->external; }
+		};
+		$team = new class($nativeId, $local, $size, $member) extends Circle {
+			public function __construct(string $id, private bool $local, private int $size, private object $member) {
+				parent::__construct($id, ['name' => 'Local Team', 'owner' => 'alice', 'members' => ['bob']]);
+			}
+			public function isLocal(): bool { return $this->local; }
+			public function getInheritedMembers(bool $detailed = false): array { return array_fill(0, $this->size, $this->member); }
+		};
+		$circles = $this->createStub(CirclesService::class);
+		$circles->method('getVisibleCircle')->with('exact-team')->willReturn($team);
+		$teams = $this->createMock(CirclesManager::class);
+		$teams->expects($local && $nativeId === 'exact-team' ? self::once() : self::never())->method('startSuperSession');
+		$teams->expects($local && $nativeId === 'exact-team' ? self::once() : self::never())->method('stopSession');
+		$teams->method('getCircle')->with('exact-team')->willReturn($team);
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturnCallback(function (string $id): IUser {
+			$user = $this->createStub(IUser::class);
+			$user->method('getUID')->willReturn($id);
+			$user->method('getDisplayName')->willReturn($id);
+			$user->method('isEnabled')->willReturn(true);
+			return $user;
+		});
+		$groups = $this->createStub(IGroupManager::class);
+		$groups->method('getUserGroupIds')->willReturn(['staff']);
+		$manager = $this->createStub(IManager::class);
+		$manager->method('shareApiEnabled')->willReturn(true);
+		$manager->method('allowGroupSharing')->willReturn(true);
+		$manager->method('shareWithGroupMembersOnly')->willReturn(true);
+		$audience = new ShareAudience(new ShareAudienceRules($manager, $users, $groups), $manager, $users, $groups);
+		if (!$allowed) {
+			$this->expectExceptionMessage(ShareMessages::recipient());
+		}
+		$result = $audience->direct('alice', 'team', 'exact-team', static fn (string $type) => match ($type) {
+			CirclesService::class => $circles,
+			CirclesManager::class => $teams,
+		});
+		self::assertSame(['label' => 'Local Team', 'members' => ['bob']], $result);
+	}
+
+}
+
+
+/** The Forms-specific visibility adapter's single method, supplied lazily for these isolated unit cases. */
+class ShareNativeCirclesStub {
+	public function getVisibleCircle(string $id): ?Circle { return null; }
 }

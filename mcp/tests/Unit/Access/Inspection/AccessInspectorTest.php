@@ -179,6 +179,15 @@ final class AccessInspectorTest extends TestCase {
 			self::assertTrue($rows['forms.' . $operation]['allowed']);
 		}
 
+		$version = '5.5.1';
+		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share']],
+			$this->inspector->effective('alice')['capabilityReasons']['forms']);
+		$rows = $this->effective();
+		self::assertSame('forms_version', $rows['forms.share']['blockingGate']);
+		foreach (['read', 'results', 'create', 'edit', 'settings'] as $operation) {
+			self::assertTrue($rows['forms.' . $operation]['allowed']);
+		}
+
 		$version = '5.5.2';
 		self::assertArrayNotHasKey('forms', $this->inspector->effective('alice')['capabilityReasons'] ?? []);
 		self::assertTrue($probe->supports(StructureCapabilities::KEY));

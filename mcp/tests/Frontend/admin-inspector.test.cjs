@@ -495,3 +495,19 @@ test('Deck membership compatibility names the unavailable read tool without bloc
 	assert.match(access.textContent, /required board membership API/)
 	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
 })
+
+test('Forms 5.5.1 explains that only sharing tools are unavailable', async () => {
+	const unaffected = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => row('forms', operation, true, null, 'default'))
+	const operations = [...unaffected, row('forms', 'share', false, 'forms_version', 'default', {
+		grant: { allowed: true, source: 'default', groupIds: [] },
+	})]
+	const capabilityReasons = { forms: { code: 'forms_version', version: '5.5.1', supportedVersions: ['5.5.2'], operations: ['share'] } }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	assert.match(access.textContent, /Forms 5\.5\.1 does not support sharing tools/)
+	assert.doesNotMatch(access.textContent, /does not support creation and editing/)
+	const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
+	assert.deepEqual(rows.map(([result]) => result.textContent), ['Allowed', 'Allowed', 'Allowed', 'Allowed', 'Allowed', 'Blocked'])
+})

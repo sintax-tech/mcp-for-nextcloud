@@ -66,6 +66,8 @@ final class StructureCapabilitiesTest extends TestCase {
 	/** Older known Forms versions keep their other tools; an incomplete pinned API hides only sharing. */
 	public function testSharingVersionAndNativeShape(): void {
 		self::assertFalse($this->probe('5.5.1')->supports(StructureCapabilities::SHARE));
+		$olderIncomplete = $this->probe('5.5.1', native: static fn (string $type, string $member): bool => $member !== 'newQuestion');
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit', 'share']], $olderIncomplete->capabilityReason());
 		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share']],
 			$this->probe('5.5.1')->capabilityReason());
 		self::assertTrue($this->probe('5.5.2')->supports(StructureCapabilities::SHARE));

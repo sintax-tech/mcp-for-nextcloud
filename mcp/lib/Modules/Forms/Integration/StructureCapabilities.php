@@ -89,6 +89,9 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 					$missing[] = 'share';
 				}
 				if ($missing !== []) {
+					if ($version !== self::SHARE_VERSION) {
+						$missing[] = 'share';
+					}
 					return $this->unknownReason($missing);
 				}
 				return $version === self::SHARE_VERSION ? null : [

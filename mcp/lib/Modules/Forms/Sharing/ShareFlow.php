@@ -32,10 +32,21 @@ final class ShareFlow {
 	public const PERMISSIONS = ['submit', 'edit', 'results'];
 	private const PRESERVED = ['results_delete', 'embed'];
 
+	/**
+	 * @param ShareNative $native Gateway for authorized Forms reads and writes.
+	 * @param ShareAudience $audience Owner and recipient sharing constraints.
+	 * @param ShareUploads $uploads Native upload folder preflight and readback.
+	 * @param ShareReadback $readback Native ACL and linked file verification.
+	 * @param PlanState $tokens Actor-bound confirmation state.
+	 */
 	public function __construct(private ShareNative $native, private ShareAudience $audience,
-		private ShareUploads $uploads, private PlanState $tokens) {}
+		private ShareUploads $uploads, private ShareReadback $readback, private PlanState $tokens) {}
 
-	/** @return array<string,mixed> Owner-only, credential-free listing. */
+	/**
+	 * @param int $id Exact form ID.
+	 * @param string $actor Authenticated owner user ID.
+	 * @return array<string,mixed> Owner-only, credential-free listing.
+	 */
 	public function listing(int $id, string $actor): array {
 		$state = $this->native->open($actor, $id);
 		$shares = $this->shares($state);
@@ -52,12 +63,22 @@ final class ShareFlow {
 			'instanceAccess' => $state['access'], 'hasPublicLink' => $public, 'notice' => FormsMessages::NOTICE]);
 	}
 
-	/** @return array<string,mixed> Inert, signed proposal. */
+	/**
+	 * @param string $tool Published sharing tool name.
+	 * @param array<string,mixed> $arguments Validated proposal.
+	 * @param string $actor Authenticated owner user ID.
+	 * @return array<string,mixed> Inert, signed proposal.
+	 */
 	public function preview(string $tool, array $arguments, string $actor): array {
 		return $this->prepare($tool, $arguments, $actor)[2];
 	}
 
-	/** @return array<string,mixed> Observed receipt, or safe refusal on a stale plan or incomplete native effect. */
+	/**
+	 * @param string $tool Published sharing tool name.
+	 * @param array<string,mixed> $arguments Validated confirmation and plan state.
+	 * @param string $actor Authenticated owner user ID.
+	 * @return array<string,mixed> Observed receipt, or safe refusal on a stale plan or incomplete native effect.
+	 */
 	public function handle(string $tool, array $arguments, string $actor): array {
 		if (($arguments['confirm'] ?? null) !== true) {
 			throw new ToolFailure(ShareMessages::refused());
@@ -89,10 +110,13 @@ final class ShareFlow {
 			if (!$accepted) {
 				return ToolResult::error(ShareMessages::uncertain());
 			}
-			$result = $this->verify($state, $observed, $rows, $change, $newId);
+			$result = $this->readback->verify($state, $observed, $rows, $change, $newId);
 			if ($result !== null) {
-				return ToolResult::json(['status' => 'applied', 'observed' => $result,
-					'notice' => $tool === self::REMOVE ? ShareMessages::revoke() : FormsMessages::NOTICE]);
+				$receipt = ['status' => 'applied', 'observed' => $result, 'notice' => FormsMessages::NOTICE];
+				if (isset($change['fileLink'])) {
+					$receipt['notes'] = [ShareMessages::revoke(), ShareMessages::spreadsheet()];
+				}
+				return ToolResult::json($receipt);
 			}
 		} catch (\Throwable) {
 			// Native Forms may persist an ACL even if the cascading upload share or notification fails.
@@ -100,7 +124,12 @@ final class ShareFlow {
 		return ToolResult::error(ShareMessages::uncertain());
 	}
 
-	/** @return array{array,array,array} Private base, desired change and public plan. */
+	/**
+	 * @param string $tool Published sharing tool name.
+	 * @param array<string,mixed> $arguments Validated proposal.
+	 * @param string $actor Authenticated owner user ID.
+	 * @return array{array,array,array} Private base, desired change and public plan.
+	 */
 	private function prepare(string $tool, array $arguments, string $actor): array {
 		return FormsCalls::run(function () use ($tool, $arguments, $actor): array {
 			$state = $this->native->open($actor, $arguments['form_id']);
@@ -121,7 +150,7 @@ final class ShareFlow {
 				$plan['before'] = $before === null ? null : SharePlan::row($before);
 				$plan['after'] = $after === null ? null : SharePlan::row($after);
 			}
-			$rows = $this->technical($state['rows']);
+			$rows = ShareReadback::technical($state['rows']);
 			foreach ($rows as &$row) {
 				if (!in_array($row['shareType'], SharePlan::TYPES, true)) {
 					unset($row['shareWith']);
@@ -137,7 +166,13 @@ final class ShareFlow {
 		});
 	}
 
-	/** @return array One closed direct ACL change, retaining permissions outside the MCP write scope. */
+	/**
+	 * @param string $tool Direct ACL operation.
+	 * @param array<string,mixed> $state Native form and ACL snapshot.
+	 * @param array<string,mixed> $arguments Validated ACL arguments.
+	 * @param string $actor Authenticated owner user ID.
+	 * @return array One closed direct ACL change, retaining permissions outside the MCP write scope.
+	 */
 	private function direct(string $tool, array $state, array $arguments, string $actor): array {
 		$before = null;
 		if ($tool === self::ADD) {
@@ -156,40 +191,60 @@ final class ShareFlow {
 			}
 			$recipient = $before;
 		}
-		$after = null;
+		$previous = $before['permissions'] ?? [];
+		$next = $tool === self::REMOVE ? [] : $this->permissions($arguments['permissions'], $previous);
+		$expands = array_diff($next, $previous) !== [];
+		$reduces = $tool === self::REMOVE || array_diff($previous, $next) !== [];
+		$noChange = !$expands && !$reduces;
+		$hasResults = in_array('results', $next, true);
+		$hadResults = in_array('results', $previous, true);
 		$members = [];
-		$notes = $tool === self::ADD ? [ShareMessages::activity()] : [];
-		if ($tool !== self::REMOVE) {
+		$after = $tool === self::REMOVE ? null : array_replace($recipient, ['permissions' => $next]);
+		if ($expands) {
 			$audience = $this->audience->direct($actor, $type, $recipient['shareWith'], $state['get']);
 			$members = $audience['members'];
-			$permissions = $this->permissions($arguments['permissions'], $before['permissions'] ?? []);
-			$after = array_replace($recipient, ['permissions' => $permissions, 'displayName' => $audience['label']]);
+			$after['displayName'] = $audience['label'];
 		}
-		$noChange = $before !== null && $before['permissions'] === ($after['permissions'] ?? null);
-		$hasResults = in_array('results', $after['permissions'] ?? [], true);
-		$hadResults = in_array('results', $before['permissions'] ?? [], true);
-		if ($hasResults) {
+		$notes = $tool === self::ADD ? [ShareMessages::activity()] : [];
+		if ($hasResults && !$noChange) {
 			$notes[] = ShareMessages::results();
 		}
-		if ($tool === self::REMOVE || ($hadResults && !$hasResults)) {
+		$change = ['before' => $before, 'after' => $after, 'members' => $members, 'noChange' => $noChange,
+			'expands' => $expands, 'upload' => null];
+		if ($reduces || (!$noChange && $tool === self::UPDATE && !$hasResults)) {
 			$notes[] = ShareMessages::revoke();
+			$notes[] = ShareMessages::spreadsheet();
+			$change['fileLink'] = ['before' => $state['form']->getFileId()];
 		}
-		$upload = !$noChange && ($hasResults || $hadResults) ? $this->uploads->inspect($state, $recipient, $hasResults) : null;
-		return ['before' => $before, 'after' => $after, 'notes' => $notes, 'members' => $members, 'upload' => $upload, 'noChange' => $noChange];
+		if (!$noChange && ($hasResults || $hadResults)) {
+			$change['upload'] = $this->uploads->inspect($state, $recipient, $expands && $hasResults);
+		}
+		return $change + ['notes' => $notes];
 	}
 
-	/** @return array Instance-wide submission and discoverability change. */
+	/**
+	 * @param array<string,mixed> $state Native form and instance access snapshot.
+	 * @param array<string,mixed> $arguments Validated access flags.
+	 * @param string $actor Authenticated owner user ID.
+	 * @return array Instance-wide submission and discoverability change.
+	 */
 	private function instance(array $state, array $arguments, string $actor): array {
 		$access = ['permitAllUsers' => $arguments['permit_all_users'], 'showToAllUsers' => $arguments['show_to_all_users']];
 		if ($access['showToAllUsers'] && !$access['permitAllUsers']) {
 			throw new ToolFailure(ShareMessages::instanceDenied());
 		}
-		$this->audience->instance($actor, $state['config'], $access);
+		if (array_diff_assoc(array_filter($access), $state['access']) !== []) {
+			$this->audience->instance($actor, $state['config'], $access);
+		}
 		return ['access' => $access, 'before' => $state['access'], 'after' => $access,
 			'notes' => $access['permitAllUsers'] ? [ShareMessages::everyone()] : [ShareMessages::revoke()], 'noChange' => $state['access'] === $access];
 	}
 
-	/** @return list<string> Canonical native permissions after preserving flags MCP cannot modify. */
+	/**
+	 * @param list<string> $requested Editable requested permissions.
+	 * @param list<string> $previous Complete native permissions on the existing ACL.
+	 * @return list<string> Canonical native permissions after preserving flags MCP cannot modify.
+	 */
 	private function permissions(array $requested, array $previous): array {
 		if (!array_is_list($requested) || !in_array('submit', $requested, true)
 			|| array_diff($requested, self::PERMISSIONS) !== [] || count(array_unique($requested)) !== count($requested)) {
@@ -204,7 +259,10 @@ final class ShareFlow {
 		return $permissions;
 	}
 
-	/** @return array<int,array> Sorted ACLs with stable permission order, including private link state for verification. */
+	/**
+	 * @param array<string,mixed> $state Native sharing snapshot.
+	 * @return array<int,array> Sorted ACLs with stable permission order, including private link state for verification.
+	 */
 	private function shares(array $state): array {
 		$shares = [];
 		foreach ($state['shares'] as $row) {
@@ -215,38 +273,4 @@ final class ShareFlow {
 		return $shares;
 	}
 
-	/** @return array<int,array> Exact technical ACLs independently of native display labels. */
-	private function technical(array $rows): array {
-		return array_map(static fn (array $row): array => array_intersect_key($row,
-			array_flip(['id', 'shareType', 'shareWith', 'permissions'])), $rows);
-	}
-
-	/** @return array|null Observed effect only when the intended state, other ACLs, and applicable Files shares match. */
-	private function verify(array $state, array $observed, array $rows, array $change, ?int $newId): ?array {
-		$expected = $state['rows'];
-		if (isset($change['access'])) {
-			return $observed['access'] === $change['access'] && $this->technical($rows) === $this->technical($expected)
-				? $observed['access'] : null;
-		}
-		$after = $change['after'];
-		$id = $newId ?? $change['before']['id'];
-		if ($after === null) {
-			unset($expected[$id]);
-		} else {
-			$expected[$id] = ['id' => $id] + $after;
-		}
-		ksort($expected, SORT_NUMERIC);
-		if ($this->technical($expected) !== $this->technical($rows) || $observed['access'] !== $state['access']) {
-			return null;
-		}
-		if ($change['upload'] !== null) {
-			$files = $this->uploads->inspect($observed, $after ?? $change['before'], false);
-			$hasResults = in_array('results', $after['permissions'] ?? [], true);
-			$verified = $hasResults ? ($files['matches'][$files['target']] ?? []) !== [] : array_filter($files['matches']) === [];
-			if (!$verified) {
-				return null;
-			}
-		}
-		return $after === null ? ['removedShareId' => $id] : SharePlan::row($rows[$id]);
-	}
 }

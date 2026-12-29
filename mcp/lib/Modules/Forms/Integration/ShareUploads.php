@@ -19,25 +19,43 @@ use OCP\Share\IManager;
 
 /** Checks the upload-folder side effects the native ACL controller may perform. */
 class ShareUploads {
+	/**
+	 * @param IRootFolder $roots Owner's Files root, needed for new exposure only.
+	 * @param IManager $filesShares Authoritative Files shares.
+	 * @param VisibilityGuard $visibility Folder exposure rules for exclusion tags.
+	 * @param EffectiveProtection $protection Resource scope and visibility of the destination.
+	 */
 	public function __construct(private IRootFolder $roots, private IManager $filesShares, private VisibilityGuard $visibility,
 		private EffectiveProtection $protection) {}
 
-	/** @return array Native folder identities and exact matching Files shares, for plan state or readback. */
+	/**
+	 * @param array<string,mixed> $state Owner-authorized native form and dependency resolver.
+	 * @param array{shareType:int,shareWith:string} $recipient The exact ACL recipient.
+	 * @param bool $granting Whether the change expands an ACL with results access.
+	 * @return array Native folder identities and exact matching Files shares for plan state or readback.
+	 */
 	public function inspect(array $state, array $recipient, bool $granting): array {
 		$form = $state['form'];
 		$actor = $form->getOwnerId();
 		$paths = ($state['get'])(FilePathHelper::class);
-		$root = $this->roots->getUserFolder($actor);
-		$path = $paths->getFormUploadedFilesFolderPath($form);
-		$parent = $this->folder($root, dirname($path), $actor);
-		$target = $this->folder($root, $path, $actor);
-		if ($granting && (!$this->visibility->isConfigurationValid() || $this->visibility->getHiddenTagIds() !== []
-			|| $this->protection->of($actor, $target ?? $parent ?? $root) !== EffectiveProtection::REACHABLE)) {
-			throw new ToolFailure(ShareMessages::uploads());
+		$parent = $target = null;
+		if ($granting) {
+			if (!$this->visibility->isConfigurationValid()) {
+				throw new ToolFailure(ShareMessages::uploads());
+			}
+			if ($this->visibility->getHiddenTagIds() !== []) {
+				throw new ToolFailure(ShareMessages::uploadExclusion());
+			}
+			$root = $this->roots->getUserFolder($actor);
+			$path = $paths->getFormUploadedFilesFolderPath($form);
+			$parent = $this->folder($root, dirname($path), $actor);
+			$target = $this->folder($root, $path, $actor);
+			if ($this->protection->of($actor, $target ?? $parent ?? $root) !== EffectiveProtection::REACHABLE) {
+				throw new ToolFailure(ShareMessages::uploads());
+			}
 		}
 		$matched = [];
 		foreach ($paths->getAllFormFoldersById($form->getId(), $actor) as $folder) {
-			$this->assertOwnedFolder($folder, $actor);
 			if ($granting && $target?->getId() !== $folder->getId()) {
 				throw new ToolFailure(ShareMessages::uploads());
 			}
@@ -54,7 +72,12 @@ class ShareUploads {
 		return ['parent' => $parent?->getId(), 'target' => $target?->getId(), 'matches' => $matched];
 	}
 
-	/** @return Folder|null Existing verified local folder, or an absent node. */
+	/**
+	 * @param Folder $root Owner's Files root.
+	 * @param string $path Relative native upload folder path.
+	 * @param string $actor Owner's exact user ID.
+	 * @return Folder|null Existing verified local folder, or an absent node.
+	 */
 	private function folder(Folder $root, string $path, string $actor): ?Folder {
 		try {
 			$node = $root->get($path);
@@ -65,7 +88,11 @@ class ShareUploads {
 		return $node;
 	}
 
-	/** @return void Refuses paths that native Forms could displace or share outside the owner's storage. */
+	/**
+	 * @param object $node Existing path resolved from the native upload folder name.
+	 * @param string $actor Owner's exact user ID.
+	 * @return void Refuses paths that native Forms could displace or share outside the owner's storage.
+	 */
 	private function assertOwnedFolder(object $node, string $actor): void {
 		if (!$node instanceof Folder || $node->isShared() || $node->isMounted() || $node->getOwner()?->getUID() !== $actor) {
 			throw new ToolFailure(ShareMessages::uploads());

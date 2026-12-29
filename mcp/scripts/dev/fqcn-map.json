@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Forms/Sharing/ShareReadback.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Sharing\\ShareReadback","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Access/Grants/Migration/FormsShareGrantFold.php","fqcn":"OCA\\Mcp\\Access\\Grants\\Migration\\FormsShareGrantFold","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Forms/Integration/ShareAudience.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Integration\\ShareAudience","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Modules/Forms/Integration/ShareNative.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Integration\\ShareNative","target":"stays","owner":"Modules\\Forms","ticket":null},

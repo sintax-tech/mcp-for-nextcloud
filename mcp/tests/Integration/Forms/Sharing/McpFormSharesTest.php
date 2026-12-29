@@ -9,9 +9,9 @@ namespace OCA\Mcp\Tests\Integration\Forms\Sharing;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Forms\Editing\EditAppSettings;
-use OCA\Mcp\Tests\Integration\Forms\{FormsApiScene, FormsScene};
+use OCA\Mcp\Tests\Integration\Forms\{FormsApiScene, FormsResultsScene, FormsScene};
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
-use OCA\Mcp\Tests\Integration\Support\{LoginFactory, McpClient, ServiceSwitchFixture};
+use OCA\Mcp\Tests\Integration\Support\{Http, LoginFactory, McpClient, ServiceSwitchFixture};
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -40,7 +40,12 @@ final class McpFormSharesTest extends IntegrationTestCase {
 	public function testNativeSharingLifecycle(): void {
 		$this->withForm(function (FormsApiScene $api, int $id, McpClient $owner, McpClient $reader, McpClient $editor): void {
 			$question = $api->api(FormsScene::OWNER, 'POST', "forms/$id/questions", ['type' => 'short', 'text' => 'Reply']);
-			$api->api(FormsScene::OWNER, 'POST', "forms/$id/submissions", ['answers' => [$question['id'] => ['Other person’s synthetic answer']]]);
+			$file = $api->api(FormsScene::OWNER, 'POST', "forms/$id/questions", ['type' => 'file', 'text' => 'Attachment']);
+			$upload = FormsResultsScene::upload($id, (int)$file['id']);
+			$api->api(FormsScene::OWNER, 'POST', "forms/$id/submissions", ['answers' => [
+				$question['id'] => ['Other person’s synthetic answer'], $file['id'] => [$upload],
+			]]);
+			[$mount, $child] = $this->uploadPaths($id);
 			$other = $api->share($id, 0, FormsScene::EDITOR, ['submit', 'edit']);
 			self::assertTrue($editor->tool('forms_list_shares', ['form_id' => $id])->isError());
 			self::assertTrue($editor->tool('forms_share', ['form_id' => $id, 'recipient_type' => 'user', 'recipient_id' => FormsScene::READER,
@@ -51,6 +56,7 @@ final class McpFormSharesTest extends IntegrationTestCase {
 			self::assertSame(['submit'], $share['permissions']);
 			self::assertTrue($reader->tool('forms_read_form', ['form_id' => $id])->ok());
 			self::assertTrue($reader->tool('forms_list_submissions', ['form_id' => $id])->isError());
+			self::assertSame(404, $this->readerDav('PROPFIND', $mount)['status']);
 
 			$updated = $this->confirm($owner, 'forms_update_share', ['form_id' => $id, 'share_id' => $share['shareId'],
 				'permissions' => ['submit', 'results']]);
@@ -62,12 +68,18 @@ final class McpFormSharesTest extends IntegrationTestCase {
 			$rows = array_column($listed['shares'], null, 'shareId');
 			self::assertSame(['edit', 'submit'], $rows[$other['id']]['permissions']);
 			self::assertSame(['results', 'submit'], $rows[$share['shareId']]['permissions']);
+			self::assertSame(207, $this->readerDav('PROPFIND', $mount)['status']);
+			$download = $this->readerDav('GET', $child);
+			self::assertSame(200, $download['status'], $download['body']);
+			self::assertSame(FormsResultsScene::CONTENT, $download['body']);
 
 			$this->confirm($owner, 'forms_unshare', ['form_id' => $id, 'share_id' => $share['shareId']]);
 			self::assertTrue($reader->tool('forms_read_form', ['form_id' => $id])->isError());
 			self::assertTrue($reader->tool('forms_list_submissions', ['form_id' => $id])->isError());
 			$remaining = $owner->tool('forms_list_shares', ['form_id' => $id])->json()['shares'];
 			self::assertSame([(int)$other['id']], array_column($remaining, 'shareId'));
+			self::assertSame(404, $this->readerDav('PROPFIND', $mount)['status']);
+			self::assertSame(404, $this->readerDav('GET', $child)['status']);
 		});
 	}
 
@@ -87,6 +99,35 @@ final class McpFormSharesTest extends IntegrationTestCase {
 				$settings->restore();
 			}
 		});
+	}
+
+	/**
+	 * @param int $formId Synthetic form whose native upload was just submitted.
+	 * @return array{string,string} Folder mount path and exact child path as shared to the reader.
+	 */
+	private function uploadPaths(int $formId): array {
+		$form = Server::get(\OCA\Forms\Db\FormMapper::class)->findById($formId);
+		$folder = Server::get(\OCA\Forms\Helper\FilePathHelper::class)->getFormUploadedFilesFolderPath($form);
+		$root = Server::get(\OCP\Files\IRootFolder::class)->getUserFolder(FormsScene::OWNER);
+		$submission = Server::get(\OCA\Forms\Db\SubmissionMapper::class)->findByForm($formId, null, null, 1, 0)[0];
+		$answers = Server::get(\OCA\Forms\Db\AnswerMapper::class)->findBySubmission($submission->getId());
+		$fileIds = array_values(array_filter(array_map(static fn (object $answer) => $answer->getFileId(), $answers)));
+		self::assertCount(1, $fileIds);
+		$filePath = $root->getRelativePath($root->getById($fileIds[0])[0]->getPath());
+		$mount = basename($folder);
+		return [$mount, $mount . substr($filePath, strlen('/' . $folder))];
+	}
+
+	/**
+	 * @param string $method Native WebDAV read verb.
+	 * @param string $path Exact path in the reader's Files root.
+	 * @return array Native authenticated WebDAV response.
+	 */
+	private function readerDav(string $method, string $path): array {
+		$login = LoginFactory::basic(FormsScene::READER);
+		$escapedPath = implode('/', array_map('rawurlencode', explode('/', $path)));
+		return Http::request($method, Http::BASE . '/remote.php/dav/files/' . FormsScene::READER . '/' . $escapedPath,
+			['Authorization: ' . $login->authorization(), 'Depth: 0']);
 	}
 
 	/** @return void Applies only fixture grants and restores state when the proof ends. */

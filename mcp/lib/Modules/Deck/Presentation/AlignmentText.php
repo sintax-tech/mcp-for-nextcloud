@@ -43,8 +43,10 @@ final class AlignmentText {
 		return $item['board']['title'] . ' (#' . $item['board']['id'] . ') — ' . $item['title'];
 	}
 
-	/** @param array<string,mixed> $plan Display-safe alignment proposal. @return string One confirmation for the batch. */
+	/** @param array<string,mixed> $plan Display-safe alignment proposal. @return string One confirmation for the batch.
+	 * @throws \InvalidArgumentException When the plan is malformed. */
 	public static function render(array $plan): string {
+		self::validate($plan);
 		$reference = $plan['reference'];
 		$lines = [Translator::t('Align Deck labels to %1$s (#%2$s).', [self::name($reference['title']), (string)$reference['id']])];
 		if ($plan['items'] === []) {
@@ -74,6 +76,47 @@ final class AlignmentText {
 			$lines[] = Translator::t('Repeat with confirm_shared: true after explicit approval.');
 		}
 		return implode("\n", $lines);
+	}
+
+	/** @param array<string,mixed> $plan Display-safe proposal. @return void Validates the fields the renderer reads. */
+	private static function validate(array $plan): void {
+		if (!self::validBoard($plan['reference'] ?? null) || !is_bool($plan['requiresSharedConfirmation'] ?? null)) {
+			throw new \InvalidArgumentException('Invalid Deck label alignment plan.');
+		}
+		foreach (['items', 'shared', 'not_changed', 'review'] as $key) {
+			if (!is_array($plan[$key] ?? null) || !array_is_list($plan[$key])) {
+				throw new \InvalidArgumentException('Invalid Deck label alignment plan.');
+			}
+		}
+		foreach ($plan['items'] as $item) {
+			if (!is_int($item['index'] ?? null) || !is_string($item['title'] ?? null) || !is_string($item['color'] ?? null)
+				|| !self::validBoard($item['board'] ?? null) || !array_key_exists('before_color', $item)
+				|| ($item['before_color'] !== null && (!is_string($item['before_color']) || !is_int($item['label_id'] ?? null)))) {
+				throw new \InvalidArgumentException('Invalid Deck label alignment item.');
+			}
+		}
+		foreach ($plan['shared'] as $board) {
+			if (!self::validBoard($board) || !is_string($board['owner_name'] ?? null)) {
+				throw new \InvalidArgumentException('Invalid shared board in Deck label alignment plan.');
+			}
+		}
+		foreach ($plan['not_changed'] as $id) {
+			if (!is_int($id)) {
+				throw new \InvalidArgumentException('Invalid skipped board in Deck label alignment plan.');
+			}
+		}
+		foreach ($plan['review'] as $review) {
+			$matches = $review['label']['matches'] ?? null;
+			if (!self::validBoard($review['board'] ?? null) || !is_string($review['label']['reference']['title'] ?? null)
+				|| !is_array($matches) || count(array_filter(array_column($matches, 'title'), is_string(...))) !== count($matches)) {
+				throw new \InvalidArgumentException('Invalid review item in Deck label alignment plan.');
+			}
+		}
+	}
+
+	/** @param mixed $board Board identity in a plan. @return bool Whether its visible name and ID can be rendered. */
+	private static function validBoard(mixed $board): bool {
+		return is_array($board) && is_string($board['title'] ?? null) && is_int($board['id'] ?? null);
 	}
 
 	/** @param array<string,mixed> $item Visible item. @return string Inert item names and proposed colors. */

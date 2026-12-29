@@ -320,10 +320,7 @@ final class DeckPlanRendererTest extends TestCase {
 				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
 			'deck_clone_board' => self::boardClonePlan(),
-			'deck_align_labels' => ['reference' => ['title' => 'Reference', 'id' => 1, 'inexact' => false],
-				'items' => [['index' => 0, 'title' => 'Label', 'color' => '123456', 'before_color' => null,
-					'inexact' => true, 'board' => ['title' => 'Destination', 'id' => 2, 'inexact' => false]]],
-				'review' => [], 'not_changed' => [3], 'requiresSharedConfirmation' => true],
+			'deck_align_labels' => self::alignmentPlan(),
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
@@ -468,14 +465,34 @@ final class DeckPlanRendererTest extends TestCase {
 				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
 			'deck_clone_board' => self::boardClonePlan(),
-			'deck_align_labels' => ['reference' => ['title' => 'Reference', 'id' => 1, 'inexact' => false],
-				'items' => [['index' => 0, 'title' => 'Label', 'color' => '123456', 'before_color' => null,
-					'inexact' => true, 'board' => ['title' => 'Destination', 'id' => 2, 'inexact' => false]]],
-				'review' => [], 'not_changed' => [3], 'requiresSharedConfirmation' => true],
+			'deck_align_labels' => self::alignmentPlan(),
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
 		] + self::boardEditPlans() + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+	}
+
+	/** @return array<string,mixed> An alignment plan for a destination owned by someone else. */
+	private static function alignmentPlan(): array {
+		$reference = ['id' => 1, 'title' => 'Reference', 'owner' => 'alice', 'owner_name' => 'Alice'];
+		$destination = ['id' => 2, 'title' => 'Destination', 'owner' => 'bob', 'owner_name' => 'Bob'];
+		return ['reference' => $reference, 'count' => 1,
+			'items' => [['index' => 0, 'title' => 'Label', 'color' => '123456', 'before_color' => null,
+				'label_id' => null, 'board' => $destination]],
+			'review' => [], 'not_changed' => [3], 'shared' => [$destination], 'requiresSharedConfirmation' => true];
+	}
+
+	public function testAlignmentRendererRejectsMalformedSharedBoards(): void {
+		$plan = self::alignmentPlan();
+		unset($plan['shared']);
+		self::assertNull($this->renderer->render('deck_align_labels', $plan));
+		$plan['shared'] = null;
+		self::assertNull($this->renderer->render('deck_align_labels', $plan));
+		$plan['shared'] = [['title' => 'Missing owner']];
+		self::assertNull($this->renderer->render('deck_align_labels', $plan));
+		$plan['shared'] = [];
+		$plan['requiresSharedConfirmation'] = false;
+		self::assertNotNull($this->renderer->render('deck_align_labels', $plan));
 	}
 
 	/** @return array<string,mixed> A board clone with access and third-party display fields. */

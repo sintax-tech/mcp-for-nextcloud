@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nReview the shared impact in the plan and confirm it before duplicating.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -32,9 +32,11 @@
                                 "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
                                 "Duplicating a question starts or renews a 15-minute native editing lock."
                             ],
+                            "sourceOwner": "bob",
                             "questionId": 4,
                             "questionText": "Team & scores",
                             "position": 1,
+                            "active": true,
                             "plan_state": "<plan_state#1>"
                         }
                     }
@@ -106,7 +108,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nReview the shared impact in the plan and confirm it before duplicating.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -120,9 +122,11 @@
                                 "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
                                 "Duplicating a question starts or renews a 15-minute native editing lock."
                             ],
+                            "sourceOwner": "bob",
                             "questionId": 4,
                             "questionText": "Team & scores",
                             "position": 1,
+                            "active": true,
                             "plan_state": "<plan_state#1>"
                         }
                     }
@@ -160,7 +164,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nReview the shared impact in the plan and confirm it before duplicating.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -174,9 +178,11 @@
                                 "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
                                 "Duplicating a question starts or renews a 15-minute native editing lock."
                             ],
+                            "sourceOwner": "bob",
                             "questionId": 4,
                             "questionText": "Team & scores",
                             "position": 1,
+                            "active": true,
                             "plan_state": "<plan_state#2>"
                         }
                     }
@@ -211,7 +217,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nReview the shared impact in the plan and confirm it before duplicating.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Duplicate a form question**\n\n- Form #1: Duplicate a form question\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -225,9 +231,11 @@
                                 "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
                                 "Duplicating a question starts or renews a 15-minute native editing lock."
                             ],
+                            "sourceOwner": "bob",
                             "questionId": 4,
                             "questionText": "Team & scores",
                             "position": 1,
+                            "active": true,
                             "plan_state": "<plan_state#2>"
                         }
                     }
@@ -265,7 +273,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"status\": \"applied\",\n    \"formId\": 1,\n    \"questionId\": 5,\n    \"position\": 1,\n    \"notes\": [\n        \"The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\",\n        \"Duplicating a question starts or renews a 15-minute native editing lock.\"\n    ]\n}"
+                                "text": "{\n    \"status\": \"applied\",\n    \"formId\": 1,\n    \"questionId\": 5,\n    \"position\": 1,\n    \"title\": \"Team & scores\",\n    \"notes\": [\n        \"The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\",\n        \"Duplicating a question starts or renews a 15-minute native editing lock.\"\n    ]\n}"
                             }
                         ]
                     }

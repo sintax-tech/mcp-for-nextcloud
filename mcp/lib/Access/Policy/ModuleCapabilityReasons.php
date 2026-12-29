@@ -25,6 +25,7 @@ final class ModuleCapabilityReasons {
 		private ActivityAvailability $activity,
 		private TablesAvailability $tables,
 		private FormsAvailability $forms,
+		private ?\OCA\Mcp\Access\Grants\DeckMembershipAvailability $deck = null,
 	) {}
 
 	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>}> By module. */
@@ -45,6 +46,9 @@ final class ModuleCapabilityReasons {
 		}
 		if (($forms = $this->forms->capabilityReason()) !== null) {
 			$reasons['forms'] = $forms;
+		}
+		if (($deck = $this->deck?->capabilityReason()) !== null) {
+			$reasons['deck'] = $deck;
 		}
 		return $reasons;
 	}

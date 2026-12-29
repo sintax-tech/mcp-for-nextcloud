@@ -39,6 +39,7 @@ final class GrantFolds {
 			FilesGrantFold::fold(),
 			DeckCommentsGrantFold::fold(),
 			FormsSettingsGrantFold::fold(),
+			DeckShareGrantFold::fold(),
 		];
 	}
 }

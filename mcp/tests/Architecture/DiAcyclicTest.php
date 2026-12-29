@@ -24,6 +24,7 @@ final class DiAcyclicTest extends TestCase {
 		\OCA\Mcp\Access\Grants\ActivityAvailability::class,
 		\OCA\Mcp\Access\Grants\FormsAvailability::class,
 		\OCA\Mcp\Access\Grants\TablesAvailability::class,
+		\OCA\Mcp\Access\Grants\DeckMembershipAvailability::class,
 		\OCA\Mcp\Access\ResourceScope\MailObjectScope::class,
 		\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class,
 		\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class,

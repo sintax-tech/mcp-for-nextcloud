@@ -39,7 +39,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	#[DataProvider('cells')]
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
-		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete'], $cap->keys());
+		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -107,11 +107,30 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	}
 
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
+	/** @return void Membership reads and writes close independently, with an inspected reason for the affected tools. */
+	public function testMembershipRequiresTheNativeAclAndAssignmentSurfaces(): void {
+		$apps = $this->apps('1.19.4');
+		$complete = new DeckCapabilities($apps, 35, static fn (): bool => true);
+		self::assertTrue($complete->supports('deck.members'));
+		self::assertTrue($complete->supports('deck.member-writes'));
+		self::assertNull($complete->capabilityReason());
+		foreach (['findUsers' => false, 'addAcl' => true, 'updateAcl' => true,
+			'deleteAcl' => true, 'findByParticipant' => true] as $missing => $readRemains) {
+			$probe = new DeckCapabilities($apps, 35, static fn (string $class, string $method): bool => $method !== $missing);
+			self::assertSame($readRemains, $probe->supports('deck.members'));
+			self::assertSame('deck_members_api', $probe->capabilityReason()['code']);
+			self::assertSame(['share'], $probe->capabilityReason()['operations']);
+			self::assertSame($readRemains ? [] : ['deck_list_members'], $probe->capabilityReason()['tools']);
+		}
+	}
+
 	public static function capabilityKeys(): iterable {
 		yield 'dependencies' => ['deck.dependencies'];
 		yield 'comments' => ['deck.comments'];
 		yield 'comment edit' => ['deck.comment-edit'];
 		yield 'comment delete' => ['deck.comment-delete'];
+		yield 'members' => ['deck.members'];
+		yield 'member writes' => ['deck.member-writes'];
 	}
 
 	/** @param string $key Capability key. @return void An app version exception is cached as a refusal. */
@@ -148,6 +167,8 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		$context->method('registerService')->willReturnCallback(static function (string $name, callable $factory) use (&$registered): void { $registered[] = $name; });
 		$registration->register($context);
 		self::assertSame([
+			\OCA\Mcp\Access\Grants\DeckMembershipAvailability::class,
+			\OCA\Mcp\Modules\Deck\Integration\DeckServiceContext::class,
 			\OCA\Mcp\Access\Excluding\Cards\CardProtections::class,
 			\OCA\Mcp\Access\Excluding\Cards\CardProtectionCommands::class,
 			\OCA\Mcp\Access\Excluding\Cards\CardProtectionUndo::class,

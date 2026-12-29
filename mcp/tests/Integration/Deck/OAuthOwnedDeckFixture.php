@@ -51,6 +51,9 @@ final class OAuthOwnedDeckFixture {
 				'cardId' => $a->getId(), 'peerId' => $b->getId(), 'keepId' => $keep->getId(), 'emptyBoardId' => $empty->getId(),
 				'fileId' => (int)$file->getId(), 'fileName' => $file->getName(), 'keepLabelId' => $keepLabel->getId()];
 		}
+		if (str_starts_with($action, 'oauth-owned-members-')) {
+			return BoardMembershipFixture::run($uid, $action, $in);
+		}
 		$owned = self::rows('deck_boards', 'owner', [$uid], IQueryBuilder::PARAM_STR_ARRAY);
 		if ($action === 'oauth-owned-comments') {
 			return CardCommentFixture::observe($in);

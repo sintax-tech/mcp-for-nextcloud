@@ -19,7 +19,7 @@ use OCP\Comments\ICommentsManager;
 use OCP\Util;
 
 /** Fail-closed, lazy native API detection; no Deck service is instantiated for catalogue discovery. */
-final class DeckCapabilities implements CapabilityProbe {
+final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\DeckMembershipAvailability {
 	/** Exact releases proved in containers; newer patches still require the matching line and native shape. */
 	public const PROVEN = [34 => '1.18.5', 35 => '1.19.0'];
 	/** Exclusive upper bound per server major. Review the comment plan warning before changing these bounds. */
@@ -39,7 +39,7 @@ final class DeckCapabilities implements CapabilityProbe {
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete'];
+		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes'];
 	}
 
 	/**
@@ -53,6 +53,7 @@ final class DeckCapabilities implements CapabilityProbe {
 			'deck.comments' => $this->comments(),
 			'deck.comment-edit' => $this->commentChange('update'),
 			'deck.comment-delete' => $this->commentChange('delete'),
+			'deck.members', 'deck.member-writes' => $this->supportsVersion() && DeckMemberApi::supports($key, $this->nativeProbe ?? method_exists(...)),
 			default => false,
 		};
 	}
@@ -72,6 +73,21 @@ final class DeckCapabilities implements CapabilityProbe {
 	private function commentChange(string $method): bool {
 		$probe = $this->nativeProbe ?? method_exists(...);
 		return $this->comments() && $probe(CommentService::class, $method) && $probe(ICommentsManager::class, 'get');
+	}
+
+	/** {@inheritDoc} */
+	public function capabilityReason(): ?array {
+		try {
+			if (!AppEnablement::forAnyone($this->apps, 'deck')) {
+				return null;
+			}
+			$read = $this->supports('deck.members');
+			$write = $read && $this->supports('deck.member-writes');
+		} catch (\Throwable) {
+			$read = $write = false;
+		}
+		return $write ? null : ['code' => 'deck_members_api', 'operations' => ['share'],
+			'tools' => $read ? [] : ['deck_list_members']];
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

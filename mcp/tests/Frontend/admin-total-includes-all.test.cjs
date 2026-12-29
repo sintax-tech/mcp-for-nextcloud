@@ -15,7 +15,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value))
 
 /** The catalog of GrantCatalog::CATALOG for both modules, and what the old Full allowed. */
 const MODULES = {
-	deck: { operations: ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'], oldFull: ['read', 'create', 'edit', 'move', 'delete', 'labels'] },
+	deck: { operations: ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write', 'share'], oldFull: ['read', 'create', 'edit', 'move', 'delete', 'labels'] },
 	tables: { operations: ['read', 'create', 'edit', 'schema', 'share'], oldFull: ['read', 'create', 'edit'] },
 	collectives: { operations: ['read', 'create', 'edit', 'move', 'collective.create', 'members'], oldFull: ['read', 'create', 'edit', 'move'] },
 }

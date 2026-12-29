@@ -1,0 +1,60 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Integration\Deck;
+
+use OCA\Deck\Db\{Acl, AclMapper, AssignmentMapper, BoardMapper};
+use OCA\Deck\Service\{AssignmentService, BoardService, PermissionService};
+use OCP\IDBConnection;
+use OCP\Server;
+
+/** Reads native ACLs, assignments and notification delivery in an independent Deck request. */
+final class BoardMembershipFixture {
+	/** @param string $actor Disposable fixture account.
+	 * @param string $action Seed one assignment or observe the result.
+	 * @param array<string,mixed> $in Disposable board, card and recipient.
+	 * @return array<string,mixed> Verified native state. */
+	public static function run(string $actor, string $action, array $in): array {
+		$board = (int)$in['boardId'];
+		$card = (int)($in['cardId'] ?? 0);
+		$uid = $in['recipient'];
+		$permissions = Server::get(PermissionService::class);
+		$boards = Server::get(BoardMapper::class);
+		if (in_array($action, ['oauth-owned-members-share', 'oauth-owned-members-assign'], true)) {
+			if ($boards->find($board)->getOwner() !== $actor) {
+				throw new \RuntimeException('Membership fixture requires its own board');
+			}
+			if ($action === 'oauth-owned-members-share') {
+				return ['aclId' => Server::get(BoardService::class)->addAcl($board, Acl::PERMISSION_TYPE_USER, $uid, false, true, false)->getId()];
+			}
+			Server::get(AssignmentService::class)->assignUser($card, $uid);
+		}
+		return [
+			'ids' => array_map(static fn (Acl $acl): int => (int)$acl->getId(), Server::get(AclMapper::class)->findAll($board)),
+			'assigned' => array_map(static fn ($assignment): string => $assignment->getParticipant(), Server::get(AssignmentMapper::class)->findAll($card)),
+			'readable' => $permissions->getPermissions($board, $uid)[Acl::PERMISSION_READ],
+			'notifications' => self::notifications($board, $uid),
+		];
+	}
+
+	/** @param int $board Fixture board identity. @param string $uid Fixture recipient.
+	 * @return int Native share notifications for this recipient and board. */
+	private static function notifications(int $board, string $uid): int {
+		$query = Server::get(IDBConnection::class)->getQueryBuilder();
+		$query->select($query->func()->count('*'))->from('notifications')
+			->where($query->expr()->eq('app', $query->createNamedParameter('deck')))
+			->andWhere($query->expr()->eq('user', $query->createNamedParameter($uid)))
+			->andWhere($query->expr()->eq('object_id', $query->createNamedParameter((string)$board)))
+			->andWhere($query->expr()->eq('subject', $query->createNamedParameter('board-shared')));
+		$result = $query->executeQuery();
+		try {
+			return (int)$result->fetchOne();
+		} finally {
+			$result->closeCursor();
+		}
+	}
+}

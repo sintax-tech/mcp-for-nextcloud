@@ -58,6 +58,7 @@
 				'file.initialize': t('mcp', 'file conversations'),
 				'comments.read': t('mcp', 'read card comments'),
 				'comments.write': t('mcp', 'post, edit and delete your own card comments'),
+				share: t('mcp', 'manage Deck board access'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),

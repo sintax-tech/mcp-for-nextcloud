@@ -22,7 +22,7 @@ use OCA\Mcp\Settings\ReadActivationNotices;
  */
 final class ReviewNotices {
 	/** Notices the page knows, in the order it shows them. */
-	public const IDS = [GrantFoldRunner::NOTICE, FilesGrantFold::NOTICE, DeckCommentsGrantFold::NOTICE, FormsSettingsGrantFold::NOTICE, ReadActivationNotices::NOTICE];
+	public const IDS = [GrantFoldRunner::NOTICE, FilesGrantFold::NOTICE, DeckCommentsGrantFold::NOTICE, FormsSettingsGrantFold::NOTICE, \OCA\Mcp\Access\Grants\Migration\DeckShareGrantFold::NOTICE, ReadActivationNotices::NOTICE];
 
 	/**
 	 * @param ReviewNoticeStore $store stored notices

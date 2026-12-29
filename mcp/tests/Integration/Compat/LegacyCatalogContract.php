@@ -43,8 +43,9 @@ final class LegacyCatalogContract {
 	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */
 	public const CONTACTS_FIELDS_1_8_0 = ['addresses', 'birthday', 'structured_name'];
 
-	/** @var array<string,string> DK-47 adds edit and delete under the existing Deck comment write operation. */
-	public const DECK_TOOLS_1_8_0 = ['deck_edit_comment' => 'comments.write', 'deck_delete_comment' => 'comments.write'];
+	/** @var array<string,string> DK-47 adds comment changes and DK-47b adds board membership tools. */
+	public const DECK_TOOLS_1_8_0 = ['deck_edit_comment' => 'comments.write', 'deck_delete_comment' => 'comments.write',
+		'deck_list_members' => 'read', 'deck_add_member' => 'share', 'deck_set_member_permissions' => 'share', 'deck_remove_member' => 'share'];
 
 	/** @var array<string,string> BT-85 (#85) adds file transfer inside the call under the existing Files operations; no new grant cell. */
 	public const FILES_TOOLS_1_8_0 = ['files_upload_base64' => 'create', 'files_replace_base64' => 'edit', 'files_download' => 'read'];
@@ -69,7 +70,7 @@ final class LegacyCatalogContract {
 		$expected = RoutineCatalogAdditions::catalog($expected);
 		if (RoutineCatalogAdditions::overlaps($baseline) || array_intersect(['mail', 'tables', 'forms', 'polls', 'collectives'], array_keys($baseline)) !== []
 			|| in_array('delete', $baseline['files'], true) || $current !== $expected) {
-			throw new \UnexpectedValueException('Legacy catalog changed beyond the documented 1.2.2 and approved 1.3.0 F00, Collectives C01–C04 and denied 1.4.0 through 1.7.0 opt-in additions');
+			throw new \UnexpectedValueException('Legacy catalog changed beyond the documented 1.2.2 and approved 1.3.0 F00, Collectives C01–C04 and denied 1.4.0 through 1.8.0 opt-in additions');
 		}
 		return $baseline;
 	}

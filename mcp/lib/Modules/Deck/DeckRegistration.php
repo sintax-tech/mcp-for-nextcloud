@@ -34,6 +34,8 @@ final class DeckRegistration implements ModuleRegistration {
 	 * @return void
 	 */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\Mcp\Access\Grants\DeckMembershipAvailability::class, static fn (ContainerInterface $c): DeckCapabilities => $c->get(DeckCapabilities::class));
+		$context->registerService(DeckServiceContext::class, static fn (ContainerInterface $c): DeckServiceContext => new DeckServiceContext($c, $c->get(ISession::class)));
 		$context->registerService(CardProtections::class, static fn (ContainerInterface $c): CardProtections => $c->get(CardRuleEnforcement::class));
 		$context->registerService(CardProtectionCommands::class, static fn (ContainerInterface $c): CardProtectionCommands => $c->get(CardRuleCommands::class));
 		$context->registerService(CardProtectionUndo::class, static fn (ContainerInterface $c): CardProtectionUndo => $c->get(CardRuleUndo::class));

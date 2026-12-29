@@ -73,6 +73,10 @@ namespace OCA\Deck\Service {
 
 	/** Board service double; signatures mirror Deck `v1.17.5` `lib/Service/BoardService.php`. */
 	class BoardService {
+		public function addAcl(int $boardId, int $type, $participant, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
+		public function updateAcl(int $id, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
+		public function deleteAcl(int $id): ?\OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
+
 		/**
 		 * @param string $userId User the service answers for.
 		 */
@@ -280,6 +284,9 @@ namespace OCA\Deck\Service {
 
 	/** Permission service double; signature mirrors Deck `v1.17.5` `lib/Service/PermissionService.php:112`. */
 	class PermissionService {
+		public function findUsers($boardId, $refresh = false): array { return []; }
+		public function userCan(array $acls, $permission, $userId = null): bool { return false; }
+
 		/**
 		 * @param IPermissionMapper|null $mapper Mapper of the entity, null when the id is already a board id.
 		 * @param int|string $id Entity id.

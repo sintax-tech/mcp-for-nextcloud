@@ -42,6 +42,10 @@ final class DeckToolCatalog {
 		\OCA\Mcp\Modules\Deck\Tools\CreateComment::class,
 		\OCA\Mcp\Modules\Deck\Tools\EditComment::class,
 		\OCA\Mcp\Modules\Deck\Tools\DeleteComment::class,
+		\OCA\Mcp\Modules\Deck\Tools\ListMembers::class,
+		\OCA\Mcp\Modules\Deck\Tools\AddMember::class,
+		\OCA\Mcp\Modules\Deck\Tools\SetMemberPermissions::class,
+		\OCA\Mcp\Modules\Deck\Tools\RemoveMember::class,
 	];
 
 	/** Constant holder. */

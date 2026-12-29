@@ -29,6 +29,9 @@ class Acl {
 	public function __construct(private array $fields = []) {
 	}
 
+	/** @return int Stable ACL ID. */
+	public function getId(): int { return $this->fields['id'] ?? 0; }
+
 	/** @return int One of the `PERMISSION_TYPE_*` values. */
 	public function getType(): int {
 		return (int)($this->fields['type'] ?? self::PERMISSION_TYPE_USER);
@@ -63,5 +66,14 @@ class Acl {
 			self::PERMISSION_MANAGE => $this->getPermissionManage(),
 			default => false,
 		};
+	}
+}
+
+/** Native board ACL read double. */
+class AclMapper {
+	/** @param int $boardId Exact board. @param int|null $limit Optional page limit.
+	 * @param int|null $offset Optional page start. @return list<Acl> Native ACL entries. */
+	public function findAll(int $boardId, ?int $limit = null, ?int $offset = null): array {
+		return [];
 	}
 }

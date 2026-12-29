@@ -64,7 +64,7 @@ final class ModuleBuilder {
 		}
 		if ($class === StructureCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('5.4.1');
+			$apps->method('getAppVersion')->willReturn(StructureCapabilities::SHARE_VERSION);
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			return new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		}

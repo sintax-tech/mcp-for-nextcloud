@@ -34,8 +34,11 @@ use OCA\Mcp\Modules\Forms\Editing\EditQuestionHandler;
 use OCA\Mcp\Modules\Forms\Editing\EditOptionHandler;
 use PHPUnit\Framework\TestCase;
 use OCA\Mcp\Tests\Unit\Modules\Forms\SettingsHarness;
+use OCA\Mcp\Tests\Unit\Modules\Forms\ShareHarness;
+use OCA\Mcp\Modules\Forms\Sharing\ShareFlow;
 
 require_once __DIR__ . '/../../../Modules/Forms/SettingsHarness.php';
+require_once __DIR__ . '/../../../Modules/Forms/ShareHarness.php';
 
 /** Exercises the actual module's preview and renderer through the common readability contract. */
 final class AllFormsPlanContract extends TestCase {
@@ -69,10 +72,20 @@ final class AllFormsPlanContract extends TestCase {
 		foreach (SettingsHarness::arguments() as $tool => $arguments) {
 			$settingsPlans[$tool] = $settings->preview($tool, $arguments, 'alice');
 		}
+		$shares = (new ShareHarness())->flow($this, new PlanState((new InMemoryConfig())->mock($this)));
+		$sharePlans = [];
+		foreach ([
+			ShareFlow::ADD => ['recipient_type' => 'user', 'recipient_id' => 'carol', 'permissions' => ['submit', 'results']],
+			ShareFlow::UPDATE => ['share_id' => 11, 'permissions' => ['submit', 'edit']],
+			ShareFlow::REMOVE => ['share_id' => 11],
+			ShareFlow::INSTANCE => ['permit_all_users' => true, 'show_to_all_users' => false],
+		] as $tool => $arguments) {
+			$sharePlans[$tool] = $shares->preview($tool, ['form_id' => 1] + $arguments, 'alice');
+		}
 		$this->assertEveryWriteToolHasAReadablePlan($module, ['forms_create_form' => $plan,
 			'forms_update_question' => $module->preview('forms_update_question', ['form_id'=>1,'question_id'=>2,'changes'=>['text'=>str_repeat('q',2048)]], 'alice'),
 			'forms_update_option' => $module->preview('forms_update_option', ['form_id'=>1,'question_id'=>2,'option_id'=>3,'changes'=>['text'=>str_repeat('o',1024)]], 'alice')]
-			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans);
+			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans);
 		self::assertStringContainsString(str_repeat('z', 1024), $module->renderPlan('forms_create_form', $plan));
 		self::assertSame(CreateFormRequest::of($args), $plan['after']);
 	}

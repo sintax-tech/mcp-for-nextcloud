@@ -21,7 +21,7 @@ final class FormsSchema {
 	 * @return ToolDefinition original schema, app requirement and independent grants
 	 */
 	public static function definition(string $name): ToolDefinition {
-		$rows = [...self::reads(), ...ResultsTools::definitions(), CreateFormTools::definition(), ...EditTools::definitions(), ...StructureTools::definitions(), ...SettingsTools::definitions()];
+		$rows = [...self::reads(), ...ResultsTools::definitions(), CreateFormTools::definition(), ...EditTools::definitions(), ...StructureTools::definitions(), ...SettingsTools::definitions(), ...ShareTools::definitions()];
 		foreach ($rows as $row) {
 			if ($row['name'] !== $name) { continue; }
 			return new ToolDefinition($row['name'], 'forms', $row['operation'], $row['description'], $row['inputSchema'],

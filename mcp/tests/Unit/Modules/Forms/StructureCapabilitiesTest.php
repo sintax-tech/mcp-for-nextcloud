@@ -28,7 +28,7 @@ final class StructureCapabilitiesTest extends TestCase {
 		foreach (array_keys(\OCA\Mcp\Modules\Forms\FormsVersionProfiles::PROFILES) as $version) {
 			self::assertTrue($this->probe($version)->supports(StructureCapabilities::KEY), $version);
 		}
-		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS], $this->probe('5.4.1')->keys());
+		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS, StructureCapabilities::SHARE], $this->probe('5.4.1')->keys());
 		self::assertFalse($this->probe('5.4.1')->supports('forms.other'));
 	}
 
@@ -53,14 +53,26 @@ final class StructureCapabilitiesTest extends TestCase {
 		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit']], $probe->capabilityReason());
 	}
 
-	/** The inspector reports an unavailable native update API for settings alone. */
-	public function testMissingFormUpdateHidesSettingsOnly(): void {
+	/** The inspector reports an unavailable native update API for settings and instance access. */
+	public function testMissingFormUpdateHidesSettingsAndSharing(): void {
 		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-		$logger->expects(self::once())->method('warning')->with('The Forms app compatibility could not be confirmed.', ['operations' => ['settings']]);
+		$logger->expects(self::once())->method('warning')->with('The Forms app compatibility could not be confirmed.', ['operations' => ['settings', 'share']]);
 		$probe = $this->probe('5.5.2', 35, true, static fn (string $class, string $member): bool => $member !== 'updateForm', $logger);
 		self::assertTrue($probe->supports(StructureCapabilities::KEY));
 		self::assertFalse($probe->supports(StructureCapabilities::SETTINGS));
-		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['settings']], $probe->capabilityReason());
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['settings', 'share']], $probe->capabilityReason());
+	}
+
+	/** Older known Forms versions keep their other tools; an incomplete pinned API hides only sharing. */
+	public function testSharingVersionAndNativeShape(): void {
+		self::assertFalse($this->probe('5.5.1')->supports(StructureCapabilities::SHARE));
+		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share']],
+			$this->probe('5.5.1')->capabilityReason());
+		self::assertTrue($this->probe('5.5.2')->supports(StructureCapabilities::SHARE));
+		$missing = $this->probe('5.5.2', native: static fn (string $type, string $member): bool => $member !== 'deleteShare');
+		self::assertFalse($missing->supports(StructureCapabilities::SHARE));
+		self::assertTrue($missing->supports(StructureCapabilities::SETTINGS));
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['share']], $missing->capabilityReason());
 	}
 
 	/** Each missing native member alone turns the probe off; an exception propagates to the registry, which fails closed. @return void */

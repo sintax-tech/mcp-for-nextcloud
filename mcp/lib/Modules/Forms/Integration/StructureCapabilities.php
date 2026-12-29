@@ -27,6 +27,15 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	public const KEY = 'forms.native_structure_api';
 	/** Native form-level settings surface. */
 	public const SETTINGS = 'forms.native_settings_api';
+	public const SHARE = 'forms.native_share_api';
+	public const SHARE_VERSION = '5.5.2';
+	private const SHARE_MEMBERS = [
+		'OCA\\Forms\\Controller\\ShareApiController' => ['__construct', 'newShare', 'updateShare', 'deleteShare'],
+		'OCA\\Forms\\Service\\ConfigService' => ['getAllowPermitAll', 'getAllowShowToAll'],
+		'OCA\\Forms\\Service\\CirclesService' => ['getVisibleCircle'],
+		'OCA\\Forms\\Service\\UploadedFilesShareService' => ['addForCollaborator', 'removeForCollaborator'],
+		'OCA\\Forms\\Db\\Form' => ['getAccess'],
+	];
 	private const SETTINGS_MEMBERS = [
 		'OCA\\Forms\\Controller\\ApiController' => ['__construct', 'updateForm'],
 		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'isFormArchived', 'getPermissions', 'getShares', 'getQuestion'],
@@ -58,7 +67,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
-		$operations = ['create', 'edit', 'settings'];
+		$operations = ['create', 'edit', 'settings', 'share'];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'forms')) {
 				return null;
@@ -76,7 +85,15 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 				if (!$this->matchesSettingsShape($version)) {
 					$missing[] = 'settings';
 				}
-				return $missing === [] ? null : $this->unknownReason($missing);
+				if ($version === self::SHARE_VERSION && !$this->matchesShareShape($version)) {
+					$missing[] = 'share';
+				}
+				if ($missing !== []) {
+					return $this->unknownReason($missing);
+				}
+				return $version === self::SHARE_VERSION ? null : [
+					'code' => 'forms_version', 'version' => $version, 'supportedVersions' => [self::SHARE_VERSION], 'operations' => ['share'],
+				];
 			}
 			return [
 				'code' => 'forms_version',
@@ -113,7 +130,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return [self::KEY, self::SETTINGS];
+		return [self::KEY, self::SETTINGS, self::SHARE];
 	}
 
 	/** {@inheritDoc} */
@@ -126,7 +143,11 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		if (!FormsVersionProfiles::supportsServer($version, $major) || !AppEnablement::forAnyone($this->apps, 'forms')) {
 			return false;
 		}
-		return $key === self::SETTINGS ? $this->matchesSettingsShape($version) : $this->matchesNativeShape();
+		return match ($key) {
+			self::SETTINGS => $this->matchesSettingsShape($version),
+			self::SHARE => $version === self::SHARE_VERSION && $this->matchesShareShape($version),
+			default => $this->matchesNativeShape(),
+		};
 	}
 
 	/** @return bool Whether the installed app exposes every required structure member. */
@@ -138,6 +159,11 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	private function matchesSettingsShape(string $version): bool {
 		$uploads = FormsVersionProfiles::get($version)['titleFolderSync'];
 		return $this->hasMembers(self::SETTINGS_MEMBERS + ($uploads ? self::UPLOAD_MEMBERS : []));
+	}
+
+	/** @return bool Whether the pinned sharing, configuration and linked folder APIs are all available. */
+	private function matchesShareShape(string $version): bool {
+		return $this->matchesSettingsShape($version) && $this->hasMembers(self::SHARE_MEMBERS);
 	}
 
 	/** @param array<string,list<string>> $surface Members of the requested native API. */

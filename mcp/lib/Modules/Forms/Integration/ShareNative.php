@@ -1,0 +1,89 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Forms\Integration;
+
+use OCA\Forms\Controller\ApiController;
+use OCA\Forms\Controller\ShareApiController;
+use OCA\Forms\Db\Form;
+use OCA\Forms\Db\ShareMapper;
+use OCA\Forms\Service\CirclesService;
+use OCA\Forms\Service\ConfigService;
+use OCA\Forms\Service\SubmissionService;
+use OCA\Forms\Service\UploadedFilesShareService;
+use OCA\Mcp\Access\Guests\GuestRestrictions;
+use OCA\Mcp\Access\Policy\PolicyResolver;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Forms\Presentation\ShareMessages;
+use OCP\AppFramework\App;
+use OCP\AppFramework\Http\DataResponse;
+use OCP\AppFramework\Services\IAppConfig;
+use OCP\IConfig;
+use OCP\IGroupManager;
+use OCP\IRequest;
+use OCP\IUserManager;
+use OCP\IUserSession;
+use OCP\Security\ISecureRandom;
+use Psr\Log\LoggerInterface;
+
+/** Opens an owner-authorized Forms graph and calls only the pinned public controller signatures. */
+class ShareNative {
+	public function __construct(private FormsServices $forms, private IUserSession $session,
+		private GuestRestrictions $guests, private PolicyResolver $policy) {}
+
+	/** @return array{form:Form, access:array, shares:array, archived:bool, config:ConfigService, graph:array, get:callable} Fresh native state. */
+	public function open(string $actor, int $id): array {
+		return FormsCalls::run(function () use ($actor, $id): array {
+			if ($actor === '' || $this->session->getUser()?->getUID() !== $actor || !$this->guests->allowsApp($actor, 'forms')) {
+				throw new ToolFailure(ShareMessages::refused());
+			}
+			$policy = $this->policy->begin($actor, [], [], false);
+			try {
+				if ($policy->resolveEffective('forms', 'share')->allowed !== true) {
+					throw new ToolFailure(ShareMessages::refused());
+				}
+			} finally {
+				$policy->close();
+			}
+			$graph = $this->forms->open($actor);
+			if ($graph['version'] !== StructureCapabilities::SHARE_VERSION) {
+				throw new ToolFailure(ShareMessages::refused());
+			}
+			$service = $graph['service'];
+			$form = $service->getFormIfAllowed($id);
+			if (!$form instanceof Form || $form->getId() !== $id || $form->getOwnerId() !== $actor) {
+				throw new ToolFailure(ShareMessages::refused());
+			}
+			$c = (new App('forms'))->getContainer();
+			$get = static fn (string $type): object => $c->get($type);
+			$config = new ConfigService('forms', $get(IConfig::class), $get(IAppConfig::class), $get(IGroupManager::class), $this->session);
+			return ['form' => $form, 'access' => $form->getAccess(), 'shares' => $service->getShares($id),
+				'archived' => $service->isFormArchived($form), 'config' => $config, 'graph' => $graph, 'get' => $get];
+		});
+	}
+
+	/** @return DataResponse Native response from creating or changing one direct ACL, removing it or changing instance access. */
+	public function apply(array $state, array $change): DataResponse {
+		$get = $state['get'];
+		$graph = $state['graph'];
+		$id = $state['form']->getId();
+		if (isset($change['access'])) {
+			$native = CreateNativeArguments::submission($graph['version'], $get, $this->session, $graph['service']);
+			$args = CreateNativeArguments::controller($graph['version'], $get, $this->session, $graph, $state['config'],
+				new SubmissionService(...$native), $native);
+			return (new ApiController(...$args))->updateForm($id, ['access' => $change['access']]);
+		}
+		$controller = new ShareApiController('forms', $get(IRequest::class), $graph['mapper'], $get(ShareMapper::class),
+			$state['config'], $graph['service'], $get(IGroupManager::class), $get(LoggerInterface::class), $get(IUserManager::class),
+			$get(ISecureRandom::class), $get(CirclesService::class), $get(UploadedFilesShareService::class));
+		return match (true) {
+			$change['before'] === null => $controller->newShare($id, $change['after']['shareType'], $change['after']['shareWith'], $change['after']['permissions']),
+			$change['after'] === null => $controller->deleteShare($id, $change['before']['id']),
+			default => $controller->updateShare($id, $change['before']['id'], ['permissions' => $change['after']['permissions']]),
+		};
+	}
+}

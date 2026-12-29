@@ -10,6 +10,6 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings']]
+	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings', 'share']]
 	catalog.tierNames.forms = ['read', 'forms_write', 'forms_write_results']
 })(typeof window !== 'undefined' ? window : globalThis)

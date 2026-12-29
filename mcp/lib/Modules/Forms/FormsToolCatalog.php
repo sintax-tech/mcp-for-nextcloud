@@ -28,6 +28,11 @@ final class FormsToolCatalog {
 		Tools\ConfigureForm::class,
 		Tools\SetFormState::class,
 		Tools\SetConfirmationEmail::class,
+		Tools\ListFormShares::class,
+		Tools\ShareForm::class,
+		Tools\UpdateFormShare::class,
+		Tools\UnshareForm::class,
+		Tools\SetFormInstanceAccess::class,
 	];
 
 	/** Prevents construction of the ordered catalog. */

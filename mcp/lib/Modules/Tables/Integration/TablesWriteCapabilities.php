@@ -241,7 +241,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	private function matchesProfile(string $key, string $profile): bool {
 		if ($key === self::DELETION) return $this->hasAll(DeletionApiShape::MEMBERS);
 		if ($key === self::IMPORT) return $profile === ImportApiShape::PROFILE
-			&& ($this->probe !== null || ImportSources::pinned()) && $this->hasAll(ImportApiShape::MEMBERS);
+			&& ($this->probe !== null || ImportSources::pinned((string)$this->apps->getAppVersion('tables'))) && $this->hasAll(ImportApiShape::MEMBERS);
 		$members = SchemaApiShape::members($profile);
 		if ($members === []) return false;
 		foreach ($members as $entry) {

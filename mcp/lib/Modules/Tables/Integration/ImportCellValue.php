@@ -37,7 +37,7 @@ final class ImportCellValue {
 	}
 
 	/**
-	 * @param array{value:int|float|string|bool, text:string|null, formula:bool, date:bool} $cell cell of the file that has a value
+	 * @param array{value:int|float|string|bool, text:string|null, date:bool} $cell cell of the file that has a value
 	 * @return array{outcome:string, value:mixed, reason?:string} what happens, the value Tables keeps, and why the row is left out
 	 */
 	public function of(array $cell): array {
@@ -66,12 +66,17 @@ final class ImportCellValue {
 		return ['outcome' => $value === null || $value === '' || $value === [] ? self::EMPTIED : self::STORED, 'value' => $value];
 	}
 
+	/** @param array{value:int|float|string|bool, text:string|null, date:bool} $cell cell of a line without data @return bool whether Tables counts the line as an error before it finds that out */
+	public function breaks(array $cell): bool {
+		return $this->display($cell) === null;
+	}
+
 	/** @param string $reason why the row is left out @return array{outcome:string, value:null, reason:string} */
 	private static function refused(string $reason): array {
 		return ['outcome' => self::REFUSES_ROW, 'value' => null, 'reason' => $reason];
 	}
 
-	/** @param array{value:int|float|string|bool, text:string|null, formula:bool, date:bool} $cell cell @return string|null the text Tables hands to its parser, null when that step fails */
+	/** @param array{value:int|float|string|bool, text:string|null, date:bool} $cell cell @return string|null the text Tables hands to its parser, null when that step fails */
 	private function display(array $cell): ?string {
 		$value = $cell['value'];
 		$type = (string)$this->column['type'];

@@ -12,17 +12,20 @@ use OCA\Mcp\Access\Grants\RenewedAdmission;
 use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Importing\{ImportFileHandler, ImportFilePreview, ImportPlan, ImportReceipt};
-use OCA\Mcp\Modules\Tables\Integration\{ImportValues, NodeAudience, RowBatchLock, RowBatchReader, SchemaServices, SheetImporter, SheetReader};
+use OCA\Mcp\Modules\Tables\Importing\{ImportFileHandler, ImportFilePreview, ImportPlan, ImportReceipt, ImportRuns, ImportTargets};
+use OCA\Mcp\Modules\Tables\Integration\{ImportCopy, ImportValues, NodeAudience, RowBatchLock, RowBatchReader, SchemaServices, SheetImporter, SheetReader};
 use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, RowWriteColumns, RowWriteFlow};
-use OCA\Mcp\Platform\FileAccess\{AttachmentFiles, CommonMessages, FileHold};
+use OCA\Mcp\Platform\FileAccess\{AttachmentFiles, CommonMessages};
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\Files\AppData\IAppDataFactory;
+use OCP\IConfig;
 use OCP\Lock\{ILockingProvider, LockedException};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../Stubs/tables_spreadsheet.php';
 
 /** The import over {@see FakeTablesWriteApp}, with files in memory and a lock, a policy and a clock a test can move. */
-final class ImportRig implements AttachmentFiles, FileHold {
+final class ImportRig implements AttachmentFiles {
 	/** @var array<string, string> readable files by path; one that is absent is refused as the gates of files_read refuse it */
 	public array $files = [];
 	/** @var array<string, true> locks held now */
@@ -35,8 +38,14 @@ final class ImportRig implements AttachmentFiles, FileHold {
 	public float $now = 0.0;
 	/** The import service of Tables cannot be built. */
 	public bool $serviceMissing = false;
-	/** @var Closure(): void|null runs once the plan was checked and before the file is held */
-	public ?Closure $beforeHold = null;
+	/** @var Closure(): void|null runs once the plan was checked and the copy was made, before the last look at the table */
+	public ?Closure $beforeImport = null;
+	/** Copies of files in the app data of Tables. */
+	public readonly MemoryAppData $data;
+	/** User preferences, where the imports are counted. */
+	public readonly IConfig $config;
+	/** @var string|null etag of every file, when the storage does not notice a change */
+	public ?string $etag = null;
 	/** @var Closure(): void|null runs whenever the metadata of a file is read */
 	public ?Closure $onInspect = null;
 	public readonly ImportFileHandler $handler;
@@ -49,7 +58,9 @@ final class ImportRig implements AttachmentFiles, FileHold {
 	 * @param PlanState $states plan states
 	 */
 	public function __construct(TestCase $test, RowWriteFlow $flow, FakeTablesWriteApp $app, PlanState $states) {
-		$app->files = fn (string $path): string => $this->files[$path];
+		$this->data = new MemoryAppData();
+		$this->config = (new InMemoryConfig())->mock($test);
+		$app->files = fn (string $name): string => $this->data->getFile($name)->getContent();
 		$stub = Closure::bind(static fn (string $type): object => TestCase::createStub($type), null, TestCase::class);
 		$part = static fn (object $owner, string $name): object => (fn () => $this->$name)->call($owner);
 		$session = $part($part($flow, 'writer'), 'session');
@@ -75,14 +86,20 @@ final class ImportRig implements AttachmentFiles, FileHold {
 		$admission = $stub(RenewedAdmission::class);
 		$admission->method('admits')->willReturnCallback(function (mixed ...$question): bool {
 			$this->asked[] = $question;
+			if ($this->beforeImport !== null) {
+				($this->beforeImport)();
+			}
 			return $this->admits;
 		});
 		$reader = new RowBatchReader($app);
 		$columns = new RowWriteColumns($app);
-		$plans = new ImportPlan($session, $this, new SheetReader(new TemporaryFiles()), $columns, new RelationWriteGate($app), new ImportValues($app),
-			$reader, new NodeAudience($services), $services, TablesScene::links($test), $states);
+		$runs = new ImportRuns($this->config);
+		$plans = new ImportPlan($this, new SheetReader(new TemporaryFiles()), new ImportTargets($session, $columns, $reader, new NodeAudience($services), $runs, $services),
+			new RelationWriteGate($app), new ImportValues($app), TablesScene::links($test), $states);
+		$factory = $stub(IAppDataFactory::class);
+		$factory->method('get')->willReturnCallback(fn (string $appId): MemoryAppData => $appId === 'tables' ? $this->data : throw new \LogicException($appId));
 		$this->preview = new ImportFilePreview($plans);
-		$this->handler = new ImportFileHandler($plans, $admission, new RowBatchLock($locks), $this, new SheetImporter($services), new ImportReceipt($reader, $columns),
+		$this->handler = new ImportFileHandler($plans, $admission, new RowBatchLock($locks), new ImportCopy($factory), $runs, new SheetImporter($services), new ImportReceipt($reader),
 			new BatchClock(fn (): float => $this->now, 0));
 	}
 
@@ -111,23 +128,12 @@ final class ImportRig implements AttachmentFiles, FileHold {
 		}
 		return array_map(function (string $path): array {
 			$content = $this->files[$path] ?? throw new ToolFailure(CommonMessages::notFound());
-			return ['path' => $path, 'name' => basename($path), 'fileId' => 70, 'etag' => md5($content), 'size' => strlen($content), 'mime' => 'text/csv'];
+			return ['path' => $path, 'name' => basename($path), 'fileId' => 70, 'etag' => $this->etag ?? md5($content), 'size' => strlen($content), 'mime' => 'text/csv'];
 		}, $paths);
 	}
 
 	/** {@inheritDoc} */
 	public function contents(string $userId, array $snapshots, int $limit): array {
 		return array_map(fn (array $snapshot): string => $this->files[$snapshot['path']], $snapshots);
-	}
-
-	/** {@inheritDoc} */
-	public function while(string $userId, array $snapshot, Closure $work): array {
-		if ($this->beforeHold !== null) {
-			($this->beforeHold)();
-		}
-		if ($this->inspect($userId, [$snapshot['path']]) !== [$snapshot]) {
-			throw new ToolFailure(CommonMessages::conflict());
-		}
-		return ['result' => $work(), 'unchanged' => $this->inspect($userId, [$snapshot['path']]) === [$snapshot]];
 	}
 }

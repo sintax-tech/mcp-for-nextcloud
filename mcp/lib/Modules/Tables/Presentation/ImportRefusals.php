@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Tables\Presentation;
 
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Tables\Importing\{ImportColumns, ImportRows};
-use OCA\Mcp\Modules\Tables\Integration\SheetReader;
+use OCA\Mcp\Modules\Tables\Integration\{SheetArchive, SheetReader};
 
 /** Why a file is not imported. Each one comes before the first effect and says so. */
 final class ImportRefusals {
@@ -25,12 +25,17 @@ final class ImportRefusals {
 	/** @return string over the size limit, as a file or once an XLSX is expanded */
 	public static function tooLarge(): string {
 		return self::nothing(Translator::t('The file is too large: at most %1$d MB, and %2$d MB once an XLSX is expanded. Split it into smaller files.',
-			[intdiv(SheetReader::MAX_BYTES, 1024 * 1024), intdiv(SheetReader::MAX_EXPANDED, 1024 * 1024)]));
+			[intdiv(SheetReader::MAX_BYTES, 1024 * 1024), intdiv(SheetArchive::MAX_EXPANDED, 1024 * 1024)]));
 	}
 
 	/** @return string a grid that is too big, even when most of it is empty */
 	public static function tooManyCells(): string {
-		return self::nothing(Translator::t('The sheets of the file span too many cells, empty ones included. Copy only the rows to import into a new file.'));
+		return self::nothing(Translator::t('The sheets of the file span too many cells, empty and formatted ones included. Save the sheet to import as CSV, or copy only its rows into a new file.'));
+	}
+
+	/** @param string $cell cell, such as C5 @return string a formula, which Tables would calculate or store as text */
+	public static function formula(string $cell): string {
+		return self::nothing(Translator::t('Cell %s has a formula. Tables would import the text of the formula, not its result. Save the sheet with values only, for example as CSV, and import that file.', [$cell]));
 	}
 
 	/** @return string a file the library of Tables does not read */

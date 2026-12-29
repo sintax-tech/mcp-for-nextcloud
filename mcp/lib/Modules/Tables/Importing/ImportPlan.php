@@ -9,12 +9,11 @@ namespace OCA\Mcp\Modules\Tables\Importing;
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Integration\{ImportValues, NodeAudience, RowBatchReader, SchemaServices, SheetReader};
+use OCA\Mcp\Modules\Tables\Integration\{ImportValues, SheetReader};
 use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals, RowWriteMessages, TablesMessages, TablesText};
+use OCA\Mcp\Modules\Tables\Reading\RowCellText;
 use OCA\Mcp\Modules\Tables\TablesLinks;
-use OCA\Mcp\Modules\Tables\Reading\{RowCellText, RowsRefusal};
-use OCA\Mcp\Modules\Tables\TablesSessionGuard;
-use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, RowWriteColumns, RowWriteRefusal, RowWriteRequest};
+use OCA\Mcp\Modules\Tables\Writing\RelationWriteGate;
 use OCA\Mcp\Platform\FileAccess\{AttachmentFiles, PathGuard};
 
 /** Reads the file and the table, and tells what the import of Tables would add, without writing. */
@@ -27,21 +26,16 @@ final class ImportPlan {
 	private const LISTED = 20;
 
 	/**
-	 * @param TablesSessionGuard $session checks the session is the caller's
 	 * @param AttachmentFiles $files reads files under every gate of files_read
 	 * @param SheetReader $sheets reads the sheet as Tables does
-	 * @param RowWriteColumns $targets table and columns under the native right to add rows
+	 * @param ImportTargets $targets reads the table
 	 * @param RelationWriteGate $relations related tables the user may read
 	 * @param ImportValues $values parsers of the columns
-	 * @param RowBatchReader $reader title and total of the table
-	 * @param NodeAudience $audience whether others may have the table
-	 * @param SchemaServices $services installed version
 	 * @param TablesLinks $links links into the Tables app
 	 * @param PlanState $states plan states of the instance
 	 */
-	public function __construct(private TablesSessionGuard $session, private AttachmentFiles $files, private SheetReader $sheets,
-		private RowWriteColumns $targets, private RelationWriteGate $relations, private ImportValues $values, private RowBatchReader $reader,
-		private NodeAudience $audience, private SchemaServices $services, private TablesLinks $links, private PlanState $states) {
+	public function __construct(private AttachmentFiles $files, private SheetReader $sheets, private ImportTargets $targets, private RelationWriteGate $relations,
+		private ImportValues $values, private TablesLinks $links, private PlanState $states) {
 	}
 
 	/**
@@ -51,14 +45,9 @@ final class ImportPlan {
 	 * @throws ToolFailure when the file or the table may not be read, or Tables would import something else than the file says
 	 */
 	public function read(array $arguments, string $userId): ImportDecision {
-		try {
-			$this->session->assertCaller($userId);
-		} catch (RowsRefusal) {
-			throw RowWriteRefusal::session();
-		}
 		$tableId = (int)$arguments['table_id'];
-		$target = $this->targets->target(new RowWriteRequest('table', $tableId, null, [], false), $userId);
-		$total = $this->reader->total($tableId, array_keys($target->columns) ?: throw new ToolFailure(ImportRefusals::noColumn()), $userId);
+		$target = $this->targets->read($tableId, $userId);
+		$table = $target->table;
 		$path = PathGuard::normalize((string)$arguments['path'], 'path');
 		if (!SheetReader::accepts($path)) {
 			throw new ToolFailure(ImportRefusals::type());
@@ -69,32 +58,40 @@ final class ImportPlan {
 		}
 		[$content] = $this->files->contents($userId, [$source], SheetReader::MAX_BYTES);
 		$sheet = $this->sheets->read($source['name'], $content);
-		$columns = ImportColumns::of($sheet, $target, $this->relations, $userId);
-		$rows = new ImportRows($sheet, $columns->matched, $target->columns, $this->values->of($target, $columns->matched, $userId));
-		$name = $this->reader->title($target, $userId);
-		$audience = $target->ownedByCaller ? $this->audience->of($tableId, null, $userId) : ['shared' => true, 'complete' => true];
-		$state = $this->states->of(self::TOOL, $userId, ['source' => $source, 'sheet' => $sheet->title, 'table' => [$tableId, $name, $target->ownedByCaller, $total],
-			'columns' => $target->columns, 'config' => $columns->config, 'added' => $rows->added, 'skipped' => $rows->skipped,
-			'changed' => $rows->changed, 'emptied' => $rows->emptied, 'formulas' => $rows->formulas, 'blank' => $rows->blank,
-			'audience' => $audience, 'tables' => $this->services->version()]);
+		$columns = ImportColumns::of($sheet, $table, $this->relations, $userId);
+		$rows = new ImportRows($sheet, $columns->matched, $table->columns, $this->values->of($table, $columns->matched, $userId));
+		$hash = hash('sha256', $content);
+		$state = $this->states->of(self::TOOL, $userId, ['source' => $source, 'sha256' => $hash, 'sheet' => $sheet->title, 'table' => $target->state(),
+			'config' => $columns->config, 'added' => $rows->added, 'skipped' => $rows->skipped, 'changed' => $rows->changed, 'emptied' => $rows->emptied, 'blank' => $rows->blank]);
 		$warnings = self::warnings($rows);
-		return new ImportDecision($tableId, $source, $columns->config, $rows, $target->ownedByCaller, [
+		return new ImportDecision($tableId, SheetReader::extension($source['name']), $content, $target, $columns->config, $rows, [
 			'action' => self::TOOL,
-			'target' => ['tableId' => $tableId, 'url' => $this->links->table($tableId), 'title' => TablesText::display($name)],
-			'file' => ['path' => $path, 'size' => $source['size'], 'etag' => $source['etag']] + ($sheet->title === '' ? [] : ['sheet' => TablesText::display($sheet->title)]),
-			'rows' => ['inFile' => $rows->total(), 'toAdd' => count($rows->added), 'toSkip' => count($rows->skipped), 'withoutData' => $rows->blank, 'inTable' => $total],
-			'columns' => self::columns($columns, $target->columns),
+			'target' => ['tableId' => $tableId, 'url' => $this->links->table($tableId), 'title' => TablesText::display($target->title)],
+			'file' => ['path' => $path, 'size' => $source['size'], 'etag' => $source['etag'], 'sha256' => $hash] + ($sheet->title === '' ? [] : ['sheet' => TablesText::display($sheet->title)]),
+			'rows' => ['inFile' => $rows->total(), 'toAdd' => count($rows->added), 'toSkip' => count($rows->skipped), 'withoutData' => $rows->blank, 'inTable' => $target->total],
+			'columns' => self::columns($columns, $table->columns),
 			'ignored' => $columns->ignored,
 			'notFilled' => $columns->empty,
-			'sample' => self::sample($rows, $target->columns),
+			'sample' => self::sample($rows, $table->columns),
 			'skipped' => self::skipped($rows),
-			'differences' => self::differences($rows, $target->columns),
-			'notes' => [...self::notes($rows), ...self::sharedNotes($audience, $target->ownedByCaller)],
+			'differences' => self::differences($rows, $table->columns),
+			'notes' => [...self::notes($rows), ...self::sharedNotes($target->audience, $table->ownedByCaller)],
 			'message' => ImportMessages::plan(),
 			'recoverable' => false,
 			PlanState::ARGUMENT => $state,
 			'notice' => TablesMessages::UNTRUSTED_NOTICE,
-		] + ($audience['shared'] ? ['shared' => true] : []) + ($warnings === [] ? [] : ['warnings' => $warnings]));
+		] + ($target->audience['shared'] ? ['shared' => true] : []) + ($warnings === [] ? [] : ['warnings' => $warnings]));
+	}
+
+	/**
+	 * The last look at the table, right before the rows enter.
+	 *
+	 * @param ImportDecision $decision approved import
+	 * @param string $userId authenticated user UID
+	 * @return bool whether the table, its columns, its rows and who else has it are still the ones of the plan
+	 */
+	public function isCurrent(ImportDecision $decision, string $userId): bool {
+		return $this->targets->read($decision->tableId, $userId)->state() === $decision->target->state();
 	}
 
 	/** @param ImportRows $rows lines @param int $limit most entries @return list<array{line:int, reason:string}> the first lines left out */
@@ -143,7 +140,6 @@ final class ImportPlan {
 		return array_map(static fn (string $message): array => ['message' => $message], array_values(array_filter([
 			$rows->skipped === [] ? null : ImportMessages::willSkip(count($rows->skipped)),
 			$rows->changed === [] && $rows->emptied === [] ? null : ImportMessages::willDiffer(),
-			$rows->formulas === 0 ? null : ImportMessages::formulas($rows->formulas),
 		])));
 	}
 

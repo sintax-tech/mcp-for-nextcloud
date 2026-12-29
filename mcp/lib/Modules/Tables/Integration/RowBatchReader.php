@@ -15,6 +15,8 @@ use OCA\Mcp\Modules\Tables\Writing\{RowAccessRevoked, RowValueConflict, RowWrite
 class RowBatchReader {
 	/** Error of the Tables validators for a value they do not take. */
 	private const REFUSED = 'OCA\\Tables\\Errors\\BadRequestError';
+	/** Column::TYPE_META_ID: the id of the row, as a column to sort by. */
+	private const ROW_ID = -1;
 
 	/** @param TablesServices $services native readers; a list needs ones that remember nothing, see {@see FreshTablesServices} */
 	public function __construct(private TablesServices $services) {
@@ -57,6 +59,33 @@ class RowBatchReader {
 			}
 		}
 		return $total;
+	}
+
+	/** @param int $tableId table whose rows the user may read @param non-empty-list<int> $columnIds its columns @param string $userId authenticated user UID @return int id of the newest row, 0 when there is none */
+	public function newest(int $tableId, array $columnIds, string $userId): int {
+		return $this->latest($tableId, $columnIds, 1, $userId)[0]['id'] ?? 0;
+	}
+
+	/**
+	 * The rows that came after one, for what Tables only counts. Call {@see self::assertReadable()} or {@see self::total()} first.
+	 *
+	 * @param int $tableId table whose rows the user may read
+	 * @param non-empty-list<int> $columnIds columns to read
+	 * @param int $after id of the last row known before
+	 * @param int $limit most rows to look at
+	 * @param string $userId authenticated user UID
+	 * @return list<array{id:int, own:bool, values:array<int, mixed>}> in the order they were added, whether the user added each one, and its values by column id
+	 */
+	public function addedAfter(int $tableId, array $columnIds, int $after, int $limit, string $userId): array {
+		return array_reverse(array_values(array_filter($this->latest($tableId, $columnIds, $limit, $userId), static fn (array $row): bool => $row['id'] > $after)));
+	}
+
+	/** @param int $tableId table @param non-empty-list<int> $columnIds columns to read @param int $limit most rows @param string $userId authenticated user UID @return list<array{id:int, own:bool, values:array<int, mixed>}> the newest rows first */
+	private function latest(int $tableId, array $columnIds, int $limit, string $userId): array {
+		$mapper = $this->services->rowMapper($userId);
+		$rows = TablesCalls::run(static fn (): array => (array)$mapper->findAll($columnIds, $tableId, $limit, null, null, [['columnId' => self::ROW_ID, 'mode' => 'DESC']], $userId));
+		return array_map(static fn (object $row): array => ['id' => (int)$row->getId(), 'own' => (string)$row->getCreatedBy() === $userId,
+			'values' => array_column((array)$row->getData(), 'value', 'columnId')], array_values($rows));
 	}
 
 	/**

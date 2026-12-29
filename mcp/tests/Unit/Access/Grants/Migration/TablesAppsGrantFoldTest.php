@@ -75,7 +75,7 @@ final class TablesAppsGrantFoldTest extends TestCase {
 		$expected = [
 			'forms_settings' => ['forms', 'settings'], 'deck_share' => ['deck', 'share'], 'forms_share' => ['forms', 'share'],
 			'deck_boards' => ['deck', 'boards'], 'forms_link' => ['forms', 'link'], 'tables_delete' => ['tables', 'delete'],
-			'forms_delete' => ['forms', 'delete'], 'tables_apps' => ['tables', 'apps'],
+			'forms_delete' => ['forms', 'delete'], 'tables_apps' => ['tables', 'apps'], 'tables_import' => ['tables', 'import_file'],
 		];
 		self::assertSame(array_map(static fn (string $notice): string => '1.8.0-' . str_replace('_', '-', $notice),
 			array_keys($expected)), $rig->runner->run($folds));

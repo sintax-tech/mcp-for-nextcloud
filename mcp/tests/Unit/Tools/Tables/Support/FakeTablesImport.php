@@ -11,14 +11,17 @@ use OCA\Tables\Errors\BadRequestError;
 
 /**
  * What the import adds to {@see FakeTablesWriteApp}: the parsers of each column type and ImportService::importV2(), which
- * reads the file by its path and creates row after row, in the order and with the counters of the pinned source.
+ * takes a file it was sent and creates row after row, in the order and with the counters of the pinned source.
  */
 trait FakeTablesImport {
-	/** @var \Closure(string): string|null bytes of a file of the user, by path */
+	/** @var \Closure(string): string|null bytes of a file sent to Tables, by name */
 	public ?\Closure $files = null;
 
 	/** @var \Closure(int): void|null runs before each line of the file, with its number, as somebody else acting meanwhile */
 	public ?\Closure $beforeLine = null;
+
+	/** Who adds the rows of an import. */
+	private string $creator = 'alice';
 
 	/** @var array<string, int> added to the numbers Tables reports */
 	public array $miscount = [];
@@ -49,14 +52,15 @@ trait FakeTablesImport {
 	}
 
 	/** @param array<int, array{action:string, existColumn?:array{id:int}}> $config where each column goes @return object ImportStats */
-	private function importV2(string $userId, string $type, string $path, ?int $tableId, ?int $viewId, bool $create, array $config): object {
-		$file = tempnam(sys_get_temp_dir(), 'tables') . '.' . pathinfo($path, PATHINFO_EXTENSION);
-		file_put_contents($file, ($this->files)($path));
+	private function importV2(string $userId, string $type, string $name, ?int $tableId, ?int $viewId, bool $create, array $config): object {
+		$file = tempnam(sys_get_temp_dir(), 'tables') . '.' . pathinfo($name, PATHINFO_EXTENSION);
+		file_put_contents($file, $type === 'app_file' ? ($this->files)($name) : throw new \LogicException('the file of the user must not be opened again'));
 		$sheet = ('OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\IOFactory')::createReaderForFile($file)->load($file)->getActiveSheet();
 		unlink($file);
 		$columns = array_map(fn (array $choice): ?array => $choice['action'] === 'exist' ? $this->columns[$choice['existColumn']['id']] : null, $config);
 		$stats = ['foundColumnsCount' => count(array_filter($columns)), 'matchingColumnsCount' => count(array_filter($columns)), 'createdColumnsCount' => 0,
 			'insertedRowsCount' => 0, 'updatedRowsCount' => 0, 'errorsParsingCount' => 0, 'errorsCount' => 0];
+		$this->creator = $userId;
 		foreach ($sheet->getRowIterator(2) as $line => $row) {
 			if ($line === 1) {
 				continue;
@@ -66,10 +70,11 @@ trait FakeTablesImport {
 			}
 			try {
 				$stats['insertedRowsCount'] += $this->importLine($row, $columns, $tableId, $userId, $stats['errorsParsingCount']) ? 1 : 0;
-			} catch (BadRequestError|\TypeError) {
+			} catch (\Throwable) {
 				$stats['errorsCount']++;
 			}
 		}
+		$this->creator = 'alice';
 		foreach ($this->miscount as $name => $difference) {
 			$stats[$name] += $difference;
 		}

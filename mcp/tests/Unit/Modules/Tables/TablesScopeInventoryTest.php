@@ -103,7 +103,7 @@ final class TablesScopeInventoryTest extends TestCase {
 				$entries++;
 			}
 		}
-		$this->assertSame(43, $entries);
+		$this->assertSame(44, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
 		$source = $resolver->get(NativeTables::class);
 		$this->assertInstanceOf(Native\TablesScopeResources::class, $source);

@@ -8,17 +8,19 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
 use OCA\Mcp\Mcp\Batch\BatchMessages;
-use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanCard, PlanChanged, PlanRenderer};
-use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
+use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanCard, PlanRenderer};
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Tables\Presentation\{DeletionMessages, ImportMessages, ImportRefusals, RowBatchMessages, RowWriteMessages, TablesMessages};
 use OCA\Mcp\Modules\Tables\Tools\ImportFile;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
-use OCA\Mcp\Tests\Unit\Tools\Tables\Support\{FakeTablesWriteApp, ImportRig, TablesHandlers, TablesScene, WriteScene};
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\{FakeTablesWriteApp, ImportCalls, ImportRig, TablesHandlers, TablesScene, WriteScene};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** tables_import_file: what the plan says Tables will do, that it then does just that once, and what is said when it does not. */
 final class ImportFileTest extends TestCase {
+	use ImportCalls;
+
 	private const FILE = '/Docs/events.csv';
 	private const ARGUMENTS = ['table_id' => 1, 'path' => self::FILE];
 	private const CSV = "Title,Amount,Due,Room\nGamma,25,2026-12-01,A\nDelta,30,2026-12-02,B\n";
@@ -45,7 +47,7 @@ final class ImportFileTest extends TestCase {
 		$this->assertSame([5, 6], $this->app->rowIds(1), 'the plan writes nothing');
 		$this->assertSame([], $this->app->callsOf('ImportService', 'importV2'));
 		$this->assertSame(['tableId' => 1, 'url' => TablesScene::BASE . '#/table/1', 'title' => 'Table 1'], $plan['target']);
-		$this->assertSame(['path' => self::FILE, 'size' => strlen(self::CSV), 'etag' => md5(self::CSV)], $plan['file']);
+		$this->assertSame(['path' => self::FILE, 'size' => strlen(self::CSV), 'etag' => md5(self::CSV), 'sha256' => hash('sha256', self::CSV)], $plan['file']);
 		$this->assertSame(['inFile' => 2, 'toAdd' => 2, 'toSkip' => 0, 'withoutData' => 0, 'inTable' => 2], $plan['rows']);
 		$this->assertSame(['A' => 'Title', 'B' => 'Amount', 'C' => 'Due'], array_column($plan['columns'], 'column', 'letter'));
 		$this->assertSame([['letter' => 'D', 'title' => 'Room', 'reason' => ImportMessages::unknownColumn()]], $plan['ignored']);
@@ -57,10 +59,13 @@ final class ImportFileTest extends TestCase {
 
 		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
 		$this->assertSame(['total' => 2, 'applied' => 2, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 0], $receipt['batch']);
-		$this->assertSame([2, 4, false, [ImportMessages::noUndo()]], [$receipt['rowsAdded'], $receipt['rowsInTable'], $receipt['recoverable'], $receipt['notes']]);
+		$this->assertSame([2, 4, false, [ImportMessages::noUndo()]], [$receipt['rowsCounted'], $receipt['rowsInTable'], $receipt['recoverable'], $receipt['notes']]);
 		$this->assertArrayNotHasKey('failed', $receipt);
 		$this->assertSame([[11 => 'Gamma', 12 => 25.0, 18 => '2026-12-01'], [11 => 'Delta', 12 => 30.0, 18 => '2026-12-02']], $this->added());
-		$this->assertSame([['alice', 'user_file', self::FILE, 1, null, false, [
+		$this->assertCount(1, $rig->data->made);
+		$this->assertMatchesRegularExpression('/^mcp_1_[0-9a-f]{32}\.csv$/', $rig->data->made[0]);
+		$this->assertSame([], $rig->data->files, 'the copy for Tables is gone');
+		$this->assertSame([['alice', 'app_file', $rig->data->made[0], 1, null, false, [
 			['action' => 'exist', 'existColumn' => ['id' => 11, 'label' => 'Title']], ['action' => 'exist', 'existColumn' => ['id' => 12, 'label' => 'Amount']],
 			['action' => 'exist', 'existColumn' => ['id' => 18, 'label' => 'Due']], ['action' => 'ignore']]]], $this->app->callsOf('ImportService', 'importV2'));
 		$this->assertSame([['alice', 'tables', 'import_file', ['1']]], $rig->asked);
@@ -74,16 +79,16 @@ final class ImportFileTest extends TestCase {
 		$this->app->withColumn(['id' => 24, 'tableId' => 1, 'title' => 'Share', 'type' => 'number', 'subtype' => '', 'numberSuffix' => '%'])->grant('alice', 'table', 2, 'read');
 		$rig = $this->rig(ImportRig::xlsx([
 			['Title', 'Due', 'Share', 'Status', 'Tags', 'Done', 'Ref', 'Notes'],
-			['Gamma', ['v' => 46000, 'date' => true, 'text' => '09/12/2025'], ['v' => 0.25, 'text' => '25%'], 'Closed', 'Blue, red', true, 'Hall', ['v' => '=1+2', 'formula' => true, 'text' => '3']],
+			['Gamma', ['v' => 46000, 'date' => true, 'text' => '09/12/2025'], ['v' => 0.25, 'text' => '25%'], 'Closed', 'Blue, red', true, 'Hall', 'A = B'],
 		]), $path = '/Docs/events.xlsx');
 		$plan = $rig->preview->preview(['path' => $path] + self::ARGUMENTS, 'alice');
 		$this->assertSame('Sheet 1', $plan['file']['sheet']);
-		$this->assertSame(['Gamma', '2025-12-09', '25 %', 'Closed', 'Blue, red', ImportMessages::yes(), 'Hall', '=1+2'], array_column($plan['sample'][0]['cells'], 'value'));
+		$this->assertSame(['Gamma', '2025-12-09', '25 %', 'Closed', 'Blue, red', ImportMessages::yes(), 'Hall', 'A = B'], array_column($plan['sample'][0]['cells'], 'value'));
 		$this->assertSame([], $plan['differences']);
-		$this->assertSame([['message' => ImportMessages::formulas(1)]], $plan['warnings']);
+		$this->assertArrayNotHasKey('warnings', $plan);
 		$receipt = self::json($rig->handler->handle(self::confirmed($plan, $path), 'alice'));
 		$this->assertSame(1, $receipt['batch']['applied']);
-		$this->assertSame([[11 => 'Gamma', 18 => '2025-12-09', 24 => 25.0, 13 => 2, 15 => [1, 10], 16 => 'true', 21 => 7, 22 => '=1+2']], $this->added());
+		$this->assertSame([[11 => 'Gamma', 18 => '2025-12-09', 24 => 25.0, 13 => 2, 15 => [1, 10], 16 => 'true', 21 => 7, 22 => 'A = B']], $this->added());
 	}
 
 	/** @return void a number is shown with the decimals every reading of the column gives, and counts as changed when that drops some */
@@ -122,7 +127,7 @@ final class ImportFileTest extends TestCase {
 
 	/** @return void a blank line that Tables counts as an error of a mandatory column is neither a row nor a surprise */
 	public function testABlankLineIsNoRow(): void {
-		$rig = $this->rig("Title,Amount\nGamma,1\n,\n,0\nDelta,2\n");
+		$rig = $this->rig("Title,Amount\nGamma,1\n,\n,\nDelta,2\n");
 		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
 		$this->assertSame([2, 2, 0, 2], [$plan['rows']['inFile'], $plan['rows']['toAdd'], $plan['rows']['toSkip'], $plan['rows']['withoutData']]);
 		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
@@ -252,7 +257,7 @@ final class ImportFileTest extends TestCase {
 		$request = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
 		$this->assertSame(['shared', ImportMessages::sharedOwn()], [$request['scope'], $request['message']]);
 		$this->assertSame([5, 6], $this->app->rowIds(1));
-		$this->assertSame(2, self::json($rig->handler->handle(self::confirmed($plan) + ['confirm_shared' => true], 'alice'))['rowsAdded']);
+		$this->assertSame(2, self::json($rig->handler->handle(self::confirmed($plan) + ['confirm_shared' => true], 'alice'))['rowsCounted']);
 
 		$this->app->unknownAudience = 'shares';
 		$unknown = $rig->preview->preview(self::ARGUMENTS, 'alice');
@@ -260,21 +265,19 @@ final class ImportFileTest extends TestCase {
 		$this->assertContains(DeletionMessages::audienceIncomplete(), $unknown['notes']);
 	}
 
-	/** @return void a grant taken back, a time that is over, a busy table, a file that changed at the last moment and a missing service import nothing */
+	/** @return void a grant taken back, a server without room for the copy and a missing service import nothing */
 	public function testNothingStartsWhenTheLastChecksFail(): void {
 		$cases = [
 			RowBatchMessages::accessChanged() => static fn (ImportRig $rig) => $rig->admits = false,
-			CommonMessages::conflict() => static fn (ImportRig $rig) => $rig->beforeHold = static function () use ($rig): void {
-				$rig->files[self::FILE] .= 'x';
-			},
 			ImportMessages::notStarted() => static fn (ImportRig $rig) => $rig->serviceMissing = true,
+			ImportMessages::notStarted() . ' ' => static fn (ImportRig $rig) => $rig->data->full = true,
 		];
 		foreach ($cases as $message => $arrange) {
 			$rig = $this->rig(self::CSV);
 			$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
 			$arrange($rig);
-			$this->assertSame($message, $this->refusal(fn () => $rig->handler->handle(self::confirmed($plan), 'alice')));
-			$this->assertSame([], $rig->held);
+			$this->assertSame(trim($message), $this->refusal(fn () => $rig->handler->handle(self::confirmed($plan), 'alice')));
+			$this->assertSame([[], [], $plan['plan_state']], [$rig->held, $rig->data->files, $rig->preview->preview(self::ARGUMENTS, 'alice')['plan_state']], 'the approval is still good');
 		}
 		$this->assertSame([5, 6], $this->app->rowIds(1));
 	}
@@ -292,38 +295,6 @@ final class ImportFileTest extends TestCase {
 		}
 		$this->assertCount(1, $this->app->callsOf('ImportService', 'importV2'));
 		$this->assertSame([], $rig->held);
-	}
-
-	/** @return void numbers other than the plan expected name no line, and a file that changed meanwhile confirms none */
-	public function testAResultOtherThanThePlanIsNotExplainedAway(): void {
-		$rig = $this->rig(self::CSV);
-		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
-		$this->app->miscount = ['insertedRowsCount' => -1, 'errorsCount' => 1];
-		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
-		$this->assertSame(['total' => 2, 'applied' => 1, 'failed' => 1, 'uncertain' => 0, 'not_attempted' => 0], $receipt['batch']);
-		$this->assertArrayNotHasKey('failed', $receipt);
-		$this->assertContains(ImportMessages::linesUnknown(), $receipt['notes']);
-		$this->assertContains(ImportMessages::totalDiffers(), $receipt['notes']);
-
-		$this->app->miscount = ['insertedRowsCount' => -1];
-		$silent = $this->rig(self::CSV);
-		$plan = $silent->preview->preview(self::ARGUMENTS, 'alice');
-		$this->assertSame(['total' => 2, 'applied' => 1, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 0], self::json($silent->handler->handle(self::confirmed($plan), 'alice'))['batch']);
-
-		$this->app->miscount = ['updatedRowsCount' => 1];
-		$updated = $this->rig(self::CSV);
-		$plan = $updated->preview->preview(self::ARGUMENTS, 'alice');
-		$this->assertContains(ImportMessages::unexpected(), self::json($updated->handler->handle(self::confirmed($plan), 'alice'))['notes']);
-
-		$this->app->miscount = [];
-		$moved = $this->rig(self::CSV);
-		$plan = $moved->preview->preview(self::ARGUMENTS, 'alice');
-		$this->app->beforeLine = static function (int $line) use ($moved): void {
-			$moved->files[self::FILE] = 'other';
-		};
-		$receipt = self::json($moved->handler->handle(self::confirmed($plan), 'alice'));
-		$this->assertSame(['total' => 2, 'applied' => 0, 'failed' => 0, 'uncertain' => 2, 'not_attempted' => 0], $receipt['batch']);
-		$this->assertContains(ImportMessages::fileChangedDuring(), $receipt['notes']);
 	}
 
 	/** @return void a confirmation without the state of a plan, and a call that ran out of time, do nothing */
@@ -355,48 +326,5 @@ final class ImportFileTest extends TestCase {
 		$this->app->titles = [];
 		$this->assertFalse($chat($this->rig("Title,Amount\nGamma,1\n")->preview->preview(self::ARGUMENTS, 'alice')));
 		$this->assertTrue($chat($this->rig("Title,Amount\n\"Gamma  two\",1\n")->preview->preview(self::ARGUMENTS, 'alice')), 'the card cannot show two spaces');
-	}
-
-	/** @param string $content bytes @param string $path file @return ImportRig the tool for alice, with that file */
-	private function rig(string $content, string $path = self::FILE): ImportRig {
-		$rig = ImportRig::of($this, $this->app);
-		$rig->files = [$path => $content];
-		return $rig;
-	}
-
-	/** @param array<string, mixed> $plan approved plan @param string $path file @return array<string, mixed> its confirmation */
-	private static function confirmed(array $plan, string $path = self::FILE): array {
-		return ['path' => $path, 'confirm' => true, 'plan_state' => $plan['plan_state']] + self::ARGUMENTS;
-	}
-
-	/** @return list<array<int, mixed>> values of the rows that were not in the scene */
-	private function added(): array {
-		return array_map(fn (int $id): array => $this->app->row(1, $id)['data'], array_values(array_diff($this->app->rowIds(1), [5, 6])));
-	}
-
-	/** @param callable(): mixed $call confirmed call @param string $why what changed @return array<string, mixed> the new plan */
-	private function assertChanged(callable $call, string $why): array {
-		try {
-			$call();
-		} catch (PlanChanged $changed) {
-			return $changed->plan;
-		}
-		$this->fail($why);
-	}
-
-	/** @param callable(): mixed $call call to refuse @return string its message */
-	private function refusal(callable $call): string {
-		try {
-			$call();
-		} catch (ToolFailure|\InvalidArgumentException $refusal) {
-			$this->assertNotInstanceOf(UncertainWriteFailure::class, $refusal);
-			return $refusal->getMessage();
-		}
-		$this->fail('the call was not refused');
-	}
-
-	/** @param array<string, mixed> $answer MCP answer @return array<string, mixed> its text, decoded */
-	private static function json(array $answer): array {
-		return json_decode($answer['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 	}
 }

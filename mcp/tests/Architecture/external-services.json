@@ -5,6 +5,7 @@
 	"OCP\\IUserSession",
 	"Psr\\Log\\LoggerInterface",
 	"OCP\\Files\\IRootFolder",
+	"OCP\\Files\\AppData\\IAppDataFactory",
 	"OCP\\Files\\IMimeTypeDetector",
 	"OCP\\Config\\IUserConfig",
 	"OCP\\IDBConnection",

@@ -85,6 +85,11 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Office/OfficePackages.php#file:file_put_contents:1' => 'temporary: ITempManager local zip of an OOXML package being read or rewritten, not a Files node',
 			'Modules/Files/Office/OfficePackages.php#rewrite:copy:1' => 'temporary: PHP copy() of the package temp file into another ITempManager file, not a Files node',
 			'Modules/Tables/Integration/SheetReader.php#read:file_put_contents:1' => 'temporary: ITempManager local copy of the sheet to read, not a Files node',
+			'Modules/Tables/Integration/CsvText.php#lines:fopen:1' => 'temporary: php://memory stream over the bytes of a CSV, not a Files node',
+			'Modules/Tables/Integration/CsvText.php#lines:fwrite:1' => 'temporary: fills that php://memory stream, not a Files node',
+			'Modules/Tables/Integration/ImportCopy.php#folder:newfolder:1' => 'directory: app data folder "import" of the Tables app, which no user reaches, not Files',
+			'Modules/Tables/Integration/ImportCopy.php#with:newfile:1' => 'temporary: app data copy of the approved bytes for the import of Tables, removed after it, not Files',
+			'Modules/Tables/Integration/ImportCopy.php#with:putcontent:1' => 'temporary: the bytes of that copy, not Files',
 			'Modules/Mail/Extraction/MailAttachmentDocument.php#text:file_put_contents:1' => 'temporary: ITempManager local zip of a mail attachment, not a Files node',
 			'Modules/Mail/Integration/MailMoveStore.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAnotherGenerationNeverMovesAMessage',
 			'Modules/Mail/Moving/MoveMessageHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAConfirmedCallMovesOnTheCheckedSelection',
@@ -144,7 +149,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(39, $literals);
-		self::assertCount(64, array_diff($calls, $literals));
+		self::assertCount(69, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

@@ -19,7 +19,7 @@ final class ServerPublicApiFixtures {
 	public const CLASSES = ['OC\\Files\\Filesystem', 'OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
 		'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent',
 		'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse', 'OCP\\IMemcache',
-		'OCP\\Defaults', 'OCP\\Files\\SimpleFS\\ISimpleFile', 'OCA\\Theming\\ImageManager',
+		'OCP\\Defaults', 'OCP\\Files\\SimpleFS\\ISimpleFile', 'OCP\\Files\\SimpleFS\\ISimpleFolder', 'OCP\\Files\\AppData\\IAppDataFactory', 'OCA\\Theming\\ImageManager',
 		'OCP\\Files\\Storage\\IStorage', 'OCP\\Files\\Storage\\ILockingStorage', 'OCP\\Files\\Cache\\ICache', 'OCP\\Files\\Cache\\IUpdater', 'OCP\\IPhoneNumberUtil',
 		'OCP\\AppFramework\\OCS\\OCSBadRequestException', 'OCP\\AppFramework\\OCS\\OCSForbiddenException', 'OCP\\AppFramework\\OCS\\OCSNotFoundException',
 		'OCP\\Activity\\IManager', 'OCP\\Activity\\IEvent', 'OCP\\Activity\\IProvider', 'OCP\\Activity\\IFilter', 'OCP\\Activity\\ISetting', 'OCP\\Activity\\ActivitySettings', 'OCP\\Activity\\Exceptions\\UnknownActivityException'];

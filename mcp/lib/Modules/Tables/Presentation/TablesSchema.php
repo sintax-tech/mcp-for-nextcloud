@@ -29,14 +29,15 @@ final class TablesSchema {
 	 * @param list<string> $requires lazy installation capabilities
 	 * @param array<string,string> $descriptionHints guidance keyed by a sibling tool that must be visible
 	 * @param list<string>|null $grantAnyOf Alternative grants instead of the default operation.
-	 * @param list<string> $grantAllOf Further operations of the module that must be granted too.
+	 * @param list<string> $grantAllOf Tables grants that are all needed
+	 * @param array<string, string> $moduleGrantsAnyOf grants of other modules, at least one of them needed
 	 * @return ToolDefinition the closed Tables definition
 	 */
-	public static function definition(string $name, string $description, array $properties, string $operation = 'read', array $required = [], bool $destructive = false, array $requires = [], array $descriptionHints = [], ?array $grantAnyOf = null, array $grantAllOf = []): ToolDefinition {
+	public static function definition(string $name, string $description, array $properties, string $operation = 'read', array $required = [], bool $destructive = false, array $requires = [], array $descriptionHints = [], ?array $grantAnyOf = null, array $grantAllOf = [], array $moduleGrantsAnyOf = []): ToolDefinition {
 		$schema = ['type' => 'object', 'properties' => $properties === [] ? new \stdClass() : $properties, 'additionalProperties' => false];
 		return new ToolDefinition(name: $name, module: TablesModule::MODULE, operation: $operation, description: $description,
 			inputSchema: $schema + ($required === [] ? [] : ['required' => $required]), app: TablesServices::APP_ID, destructiveHint: $destructive,
-			requires: $requires, descriptionHints: $descriptionHints, grantAnyOf: $grantAnyOf, grantAllOf: $grantAllOf);
+			requires: $requires, descriptionHints: $descriptionHints, grantAnyOf: $grantAnyOf, grantAllOf: $grantAllOf, moduleGrantsAnyOf: $moduleGrantsAnyOf);
 	}
 
 	/**

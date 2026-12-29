@@ -8,27 +8,30 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Tables\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Importing\SheetData;
+use OCA\Mcp\Modules\Tables\Importing\{ImportColumns, SheetData};
 use OCA\Mcp\Modules\Tables\Presentation\ImportRefusals;
 use OCP\ITempManager;
 
 /**
  * Reads a CSV or XLSX file with the spreadsheet library Tables carries, the one its import uses, so the plan and the
  * import read the same sheet and the same values. The size of the file, of what an XLSX expands to and of its sheets
- * is checked before the library builds a single cell.
+ * is checked before the library builds a single cell, and the grid Tables would go through before one is read. No formula
+ * is ever calculated: Tables calculates some of them during the import, so a sheet with one is refused.
  */
-class SheetReader {
+final class SheetReader {
 	/** Largest file, in bytes. */
 	public const MAX_BYTES = 2 * 1024 * 1024;
-	/** Largest total of the expanded parts of an XLSX, in bytes. */
-	public const MAX_EXPANDED = 16 * 1024 * 1024;
-	/** Most cells of all sheets together, empty ones included. */
-	public const MAX_CELLS = 50_000;
 
 	private const FACTORY = 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\IOFactory';
+	private const COORDINATES = 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Coordinate';
+	/** DataType::TYPE_FORMULA. */
+	private const FORMULA = 'f';
 	private const DATES = 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\Date';
 	/** @var array<string, string> the reader Tables must choose for each accepted extension */
 	private const READERS = ['csv' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv', 'xlsx' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx'];
+	/** Columns of a sheet, and what may separate the ones of a CSV. */
+	private const MAX_COLUMNS = 16_384;
+	private const DELIMITERS = [',', ';', "\t", '|'];
 	/** Marks a text file may start with, by which the library knows its encoding. */
 	private const ENCODING_MARKS = ["\xEF\xBB\xBF", "\xFF\xFE", "\xFE\xFF", "\x00\x00\xFE\xFF"];
 
@@ -66,7 +69,7 @@ class SheetReader {
 			if (file_put_contents($path, $content) !== strlen($content)) {
 				throw new ToolFailure(ImportRefusals::unreadable());
 			}
-			return $this->open($path, $extension);
+			return $this->open($path, $extension, $content);
 		} catch (ToolFailure $refusal) {
 			throw $refusal;
 		} catch (\Throwable $failure) {
@@ -76,10 +79,10 @@ class SheetReader {
 		}
 	}
 
-	/** @param string $path temporary copy @param string $extension its accepted extension @return SheetData the sheet */
-	private function open(string $path, string $extension): SheetData {
+	/** @param string $path temporary copy @param string $extension its accepted extension @param string $content its bytes @return SheetData the sheet */
+	private function open(string $path, string $extension, string $content): SheetData {
 		if ($extension === 'xlsx') {
-			self::assertExpanded($path);
+			SheetArchive::check($path);
 		}
 		$reader = (self::FACTORY)::createReaderForFile($path);
 		if (!is_a($reader, self::READERS[$extension])) {
@@ -89,20 +92,25 @@ class SheetReader {
 		foreach ($reader->listWorksheetInfo($path) as $sheet) {
 			$cells += (int)$sheet['totalRows'] * max(1, (int)$sheet['totalColumns']);
 		}
-		if ($cells > self::MAX_CELLS) {
+		if ($cells > SheetArchive::MAX_CELLS) {
 			throw new ToolFailure(ImportRefusals::tooManyCells());
 		}
 		$book = $reader->load($path);
 		try {
 			$sheet = $book->getActiveSheet();
-			return self::sheet($sheet, $extension === 'xlsx' ? (string)$sheet->getTitle() : '');
+			// Tables goes through every cell up to the last formatted column, whether it exists or not.
+			if ((int)$sheet->getHighestRow() * (int)(self::COORDINATES)::columnIndexFromString($sheet->getHighestColumn()) > SheetArchive::MAX_CELLS) {
+				throw new ToolFailure(ImportRefusals::tooManyCells());
+			}
+			return $extension === 'xlsx' ? self::sheet($sheet, (string)$sheet->getTitle(), [])
+				: self::sheet($sheet, '', CsvText::lines($content, (string)$reader->getDelimiter()));
 		} finally {
 			$book->disconnectWorksheets();
 		}
 	}
 
-	/** @param object $sheet native worksheet @param string $title name shown for it @return SheetData its cells */
-	private static function sheet(object $sheet, string $title): SheetData {
+	/** @param object $sheet native worksheet @param string $title name shown for it @param array<int, list<string|null>> $written text of each cell by line, when the file has it @return SheetData its cells @throws ToolFailure for a formula */
+	private static function sheet(object $sheet, string $title, array $written): SheetData {
 		$header = [];
 		$rows = [];
 		foreach ($sheet->getRowIterator() as $row) {
@@ -115,50 +123,42 @@ class SheetReader {
 			}
 			foreach ($cells as $cell) {
 				$column++;
+				if ($cell?->getDataType() === self::FORMULA) {
+					throw new ToolFailure(ImportRefusals::formula(ImportColumns::letter($column) . $line));
+				}
 				$value = $cell?->getValue();
 				if ($line === 1) {
 					$header[] = $value === null ? null : (string)$value;
 				} elseif ($value !== null) {
-					$rows[$line][$column] = self::cell($cell, $value);
+					$rows[$line][$column] = self::cell($cell, $value, $written[$line][$column] ?? null);
 				}
 			}
 		}
 		return new SheetData($title, $header, $rows);
 	}
 
-	/** @param object $cell native cell @param mixed $value its value @return array{value:int|float|string|bool, text:string|null, formula:bool, date:bool} */
-	private static function cell(object $cell, mixed $value): array {
-		$formula = (bool)$cell->isFormula();
+	/** @param object $cell native cell without a formula @param mixed $value its value @param string|null $written its text in a CSV @return array{value:int|float|string|bool, text:string|null, date:bool} */
+	private static function cell(object $cell, mixed $value, ?string $written): array {
 		try {
 			$text = (string)$cell->getFormattedValue();
 		} catch (\Throwable) {
 			$text = null;
 		}
-		return ['value' => is_scalar($value) ? $value : (string)$value, 'text' => $text, 'formula' => $formula,
-			'date' => !$formula && is_numeric($value) && (bool)(self::DATES)::isDateTime($cell)];
+		// A number of a CSV is shown by the library as it reads it, so "1.50" would already look like 1.5 here.
+		if ((is_int($value) || is_float($value)) && is_numeric($written) && (float)$written === (float)$value) {
+			$text = $written;
+		}
+		return ['value' => is_scalar($value) ? $value : (string)$value, 'text' => $text, 'date' => is_numeric($value) && (bool)(self::DATES)::isDateTime($cell)];
 	}
 
-	/** @param string $path XLSX @throws ToolFailure when it is no archive, or would expand beyond the limit */
-	private static function assertExpanded(string $path): void {
-		$zip = new \ZipArchive();
-		if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
-			throw new ToolFailure(ImportRefusals::unreadable());
-		}
-		try {
-			$total = 0;
-			for ($index = 0; $index < $zip->numFiles; $index++) {
-				$total += (int)($zip->statIndex($index)['size'] ?? 0);
-				if ($total > self::MAX_EXPANDED) {
-					throw new ToolFailure(ImportRefusals::tooLarge());
-				}
-			}
-		} finally {
-			$zip->close();
-		}
-	}
-
-	/** @param string $content CSV @throws ToolFailure when Tables would read its letters wrong: without a mark it takes the text as UTF-8 */
+	/** @param string $content CSV @throws ToolFailure when a line has more columns than a sheet, or Tables would read its letters wrong: without a mark it takes the text as UTF-8 */
 	private static function assertText(string $content): void {
+		for ($start = 0, $length = strlen($content); $start < $length; $start += $line + 1) {
+			$line = strcspn($content, "\n", $start);
+			if ($line >= self::MAX_COLUMNS && max(array_map(static fn (string $delimiter): int => substr_count($content, $delimiter, $start, $line), self::DELIMITERS)) >= self::MAX_COLUMNS) {
+				throw new ToolFailure(ImportRefusals::tooManyCells());
+			}
+		}
 		foreach (self::ENCODING_MARKS as $mark) {
 			if (str_starts_with($content, $mark)) {
 				return;
@@ -170,7 +170,7 @@ class SheetReader {
 	}
 
 	/** @param string $name file name @return string its extension, in lower case */
-	private static function extension(string $name): string {
+	public static function extension(string $name): string {
 		return strtolower(pathinfo($name, PATHINFO_EXTENSION));
 	}
 }

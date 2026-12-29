@@ -149,6 +149,14 @@
       "lib/public/Activity/Exceptions/UnknownActivityException.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/Exceptions/UnknownActivityException.php",
         "sha256": "0f1e4f8915b2bb3b5c664f3252cc71d983c5f21f2a62242e5cd35f735066e68a"
+      },
+      "lib/public/Files/AppData/IAppDataFactory.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/AppData/IAppDataFactory.php",
+        "sha256": "6f8941fb4c568c14fbf13397f39d1d63e10564c46a959a207eabac60980a5d61"
+      },
+      "lib/public/Files/SimpleFS/ISimpleFolder.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/SimpleFS/ISimpleFolder.php",
+        "sha256": "a2649142f40a1bf186bdee7521fb66affbe801906e27d675231afd16c485e5c2"
       }
     }
   },
@@ -302,6 +310,14 @@
       "lib/public/Activity/Exceptions/UnknownActivityException.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/Exceptions/UnknownActivityException.php",
         "sha256": "0f1e4f8915b2bb3b5c664f3252cc71d983c5f21f2a62242e5cd35f735066e68a"
+      },
+      "lib/public/Files/AppData/IAppDataFactory.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/AppData/IAppDataFactory.php",
+        "sha256": "7192637f1f053c5b73f7c0a564c30eb9865ab667694f9fec49c38a09b804896c"
+      },
+      "lib/public/Files/SimpleFS/ISimpleFolder.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/SimpleFS/ISimpleFolder.php",
+        "sha256": "b20f4b07755effb91aea7b0cfb34cd49f2e2de998e4955c8a417a339409f8b1e"
       }
     }
   }

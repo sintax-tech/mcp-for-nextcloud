@@ -76,9 +76,10 @@ final class TablesRegistration implements ModuleRegistration {
 		// The plan of an import is built again right before it, so it must not remember what the first look saw.
 		$context->registerService(Import\ImportPlan::class, static function (ContainerInterface $c): Import\ImportPlan {
 			$fresh = $c->get(Native\FreshTablesServices::class);
-			return new Import\ImportPlan($c->get(TablesSessionGuard::class), $c->get(AttachmentFiles::class), $c->get(Native\SheetReader::class), self::columns($c, $fresh),
-				self::relations($c, $fresh), new Native\ImportValues($fresh), $c->get(Native\RowBatchReader::class), $c->get(Native\NodeAudience::class),
-				$c->get(Native\SchemaServices::class), $c->get(TablesLinks::class), $c->get(PlanState::class));
+			$targets = new Import\ImportTargets($c->get(TablesSessionGuard::class), self::columns($c, $fresh), $c->get(Native\RowBatchReader::class),
+				$c->get(Native\NodeAudience::class), $c->get(Import\ImportRuns::class), $c->get(Native\SchemaServices::class));
+			return new Import\ImportPlan($c->get(AttachmentFiles::class), $c->get(Native\SheetReader::class), $targets, self::relations($c, $fresh),
+				new Native\ImportValues($fresh), $c->get(TablesLinks::class), $c->get(PlanState::class));
 		});
 		$context->registerService(Native\SchemaGateway::class, static fn (ContainerInterface $c): Native\SchemaGateway => new Native\ScopedSchemaGateway(
 			new Native\SchemaGateway(), $c->get(TableScope::class), $c->get(TableReferences::class),

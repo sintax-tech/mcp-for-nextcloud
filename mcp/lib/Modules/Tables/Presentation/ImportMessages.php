@@ -18,7 +18,7 @@ final class ImportMessages {
 		. 'At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are '
 		. 'used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; '
 		. 'show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not '
-		. 'imported. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.';
+		. 'imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.';
 
 	/** Description of the path argument. */
 	public const PATH = 'Path of the CSV or XLSX file in the user\'s Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used.';
@@ -29,7 +29,7 @@ final class ImportMessages {
 	/** Guide note of the import. */
 	public const GUIDE_NOTE = 'tables_import_file adds the rows of a CSV or XLSX file that is in Files to a table, with one plan and one confirmation. '
 		. 'Use it instead of reading the file and creating its rows. Read to the user which columns are ignored, which rows are left out and '
-		. 'which values Tables stores differently: Tables reads "1,5" as 1, for example. If the answer is uncertain or never arrives, '
+		. 'which values Tables stores differently: Tables reads "1,5" as 1 and 00123 as 123, for example. If the answer is uncertain or never arrives, '
 		. 'look at the table first; importing the file again adds its rows twice.';
 
 	/** Prevents construction of these static messages. */
@@ -99,6 +99,9 @@ final class ImportMessages {
 	/** @return string why a row is left out */
 	public static function outOfRange(): string { return Translator::t('The number is outside the limits of the column.'); }
 
+	/** @return string why a line is left out: Tables skips a line whose only values are a zero or a no */
+	public static function onlyZero(): string { return Translator::t('Its only value is a zero or a no, and Tables takes such a line for an empty one.'); }
+
 	/** @param int $id row @return string a related row the file names by its number */
 	public static function relatedRow(int $id): string { return Translator::t('row %d', [$id]); }
 
@@ -115,11 +118,6 @@ final class ImportMessages {
 
 	/** @return string warning */
 	public static function willDiffer(): string { return Translator::t('Some values will not be stored as they are in the file. Check them before you agree.'); }
-
-	/** @param int $count cells @return string warning */
-	public static function formulas(int $count): string {
-		return Translator::n('%d cell has a formula. Tables imports the text of the formula, not its result.', '%d cells have a formula. Tables imports the text of the formula, not its result.', $count, [$count]);
-	}
 
 	/** @return string note */
 	public static function onlyAdds(): string { return Translator::t('Rows are only added. No existing row is changed and no column is created.'); }
@@ -154,13 +152,13 @@ final class ImportMessages {
 	public static function totals(int $before, int $after): string { return Translator::t('The table had %1$d rows before the import and has %2$d now.', [$before, $after]); }
 
 	/** @return string receipt note */
-	public static function fileChangedDuring(): string { return Translator::t('The file changed while Tables was reading it, so the new rows may not be the ones in the plan. Check them in the table.'); }
-
-	/** @return string receipt note */
 	public static function unexpected(): string { return Translator::t('Tables reports changed rows or new columns, which this import should not make. Check the table.'); }
 
 	/** @return string receipt note */
 	public static function linesUnknown(): string { return Translator::t('The result is not the one in the plan, and Tables does not say which lines it left out. Compare the table with the file.'); }
+
+	/** @return string receipt note */
+	public static function notReadBack(): string { return Translator::t('The new rows could not be read back, so it is not known which lines are in the table. Compare the table with the file.'); }
 
 	/** @param int $count cells @return string receipt note */
 	public static function cellsEmpty(int $count): string {

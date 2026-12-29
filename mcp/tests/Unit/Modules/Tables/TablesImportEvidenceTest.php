@@ -13,20 +13,21 @@ use PHPUnit\Framework\TestCase;
 
 /** Compares what the import uses with the official Tables 2.4.0 and 2.5.0 sources (generate-tables-import.php). */
 final class TablesImportEvidenceTest extends TestCase {
-	/** @return void Each pin is the file of one of the releases, and each release has all its files pinned. */
-	public function testThePinsAreTheFilesOfTheReleases(): void {
-		$seen = [];
-		foreach (self::evidence() as $version => $release) {
+	/** @return void Each release has exactly the files of its own archive pinned, and never one of the other. */
+	public function testThePinsAreTheFilesOfEachRelease(): void {
+		$evidence = self::evidence();
+		self::assertSame(array_keys($evidence), ImportSources::releases());
+		foreach ($evidence as $version => $release) {
 			$archive = json_decode((string)file_get_contents(self::fixture('tables-' . $version)), true, 512, JSON_THROW_ON_ERROR);
 			self::assertSame($archive['archiveSha256'], $release['archiveSha256'], $version);
-			foreach (ImportSources::DIGESTS as $name => $digests) {
-				$path = 'lib/' . str_replace('\\', '/', substr($name, strlen('OCA\\Tables\\'))) . '.php';
-				self::assertContains($release['files'][$path], $digests, $version . ' ' . $path);
-				if ($version === '2.5.0' && isset($archive['files'][$path])) self::assertSame($archive['files'][$path], $release['files'][$path], $path);
-				$seen[$name][$release['files'][$path]] = true;
-			}
+			$pins = [];
+			foreach (ImportSources::of($version) as $name => $digest) $pins['lib/' . str_replace('\\', '/', substr($name, strlen('OCA\\Tables\\'))) . '.php'] = $digest;
+			self::assertSame($release['files'], $pins, $version);
+			if ($version === '2.5.0') foreach (array_intersect_key($archive['files'], $pins) as $path => $digest) self::assertSame($digest, $pins[$path], $path);
 		}
-		foreach (ImportSources::DIGESTS as $name => $digests) self::assertSame($digests, array_keys($seen[$name]), $name);
+		self::assertNotSame(ImportSources::of('2.4.0'), ImportSources::of('2.5.0'));
+		self::assertSame([], ImportSources::of('2.5.1'));
+		self::assertFalse(ImportSources::pinned('2.5.1'), 'a release nobody read has nothing to match');
 	}
 
 	/** @return void Each member has the parameters, in order, that both releases declare. */

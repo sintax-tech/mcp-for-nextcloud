@@ -11,28 +11,29 @@ use OCA\Mcp\Access\Grants\RenewedAdmission;
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchMessages};
 use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult, UncertainWriteFailure};
-use OCA\Mcp\Modules\Tables\Integration\{RowBatchLock, SheetImporter};
+use OCA\Mcp\Modules\Tables\Integration\{ImportCopy, RowBatchLock, SheetImporter};
 use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, RowBatchMessages};
 use OCA\Mcp\Modules\Tables\Writing\TablesSharedGuard;
-use OCA\Mcp\Platform\FileAccess\FileHold;
 
 /**
- * Imports an approved file. The file and the table are read again first, and any change answers with a new plan. The table
- * is held against other lists of this app and the file against writers while Tables reads it by its path. Tables gets one
- * call and is never asked twice: once it started, an error leaves the result uncertain.
+ * Imports an approved file. The file and the table are read again first, and any change answers with a new plan. Tables gets
+ * the very bytes that were checked, in a copy of this app, and the table is looked at once more right before that. The
+ * table is held against other lists of this app. Tables gets one call and is never asked twice: once it started, an error
+ * leaves the result uncertain.
  */
 final class ImportFileHandler {
 	/**
 	 * @param ImportPlan $plans reads the file and the table
 	 * @param RenewedAdmission $admission grant and scope, read again right before the import
 	 * @param RowBatchLock $lock one list of rows at a time per table
-	 * @param FileHold $files keeps the file as it is
+	 * @param ImportCopy $copies the approved bytes for Tables
+	 * @param ImportRuns $runs ends an approval once it is used
 	 * @param SheetImporter $importer the one native call
-	 * @param ImportReceipt $receipts what the numbers of Tables mean
+	 * @param ImportReceipt $receipts what the table says about the numbers of Tables
 	 * @param BatchClock $clock time one call may use
 	 */
-	public function __construct(private ImportPlan $plans, private RenewedAdmission $admission, private RowBatchLock $lock, private FileHold $files,
-		private SheetImporter $importer, private ImportReceipt $receipts, private BatchClock $clock) {
+	public function __construct(private ImportPlan $plans, private RenewedAdmission $admission, private RowBatchLock $lock, private ImportCopy $copies,
+		private ImportRuns $runs, private SheetImporter $importer, private ImportReceipt $receipts, private BatchClock $clock) {
 	}
 
 	/**
@@ -50,26 +51,45 @@ final class ImportFileHandler {
 			$decision = $this->plans->read($arguments, $userId);
 			$plan = $decision->plan;
 			if (!PlanState::matches($plan[PlanState::ARGUMENT], $arguments)) {
-				$plan['warnings'] = [['message' => ImportMessages::changed()], ...$plan['warnings'] ?? []];
-				throw new PlanChanged($plan);
+				throw self::changed($decision);
 			}
 			if (isset($plan['shared']) && ($arguments['confirm_shared'] ?? false) !== true) {
-				return TablesSharedGuard::request($plan['target'], ImportPlan::shared($decision->owned));
+				return TablesSharedGuard::request($plan['target'], ImportPlan::shared($decision->target->table->ownedByCaller));
 			}
 			if (!$this->clock->allowsAnother($end)) {
 				throw new ToolFailure(BatchMessages::nothingInTime());
 			}
-			if (!$this->admission->admits($userId, 'tables', 'import_file', [(string)$decision->tableId])) {
-				throw new ToolFailure(RowBatchMessages::accessChanged());
-			}
-			try {
-				['result' => $counts, 'unchanged' => $unchanged] = $this->files->while($userId, $decision->source,
-					fn (): array => $this->importer->import($decision->tableId, $decision->source['path'], $decision->config, $userId));
-			} catch (UncertainWriteFailure $failure) {
-				throw $this->receipts->brokenOff($failure, $decision, $userId);
-			}
-			$facts = $this->receipts->of($decision, $counts, $unchanged, $userId);
+			$counts = $this->copies->with($decision->tableId, $decision->extension, $decision->content, fn (string $copy): array => $this->import($copy, $decision, $arguments, $userId));
+			$facts = $this->receipts->of($decision, $counts, $userId);
 			return ToolResult::structured(ToolResult::encode($facts), $facts);
 		});
+	}
+
+	/**
+	 * @param string $copy approved bytes, by the name Tables finds them under
+	 * @param ImportDecision $decision approved import
+	 * @param array<string, mixed> $arguments validated arguments
+	 * @param string $userId authenticated user UID
+	 * @return array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int} what Tables counted
+	 */
+	private function import(string $copy, ImportDecision $decision, array $arguments, string $userId): array {
+		if (!$this->admission->admits($userId, 'tables', 'import_file', [(string)$decision->tableId])) {
+			throw new ToolFailure(RowBatchMessages::accessChanged());
+		}
+		if (!$this->plans->isCurrent($decision, $userId)) {
+			throw self::changed($this->plans->read($arguments, $userId));
+		}
+		try {
+			return $this->importer->import($decision->tableId, $copy, $decision->config, $userId, fn () => $this->runs->start($userId, $decision->tableId));
+		} catch (UncertainWriteFailure $failure) {
+			throw $this->receipts->brokenOff($failure, $decision, $userId);
+		}
+	}
+
+	/** @param ImportDecision $now the import as it would be now @return PlanChanged its plan, for a new approval */
+	private static function changed(ImportDecision $now): PlanChanged {
+		$plan = $now->plan;
+		$plan['warnings'] = [['message' => ImportMessages::changed()], ...$plan['warnings'] ?? []];
+		return new PlanChanged($plan);
 	}
 }

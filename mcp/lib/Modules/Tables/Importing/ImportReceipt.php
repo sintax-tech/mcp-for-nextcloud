@@ -11,55 +11,53 @@ use OCA\Mcp\Mcp\Batch\{BatchMessages, BatchReceipt};
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Tables\Integration\RowBatchReader;
 use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, TablesMessages};
-use OCA\Mcp\Modules\Tables\Writing\RowWriteRequest;
-use OCA\Mcp\Modules\Tables\Writing\RowWriteColumns;
 
 /**
- * The receipt of an import, with the counts every batch receipt has. Tables only gives numbers, so a line is named as left
- * out only when the numbers are the ones the plan expected; anything else says that the lines are not known.
+ * The receipt of an import, with the counts every batch receipt has. Tables only gives numbers, and it counts a row as an
+ * error even when it broke after the row was there. So the new rows are read back: a line entered when its values are in the
+ * table, a line is left out for sure only when everything went as the plan said, and any other line is uncertain.
  */
 final class ImportReceipt {
-	/** @param RowBatchReader $reader total of the table @param RowWriteColumns $targets columns of the table */
-	public function __construct(private RowBatchReader $reader, private RowWriteColumns $targets) {
+	/** Rows somebody else may have added meanwhile and that are looked at too. */
+	private const OTHERS = 50;
+
+	/** @param RowBatchReader $reader total and new rows of the table */
+	public function __construct(private RowBatchReader $reader) {
 	}
 
 	/**
 	 * @param ImportDecision $decision the approved import
 	 * @param array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int} $counts what Tables counted
-	 * @param bool $unchanged whether the file stayed the approved one until the end
 	 * @param string $userId authenticated user UID
 	 * @return array<string, mixed> counts, one sentence, and the lines that did not enter
 	 */
-	public function of(ImportDecision $decision, array $counts, bool $unchanged, string $userId): array {
+	public function of(ImportDecision $decision, array $counts, string $userId): array {
 		$rows = $decision->rows;
 		$total = $rows->total();
-		$inserted = min($counts['inserted'], $total);
-		$expected = $unchanged && $counts['updated'] === 0 && $counts['createdColumns'] === 0 && $counts['matchedColumns'] === count($decision->plan['columns'])
-			&& $counts['inserted'] === count($rows->added) && $counts['errors'] === count($rows->skipped) + $rows->blankErrors;
-		// A line that is neither added nor counted as an error may be anywhere, and so may every line of a file that changed.
-		$known = $unchanged && $counts['updated'] === 0 && $counts['createdColumns'] === 0 && $counts['inserted'] + $counts['errors'] === $total + $rows->blankErrors;
-		$batch = ['total' => $total, BatchReceipt::APPLIED => $unchanged ? $inserted : 0, BatchReceipt::FAILED => $known ? $total - $inserted : 0];
+		$found = $this->found($decision, $userId);
+		$expected = $found === count($rows->added) && $counts['updated'] === 0 && $counts['createdColumns'] === 0 && $counts['matchedColumns'] === count($decision->plan['columns'])
+			&& $counts['inserted'] === count($rows->added) && $counts['errors'] === count($rows->skipped) - $rows->uncounted + $rows->blankErrors;
+		$batch = ['total' => $total, BatchReceipt::APPLIED => $found ?? 0, BatchReceipt::FAILED => $expected ? count($rows->skipped) : 0];
 		$batch[BatchReceipt::UNCERTAIN] = $total - $batch[BatchReceipt::APPLIED] - $batch[BatchReceipt::FAILED];
 		$batch[BatchReceipt::NOT_ATTEMPTED] = 0;
 		$message = BatchMessages::summary($batch) . ($batch[BatchReceipt::APPLIED] < $total ? ' ' . ImportMessages::recovery() : '');
-		$after = $this->after($decision->tableId, $userId);
+		$after = $this->after($decision, $userId);
 		$notes = array_values(array_filter([
-			$unchanged ? null : ImportMessages::fileChangedDuring(),
 			$counts['updated'] > 0 || $counts['createdColumns'] > 0 ? ImportMessages::unexpected() : null,
-			$expected || !$unchanged ? null : ImportMessages::linesUnknown(),
+			$expected ? null : ($found === null ? ImportMessages::notReadBack() : ImportMessages::linesUnknown()),
 			$counts['unread'] > 0 ? ImportMessages::cellsEmpty($counts['unread']) : null,
-			$after === null || $after === $decision->plan['rows']['inTable'] + $counts['inserted'] ? null : ImportMessages::totalDiffers(),
+			$after === null || $after === $decision->target->total + $counts['inserted'] ? null : ImportMessages::totalDiffers(),
 			ImportMessages::noUndo(),
 		]));
 		return [BatchReceipt::KEY => $batch, 'message' => $message, 'target' => $decision->plan['target'], 'file' => $decision->plan['file'],
-			'rowsAdded' => $counts['inserted'], 'rowsInTable' => $after, 'recoverable' => false, 'notes' => $notes]
+			'rowsCounted' => $counts['inserted'], 'rowsInTable' => $after, 'recoverable' => false, 'notes' => $notes]
 			+ ($expected && $rows->skipped !== [] ? [BatchReceipt::FAILED => self::failed($rows)] : []) + ['notice' => TablesMessages::UNTRUSTED_NOTICE];
 	}
 
 	/** @param UncertainWriteFailure $failure what broke the import off @param ImportDecision $decision the approved import @param string $userId authenticated user UID @return UncertainWriteFailure the same, with the totals before and after when they can be read */
 	public function brokenOff(UncertainWriteFailure $failure, ImportDecision $decision, string $userId): UncertainWriteFailure {
-		$after = $this->after($decision->tableId, $userId);
-		return $after === null ? $failure : new UncertainWriteFailure($failure->getMessage() . ' ' . ImportMessages::totals($decision->plan['rows']['inTable'], $after), 0, $failure);
+		$after = $this->after($decision, $userId);
+		return $after === null ? $failure : new UncertainWriteFailure($failure->getMessage() . ' ' . ImportMessages::totals($decision->target->total, $after), 0, $failure);
 	}
 
 	/** @param ImportRows $rows lines @return list<array{index:int, label:string, reason:string}> the lines left out, in the form of a batch receipt */
@@ -71,11 +69,42 @@ final class ImportReceipt {
 			ImportPlan::skipped($rows, ImportRows::MAX));
 	}
 
-	/** @param int $tableId table @param string $userId authenticated user UID @return int|null rows it has now, null when that cannot be read */
-	private function after(int $tableId, string $userId): ?int {
+	/** @param ImportDecision $decision the approved import @param string $userId authenticated user UID @return int|null lines whose values are in new rows of the user, in the order of the file; null when the rows cannot be read */
+	private function found(ImportDecision $decision, string $userId): ?int {
+		$columns = $decision->target->table->columns;
 		try {
-			$columns = array_keys($this->targets->target(new RowWriteRequest('table', $tableId, null, [], false), $userId)->columns);
-			return $this->reader->total($tableId, $columns, $userId);
+			$this->reader->assertReadable($decision->tableId, $userId);
+			$new = $this->reader->addedAfter($decision->tableId, array_keys($columns), $decision->target->newest, $decision->rows->total() + self::OTHERS, $userId);
+		} catch (\Throwable) {
+			return null;
+		}
+		$found = $next = 0;
+		foreach ($decision->rows->added as $values) {
+			for ($index = $next; $index < count($new); $index++) {
+				if ($new[$index]['own'] && self::holds($new[$index]['values'], $values, $columns)) {
+					$found++;
+					$next = $index + 1;
+					break;
+				}
+			}
+		}
+		return $found;
+	}
+
+	/** @param array<int, mixed> $stored values of a row @param array<int, mixed> $values the ones of a line @param array<int, array<string, mixed>> $columns columns of the table @return bool whether the row holds every value of the line */
+	private static function holds(array $stored, array $values, array $columns): bool {
+		foreach ($values as $id => $value) {
+			if (!ImportedText::same($columns[$id], $value, $stored[$id] ?? null)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** @param ImportDecision $decision the approved import @param string $userId authenticated user UID @return int|null rows the table has now, null when that cannot be read */
+	private function after(ImportDecision $decision, string $userId): ?int {
+		try {
+			return $this->reader->total($decision->tableId, array_keys($decision->target->table->columns), $userId);
 		} catch (\Throwable) {
 			// Reading the total is a courtesy: the import already happened.
 			return null;

@@ -79,6 +79,9 @@ final class FakeTablesWriteApp extends TablesServices {
 	/** @var array<int, array<int, array{data:array<int, mixed>, lastEditAt:string}>> rows by table and id */
 	private array $rows = [];
 
+	/** @var array<int, string> who added each row, by its id */
+	private array $creators = [];
+
 	/** @var array<string, array<string, array<string, true>>> permissions by user and "type:id" */
 	private array $grants = [];
 
@@ -156,10 +159,12 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @param int $id row id
 	 * @param array<int, mixed> $data values by column id
 	 * @param string $lastEditAt its last edit time
+	 * @param string $createdBy who added it
 	 * @return self this app
 	 */
-	public function withRow(int $tableId, int $id, array $data, string $lastEditAt = '2026-10-01 10:00:00'): self {
+	public function withRow(int $tableId, int $id, array $data, string $lastEditAt = '2026-10-01 10:00:00', string $createdBy = 'alice'): self {
 		$this->rows[$tableId][$id] = ['data' => $data, 'lastEditAt' => $lastEditAt];
+		$this->creators[$id] = $createdBy;
 		ksort($this->rows[$tableId]);
 		return $this;
 	}
@@ -413,6 +418,9 @@ final class FakeTablesWriteApp extends TablesServices {
 				$found[] = $this->rowDouble($tableId, $id, $row, $columnIds);
 			}
 		}
+		if ($sort === [['columnId' => -1, 'mode' => 'DESC']]) {
+			$found = array_reverse($found);
+		}
 		return array_slice($found, (int)$offset, $limit);
 	}
 
@@ -459,7 +467,8 @@ final class FakeTablesWriteApp extends TablesServices {
 			}
 		}
 		$serialized = ['id' => $id, 'tableId' => $tableId, 'createdBy' => 'alice', 'lastEditBy' => 'alice', 'lastEditAt' => $row['lastEditAt'], 'data' => $data];
-		return new TablesDouble('Row#' . $id, ['jsonSerialize' => static fn (): array => $serialized], $this->journal);
+		return new TablesDouble('Row#' . $id, ['jsonSerialize' => static fn (): array => $serialized, 'getId' => static fn (): int => $id,
+			'getCreatedBy' => fn (): string => $this->creators[$id], 'getData' => static fn (): array => $data], $this->journal);
 	}
 
 	/**
@@ -498,7 +507,7 @@ final class FakeTablesWriteApp extends TablesServices {
 		foreach ($values as $columnId => $value) {
 			$stored[$columnId] = $this->store($this->columns[$columnId], $value);
 		}
-		$this->withRow($tableId, $id, $stored, '2026-10-26 12:00:00');
+		$this->withRow($tableId, $id, $stored, '2026-10-26 12:00:00', $this->creator);
 		if ($this->sink === 'failAfter') {
 			throw new \RuntimeException('listener failed');
 		}

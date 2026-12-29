@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Integration\SheetReader;
+use OCA\Mcp\Modules\Tables\Integration\{SheetArchive, SheetReader};
 use OCA\Mcp\Modules\Tables\Presentation\ImportRefusals;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TemporaryFiles;
 use OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -46,13 +46,13 @@ final class SheetReaderTest extends TestCase {
 		self::assertStringEndsWith('.csv', $this->temporary->given[0]);
 	}
 
-	/** @return void Formulas and dates of an XLSX are marked, and the sheet that was open gives its name. */
-	public function testAnXlsxTellsFormulasAndDates(): void {
+	/** @return void Dates of an XLSX are marked, and the sheet that was open gives its name. */
+	public function testAnXlsxTellsItsDates(): void {
 		$sheet = $this->read('book.xlsx', self::xlsx(['title' => 'Stock', 'rows' => [['When', 'Total'],
-			[['v' => 45000, 'date' => true, 'text' => '2023-03-15'], ['v' => '=A1+1', 'formula' => true, 'text' => '2']]]]));
+			[['v' => 45000, 'date' => true, 'text' => '2023-03-15'], ['v' => 2.5, 'text' => '2,50']]]]));
 		self::assertSame('Stock', $sheet->title);
-		self::assertSame(['value' => 45000, 'text' => '2023-03-15', 'formula' => false, 'date' => true], $sheet->rows[2][0]);
-		self::assertSame(['value' => '=A1+1', 'text' => '2', 'formula' => true, 'date' => false], $sheet->rows[2][1]);
+		self::assertSame(['value' => 45000, 'text' => '2023-03-15', 'date' => true], $sheet->rows[2][0]);
+		self::assertSame(['value' => 2.5, 'text' => '2,50', 'date' => false], $sheet->rows[2][1]);
 	}
 
 	/**
@@ -84,17 +84,26 @@ final class SheetReaderTest extends TestCase {
 			'an XLSX named CSV' => ['a.csv', self::xlsx($ok), ImportRefusals::encoding(), 0],
 			'text named XLSX' => ['a.xlsx', "A\nb\n", ImportRefusals::unreadable(), 1],
 			'a broken sheet' => ['a.xlsx', self::xlsx([], 'nothing'), ImportRefusals::unreadable(), 1],
-			'an archive that expands too much' => ['a.xlsx', self::xlsx($ok, null, SheetReader::MAX_EXPANDED), ImportRefusals::tooLarge(), 1],
-			'one cell too many' => ['a.xlsx', self::xlsx($ok + ['size' => [SheetReader::MAX_CELLS + 1, 1]]), ImportRefusals::tooManyCells(), 1],
-			'rows with no column at all' => ['a.xlsx', self::xlsx($ok + ['size' => [SheetReader::MAX_CELLS + 1, 0]]), ImportRefusals::tooManyCells(), 1],
+			'an archive that expands too much' => ['a.xlsx', self::xlsx($ok, null, SheetArchive::MAX_EXPANDED), ImportRefusals::tooLarge(), 1],
+			'one cell too many' => ['a.xlsx', self::xlsx($ok + ['size' => [SheetArchive::MAX_CELLS + 1, 1]]), ImportRefusals::tooManyCells(), 1],
+			'rows with no column at all' => ['a.xlsx', self::xlsx($ok + ['size' => [SheetArchive::MAX_CELLS + 1, 0]]), ImportRefusals::tooManyCells(), 1],
+			'a grid of formatted cells without data' => ['a.xlsx', self::xlsx($ok + ['grid' => [4, 'XFD']]), ImportRefusals::tooManyCells(), 1],
+			'a formula without a result' => ['a.xlsx', self::xlsx(['title' => 'S', 'rows' => [['A', 'B'], ['b', ['v' => '=1+2', 'formula' => true]]]]), ImportRefusals::formula('B2'), 1],
+			'a line with more columns than a sheet' => ['a.csv', "A\nb\n" . str_repeat(';', 16_384), ImportRefusals::tooManyCells(), 0],
 		];
 	}
 
 	/** @return void The limits themselves are accepted. */
 	public function testAFileAtTheLimitsIsRead(): void {
-		self::assertSame(['A'], $this->read('a.xlsx', self::xlsx(['title' => 'S', 'rows' => [['A'], ['b']], 'size' => [SheetReader::MAX_CELLS, 1]]))->header);
+		self::assertSame(['A'], $this->read('a.xlsx', self::xlsx(['title' => 'S', 'rows' => [['A'], ['b']], 'grid' => [3, 'XFD'], 'size' => [SheetArchive::MAX_CELLS, 1]]))->header);
 		$text = "A\n" . str_repeat('b', SheetReader::MAX_BYTES - 2);
 		self::assertSame(SheetReader::MAX_BYTES - 2, strlen($this->read('a.csv', $text)->rows[2][0]['value']));
+	}
+
+	/** @return void A number of a CSV keeps the text it is written with, also after a line that names the delimiter. */
+	public function testANumberOfACsvKeepsItsText(): void {
+		self::assertSame([['value' => 1.5, 'text' => '1.50', 'date' => false], ['value' => '007', 'text' => '007', 'date' => false]],
+			array_values($this->read('a.csv', "A,B\n1.50,007\n")->rows[2]));
 	}
 
 	/** @return void Text that starts with its encoding mark is left to the library. */

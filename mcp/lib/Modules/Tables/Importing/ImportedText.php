@@ -18,9 +18,14 @@ final class ImportedText {
 	private function __construct() {
 	}
 
-	/** @param array{value:int|float|string|bool, text:string|null, formula:bool, date:bool} $cell cell @return string what the file holds; a date and a yes or no as a spreadsheet shows them */
-	public static function source(array $cell): string {
-		return is_bool($cell['value']) || $cell['date'] ? (string)$cell['text'] : (string)$cell['value'];
+	/** @param array<string, mixed> $column column of the table @param array{value:int|float|string|bool, text:string|null, date:bool} $cell cell @return string what the file holds; for a text, a date, a yes or no and a number with leading zeros, as a spreadsheet shows it */
+	public static function source(array $column, array $cell): string {
+		return $cell['text'] !== null && (is_bool($cell['value']) || $cell['date'] || $column['type'] === 'text' || self::padded($cell)) ? $cell['text'] : (string)$cell['value'];
+	}
+
+	/** @param array{value:int|float|string|bool, text:string|null, date:bool} $cell cell @return bool whether a person sees zeros a number does not keep, as in a code */
+	private static function padded(array $cell): bool {
+		return preg_match('/^\s*[+-]?0\d/', (string)$cell['text']) === 1;
 	}
 
 	/** @param array<string, mixed> $column column of the table @param mixed $value stored value @return string the value as the column shows it */
@@ -51,21 +56,37 @@ final class ImportedText {
 		return $decimals === 0 ? (int)$value : round((float)$value, $decimals);
 	}
 
-	/** @param array<string, mixed> $column column of the table @param array{value:int|float|string|bool, text:string|null, formula:bool, date:bool} $cell cell @param mixed $value stored value @return bool whether a person would read another value in the table than in the file */
+	/** @param array<string, mixed> $column column of the table @param array{value:int|float|string|bool, text:string|null, date:bool} $cell cell @param mixed $value stored value @return bool whether a person would read another value in the table than in the file */
 	public static function differs(array $column, array $cell, mixed $value): bool {
 		$raw = is_string($cell['value']) ? trim($cell['value']) : $cell['value'];
 		return match ((string)$column['type']) {
 			'datetime' => !$cell['date'] && $raw !== $value,
-			'number' => abs((float)$value - self::number($column, $value)) > 1e-9 || (($column['numberSuffix'] ?? '') === '%' ? !str_contains((string)$cell['text'], '%')
+			'number' => self::padded($cell) || abs((float)$value - self::number($column, $value)) > 1e-9 || (($column['numberSuffix'] ?? '') === '%' ? !str_contains((string)$cell['text'], '%')
 				: !is_numeric($raw) || abs((float)$raw - (float)$value) > 1e-9),
 			'selection' => $column['subtype'] === 'check'
 				? !in_array(mb_strtoupper(trim((string)$cell['text'])), $value === 'true' ? ['TRUE', '1'] : ['FALSE', '0'], true)
 				: self::labels((string)$raw) !== self::labels(self::stored($column, $value)),
 			// A related row is found by its label, or by its number when no label fits.
 			'relation' => is_numeric($raw),
-			'text' => is_bool($raw) || $cell['date'],
+			'text' => $cell['text'] !== self::stored($column, $value),
 			default => false,
 		};
+	}
+
+	/** @param array<string, mixed> $column column of the table @param mixed $planned value the plan says Tables keeps @param mixed $stored value read back @return bool whether they are the same one */
+	public static function same(array $column, mixed $planned, mixed $stored): bool {
+		$empty = static fn (mixed $value): bool => $value === null || $value === '' || $value === [];
+		if ($empty($planned) || $empty($stored)) {
+			return $empty($planned) && $empty($stored);
+		}
+		if ($column['type'] === 'number') {
+			return is_numeric($planned) && is_numeric($stored) && abs(self::number($column, $planned) - self::number($column, $stored)) < 1e-9;
+		}
+		if ($column['type'] === 'selection') {
+			// Tables keeps several choices in the order of the options.
+			return self::labels(self::stored($column, $planned)) === self::labels(self::stored($column, $stored));
+		}
+		return self::stored($column, $planned) === self::stored($column, $stored);
 	}
 
 	/** @param string $text value @return string start of it, without hidden characters */

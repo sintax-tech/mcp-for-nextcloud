@@ -114,7 +114,7 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			$apps = $this->createStub(IAppManager::class);
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$apps->method('getAppVersion')->willReturn('2.5.0');
-			self::assertFalse(ImportSources::pinned());
+			self::assertFalse(ImportSources::pinned('2.5.0'));
 			self::assertFalse((new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35))->supports(TablesWriteCapabilities::IMPORT));
 		} finally {
 			unlink($source);

@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Tables\Importing;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Integration\ImportCellValue;
-use OCA\Mcp\Modules\Tables\Presentation\{ImportRefusals, RowBatchMessages, RowWriteMessages, TablesText};
+use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals, RowBatchMessages, RowWriteMessages, TablesText};
 
 /**
  * What Tables will make of each line of the file: the rows it adds, the ones it leaves out and why, and the cells where it
@@ -31,12 +31,12 @@ final class ImportRows {
 	public array $changed = [];
 	/** @var array<int, array{count:int, examples:list<array{line:int, file:string}>}> cells left empty because Tables cannot read them, by column id */
 	public array $emptied = [];
-	/** Cells with a formula in the lines that enter. */
-	public int $formulas = 0;
-	/** Lines without data, which Tables does not add. */
+	/** Lines without any value, which Tables does not add. */
 	public int $blank = 0;
 	/** The ones among them that Tables counts as an error, for a mandatory column. */
 	public int $blankErrors = 0;
+	/** Lines left out that Tables does not count as an error: a zero or a no is no data for its import. */
+	public int $uncounted = 0;
 
 	/** @var array<string, int> line of each value given to a column that takes it only once */
 	private array $unique = [];
@@ -49,7 +49,7 @@ final class ImportRows {
 	 * @throws ToolFailure when there is nothing to import, or too much
 	 */
 	public function __construct(SheetData $sheet, private array $matched, private array $columns, private array $values) {
-		$lines = array_filter($sheet->rows, $this->hasData(...));
+		$lines = array_filter($sheet->rows, fn (array $cells): bool => $this->hasData($cells) || $this->hasZero($cells));
 		$this->blank = count($sheet->rows) - count($lines);
 		if ($lines === []) {
 			throw new ToolFailure(ImportRefusals::noRow());
@@ -58,7 +58,11 @@ final class ImportRows {
 			throw new ToolFailure(ImportRefusals::tooManyRows(count($lines)));
 		}
 		foreach ($sheet->rows as $line => $cells) {
-			isset($lines[$line]) ? $this->line($line, $cells) : $this->blank($cells);
+			match (true) {
+				!isset($lines[$line]) => $this->blankErrors += $this->isError($cells) ? 1 : 0,
+				$this->hasData($cells) => $this->line($line, $cells),
+				default => $this->zero($line, $cells),
+			};
 		}
 		if ($this->added === []) {
 			throw new ToolFailure(ImportRefusals::nothingToAdd((int)array_key_first($this->skipped), (string)reset($this->skipped)));
@@ -70,7 +74,7 @@ final class ImportRows {
 		return count($this->added) + count($this->skipped);
 	}
 
-	/** @param array<int, array{value:mixed, ...}> $cells cells of a line @return bool whether Tables sees data in it: a zero alone is none for its import */
+	/** @param array<int, array{value:mixed, ...}> $cells cells of a line @return bool whether Tables sees data in it */
 	private function hasData(array $cells): bool {
 		foreach (array_keys($this->matched) as $index) {
 			if (!empty($cells[$index]['value'])) {
@@ -80,10 +84,25 @@ final class ImportRows {
 		return false;
 	}
 
-	/** @param int $line line of the file @param array<int, array{value:int|float|string|bool, text:string|null, formula:bool, date:bool}> $cells its cells */
+	/** @param array<int, array{value:mixed, ...}> $cells cells of a line without data for Tables @return bool whether a person sees some: a zero or a no */
+	private function hasZero(array $cells): bool {
+		foreach (array_keys($this->matched) as $index) {
+			if (in_array($cells[$index]['value'] ?? null, [0, 0.0, -0.0, '0', false], true)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** @param int $line line of the file @param array<int, array{value:int|float|string|bool, text:string|null, date:bool}> $cells its cells, a zero or a no at most */
+	private function zero(int $line, array $cells): void {
+		$this->skipped[$line] = ImportMessages::onlyZero();
+		$this->uncounted += $this->isError($cells) ? 0 : 1;
+	}
+
+	/** @param int $line line of the file @param array<int, array{value:int|float|string|bool, text:string|null, date:bool}> $cells its cells */
 	private function line(int $line, array $cells): void {
 		$values = $changed = $emptied = $unique = $related = [];
-		$formulas = 0;
 		foreach ($this->matched as $index => $id) {
 			$cell = $cells[$index] ?? null;
 			if ($cell === null) {
@@ -98,9 +117,8 @@ final class ImportRows {
 				$this->refuse($line, $id, $read['reason']);
 				return;
 			}
-			$formulas += $cell['formula'] ? 1 : 0;
 			$values[$id] = $read['value'];
-			$shown = ImportedText::source($cell);
+			$shown = ImportedText::source($this->columns[$id], $cell);
 			if ($this->columns[$id]['type'] === 'relation' && !is_numeric($cell['value'])) {
 				$related[$id] = ImportedText::short($shown);
 			}
@@ -123,19 +141,18 @@ final class ImportRows {
 		$this->added[$line] = $values;
 		$this->related[$line] = $related;
 		$this->unique += $unique;
-		$this->formulas += $formulas;
 		self::note($this->changed, $changed);
 		self::note($this->emptied, $emptied);
 	}
 
-	/** @param array<int, array{value:int|float|string|bool, text:string|null, formula:bool, date:bool}> $cells cells of a line without data, a zero at most */
-	private function blank(array $cells): void {
+	/** @param array<int, array{value:int|float|string|bool, text:string|null, date:bool}> $cells cells of a line without data @return bool whether Tables counts the line as an error all the same */
+	private function isError(array $cells): bool {
 		foreach ($this->matched as $index => $id) {
-			if (isset($cells[$index]) ? $this->values[$id]->of($cells[$index])['outcome'] === ImportCellValue::REFUSES_ROW : ($this->columns[$id]['mandatory'] ?? false)) {
-				$this->blankErrors++;
-				return;
+			if (isset($cells[$index]) ? $this->values[$id]->breaks($cells[$index]) : ($this->columns[$id]['mandatory'] ?? false)) {
+				return true;
 			}
 		}
+		return false;
 	}
 
 	/** @param int $line line @param int $id column @param string $reason why it is left out */

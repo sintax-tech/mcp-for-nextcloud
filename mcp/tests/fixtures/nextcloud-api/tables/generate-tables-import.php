@@ -19,7 +19,7 @@ final class TablesImportGenerator {
 	 */
 	public static function run(string $releases): void {
 		$pins = [];
-		foreach (['2.4.0', '2.5.0'] as $version) {
+		foreach (ImportSources::releases() as $version) {
 			$root = $releases . '/' . $version . '/tables';
 			$known = json_decode((string)file_get_contents(__DIR__ . '/tables-' . $version . '.json'), true, 512, JSON_THROW_ON_ERROR);
 			$info = simplexml_load_file($root . '/appinfo/info.xml');
@@ -27,21 +27,22 @@ final class TablesImportGenerator {
 			if ($version === '2.5.0' && hash_file('sha256', $root . '/appinfo/info.xml') !== $known['files']['appinfo/info.xml']) throw new RuntimeException('Not the pinned archive: ' . $root);
 
 			$files = [];
-			foreach (array_keys(ImportSources::DIGESTS) as $name) {
+			foreach (array_keys(ImportSources::of($version)) as $name) {
 				$path = 'lib/' . str_replace('\\', '/', substr($name, strlen('OCA\\Tables\\'))) . '.php';
 				$files[$path] = hash_file('sha256', $root . '/' . $path);
 				if ($version === '2.5.0' && isset($known['files'][$path]) && $known['files'][$path] !== $files[$path]) throw new RuntimeException('Not the pinned file: ' . $path);
 			}
-			$pins[$version] = ['archiveSha256' => $known['archiveSha256'], 'files' => $files, 'surfaces' => self::surfaces($root)];
+			$pins[$version] = ['archiveSha256' => $known['archiveSha256'], 'files' => $files, 'surfaces' => self::surfaces($root, array_keys(ImportSources::of($version)))];
 		}
 		file_put_contents(__DIR__ . '/tables-import.json', json_encode($pins, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
 	}
 
 	/**
 	 * @param string $root extracted app
+	 * @param list<string> $pinned classes whose files are pinned
 	 * @return array<string, array{fields:list<string>, methods:array<string, list<string>>, types:array<string, list<string>>}> only the members the import uses, the types they name and the pinned classes
 	 */
-	private static function surfaces(string $root): array {
+	private static function surfaces(string $root, array $pinned): array {
 		$tree = sys_get_temp_dir() . '/tables-import-' . bin2hex(random_bytes(8));
 		mkdir($tree . '/apps', 0700, true);
 		symlink($root, $tree . '/apps/tables');
@@ -67,7 +68,7 @@ final class TablesImportGenerator {
 					$found[$type] = ['fields' => [], 'methods' => [], 'types' => []];
 				}
 			}
-			foreach (array_keys(ImportSources::DIGESTS) as $class) {
+			foreach ($pinned as $class) {
 				if ($parser->surface($class) === null) throw new RuntimeException('Missing type: ' . $class);
 				$found[$class] ??= ['fields' => [], 'methods' => [], 'types' => []];
 			}

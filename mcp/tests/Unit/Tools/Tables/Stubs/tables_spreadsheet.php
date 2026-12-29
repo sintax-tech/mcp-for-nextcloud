@@ -8,7 +8,7 @@ declare(strict_types=1);
 /**
  * The part of the spreadsheet library of the Tables app the import uses, with its names and nothing of its code. A CSV is
  * read with commas, and numbers, TRUE and FALSE become typed values as in the library; an XLSX of these tests is an archive
- * with one sheet.json: {title, rows, size?: [rows, columns]}, where a cell is a scalar or {v, text?, date?, formula?}.
+ * with one sheet.json: {title, rows, size?: [rows, columns], grid?: [rows, last column]}, where a cell is a scalar or {v, text?, date?, formula?}.
  */
 namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet {
 	class Spreadsheet {
@@ -37,11 +37,11 @@ namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Reader {
 	use OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\{Spreadsheet, Worksheet\Worksheet};
 
 	abstract class BaseReader {
-		/** @return array{title:string, rows:list<list<mixed>>, size?:array{int, int}} */
+		/** @return array{title:string, rows:list<list<mixed>>, size?:array{int, int}, grid?:array{int, string}} */
 		abstract protected function data(string $filename): array;
 		public function load(string $filename, int $flags = 0): Spreadsheet {
 			$data = $this->data($filename);
-			return new Spreadsheet(new Worksheet($data['title'], $data['rows']));
+			return new Spreadsheet(new Worksheet($data['title'], $data['rows'], $data['grid'] ?? null));
 		}
 		public function listWorksheetInfo(string $filename): array {
 			$data = $this->data($filename);
@@ -50,6 +50,9 @@ namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Reader {
 		}
 	}
 	class Csv extends BaseReader {
+		public function getDelimiter(): ?string {
+			return ',';
+		}
 		protected function data(string $filename): array {
 			$rows = [];
 			foreach (explode("\n", rtrim((string)file_get_contents($filename), "\n")) as $line) {
@@ -78,7 +81,13 @@ namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Worksheet {
 	use OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Cell\Cell;
 
 	class Worksheet {
-		public function __construct(private string $title, private array $rows) {
+		public function __construct(private string $title, private array $rows, private ?array $grid = null) {
+		}
+		public function getHighestRow(?string $column = null): int {
+			return $this->grid[0] ?? max(1, count($this->rows));
+		}
+		public function getHighestColumn(int|string|null $row = null): string {
+			return $this->grid[1] ?? chr(64 + min(26, max([1, ...array_map('count', $this->rows)])));
 		}
 		public function getTitle(): string {
 			return $this->title;
@@ -107,6 +116,11 @@ namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Worksheet {
 }
 
 namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Cell {
+	class Coordinate {
+		public static function columnIndexFromString(?string $columnAddress): int {
+			return array_reduce(str_split((string)$columnAddress), static fn (int $number, string $letter): int => $number * 26 + ord($letter) - 64, 0);
+		}
+	}
 	class Cell {
 		private array $data;
 		public function __construct(mixed $data) {
@@ -115,13 +129,16 @@ namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Cell {
 		public function getValue(): mixed {
 			return $this->data['v'];
 		}
-		public function isFormula(): bool {
-			return $this->data['formula'] ?? false;
+		public function getDataType(): string {
+			return ($this->data['formula'] ?? false) || is_string($this->data['v']) && str_starts_with($this->data['v'], '=') ? 'f' : 's';
 		}
 		public function isDate(): bool {
 			return $this->data['date'] ?? false;
 		}
 		public function getFormattedValue(): string {
+			if ($this->getDataType() === 'f') {
+				throw new \LogicException('a formula must never be calculated');
+			}
 			$value = $this->data['v'];
 			return $this->data['text'] ?? (is_bool($value) ? ($value ? 'TRUE' : 'FALSE') : (string)$value);
 		}

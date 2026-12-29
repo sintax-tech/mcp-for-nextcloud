@@ -3347,6 +3347,12 @@ OC.L10N.register(
     "The contact %s is damaged, so the address book was not exported. Correct or delete it in the Contacts app and try again." : "El contacto %s está dañado, por lo que la libreta no se exportó. Corríjalo o elimínelo en la aplicación Contactos y vuelva a intentarlo.",
     "line %s has a photo, logo, sound or key that is not embedded in the vCard as base64 or data:" : "la línea %s tiene una foto, un logotipo, un sonido o una clave sin incrustar en el vCard en base64 o data:",
     "The address book has %1$s contacts and passes the limit of %2$s KiB for a file in the answer. Nothing was exported. Export it in the Contacts app." : "La libreta tiene %1$s contactos y supera el límite de %2$s KiB para un archivo en la respuesta. No se exportó nada. Expórtela en la aplicación Contactos.",
-    "The address book changed while it was read; nothing was exported. Try again." : "La libreta cambió durante la lectura; no se exportó nada. Vuelva a intentarlo."
+    "The address book changed while it was read; nothing was exported. Try again." : "La libreta cambió durante la lectura; no se exportó nada. Vuelva a intentarlo.",
+    "the address book “%1$s” already has a contact with the UID “%2$s”. Import it there, or move that contact first" : "la libreta de contactos “%1$s” ya tiene un contacto con el UID “%2$s”. Impórtelo en ella o mueva antes ese contacto",
+    "Format phone number" : "Dar formato a un número de teléfono",
+    "The region “%s” is unknown. Use the two-letter ISO code of a country, such as BR or DE." : "La región “%s” es desconocida. Use el código ISO de dos letras de un país, como BR o DE.",
+    "The phone number “%s” is not valid. Check the country code and the number." : "El número de teléfono “%s” no es válido. Revise el código de país y el número.",
+    "The phone number “%s” has no country code and its region is not known. Send the region, or write the number with + and the country code." : "El número de teléfono “%s” no tiene código de país y no se conoce su región. Envíe la región o escriba el número con + y el código de país.",
+    "The phone number “%1$s” is not valid in the region %2$s. Check the number, or send another region." : "El número de teléfono “%1$s” no es válido en la región %2$s. Revise el número o envíe otra región."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

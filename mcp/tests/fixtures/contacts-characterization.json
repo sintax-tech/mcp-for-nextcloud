@@ -747,7 +747,7 @@
                     },
                     {
                         "name": "contacts_import_contact",
-                        "description": "Import exactly one raw vCard (3.0 or 4.0) into a writable address book. A UID the address book does not have creates a contact; an existing UID replaces that whole contact, properties missing from the vCard included, after a verified backup. A damaged card, several cards or an id of another contact are refused. Confirm with the plan_state and, for an update, the etag of the plan. Returns a detailed plan without writing. Show it to the user, wait for explicit approval, then repeat with confirm=true and the optional etag from the plan. Shared collections also require confirm_shared=true.",
+                        "description": "Import exactly one raw vCard (3.0 or 4.0) into a writable address book. A UID none of the user's address books has creates a contact; one the chosen address book has replaces that whole contact, properties missing from the vCard included, after a verified backup. A damaged card, several cards, an id of another contact or a UID of another address book are refused. Confirm with the plan_state and, for an update, the etag of the plan. Returns a detailed plan without writing. Show it to the user, wait for explicit approval, then repeat with confirm=true and the optional etag from the plan. Shared collections also require confirm_shared=true.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -816,6 +816,35 @@
                             "additionalProperties": false,
                             "required": [
                                 "addressbook"
+                            ]
+                        },
+                        "module": "contacts",
+                        "operation": "read",
+                        "app": "contacts"
+                    },
+                    {
+                        "name": "contacts_format_phone",
+                        "description": "Convert one phone number to the international E.164 format, such as +5511987654321, before writing it to a contact. Nothing is stored. An invalid number, or one without a country code whose region is not known, is refused. Extensions are not kept.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "phone": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100,
+                                    "description": "Phone number as written, with or without spaces, dashes and country code."
+                                },
+                                "region": {
+                                    "pattern": "^[A-Za-z]{2}$",
+                                    "type": "string",
+                                    "minLength": 2,
+                                    "maxLength": 2,
+                                    "description": "Two-letter ISO country code, such as BR, for a number without a country code. Default: the country of the locale the user chose, else the default phone region of the server."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "phone"
                             ]
                         },
                         "module": "contacts",

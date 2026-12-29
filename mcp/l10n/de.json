@@ -3295,6 +3295,12 @@
     "The contact %s is damaged, so the address book was not exported. Correct or delete it in the Contacts app and try again." : "Der Kontakt %s ist beschädigt, daher wurde das Adressbuch nicht exportiert. Bitte in der App Kontakte korrigieren oder löschen und erneut versuchen.",
     "line %s has a photo, logo, sound or key that is not embedded in the vCard as base64 or data:" : "Zeile %s enthält ein Foto, Logo, einen Ton oder Schlüssel, der nicht als base64 oder data: in die vCard eingebettet ist",
     "The address book has %1$s contacts and passes the limit of %2$s KiB for a file in the answer. Nothing was exported. Export it in the Contacts app." : "Das Adressbuch hat %1$s Kontakte und überschreitet das Limit von %2$s KiB für eine Datei in der Antwort. Es wurde nichts exportiert. Bitte in der App Kontakte exportieren.",
-    "The address book changed while it was read; nothing was exported. Try again." : "Das Adressbuch hat sich beim Lesen geändert; es wurde nichts exportiert. Bitte erneut versuchen."
+    "The address book changed while it was read; nothing was exported. Try again." : "Das Adressbuch hat sich beim Lesen geändert; es wurde nichts exportiert. Bitte erneut versuchen.",
+    "the address book “%1$s” already has a contact with the UID “%2$s”. Import it there, or move that contact first" : "das Adressbuch “%1$s” hat bereits einen Kontakt mit der UID “%2$s”. Dort importieren oder diesen Kontakt zuerst verschieben",
+    "Format phone number" : "Telefonnummer formatieren",
+    "The region “%s” is unknown. Use the two-letter ISO code of a country, such as BR or DE." : "Die Region “%s” ist unbekannt. Den zweistelligen ISO-Code eines Landes verwenden, z. B. BR oder DE.",
+    "The phone number “%s” is not valid. Check the country code and the number." : "Die Telefonnummer “%s” ist ungültig. Ländervorwahl und Nummer prüfen.",
+    "The phone number “%s” has no country code and its region is not known. Send the region, or write the number with + and the country code." : "Die Telefonnummer “%s” hat keine Ländervorwahl, und ihre Region ist nicht bekannt. Die Region senden oder die Nummer mit + und Ländervorwahl schreiben.",
+    "The phone number “%1$s” is not valid in the region %2$s. Check the number, or send another region." : "Die Telefonnummer “%1$s” ist in der Region %2$s ungültig. Die Nummer prüfen oder eine andere Region senden."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

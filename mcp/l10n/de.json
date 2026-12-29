@@ -3641,6 +3641,12 @@
     "Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default." : "Löscht eine Zeile oder eine Ansicht nach einem bestätigten Plan endgültig; Tables hat keinen Papierkorb. Standardmäßig deaktiviert.",
     "delete table rows and views" : "Tabellenzeilen und Ansichten löschen",
     "Review Full access in Tables" : "Vollzugriff in Tables prüfen",
-    "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "Der Vollzugriff in Tables umfasst jetzt das Löschen von Zeilen und Ansichten. Das Upgrade hat diese Berechtigung in den unten aufgeführten Richtlinien deaktiviert gelassen. Du kannst sie in den Berechtigungseinstellungen erteilen."
+    "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "Der Vollzugriff in Tables umfasst jetzt das Löschen von Zeilen und Ansichten. Das Upgrade hat diese Berechtigung in den unten aufgeführten Richtlinien deaktiviert gelassen. Du kannst sie in den Berechtigungseinstellungen erteilen.",
+    "Other people have access through a share: the deletion is seen by everybody it is shared with." : "Andere Personen haben über eine Freigabe Zugriff: Die Löschung sehen alle, für die freigegeben wurde.",
+    "Saved filter, group %1$s: %2$s" : "Gespeicherter Filter, Gruppe %1$s: %2$s",
+    "A row is in the view when it meets every rule of at least one group of the saved filter." : "Eine Zeile erscheint in der Ansicht, wenn sie alle Regeln mindestens einer Gruppe des gespeicherten Filters erfüllt.",
+    "a rule you cannot see" : "eine Regel, die du nicht sehen kannst",
+    "Share removed, may lose access: %s" : "Freigabe entfernt, verliert möglicherweise den Zugriff: %s",
+    "Share removed, still has access another way: %s" : "Freigabe entfernt, hat weiterhin auf anderem Weg Zugriff: %s"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

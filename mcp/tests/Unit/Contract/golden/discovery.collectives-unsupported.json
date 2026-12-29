@@ -10174,7 +10174,7 @@
                     {
                         "name": "tables_delete_row",
                         "title": "Delete table row",
-                        "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                        "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. When the plan says shared, it also needs confirm_shared: true.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -10195,7 +10195,7 @@
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
-                                    "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                                    "description": "Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or its owner shared it or the view. Everybody with access sees the deletion."
                                 },
                                 "plan_state": {
                                     "type": "string",
@@ -10233,7 +10233,7 @@
                     {
                         "name": "tables_delete_view",
                         "title": "Delete table view",
-                        "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                        "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with the saved filter, the shares that go with it, who loses access, and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. When the plan says shared, it also needs confirm_shared: true.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -10244,7 +10244,7 @@
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
-                                    "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                                    "description": "Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or its owner shared it or the view. Everybody with access sees the deletion."
                                 },
                                 "plan_state": {
                                     "type": "string",

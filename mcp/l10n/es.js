@@ -3692,6 +3692,12 @@ OC.L10N.register(
     "Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default." : "Elimina definitivamente una fila o una vista tras un plan confirmado; Tables no tiene papelera. Desactivado de forma predeterminada.",
     "delete table rows and views" : "eliminar filas y vistas de tablas",
     "Review Full access in Tables" : "Revisar el acceso Total en Tables",
-    "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "El acceso Total en Tables ahora incluye eliminar filas y vistas. La actualización mantuvo este permiso desactivado en las políticas de abajo. Puedes concederlo en la configuración de permisos."
+    "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "El acceso Total en Tables ahora incluye eliminar filas y vistas. La actualización mantuvo este permiso desactivado en las políticas de abajo. Puedes concederlo en la configuración de permisos.",
+    "Other people have access through a share: the deletion is seen by everybody it is shared with." : "Otras personas tienen acceso mediante un recurso compartido: la eliminación la ven todas las personas con quienes se compartió.",
+    "Saved filter, group %1$s: %2$s" : "Filtro guardado, grupo %1$s: %2$s",
+    "A row is in the view when it meets every rule of at least one group of the saved filter." : "Una fila aparece en la vista cuando cumple todas las reglas de al menos un grupo del filtro guardado.",
+    "a rule you cannot see" : "una regla que no puedes ver",
+    "Share removed, may lose access: %s" : "Recurso compartido eliminado, puede perder el acceso: %s",
+    "Share removed, still has access another way: %s" : "Recurso compartido eliminado, sigue teniendo acceso por otra vía: %s"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

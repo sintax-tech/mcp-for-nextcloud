@@ -918,14 +918,14 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Tables: Read, then Full adds creating and editing rows, changing the structure and sharing together.
+ * Access levels of Tables: Read, then Full adds creating and editing rows, changing the structure, sharing and deleting together.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share']]
+	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share', 'delete']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/forms.js */
@@ -1488,6 +1488,9 @@
 			}
 			if (module === 'forms' && operation === 'settings') {
 				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')
+			}
+			if (module === 'tables' && operation === 'delete') {
+				return t('mcp', 'Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default.')
 			}
 			const mailHint = window.OCA.Mcp.Admin.pollsGrants?.operationHint(module, operation) || (window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.operationHint(module, operation) : null)
 			if (mailHint) return mailHint
@@ -9778,8 +9781,8 @@
 			if (gate === 'tables_version' && version) {
 				const versions = capability.supportedVersions
 				return versions?.length
-					? t('mcp', 'Tables {version} does not support schema and sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
-					: t('mcp', 'Tables {version} does not support schema and sharing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
+					? t('mcp', 'Tables {version} does not support schema, sharing and deletion tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Tables {version} does not support schema, sharing and deletion tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
 			}
 			if (gate === 'forms_version' && version) {
 				const versions = capability.supportedVersions
@@ -9811,7 +9814,7 @@
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
-				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),
+				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing and deletion tools in MCP for Cloud.'),
 				forms_clone_version: t('mcp', 'Forms duplication is available on Forms 5.5.2.'),
 				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),
 				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),

@@ -94,6 +94,8 @@
             "OCA\\Mcp\\Modules\\Contacts\\Writing\\ContactDav",
             "OCA\\Mcp\\Modules\\Tasks\\Locating\\TaskStore",
             "OCA\\Mcp\\Platform\\MyDay\\MyDayTasksRead",
+            "OCA\\Mcp\\Access\\Grants\\DeckMembershipAvailability",
+            "OCA\\Mcp\\Modules\\Deck\\Integration\\DeckServiceContext",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardProtections",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardProtectionCommands",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardProtectionUndo",

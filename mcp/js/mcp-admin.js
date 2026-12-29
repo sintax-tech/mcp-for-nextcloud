@@ -734,7 +734,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.deck = [['read'], ['create', 'edit', 'move'], ['delete', 'labels', 'comments.read', 'comments.write']]
+	catalog.tiers.deck = [['read'], ['create', 'edit', 'move'], ['delete', 'labels', 'comments.read', 'comments.write', 'share']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/calendar.js */
@@ -1404,6 +1404,7 @@
 				'file.initialize': t('mcp', 'file conversations'),
 				'comments.read': t('mcp', 'read card comments'),
 				'comments.write': t('mcp', 'post, edit and delete your own card comments'),
+				share: t('mcp', 'manage Deck board access'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
@@ -9741,6 +9742,7 @@
 				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
 				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
 				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),
 				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),

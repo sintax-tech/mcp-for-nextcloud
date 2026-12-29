@@ -116,7 +116,8 @@
                             "delete": false,
                             "labels": false,
                             "comments.read": false,
-                            "comments.write": false
+                            "comments.write": false,
+                            "share": false
                         },
                         "contacts": {
                             "read": true,
@@ -338,6 +339,10 @@
                                     "groupIds": []
                                 },
                                 "comments.write": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "share": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -842,7 +847,8 @@
                             "delete": false,
                             "labels": false,
                             "comments.read": false,
-                            "comments.write": false
+                            "comments.write": false,
+                            "share": false
                         },
                         "contacts": {
                             "read": true,
@@ -1064,6 +1070,10 @@
                                     "groupIds": []
                                 },
                                 "comments.write": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "share": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2271,7 +2281,8 @@
                                         "delete": false,
                                         "labels": false,
                                         "comments.read": false,
-                                        "comments.write": false
+                                        "comments.write": false,
+                                        "share": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -2493,6 +2504,10 @@
                                                 "groupIds": []
                                             },
                                             "comments.write": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3299,7 +3314,8 @@
                             "delete": false,
                             "labels": false,
                             "comments.read": false,
-                            "comments.write": false
+                            "comments.write": false,
+                            "share": false
                         },
                         "contacts": {
                             "read": true,
@@ -3521,6 +3537,10 @@
                                     "groupIds": []
                                 },
                                 "comments.write": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "share": {
                                     "source": "default",
                                     "groupIds": []
                                 }

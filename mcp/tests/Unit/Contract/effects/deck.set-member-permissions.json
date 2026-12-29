@@ -1,0 +1,698 @@
+{
+    "tool": "deck_set_member_permissions",
+    "grant": "deck.share",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_member_permissions",
+                            "title": "Change Deck board member permissions",
+                            "action": "deck_set_member_permissions",
+                            "board_id": 7,
+                            "owner": "alice",
+                            "owner_name": "Alice",
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                }
+                            },
+                            "requested": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "expected": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "audience_count": 1,
+                            "assignments_removed": [],
+                            "remaining_access": [],
+                            "sends_notification": false,
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_member_permissions",
+                            "title": "Change Deck board member permissions",
+                            "action": "deck_set_member_permissions",
+                            "board_id": 7,
+                            "owner": "alice",
+                            "owner_name": "Alice",
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                }
+                            },
+                            "requested": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "expected": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "audience_count": 1,
+                            "assignments_removed": [],
+                            "remaining_access": [],
+                            "sends_notification": false,
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_member_permissions",
+                            "title": "Change Deck board member permissions",
+                            "action": "deck_set_member_permissions",
+                            "board_id": 7,
+                            "owner": "alice",
+                            "owner_name": "Alice",
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                }
+                            },
+                            "requested": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "expected": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "audience_count": 1,
+                            "assignments_removed": [],
+                            "remaining_access": [],
+                            "sends_notification": false,
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_set_member_permissions",
+                            "title": "Change Deck board member permissions",
+                            "action": "deck_set_member_permissions",
+                            "board_id": 7,
+                            "owner": "alice",
+                            "owner_name": "Alice",
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                }
+                            },
+                            "requested": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "expected": {
+                                "edit": true,
+                                "share": false,
+                                "manage": false
+                            },
+                            "audience_count": 1,
+                            "assignments_removed": [],
+                            "remaining_access": [],
+                            "sends_notification": false,
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"board_id\": 7,\n    \"member\": {\n        \"acl_id\": 11,\n        \"type\": \"user\",\n        \"participant_id\": \"bob\",\n        \"permissions\": {\n            \"edit\": true,\n            \"share\": false,\n            \"manage\": false\n        }\n    },\n    \"permissions_adjusted\": false\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "confirmed": true,
+                            "board_id": 7,
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": true,
+                                    "share": false,
+                                    "manage": false
+                                }
+                            },
+                            "permissions_adjusted": false
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true,
+                        "permissionShare": false,
+                        "permissionManage": false
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true,
+                        "permissionShare": false,
+                        "permissionManage": false
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true,
+                        "permissionShare": false,
+                        "permissionManage": false
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true,
+                        "permissionShare": false,
+                        "permissionManage": false
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "edit": true,
+                "share": false,
+                "manage": false,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true,
+                        "permissionShare": false,
+                        "permissionManage": false
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        }
+    ]
+}

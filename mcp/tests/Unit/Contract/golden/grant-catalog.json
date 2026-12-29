@@ -31,7 +31,8 @@
             "delete",
             "labels",
             "comments.read",
-            "comments.write"
+            "comments.write",
+            "share"
         ],
         "contacts": [
             "read",

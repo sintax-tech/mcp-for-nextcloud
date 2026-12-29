@@ -11,6 +11,7 @@ use OCA\Deck\Db\{BoardMapper, CardMapper, StackMapper};
 use OCA\Deck\Model\OptionalNullableValue;
 use OCA\Deck\Service\{BoardService, CardService, ConfigService, PermissionService, StackService};
 
+/** Declares and checks the native API used by each Deck archive and trash tool. */
 final class DeckTrashApi {
 	/** @var array<string,string> Capability to the exact affected tool. */
 	public const TOOLS = [
@@ -19,7 +20,8 @@ final class DeckTrashApi {
 		'deck.trash-restore' => 'deck_restore_item',
 	];
 
-	/** @param callable(string,string):bool $probe Native method check.
+	/** @param string $key Exact tool capability key.
+	 * @param callable(string,string):bool $probe Native method check.
 	 * @return bool Whether every native method for this operation exists. */
 	public static function supports(string $key, callable $probe): bool {
 		$protection = [[StackMapper::class, 'findAll'], [StackMapper::class, 'findDeleted'],

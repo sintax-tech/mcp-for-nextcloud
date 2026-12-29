@@ -25,6 +25,7 @@ final class DeleteBoardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	/**
 	 * @param DeckGatewayInterface $gateway Deck access, the only door to the Deck app.
 	 * @param LoggerInterface $logger Receives tool name and exception class on failure.
+	 * @param TrashRetention|null $retention Native deadline for the deletion receipt.
 	 */
 	public function __construct(DeckGatewayInterface $gateway, LoggerInterface $logger, private ?TrashRetention $retention = null) {
 		parent::__construct($gateway, $logger);

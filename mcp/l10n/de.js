@@ -1,6 +1,7 @@
 OC.L10N.register(
     "mcp",
     {
+    "Replace text in PowerPoint presentation" : "Text in PowerPoint-Präsentation ersetzen",
     "List archived Deck cards" : "Archivierte Deck-Karten auflisten",
     "List deleted Deck items" : "Gelöschte Deck-Elemente auflisten",
     "Restore Deck item" : "Deck-Element wiederherstellen",

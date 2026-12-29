@@ -68,7 +68,8 @@ final class DeckTrashText {
 		return Translator::t('Restore the list %1$s (#%2$s) first.', [PlanText::em($title), (string)$id]);
 	}
 
-	/** @param string $kind Exact native item type. */
+	/** @param string $kind Exact native item type.
+	 * @return string Localized item type for the plan. */
 	private static function type(string $kind): string {
 		return match ($kind) {
 			'card' => Translator::t('card'),

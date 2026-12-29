@@ -37,13 +37,17 @@ final class DeckUndo {
 	) {
 	}
 
-	/** @return Board Native restore for a board whose ownership and trash state were checked by the caller. */
+	/** @param string $actor Authenticated board owner.
+	 * @param int $boardId Exact deleted board ID.
+	 * @return Board Native restore for a board whose ownership and trash state were checked by the caller. */
 	public function restoreBoard(string $actor, int $boardId): Board {
 		$this->services->assertUser($actor);
 		return $this->services->get(BoardService::class)->deleteUndo($boardId);
 	}
 
-	/** @return Stack Native restore for a list whose permission and trash state were checked by the caller. */
+	/** @param string $actor Authenticated caller.
+	 * @param Stack $stack Authorized deleted list.
+	 * @return Stack Native restore for a list whose permission and trash state were checked by the caller. */
 	public function restoreDeletedStack(string $actor, Stack $stack): Stack {
 		$this->services->assertUser($actor);
 		return $this->services->get(StackService::class)->update((int)$stack->getId(), (string)$stack->getTitle(),

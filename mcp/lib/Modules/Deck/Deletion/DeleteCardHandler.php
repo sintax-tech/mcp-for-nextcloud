@@ -26,6 +26,7 @@ final class DeleteCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	/**
 	 * @param DeckGatewayInterface $gateway Deck access, the only door to the Deck app.
 	 * @param LoggerInterface $logger Receives tool name and exception class on failure.
+	 * @param TrashRetention|null $retention Native deadline for the deletion receipt.
 	 * @param CardFormatter $formatter Converts the deleted Deck card into the tool payload.
 	 */
 	public function __construct(

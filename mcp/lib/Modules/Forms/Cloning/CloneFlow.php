@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Forms\Cloning;
 
 use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult, UncertainWriteFailure};
+use OCA\Mcp\Modules\Forms\Creation\CreateFormContext;
 use OCA\Mcp\Modules\Forms\Integration\{CloneNative, StructureState};
 use OCA\Mcp\Modules\Forms\Presentation\{CloneMessages, ClonePlan};
 use OCA\Mcp\Platform\Text\VisibleText;
@@ -54,6 +55,7 @@ final class CloneFlow {
 				'plan' => $plan, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]]);
 		}
 		$this->native->assertAllowed($uid, $context);
+		$id = null;
 		try {
 			$id = $this->native->apply($context, $args['form_id'], $question['id'] ?? null, $plan['position'] ?? null);
 			$after = $this->native->read($context, $args['form_id']);
@@ -61,16 +63,17 @@ final class CloneFlow {
 				$copy = $this->native->read($context, $id, true);
 				if (CloneVerification::form($source, $after, $copy, $uid)) {
 					return ToolResult::json(['status' => 'applied', 'formId' => $id, 'submissionCount' => 0, 'private' => true,
+						'title' => VisibleText::markControls($copy['form']['title']),
 						'confirmationEmail' => $plan['confirmationEmail'], 'notes' => $plan['notes']]);
 				}
 			} elseif (CloneVerification::question($source, $after, $question, $id, $plan['position'], $uid)) {
 				return ToolResult::json(['status' => 'applied', 'formId' => $args['form_id'], 'questionId' => $id,
-					'position' => $plan['position'], 'notes' => $plan['notes']]);
+					'position' => $plan['position'], 'title' => $plan['questionText'], 'notes' => $plan['notes']]);
 			}
 		} catch (\Throwable) {
 			// A partial native clone must never be retried or represented as a verified copy.
 		}
-		throw new UncertainWriteFailure(CloneMessages::uncertain());
+		throw new UncertainWriteFailure(CloneMessages::uncertain($id, $question !== null));
 	}
 
 	/**
@@ -87,8 +90,20 @@ final class CloneFlow {
 		$thirdParty = $form['ownerId'] !== $uid;
 		$plan = ['action' => $tool, 'formId' => $form['id'], 'title' => VisibleText::markControls($form['title']),
 			'shared' => $thirdParty, 'notes' => $formCopy ? CloneMessages::formEffects() : CloneMessages::questionEffects()];
+		if ($thirdParty) {
+			$plan['sourceOwner'] = VisibleText::markControls($form['ownerId']);
+		}
 		$question = null;
-		if ($formCopy) {
+		if ($context instanceof CreateFormContext) {
+			$suffix = $context->l10n?->t('Copy');
+			if ($suffix === null) {
+				throw new ToolFailure(CloneMessages::unavailable());
+			}
+			$copyTitle = $form['title'] . ' - ' . $suffix;
+			if (mb_strlen($copyTitle, 'UTF-8') > 256) {
+				throw new ToolFailure(CloneMessages::titleLimit());
+			}
+			$plan['copyTitle'] = VisibleText::markControls($copyTitle);
 			$plan['questionCount'] = count($source['questions']);
 			$plan['confirmationEmail'] = ['enabled' => $form['confirmationEmailEnabled'],
 				'allowedByServer' => $source['emailAllowed'],
@@ -109,6 +124,7 @@ final class CloneFlow {
 			$plan['questionText'] = VisibleText::markControls($question['text'], multiline: true);
 			$plan['position'] = min($end, $args['position'] ?? $end);
 			$plan['shared'] = $thirdParty || $source['shares'] !== [] || ($form['access']['permitAllUsers'] ?? false);
+			$plan['active'] = $source['active'];
 		}
 		$plan[PlanState::ARGUMENT] = $this->tokens->of($tool, $uid, [$context->version, $source, $plan]);
 		if (strlen(ClonePlan::render($plan)) > 131072) {

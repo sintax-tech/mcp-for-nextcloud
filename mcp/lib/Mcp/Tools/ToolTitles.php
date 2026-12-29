@@ -17,7 +17,9 @@ final class ToolTitles {
 	}
 
 	/**
-	 * Human-readable title in the current language, falling back to the humanized technical name.
+	 * Human-readable title for a tool in the language of the current user, falling back to the humanized technical name.
+	 *
+	 * @param string $name technical tool name
 	 */
 	public static function title(string $name): string {
 		return self::known($name) ?? ToolPresentation::humanized($name);
@@ -150,35 +152,6 @@ final class ToolTitles {
 			'mail_reply_message' => Translator::t('Reply to a mail message'),
 			'mail_list_tags' => Translator::t('List Mail tags'),
 			'mail_set_tags' => Translator::t('Change Mail tags'),
-			// Forms
-			'forms_list_forms' => Translator::t('List forms'),
-			'forms_read_form' => Translator::t('Read form'),
-			'forms_list_submissions' => Translator::t('List form submissions'),
-			'forms_read_submission' => Translator::t('Read form submission'),
-			'forms_summarize_submissions' => Translator::t('Summarize form responses'),
-			'forms_export_submissions' => Translator::t('Export form responses'),
-			'forms_clone_form' => Translator::t('Duplicate a form'),
-			'forms_clone_question' => Translator::t('Duplicate a form question'),
-			'forms_create_form' => Translator::t('Create a form'),
-			'forms_configure' => Translator::t('Configure form'),
-			'forms_set_state' => Translator::t('Set form state'),
-			'forms_create_link' => Translator::t('Create public form link'),
-			'forms_revoke_link' => Translator::t('Revoke public form link'),
-			'forms_list_shares' => Translator::t('List form shares'),
-			'forms_share' => Translator::t('Share form'),
-			'forms_update_share' => Translator::t('Update form share'),
-			'forms_unshare' => Translator::t('Remove form share'),
-			'forms_set_instance_access' => Translator::t('Set form instance access'),
-			'forms_set_confirmation_email' => Translator::t('Set form confirmation email'),
-			'forms_update_question' => Translator::t('Edit a form question'),
-			'forms_update_option' => Translator::t('Edit a form option'),
-			'forms_add_question' => Translator::t('Add a form question'),
-			'forms_reorder_questions' => Translator::t('Reorder form questions'),
-			'forms_add_option' => Translator::t('Add form options'),
-			'forms_reorder_options' => Translator::t('Reorder form options'),
-			'forms_delete_question' => Translator::t('Delete a form question'),
-			'forms_delete_option' => Translator::t('Delete a form option'),
-			'forms_change_question_type' => Translator::t('Change a form question type'),
 			// Polls
 			'polls_list_polls' => Translator::t('List polls'),
 			'polls_read_poll' => Translator::t('Read poll'),
@@ -249,7 +222,7 @@ final class ToolTitles {
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
 			'routines_my_day' => Translator::t('My day'),
 			'mail_send_draft' => Translator::t('Send a mail draft'),
-			default => DeckToolTitles::known($name),
+			default => DeckToolTitles::known($name) ?? FormsToolTitles::known($name),
 		};
 	}
 }

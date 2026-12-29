@@ -17,9 +17,10 @@ final class ClonePlan {
 	 * @return string Human-readable plan with inert source text.
 	 */
 	public static function render(array $plan): string {
-		$lines = ['- Form #' . (int)$plan['formId'] . ': ' . PlanText::inline($plan['title'], 2048)];
+		$lines = ['- ' . Translator::t('Form #%s: %s', [(int)$plan['formId'], PlanText::inline($plan['title'], 2048)])];
 		if (!isset($plan['questionId'])) {
-			$lines[] = '- Questions: ' . (int)$plan['questionCount'];
+			$lines[] = '- ' . Translator::t('Copy title: %s', [PlanText::inline($plan['copyTitle'], 2048)]);
+			$lines[] = '- ' . Translator::t('Questions: %s', [(int)$plan['questionCount']]);
 			$email = $plan['confirmationEmail'];
 			$lines[] = $email['enabled'] ? Translator::t('The copy inherits enabled confirmation email settings.')
 				: Translator::t('The copy inherits disabled confirmation email settings.');
@@ -30,12 +31,21 @@ final class ClonePlan {
 				$lines[] = Translator::t('The copy will have no confirmation email recipient question.');
 			}
 		} else {
-			$lines[] = '- Question #' . (int)$plan['questionId'] . ': ' . PlanText::inline($plan['questionText'], 2048);
-			$lines[] = '- Insertion position: ' . (int)$plan['position'];
+			$lines[] = '- ' . Translator::t('Question #%s: %s', [(int)$plan['questionId'], PlanText::inline($plan['questionText'], 2048)]);
+			$lines[] = '- ' . Translator::t('Insertion position: %s', [(int)$plan['position']]);
+		}
+		if (isset($plan['sourceOwner'])) {
+			$lines[] = Translator::t('The source form belongs to %s.', [PlanText::inline($plan['sourceOwner'])]);
+		}
+		if ($plan['shared'] && isset($plan['questionId'])) {
+			$lines[] = $plan['active']
+				? Translator::t('People with edit access and people who can respond will see the new question immediately.')
+				: Translator::t('People with edit access will see the new question immediately. Respondents will see it when they can respond again.');
 		}
 		if ($plan['shared']) {
 			$lines[] = CloneMessages::confirmShared();
 		}
+		$lines[] = Translator::t('Confirming again can create another copy.');
 		return implode("\n", [...$lines, ...array_map(PlanText::inline(...), $plan['notes'])]);
 	}
 }

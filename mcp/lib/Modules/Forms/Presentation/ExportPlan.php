@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Presentation;
 
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
 
 /** Readable export preview, with every destination and audience label rendered inert. */
@@ -21,17 +22,17 @@ final class ExportPlan {
 		$access = $plan['access'];
 		$audience = $plan['audience'];
 		$lines = [
-			'- Destination: ' . $destination,
-			'- Format: ' . $format,
-			'- Responses: ' . (int)$plan['submissionCount'],
-			'- Folder scope: ' . PlanText::inline($access['scope']),
+			'- ' . Translator::t('Destination') . ': ' . $destination,
+			'- ' . Translator::t('Format') . ': ' . $format,
+			'- ' . Translator::t('Responses') . ': ' . (int)$plan['submissionCount'],
+			'- ' . Translator::t('Folder scope') . ': ' . PlanText::inline($access['scope']),
 		];
-		foreach (['ownerDisplayName' => 'Owner', 'sharedBy' => 'Shared by', 'teamFolder' => 'Team folder'] as $key => $label) {
+		foreach (['ownerDisplayName' => Translator::t('Owner'), 'sharedBy' => Translator::t('Shared by'), 'teamFolder' => Translator::t('Team folder')] as $key => $label) {
 			if (isset($access[$key])) {
 				$lines[] = '- ' . $label . ': ' . PlanText::inline($access[$key]);
 			}
 		}
-		foreach (['users' => ['Accounts', 'userCount'], 'mail' => ['Email recipients', 'mailCount']] as $key => [$label, $count]) {
+		foreach (['users' => [Translator::t('Accounts'), 'userCount'], 'mail' => [Translator::t('Email recipients'), 'mailCount']] as $key => [$label, $count]) {
 			if ($audience[$count] > 0) {
 				$names = $audience[$key] === [] ? '' : ' — ' . implode(', ', array_map(PlanText::inline(...), $audience[$key]));
 				$remaining = $audience[$count] - count($audience[$key]);
@@ -40,16 +41,16 @@ final class ExportPlan {
 			}
 		}
 		if ($audience['public']) {
-			$lines[] = '- Public link holders can access the folder.';
+			$lines[] = '- ' . Translator::t('Public link holders can access the folder.');
 		}
 		if ($audience['remote']) {
-			$lines[] = '- The folder is shared with accounts on other servers.';
+			$lines[] = '- ' . Translator::t('The folder is shared with accounts on other servers.');
 		}
 		if (!$audience['fullyEnumerated'] && $access['scope'] !== 'personal') {
-			$lines[] = '- The storage may have additional recipients.';
+			$lines[] = '- ' . Translator::t('The storage may have additional recipients.');
 		}
 		if ($plan['shared']) {
-			$lines[] = '- Shared access needs separate confirmation.';
+			$lines[] = '- ' . Translator::t('Shared access needs separate confirmation.');
 		}
 		$lines[] = PlanText::inline($plan['notice']);
 		return implode("\n", $lines);

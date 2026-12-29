@@ -80,7 +80,8 @@ final class CloneNative {
 			$permissions = $context->service->getPermissions($form);
 			sort($permissions);
 			$state = ['form' => $header, 'questions' => $questions, 'shares' => $shares, 'permissions' => $permissions,
-				'emailAllowed' => $context->config->getAllowConfirmationEmail(), 'archived' => $context->service->isFormArchived($form)];
+				'emailAllowed' => $context->config->getAllowConfirmationEmail(), 'archived' => $context->service->isFormArchived($form),
+				'active' => $header['state'] === Constants::FORM_STATE_ACTIVE];
 			if (strlen(EditValues::json($state)) > 1048576) {
 				throw new ToolFailure(CloneMessages::limit());
 			}

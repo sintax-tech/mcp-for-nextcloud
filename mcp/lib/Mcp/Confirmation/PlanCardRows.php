@@ -20,6 +20,9 @@ final class PlanCardRows {
 		$label = "\x01";
 		$patterns = [
 			'affected' => [
+				Translator::t('The source form belongs to %s.', [$label]),
+				Translator::t('People with edit access and people who can respond will see the new question immediately.'),
+				Translator::t('People with edit access will see the new question immediately. Respondents will see it when they can respond again.'),
 				Translator::t('- Participants: %s', [$label]),
 				Translator::t('- Assignee: %s', [$label]),
 				Translator::t('- Assignees: %s', [$label]),

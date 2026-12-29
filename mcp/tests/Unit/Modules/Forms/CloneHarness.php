@@ -18,6 +18,8 @@ use OCA\Mcp\Modules\Forms\FormsModule;
 use OCA\Mcp\Modules\Forms\Integration\{CloneNative, EditNativeFactory, FormsCreateNativeFactory};
 use OCA\Mcp\Modules\Forms\Tools\{CloneForm, CloneQuestion};
 use OCP\AppFramework\Http\DataResponse;
+use OCP\IL10N;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -27,6 +29,12 @@ final class CloneHarness {
 	public array $questions;
 	public array $shares = [1 => [['id' => 1, 'shareWith' => 'fixture-private-link']]];
 	public bool $allowed = true;
+	public bool $writeAllowed = true;
+	public string $version = '5.5.2';
+	public string $copySuffix = 'Copy';
+	public array $copyFields = [];
+	public array $copyShares = [];
+	public int $copySubmissions = 0;
 	public bool $breakCopy = false;
 	public array $calls = [];
 
@@ -75,19 +83,20 @@ final class CloneHarness {
 	/** @return bool Native email setting. */
 	public function getAllowConfirmationEmail(): bool { return true; }
 	/** @return array Native owner readback. */
-	public function getForm(Form $form): array { return $form->read() + ['submissionCount' => $form->getId() === 1 ? 8 : 0]; }
+	public function getForm(Form $form): array { return $form->read() + ['submissionCount' => $form->getId() === 1 ? 8 : $this->copySubmissions]; }
 
 	/** @return DataResponse Native-shaped create, including an unverified copy when requested by the test. */
 	public function newForm(int $fromId): DataResponse {
 		$this->calls[] = ['form', $fromId];
 		$id = max(array_keys($this->forms)) + 1;
-		$this->forms[$id] = [
-			'id' => $id, 'ownerId' => 'alice', 'hash' => 'copy-' . $id, 'title' => $this->forms[$fromId]['title'] . ' - Copy',
+		$this->forms[$id] = $this->copyFields + [
+			'id' => $id, 'ownerId' => 'alice', 'hash' => 'copy-' . $id, 'title' => $this->forms[$fromId]['title'] . ' - ' . $this->copySuffix,
 			'state' => 0, 'lockedBy' => null, 'lockedUntil' => 0, 'lastUpdated' => 6, 'fileId' => null, 'fileFormat' => null,
 			'access' => ['permitAllUsers' => false, 'showToAllUsers' => false], 'expires' => 0, 'opens' => 0,
 			'isAnonymous' => false, 'submitMultiple' => false, 'allowEditSubmissions' => false, 'showExpiration' => false,
 			'confirmationEmailQuestionId' => 100 * $id + 3,
 		] + $this->forms[$fromId];
+		$this->shares[$id] = $this->copyShares;
 		$this->questions[$id] = array_map(fn (array $question): array => $this->copyQuestion($question, $id, 100 * $id + $question['id']), $this->questions[$fromId]);
 		if ($this->breakCopy) {
 			array_pop($this->questions[$id]);
@@ -133,8 +142,17 @@ final class CloneHarness {
 	public function flow(TestCase $test, PlanState $tokens): CloneFlow {
 		$create = $test->getMockBuilder(FormsCreateNativeFactory::class)->disableOriginalConstructor()->getMock();
 		$edit = $test->getMockBuilder(EditNativeFactory::class)->disableOriginalConstructor()->getMock();
-		$create->method('open')->willReturn(new CreateFormContext('5.5.2', $this, $this, $this, $this, $this, $this, $this));
-		$edit->method('open')->willReturn(new EditContext('5.5.2', $this, $this, $this, $this, $this, $this));
+		$l10n = $test->getMockBuilder(IL10N::class)->getMock();
+		$l10n->method('t')->with('Copy')->willReturnCallback(fn (): string => $this->copySuffix);
+		$create->method('open')->willReturn(new CreateFormContext($this->version, $this, $this, $this, $this, $this, $this, $this, l10n: $l10n));
+		$edit->method('open')->willReturn(new EditContext($this->version, $this, $this, $this, $this, $this, $this));
+		$assertAllowed = function (): void {
+			if (!$this->writeAllowed) {
+				throw new ToolFailure('Write revoked before copying.');
+			}
+		};
+		$create->method('assertAllowed')->willReturnCallback($assertAllowed);
+		$edit->method('assertAllowed')->willReturnCallback($assertAllowed);
 		return new CloneFlow(new CloneNative($create, $edit), $tokens);
 	}
 

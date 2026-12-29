@@ -77,6 +77,8 @@ final class McpFormsCloneTest extends IntegrationTestCase {
 			$copy = $done->json()['formId'];
 			self::assertNotSame($id, $copy);
 			$cloned = $api->api(FormsScene::EDITOR, 'GET', "forms/$copy");
+			self::assertSame($plan->structured()['copyTitle'], $cloned['title']);
+			self::assertSame($cloned['title'], $done->json()['title']);
 			self::assertSame(FormsScene::EDITOR, $cloned['ownerId']);
 			self::assertSame([], $cloned['shares']);
 			self::assertSame(['permitAllUsers' => false, 'showToAllUsers' => false], $cloned['access']);

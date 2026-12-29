@@ -1,0 +1,46 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Mail\Integration;
+
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Mail\Presentation\{MailFlagMessages, MailMessages};
+
+/** Why the flags of a message were not changed, with nothing sent to change them, and whether that is about the message alone. */
+final class MailFlagRefusal extends ToolFailure {
+	/** The server no longer holds this message, or holds another one in its place. */
+	public const MESSAGE = 'message';
+	/** The folder is not the one the Mail cache was read from. */
+	public const FOLDER = 'folder';
+	/** The server or the connection failed. */
+	public const SERVER = 'server';
+
+	/** @param string $about one of the constants @param string $message client-safe reason @param \Throwable|null $previous native cause */
+	private function __construct(public readonly string $about, string $message, ?\Throwable $previous = null) {
+		parent::__construct($message, 0, $previous);
+	}
+
+	/** @return self the server has no message at that UID */
+	public static function gone(): self {
+		return new self(self::MESSAGE, MailMessages::messageNotFound());
+	}
+
+	/** @return self the server has another message at that UID */
+	public static function replaced(): self {
+		return new self(self::MESSAGE, MailMessages::messageChanged());
+	}
+
+	/** @return self the UIDs of the cache may name other messages now */
+	public static function folder(): self {
+		return new self(self::FOLDER, MailMessages::messageChanged());
+	}
+
+	/** @param \Throwable $previous native cause, never shown: it can carry mailbox data @return self the server failed before any change was asked */
+	public static function server(\Throwable $previous): self {
+		return new self(self::SERVER, MailFlagMessages::unavailable(), $previous);
+	}
+}

@@ -62,8 +62,7 @@ class MailFlagPlan {
 	 */
 	public function plan(string $userId, array $found, MailFlagRequest $request, bool $changed = false): array {
 		$message = $found['message'];
-		$current = ['seen' => $message->getFlagSeen(), 'flagged' => $message->getFlagFlagged()];
-		$changes = $request->changes($current);
+		$effect = self::effect($message, $request);
 		$target = [
 			'messageId' => (int)$message->getId(),
 			'accountId' => (int)$found['account']->getId(),
@@ -82,6 +81,24 @@ class MailFlagPlan {
 		return [
 			'action' => self::TOOL,
 			'target' => $target,
+		] + $effect + [
+			'message' => $effect['changes'] === [] ? MailFlagMessages::alreadySet() : CommonMessages::planNothingChanged(),
+			PlanState::ARGUMENT => $this->state($userId, $found, $request),
+		] + ($untrusted ? ['untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE] : [])
+			+ ($warnings === [] ? [] : ['warnings' => $warnings]);
+	}
+
+	/**
+	 * What the call would do to a message, from its cached flags.
+	 *
+	 * @param object $message OCA\Mail\Db\Message
+	 * @param MailFlagRequest $request the asked state
+	 * @return array{changes:list<array{flag:string, from:string|null, to:string}>, unchanged:list<array{flag:string, state:string}>} the flags that change and those already as asked
+	 */
+	public static function effect(object $message, MailFlagRequest $request): array {
+		$current = ['seen' => $message->getFlagSeen(), 'flagged' => $message->getFlagFlagged()];
+		$changes = $request->changes($current);
+		return [
 			'changes' => array_map(static fn (string $flag, bool $set): array => [
 				'flag' => $flag,
 				'from' => $current[$flag] === null ? null : MailFlagMessages::state($flag, (bool)$current[$flag]),
@@ -89,10 +106,7 @@ class MailFlagPlan {
 			], array_keys($changes), $changes),
 			'unchanged' => array_map(static fn (string $flag): array => ['flag' => $flag, 'state' => MailFlagMessages::state($flag, $request->wanted[$flag])],
 				array_keys(array_diff_key($request->wanted, $changes))),
-			'message' => $changes === [] ? MailFlagMessages::alreadySet() : CommonMessages::planNothingChanged(),
-			PlanState::ARGUMENT => $this->state($userId, $found, $request),
-		] + ($untrusted ? ['untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE] : [])
-			+ ($warnings === [] ? [] : ['warnings' => $warnings]);
+		];
 	}
 
 	/**

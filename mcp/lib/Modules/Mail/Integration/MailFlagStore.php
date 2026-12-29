@@ -7,16 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Integration;
 
-use OCA\Mcp\Modules\Mail\Presentation\MailFlagMessages;
 use OCA\Mcp\Modules\Mail\Editing\MailFlagRequest;
 
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 use OCA\Mcp\Modules\Mail\Locating\MailCacheGeneration;
-use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
  * Sets the asked flags of one cached message on the mail server, only when the server still holds that message at the
@@ -32,19 +29,13 @@ use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
  * 3. one FETCH reads the envelope and the flags of the UID: the message must exist and keep the cached Message-ID
  *    (complementary, as for a body); its flags give the current state;
  * 4. only the asked flags that differ are stored, with the Mail app's own IMAP MessageMapper::addFlag()/removeFlag()
- *    (STORE +FLAGS / -FLAGS), on that same selection: Horde reopens a folder only for another folder or mode.
+ *    (STORE +FLAGS / -FLAGS), on that same selection ({@see MailFlagSession}): Horde reopens a folder only for another folder or mode.
  * Within one selection a UID keeps its message (RFC 3501 §2.3.1.1). The SELECT itself, like any write the Mail app does,
  * takes \Recent away from the messages for later sessions; no message flag changes but the asked ones.
  */
 class MailFlagStore {
 	/** Horde_Imap_Client: holds the OPEN_READWRITE constant. */
 	private const CLIENT_CLASS = 'Horde_Imap_Client';
-
-	/** Horde_Imap_Client_Fetch_Query: the FETCH items. */
-	private const FETCH_QUERY_CLASS = 'Horde_Imap_Client_Fetch_Query';
-
-	/** Horde_Imap_Client_Ids: the UID set of a FETCH. */
-	private const IDS_CLASS = 'Horde_Imap_Client_Ids';
 
 	/**
 	 * Receives the Mail classes and the generation reader.
@@ -60,7 +51,7 @@ class MailFlagStore {
 	}
 
 	/**
-	 * Sets the asked flags.
+	 * Sets the asked flags of one message, on a client of its own.
 	 *
 	 * @param string $userId authenticated user UID
 	 * @param object $account OCA\Mail\Account the user owns
@@ -73,73 +64,47 @@ class MailFlagStore {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function apply(string $userId, object $account, object $mailbox, object $message, MailFlagRequest $request): array {
-		$mapper = $this->services->imapMessageMapper($userId);
-		$factory = $this->services->clientFactory($userId);
-		$cached = MailCacheGeneration::of($mailbox);
-		if ($cached === null) {
-			throw new ToolFailure(MailMessages::messageChanged());
-		}
-		$client = null;
-		$attempted = false;
+		$session = $this->open($userId, $account, $mailbox);
 		try {
-			$client = $factory->getClient($account);
-			$name = (string)$mailbox->getName();
-			$uid = (int)$message->getUid();
-			if ($this->uidValidity($client, $name) !== $cached) {
-				throw new ToolFailure(MailMessages::messageChanged());
-			}
-			$client->openMailbox($name, constant(self::CLIENT_CLASS . '::OPEN_READWRITE'));
-			if ($this->uidValidity($client, $name) !== $cached) {
-				throw new ToolFailure(MailMessages::messageChanged());
-			}
-			$before = $this->current($client, $name, $uid, $message->getMessageId() === null ? null : (string)$message->getMessageId());
-			$changed = $request->changes($before);
-			foreach ($changed as $flag => $set) {
-				$attempted = true;
-				$set
-					? $mapper->addFlag($client, $mailbox, [$uid], MailFlagRequest::FLAGS[$flag])
-					: $mapper->removeFlag($client, $mailbox, [$uid], MailFlagRequest::FLAGS[$flag]);
-			}
-			return ['before' => $before, 'changed' => $changed];
-		} catch (ToolFailure $e) {
-			throw $e;
-		} catch (\Throwable $e) {
-			// A server, network or protocol failure of the Mail app: never its message, which can carry mailbox data.
-			throw $attempted ? new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $e) : new ToolFailure(MailFlagMessages::unavailable(), 0, $e);
+			return $session->change($message, $request);
 		} finally {
-			try {
-				$client?->logout();
-			} catch (\Throwable) {
-				// The connection may already be gone; nothing to release then.
-			}
+			$session->close();
 		}
 	}
 
 	/**
-	 * The current state of the two flags on the server, after checking the message is the cached one.
+	 * Opens one client and selects the folder, steps 1 and 2 above; the caller closes the session.
 	 *
-	 * @param object $client Horde_Imap_Client_Socket of the Mail app, with the folder selected
-	 * @param string $mailbox folder name
-	 * @param int $uid IMAP UID from the cache
-	 * @param string|null $messageId Message-ID the cache holds, or null
-	 * @return array<string, bool> state by flag name
-	 * @throws ToolFailure when the message is gone or its Message-ID differs
+	 * @param string $userId authenticated user UID
+	 * @param object $account OCA\Mail\Account the user owns
+	 * @param object $mailbox OCA\Mail\Db\Mailbox of that account, as stored now
+	 * @return MailFlagSession the selected folder, in the UID generation of its cache
+	 * @throws MailFlagRefusal when the cache is of another UID generation or the server failed; nothing is left open
+	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	private function current(object $client, string $mailbox, int $uid, ?string $messageId): array {
-		$queryClass = self::FETCH_QUERY_CLASS;
-		$idsClass = self::IDS_CLASS;
-		$query = new $queryClass();
-		$query->envelope();
-		$query->flags();
-		$fetch = $client->fetch($mailbox, $query, ['ids' => new $idsClass([$uid])])->first();
-		if ($fetch === null) {
-			throw new ToolFailure(MailMessages::messageNotFound());
+	public function open(string $userId, object $account, object $mailbox): MailFlagSession {
+		$mapper = $this->services->imapMessageMapper($userId);
+		$factory = $this->services->clientFactory($userId);
+		$cached = MailCacheGeneration::of($mailbox);
+		if ($cached === null) {
+			throw MailFlagRefusal::folder();
 		}
-		if (!MailBodyPreflight::sameMessage($messageId, (string)($fetch->getEnvelope()->message_id ?? ''))) {
-			throw new ToolFailure(MailMessages::messageChanged());
+		$client = null;
+		try {
+			$client = $factory->getClient($account);
+			$name = (string)$mailbox->getName();
+			if ($this->uidValidity($client, $name) !== $cached) {
+				throw MailFlagRefusal::folder();
+			}
+			$client->openMailbox($name, constant(self::CLIENT_CLASS . '::OPEN_READWRITE'));
+			if ($this->uidValidity($client, $name) !== $cached) {
+				throw MailFlagRefusal::folder();
+			}
+			return new MailFlagSession($client, $mapper, $mailbox);
+		} catch (\Throwable $e) {
+			MailFlagSession::logout($client);
+			throw $e instanceof MailFlagRefusal ? $e : MailFlagRefusal::server($e);
 		}
-		$flags = array_map(static fn (mixed $flag): string => strtolower((string)$flag), (array)$fetch->getFlags());
-		return array_map(static fn (string $imap): bool => in_array($imap, $flags, true), MailFlagRequest::FLAGS);
 	}
 
 	/**
@@ -154,7 +119,7 @@ class MailFlagStore {
 		try {
 			return $this->generation->uidValidity($client, $mailbox);
 		} catch (ToolFailure $e) {
-			throw new ToolFailure(MailFlagMessages::unavailable(), 0, $e);
+			throw MailFlagRefusal::server($e);
 		}
 	}
 }

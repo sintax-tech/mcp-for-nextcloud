@@ -1,0 +1,71 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Mcp\Activity;
+
+use OCA\Mcp\Platform\Logging\ExceptionDetails;
+use OCP\Activity\IManager;
+use OCP\AppFramework\Utility\ITimeFactory;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Publishes one Activity event per MCP write, to the account that made it and to nobody else.
+ *
+ * The event stores the tool, its module and whether the result was complete: never a title, a path, an argument or a
+ * recipient. Publishing comes after the write, so a failure here is logged once and never reaches the caller.
+ */
+final class WriteActivity {
+	/** App and type of the events; the type is stored with every event and must not change. */
+	public const APP = 'mcp';
+	public const TYPE = 'mcp_write';
+
+	/**
+	 * @param WriteActivitySetting $setting administrator's switch
+	 * @param WriteOutcomeReader $outcomes reads what a call left behind
+	 * @param IManager $activity native Activity manager; without the Activity app nothing consumes the event
+	 * @param ITimeFactory $time clock of the event
+	 * @param LoggerInterface $logger receives only the tool and the exception class of a failed publication
+	 */
+	public function __construct(
+		private WriteActivitySetting $setting,
+		private WriteOutcomeReader $outcomes,
+		private IManager $activity,
+		private ITimeFactory $time,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	/**
+	 * @param array{name:string, module:string} $definition definition of the write tool that ran
+	 * @param string $userId account that made the call
+	 * @param array<string, mixed>|\Throwable $answer its result, or what ended it after it started
+	 */
+	public function record(array $definition, string $userId, #[\SensitiveParameter] array|\Throwable $answer): void {
+		try {
+			if (!$this->setting->enabled()) {
+				return;
+			}
+			$outcome = $answer instanceof \Throwable ? $this->outcomes->failure($answer) : $this->outcomes->result($answer);
+			if ($outcome === WriteOutcome::Nothing) {
+				return;
+			}
+			$event = $this->activity->generateEvent();
+			$event->setApp(self::APP)
+				->setType(self::TYPE)
+				->setAuthor($userId)
+				->setAffectedUser($userId)
+				->setTimestamp($this->time->getTime())
+				->setSubject($outcome->value, ['tool' => $definition['name'], 'module' => $definition['module']])
+				->setGenerateNotification(false);
+			$this->activity->publish($event);
+		} catch (\Throwable $error) {
+			$this->logger->warning('MCP write not published to Activity: {tool}: {exception}', [
+				'app' => self::APP, 'tool' => $definition['name'], 'exception' => ExceptionDetails::describe($error),
+			]);
+		}
+	}
+}

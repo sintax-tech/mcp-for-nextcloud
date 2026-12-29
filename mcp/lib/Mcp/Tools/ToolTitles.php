@@ -22,6 +22,16 @@ final class ToolTitles {
 	 * @param string $name technical tool name
 	 */
 	public static function title(string $name): string {
+		return self::known($name) ?? ToolPresentation::humanized($name);
+	}
+
+	/**
+	 * Title of a tool this version still has.
+	 *
+	 * @param string $name technical tool name
+	 * @return string|null title in the language of the current user, or null for a name without one
+	 */
+	public static function known(string $name): ?string {
 		// One literal per call: the translation tool extracts the source texts from here.
 		return match ($name) {
 			// Diagnostics
@@ -279,7 +289,7 @@ final class ToolTitles {
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
 			'routines_my_day' => Translator::t('My day'),
 			'mail_send_draft' => Translator::t('Send a mail draft'),
-			default => ToolPresentation::humanized($name),
+			default => null,
 		};
 	}
 }

@@ -21,7 +21,8 @@ final class ServerPublicApiFixtures {
 		'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse', 'OCP\\IMemcache',
 		'OCP\\Defaults', 'OCP\\Files\\SimpleFS\\ISimpleFile', 'OCA\\Theming\\ImageManager',
 		'OCP\\Files\\Storage\\IStorage', 'OCP\\Files\\Storage\\ILockingStorage', 'OCP\\Files\\Cache\\ICache', 'OCP\\Files\\Cache\\IUpdater', 'OCP\\IPhoneNumberUtil',
-		'OCP\\AppFramework\\OCS\\OCSBadRequestException', 'OCP\\AppFramework\\OCS\\OCSForbiddenException', 'OCP\\AppFramework\\OCS\\OCSNotFoundException'];
+		'OCP\\AppFramework\\OCS\\OCSBadRequestException', 'OCP\\AppFramework\\OCS\\OCSForbiddenException', 'OCP\\AppFramework\\OCS\\OCSNotFoundException',
+		'OCP\\Activity\\IManager', 'OCP\\Activity\\IEvent', 'OCP\\Activity\\IProvider', 'OCP\\Activity\\IFilter', 'OCP\\Activity\\ISetting', 'OCP\\Activity\\ActivitySettings', 'OCP\\Activity\\Exceptions\\UnknownActivityException'];
 
 	/** Static generator only. */
 	private function __construct() {

@@ -108,7 +108,7 @@ final class ActivityFeedTest extends TestCase {
 		self::assertSame([], $this->calls);
 		$d = ListActivity::definition(); self::assertSame('activity', $d->module); self::assertSame('read', $d->operation); self::assertSame('activity', $d->app);
 		self::assertSame(['activity.native'], $d->requires); self::assertFalse($d->inputSchema['additionalProperties']);
-		self::assertSame([ActivitySchema::NOTE], (new ActivityModule($this->createMock(ContainerInterface::class)))->guideNotes());
+		self::assertSame(ActivitySchema::NOTE, (new ActivityModule($this->createMock(ContainerInterface::class)))->guideNotes()[0]);
 	}
 	/** @return void native owner rejection is controlled, while unavailable pagination propagates rather than widening access */
 	public function testNativeOwnerFailureAndStalledCursor(): void {

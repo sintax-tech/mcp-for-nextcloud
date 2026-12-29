@@ -121,6 +121,34 @@
       "lib/public/AppFramework/OCS/OCSNotFoundException.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSNotFoundException.php",
         "sha256": "0718d978102736cc2c38923107e594bed1692dd5013d14126262109e30636921"
+      },
+      "lib/public/Activity/IManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IManager.php",
+        "sha256": "757e4e66492136ac2097b0734ed10758d8789e7223ad8d7336ab3abe53f612f9"
+      },
+      "lib/public/Activity/IEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IEvent.php",
+        "sha256": "ee58445a532d8ccfa5a855b6135b484620bb2573c7540c921d8a41040627cb6b"
+      },
+      "lib/public/Activity/IProvider.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IProvider.php",
+        "sha256": "86b0b60c762781d29ea3666a27676819b7aecdd7ec26a76a2b3410a56eabada1"
+      },
+      "lib/public/Activity/IFilter.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IFilter.php",
+        "sha256": "fef8f7ee3c86a392441a3c48f214aeec00b2da61d3019b8987d3e544e1e294de"
+      },
+      "lib/public/Activity/ISetting.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/ISetting.php",
+        "sha256": "f80240ed5498506239f86f20e2398a8aa7d03b528dc5b9d0ad65f7bde64bec1a"
+      },
+      "lib/public/Activity/ActivitySettings.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/ActivitySettings.php",
+        "sha256": "2866760ed218a3fd650cfa4a5f1cc14adab8ca5756420dc42e9ffeecd2472923"
+      },
+      "lib/public/Activity/Exceptions/UnknownActivityException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/Exceptions/UnknownActivityException.php",
+        "sha256": "0f1e4f8915b2bb3b5c664f3252cc71d983c5f21f2a62242e5cd35f735066e68a"
       }
     }
   },
@@ -246,6 +274,34 @@
       "lib/public/AppFramework/OCS/OCSNotFoundException.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSNotFoundException.php",
         "sha256": "3e5024049e91675f21b286f62eda9788b78dfd4982f502b2615e7ac936e320ec"
+      },
+      "lib/public/Activity/IManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IManager.php",
+        "sha256": "ab99ad39a7b62ea21febb518101709ecff063e2bfd8cd1dffac501036461d8eb"
+      },
+      "lib/public/Activity/IEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IEvent.php",
+        "sha256": "ee58445a532d8ccfa5a855b6135b484620bb2573c7540c921d8a41040627cb6b"
+      },
+      "lib/public/Activity/IProvider.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IProvider.php",
+        "sha256": "47efa8991035a80460a762efe8cf1d0355dd6b6f9a057ace095738c9ec5c6761"
+      },
+      "lib/public/Activity/IFilter.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IFilter.php",
+        "sha256": "f85f1dccce283b02c909b03f55bb1e86f93a7bf7cfabe314022b9976ff466013"
+      },
+      "lib/public/Activity/ISetting.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/ISetting.php",
+        "sha256": "ecce73b544689f662563c77c87519dc15a75be692c5ef32d034cafff896b5557"
+      },
+      "lib/public/Activity/ActivitySettings.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/ActivitySettings.php",
+        "sha256": "b2d10984ad39038069f76e6dde0d99d9e64323d5bfc5edf20646327904c3aa38"
+      },
+      "lib/public/Activity/Exceptions/UnknownActivityException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/Exceptions/UnknownActivityException.php",
+        "sha256": "0f1e4f8915b2bb3b5c664f3252cc71d983c5f21f2a62242e5cd35f735066e68a"
       }
     }
   }

@@ -757,4 +757,15 @@ Nextcloud 32–35, PHP 8.2+; 1.7.2 unterstützt Nextcloud 34 und 35, nichts Neue
         <personal>OCA\Mcp\Settings\PersonalSettings</personal>
         <personal-section>OCA\Mcp\Settings\PersonalSection</personal-section>
     </settings>
+    <activity>
+        <settings>
+            <setting>OCA\Mcp\Mcp\Activity\WriteActivityType</setting>
+        </settings>
+        <filters>
+            <filter>OCA\Mcp\Mcp\Activity\WriteActivityFilter</filter>
+        </filters>
+        <providers>
+            <provider>OCA\Mcp\Mcp\Activity\WriteActivityProvider</provider>
+        </providers>
+    </activity>
 </info>

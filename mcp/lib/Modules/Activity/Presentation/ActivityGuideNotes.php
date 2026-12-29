@@ -12,5 +12,8 @@ final class ActivityGuideNotes {
 	/** Static guide only. */
 	private function __construct() {}
 	/** @return list<string> conservative first-slice guidance */
-	public static function notes(): array { return [ActivitySchema::NOTE]; }
+	public static function notes(): array { return [
+		ActivitySchema::NOTE,
+		'When the administrator enables it, each write made through this server also appears in the Activity app of the user who asked for it, with only the tool and the app. A result that is partial or not confirmed appears as incomplete. This list does not return those entries.',
+	]; }
 }

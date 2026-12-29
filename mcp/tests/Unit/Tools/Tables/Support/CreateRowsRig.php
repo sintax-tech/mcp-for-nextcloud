@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 
+use OCA\Mcp\Access\Grants\RenewedAdmission;
 use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Tables\Creation\{CreateRowsCheck, CreateRowsHandler, CreateRowsPlan, CreateRowsPreview};
@@ -24,6 +25,10 @@ final class CreateRowsRig {
 	public array $taken = [];
 	/** False as on a server with file locking switched off: taking a lock works and nothing is held. */
 	public bool $locking = true;
+	/** @var bool|\Throwable what the MCP policy answers now, or throws */
+	public bool|\Throwable $admits = true;
+	/** @var list<list<mixed>> what the policy was asked before each row */
+	public array $asked = [];
 	/** Seconds on the clock of the batch. */
 	public float $now = 0.0;
 	/** @var list<array{string, array<string, mixed>}> what was logged */
@@ -52,6 +57,11 @@ final class CreateRowsRig {
 		$locks->method('releaseLock')->willReturnCallback(function (string $path): void {
 			unset($this->held[$path]);
 		});
+		$admission = \Closure::bind(static fn (): object => TestCase::createStub(RenewedAdmission::class), null, TestCase::class)();
+		$admission->method('admits')->willReturnCallback(function (mixed ...$question): bool {
+			$this->asked[] = $question;
+			return $this->admits instanceof \Throwable ? throw $this->admits : $this->admits;
+		});
 		$logger = new class($this) extends AbstractLogger {
 			/** @param CreateRowsRig $rig receives the records */
 			public function __construct(private CreateRowsRig $rig) {
@@ -69,7 +79,7 @@ final class CreateRowsRig {
 		$check = new CreateRowsCheck($part('preflight'), $plans, $reader);
 		$plan = new CreateRowsPlan($check, $reader, $plans, $states);
 		$this->preview = new CreateRowsPreview($plan);
-		$this->handler = new CreateRowsHandler($plan, $check, $plans, $part('writer'), new RowBatchLock($locks), new BatchClock(fn (): float => $this->now, 0), $logger);
+		$this->handler = new CreateRowsHandler($admission, $plan, $check, $plans, $part('writer'), new RowBatchLock($locks), new BatchClock(fn (): float => $this->now, 0), $logger);
 	}
 
 	/**

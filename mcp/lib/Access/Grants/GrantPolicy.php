@@ -133,6 +133,9 @@ class GrantPolicy implements ScopeReader {
 		return $this->read($uid, static fn (PolicyOperationContext $context): string => $context->revision);
 	}
 
+	/** @param string $uid user whose open operation reads the stored policy again from here on, see {@see RenewedAdmission} */
+	public function renew(string $uid): void { $this->write($uid, static fn () => null); }
+
 	/**
 	 * @return bool whether the administrator enabled the MCP service (off by default)
 	 * @throws PolicyUnavailable when the policy context was abandoned
@@ -447,10 +450,7 @@ class GrantPolicy implements ScopeReader {
 		}
 	}
 
-	/**
-	 * @param ?string $uid user whose snapshot the write invalidates, or null to invalidate all open snapshots
-	 * @param Closure(): void $change policy write whose outcome invalidates the current snapshot
-	 */
+	/** @param ?string $uid user whose open snapshot is dropped, null for all @param Closure(): void $change policy write that outdates it */
 	private function write(?string $uid, Closure $change): void {
 		try {
 			$change();

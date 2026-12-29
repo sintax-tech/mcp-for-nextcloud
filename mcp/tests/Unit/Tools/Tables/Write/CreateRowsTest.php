@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanCard, PlanChanged, PlanRenderer, PlanState, WriteCardResult};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
@@ -323,6 +324,28 @@ final class CreateRowsTest extends TestCase {
 		$this->assertSame([1, 0, 1, RowBatchMessages::accessChanged()],
 			[$receipt['batch']['applied'], $receipt['batch']['failed'], $receipt['batch']['not_attempted'], $receipt['stopped']]);
 		$this->assertArrayNotHasKey('target', $receipt);
+	}
+
+	/** @return void the MCP grant and scope are asked before every row; lost or unreadable, they end the list with its receipt */
+	public function testAGrantRevokedBetweenTwoRowsStopsTheList(): void {
+		foreach ([[false, RowBatchMessages::accessChanged()], [new PolicyUnavailable('private detail'), RowBatchMessages::policyUnavailable()]] as [$answer, $reason]) {
+			$this->setUp();
+			$arguments = $this->rows([1, 2, 3]);
+			$plan = $this->rig->preview->preview($arguments, 'alice');
+			$this->app->afterCreate = function () use ($answer): void {
+				$this->rig->admits = $answer;
+			};
+			$receipt = $this->confirm($arguments, $plan);
+			$this->assertSame([1, 0, 2, $reason], [$receipt['batch']['applied'], $receipt['batch']['failed'], $receipt['batch']['not_attempted'], $receipt['stopped']]);
+			$this->assertSame(array_fill(0, 2, ['alice', 'tables', 'create', ['1']]), $this->rig->asked);
+			$this->assertArrayNotHasKey('target', $receipt);
+			$this->assertCount(1, $this->app->callsOf('RowService', 'create'));
+		}
+		$this->setUp();
+		$plan = $this->rig->preview->preview($arguments, 'alice');
+		$this->rig->admits = false;
+		$this->assertSame(RowBatchMessages::accessChanged(), $this->refusal(fn () => $this->confirm($arguments, $plan)));
+		$this->assertSame([], $this->app->callsOf('RowService', 'create'));
 	}
 
 	/** @return void a missing table and one the user may not write are refused alike, without naming a row */

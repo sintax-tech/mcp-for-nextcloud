@@ -2644,6 +2644,7 @@
 		{"path":"lib/Modules/Mail/Tools/SendDraft.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Tools\\SendDraft","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Sending/MailDraftSnapshot.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Sending\\MailDraftSnapshot","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Access/Grants/ModuleDenial.php","fqcn":"OCA\\Mcp\\Access\\Grants\\ModuleDenial","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Access/Grants/RenewedAdmission.php","fqcn":"OCA\\Mcp\\Access\\Grants\\RenewedAdmission","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Settings/Integration/AppReadAvailability.php","fqcn":"OCA\\Mcp\\Settings\\Integration\\AppReadAvailability","target":"stays","owner":"Settings","ticket":null},
 		{"path":"lib/Settings/Integration/AppReadAvailabilityListener.php","fqcn":"OCA\\Mcp\\Settings\\Integration\\AppReadAvailabilityListener","target":"stays","owner":"Settings","ticket":null},
 		{"path":"lib/Settings/ReadActivationNotices.php","fqcn":"OCA\\Mcp\\Settings\\ReadActivationNotices","target":"stays","owner":"Settings","ticket":null},

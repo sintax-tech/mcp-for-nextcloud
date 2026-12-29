@@ -7,23 +7,25 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Creation;
 
+use OCA\Mcp\Access\Grants\RenewedAdmission;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchMessages, BatchReceipt};
 use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult, UncertainWriteFailure};
 use OCA\Mcp\Modules\Tables\Integration\RowBatchLock;
 use OCA\Mcp\Modules\Tables\Presentation\{RowBatchMessages, RowWriteMessages, TablesMessages, TablesText};
-use OCA\Mcp\Modules\Tables\Writing\{RowAccessRevoked, RowCellRefusal, RowValueConflict, RowWritePlan, RowWriteRequest, RowWriter, TablesSharedGuard};
+use OCA\Mcp\Modules\Tables\Writing\{RowAccessRevoked, RowCellRefusal, RowValueConflict, RowWritePlan, RowWritePrepared, RowWriteRequest, RowWriter, TablesSharedGuard};
 use Psr\Log\LoggerInterface;
 
 /**
  * Creates an approved list of rows in one table or view, one after the other, while no other list writes that table. The
- * total of rows is compared once, before the first write; from then on every row passes the checks of a single creation
- * again right before its own write. A value Tables does not take leaves out that row only; anything about the table, the
+ * total of rows is compared once, before the first write; from then on, right before its own write, every row needs the MCP
+ * grant and scope as stored at that moment, and passes the checks of a single creation again. A value Tables does not take leaves out that row only; anything about the table, the
  * view or an unconfirmed write ends the call, and the receipt says what was done.
  */
 final class CreateRowsHandler {
 	/**
+	 * @param RenewedAdmission $admission grant and scope, read again before each row
 	 * @param CreateRowsPlan $plans checked rows and their approved state
 	 * @param CreateRowsCheck $check checks of one row, repeated before its write
 	 * @param RowWritePlan $targets the table or view as a receipt shows it
@@ -33,6 +35,7 @@ final class CreateRowsHandler {
 	 * @param LoggerInterface $logger class and code of an unexpected failure, never its message
 	 */
 	public function __construct(
+		private RenewedAdmission $admission,
 		private CreateRowsPlan $plans,
 		private CreateRowsCheck $check,
 		private RowWritePlan $targets,
@@ -98,7 +101,7 @@ final class CreateRowsHandler {
 
 	/**
 	 * @param int $index position of the row
-	 * @param array{request:RowWriteRequest, state:string, ...} $row approved row
+	 * @param array{request:RowWriteRequest, prepared:RowWritePrepared, state:string} $row approved row
 	 * @param string $userId authenticated user UID
 	 * @param BatchReceipt $receipt record of the call
 	 * @param bool $differs set when Tables kept another value than the plan showed
@@ -106,6 +109,9 @@ final class CreateRowsHandler {
 	 */
 	private function row(int $index, array $row, string $userId, BatchReceipt $receipt, bool &$differs): ?\Throwable {
 		try {
+			if (!$this->admission->admits($userId, 'tables', 'create', [(string)$row['prepared']->target->tableId])) {
+				return new RowAccessRevoked(RowBatchMessages::accessChanged());
+			}
 			$ready = $this->check->row($row['request'], $userId);
 			if (!hash_equals($row['state'], $ready['state'])) {
 				return new RowTargetChanged();

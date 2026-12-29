@@ -37,6 +37,9 @@ final class SharePlan {
 		foreach (['action', 'target', 'before', 'after', 'lock', 'noChange'] as $key) {
 			$lines[] = '- ' . PlanText::quoted($key) . ': ' . StructurePlanRenderer::value($plan[$key]);
 		}
+		if (isset($plan['participation'])) {
+			$lines[] = '- ' . PlanText::quoted('participation') . ': ' . StructurePlanRenderer::value($plan['participation']);
+		}
 		foreach ($plan['notes'] as $note) {
 			$lines[] = '- ' . PlanText::quoted($note);
 		}

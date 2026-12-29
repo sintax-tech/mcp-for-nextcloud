@@ -69,7 +69,9 @@ final class FormsReadTest extends TestCase {
 			$serialized = json_encode($shaped); self::assertStringNotContainsString('recipient-private', $serialized); self::assertStringNotContainsString('group-private', $serialized);
 			if (in_array('edit', $permissions, true)) {
 				self::assertSame(2, $shaped['state']); self::assertArrayHasKey('maxSubmissions', $shaped); self::assertCount(2, $shaped['links']['public']);
-				self::assertArrayNotHasKey('embedUrl', $shaped['links']['public'][0]); self::assertArrayHasKey('embedUrl', $shaped['links']['public'][1]);
+				self::assertSame([['shareId' => 3, 'embedEnabled' => false], ['shareId' => 4, 'embedEnabled' => true]], $shaped['links']['public']);
+				self::assertStringNotContainsString('public-credential', $serialized);
+				self::assertStringNotContainsString('embed-credential', $serialized);
 			} else { self::assertArrayNotHasKey('public', $shaped['links']); self::assertArrayNotHasKey('maxSubmissions', $shaped); self::assertStringNotContainsString('public-credential', $serialized); }
 		}
 	}
@@ -130,7 +132,7 @@ final class FormsReadTest extends TestCase {
 	 */
 	private function shape(): FormFieldWhitelist {
 		$urls = $this->createMock(\OCP\IURLGenerator::class); $urls->method('linkToRouteAbsolute')->willReturnCallback(static fn ($route, $parameters) => 'https://example.test/'.$route.'/'.http_build_query($parameters));
-		return new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper($urls), new FormStructureShape());
+		return new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper(), new FormStructureShape());
 	}
 
 	/** Supplies an already admitted service only to isolate shaping/cursor tests; real resolution is tested separately/runtime.

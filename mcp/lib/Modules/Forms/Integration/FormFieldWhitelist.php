@@ -19,7 +19,7 @@ use OCA\Mcp\Modules\Forms\Integration\PublicLinkShaper;
 final class FormFieldWhitelist {
 	/** Receives focused link and question shapers.
 	 * @param FormDirectLinks $direct Official authenticated routes.
-	 * @param PublicLinkShaper $public Editor-only TYPE_LINK routes.
+	 * @param PublicLinkShaper $public Editor-only public share metadata.
 	 * @param FormStructureShape $questions Visible question/option structure.
 	 */
 	public function __construct(private FormDirectLinks $direct, private PublicLinkShaper $public, private FormStructureShape $questions) {

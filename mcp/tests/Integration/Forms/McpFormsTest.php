@@ -93,13 +93,13 @@ final class McpFormsTest extends IntegrationTestCase {
 				self::assertNotContains('results',$form['permissions']);self::assertArrayHasKey('results',$form['links']['direct']);self::assertArrayNotHasKey('public',$form['links']);self::assertArrayNotHasKey('maxSubmissions',$form);
 			}else{
 				self::assertArrayHasKey('maxSubmissions',$form);self::assertCount(2,$form['links']['public']);
-				self::assertSame(1,count(array_filter($form['links']['public'],static fn(array $link):bool=>isset($link['embedUrl']))));
-				foreach($form['links']['public'] as $link){self::assertStringContainsString('/apps/forms/s/',$link['url']);self::assertArrayNotHasKey('shareWith',$link);}
+				self::assertSame(1,count(array_filter($form['links']['public'],static fn(array $link):bool=>$link['embedEnabled'])));
+				foreach($form['links']['public'] as $link){self::assertArrayHasKey('shareId',$link);self::assertArrayNotHasKey('url',$link);self::assertArrayNotHasKey('shareWith',$link);}
 				if($uid===FormsScene::EDITOR){self::assertNotContains('submit',$form['permissions']);}
 			}
 		}
 		$archived=(new McpClient(LoginFactory::bearer(FormsScene::EDITOR)))->tool('forms_read_form',['form_id'=>$scene['archived']]);self::assertTrue($archived->ok(),$archived->describe());
-		$form=$archived->json()['untrusted']['form'];self::assertSame(2,$form['state']);self::assertArrayHasKey('maxSubmissions',$form);self::assertCount(1,$form['links']['public']);self::assertArrayHasKey('embedUrl',$form['links']['public'][0]);
+		$form=$archived->json()['untrusted']['form'];self::assertSame(2,$form['state']);self::assertArrayHasKey('maxSubmissions',$form);self::assertCount(1,$form['links']['public']);self::assertTrue($form['links']['public'][0]['embedEnabled']);self::assertArrayNotHasKey('embedUrl',$form['links']['public'][0]);
 	}
 
 	/** Checks cursor tampering, actor/page binding and a real native share revocation between pages.

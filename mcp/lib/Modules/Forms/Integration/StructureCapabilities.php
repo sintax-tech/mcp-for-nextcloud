@@ -28,6 +28,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	/** Native form-level settings surface. */
 	public const SETTINGS = 'forms.native_settings_api';
 	public const SHARE = 'forms.native_share_api';
+	public const LINK = 'forms.native_public_link_api';
 	public const SHARE_VERSION = '5.5.2';
 	private const SHARE_MEMBERS = [
 		'OCA\\Forms\\Controller\\ShareApiController' => ['__construct', 'newShare', 'updateShare', 'deleteShare'],
@@ -67,7 +68,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
-		$operations = ['create', 'edit', 'settings', 'share'];
+		$operations = ['create', 'edit', 'settings', 'share', 'link'];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'forms')) {
 				return null;
@@ -86,16 +87,16 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 					$missing[] = 'settings';
 				}
 				if ($version === self::SHARE_VERSION && !$this->matchesShareShape($version)) {
-					$missing[] = 'share';
+					array_push($missing, 'share', 'link');
 				}
 				if ($missing !== []) {
 					if ($version !== self::SHARE_VERSION) {
-						$missing[] = 'share';
+						array_push($missing, 'share', 'link');
 					}
 					return $this->unknownReason($missing);
 				}
 				return $version === self::SHARE_VERSION ? null : [
-					'code' => 'forms_version', 'version' => $version, 'supportedVersions' => [self::SHARE_VERSION], 'operations' => ['share'],
+					'code' => 'forms_version', 'version' => $version, 'supportedVersions' => [self::SHARE_VERSION], 'operations' => ['share', 'link'],
 				];
 			}
 			return [
@@ -133,7 +134,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return [self::KEY, self::SETTINGS, self::SHARE];
+		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK];
 	}
 
 	/** {@inheritDoc} */
@@ -148,7 +149,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		}
 		return match ($key) {
 			self::SETTINGS => $this->matchesSettingsShape($version),
-			self::SHARE => $version === self::SHARE_VERSION && $this->matchesShareShape($version),
+			self::SHARE, self::LINK => $version === self::SHARE_VERSION && $this->matchesShareShape($version),
 			default => $this->matchesNativeShape(),
 		};
 	}

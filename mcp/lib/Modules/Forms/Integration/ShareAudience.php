@@ -71,6 +71,19 @@ class ShareAudience {
 	}
 
 	/**
+	 * @param string $actor Owner user ID.
+	 * @param object $config Native Forms administrator settings.
+	 * @return void Requires core and Forms administrator approval for public links.
+	 */
+	public function publicLink(string $actor, object $config): void {
+		$reason = $this->rules->linkDenial($actor);
+		if ($reason === 'links' || ($reason === null && !$config->getAllowPublicLink())) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Forms\Presentation\LinkMessages::disabled());
+		}
+		$this->requireAllowed($reason);
+	}
+
+	/**
 	 * @param string $id Exact account ID.
 	 * @return string|null Exact, enabled local account label.
 	 */

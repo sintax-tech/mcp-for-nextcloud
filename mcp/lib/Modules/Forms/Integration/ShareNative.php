@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Integration;
 
+use OCA\Forms\Constants;
 use OCA\Forms\Controller\ApiController;
 use OCA\Forms\Controller\ShareApiController;
 use OCA\Forms\Db\Form;
@@ -28,7 +29,9 @@ use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use OCP\Share\IShare;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /** Opens an owner-authorized Forms graph and calls only the pinned public controller signatures. */
 class ShareNative {
@@ -47,13 +50,32 @@ class ShareNative {
 	 * @return array{form:Form, access:array, shares:array, archived:bool, config:ConfigService, graph:array, get:callable} Fresh native state.
 	 */
 	public function open(string $actor, int $id): array {
-		return FormsCalls::run(function () use ($actor, $id): array {
+		return $this->openAuthorized($actor, $id, 'share');
+	}
+
+	/**
+	 * @param string $actor Authenticated owner user ID.
+	 * @param int $id Exact form ID.
+	 * @return array Fresh native state authorized under the separate public-link grant.
+	 */
+	public function openLink(string $actor, int $id): array {
+		return $this->openAuthorized($actor, $id, 'link');
+	}
+
+	/**
+	 * @param string $actor Authenticated owner user ID.
+	 * @param int $id Exact form ID.
+	 * @param string $operation Required MCP sharing operation.
+	 * @return array Fresh native owner-only state for the requested grant.
+	 */
+	private function openAuthorized(string $actor, int $id, string $operation): array {
+		return FormsCalls::run(function () use ($actor, $id, $operation): array {
 			if ($actor === '' || $this->session->getUser()?->getUID() !== $actor || !$this->guests->allowsApp($actor, 'forms')) {
 				throw new ToolFailure(ShareMessages::refused());
 			}
 			$policy = $this->policy->begin($actor, [], [], false);
 			try {
-				if ($policy->resolveEffective('forms', 'share')->allowed !== true) {
+				if ($policy->resolveEffective('forms', $operation)->allowed !== true) {
 					throw new ToolFailure(ShareMessages::refused());
 				}
 			} finally {
@@ -91,13 +113,37 @@ class ShareNative {
 				new SubmissionService(...$native), $native);
 			return (new ApiController(...$args))->updateForm($id, ['access' => $change['access']]);
 		}
-		$controller = new ShareApiController('forms', $get(IRequest::class), $graph['mapper'], $get(ShareMapper::class),
-			$state['config'], $graph['service'], $get(IGroupManager::class), $get(LoggerInterface::class), $get(IUserManager::class),
-			$get(ISecureRandom::class), $get(CirclesService::class), $get(UploadedFilesShareService::class));
+		$controller = $this->controller($state, $get(LoggerInterface::class));
 		return match (true) {
 			$change['before'] === null => $controller->newShare($id, $change['after']['shareType'], $change['after']['shareWith'], $change['after']['permissions']),
 			$change['after'] === null => $controller->deleteShare($id, $change['before']['id']),
 			default => $controller->updateShare($id, $change['before']['id'], ['permissions' => $change['after']['permissions']]),
 		};
+	}
+
+	/**
+	 * @param array<string,mixed> $state Owner-authorized native state.
+	 * @param int|null $shareId Existing public share ID for revocation, or null to create.
+	 * @return DataResponse Native response with a credential only on creation.
+	 */
+	public function applyLink(array $state, ?int $shareId): DataResponse {
+		$id = $state['form']->getId();
+		$controller = $this->controller($state, new NullLogger());
+		return $shareId === null
+			? $controller->newShare($id, IShare::TYPE_LINK, '', [Constants::PERMISSION_SUBMIT])
+			: $controller->deleteShare($id, $shareId);
+	}
+
+	/**
+	 * @param array<string,mixed> $state Owner-authorized actor and native collaborators.
+	 * @param LoggerInterface $logger Controller logger, silenced for credential operations.
+	 * @return ShareApiController Exact pinned native controller.
+	 */
+	private function controller(array $state, LoggerInterface $logger): ShareApiController {
+		$get = $state['get'];
+		$graph = $state['graph'];
+		return new ShareApiController('forms', $get(IRequest::class), $graph['mapper'], $get(ShareMapper::class),
+			$state['config'], $graph['service'], $get(IGroupManager::class), $logger, $get(IUserManager::class),
+			$get(ISecureRandom::class), $get(CirclesService::class), $get(UploadedFilesShareService::class));
 	}
 }

@@ -33,6 +33,8 @@ final class FormsToolCatalog {
 		Tools\UpdateFormShare::class,
 		Tools\UnshareForm::class,
 		Tools\SetFormInstanceAccess::class,
+		Tools\CreateFormLink::class,
+		Tools\RevokeFormLink::class,
 	];
 
 	/** Prevents construction of the ordered catalog. */

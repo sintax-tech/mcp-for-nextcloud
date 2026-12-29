@@ -31,6 +31,13 @@ final class ShareAudienceRules {
 	}
 
 	/** @param string $actor Caller UID.
+	 * @return string|null Refusal reason for creating a public link under the core configuration. */
+	public function linkDenial(string $actor): ?string {
+		return $this->serverDenial($actor, 'user')
+			?? ($this->shares->shareApiAllowLinks($this->users->get($actor)) ? null : 'links');
+	}
+
+	/** @param string $actor Caller UID.
 	 * @param string $type User, group or team.
 	 * @param string $id Exact recipient ID.
 	 * @param list<string> $teamMembers Complete local audience for a team.

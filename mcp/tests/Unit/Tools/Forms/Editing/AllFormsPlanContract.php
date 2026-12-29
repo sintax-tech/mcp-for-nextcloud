@@ -36,9 +36,12 @@ use PHPUnit\Framework\TestCase;
 use OCA\Mcp\Tests\Unit\Modules\Forms\SettingsHarness;
 use OCA\Mcp\Tests\Unit\Modules\Forms\ShareHarness;
 use OCA\Mcp\Modules\Forms\Sharing\ShareFlow;
+use OCA\Mcp\Modules\Forms\Sharing\LinkFlow;
+use OCA\Mcp\Tests\Unit\Modules\Forms\LinkHarness;
 
 require_once __DIR__ . '/../../../Modules/Forms/SettingsHarness.php';
 require_once __DIR__ . '/../../../Modules/Forms/ShareHarness.php';
+require_once __DIR__ . '/../../../Modules/Forms/LinkHarness.php';
 
 /** Exercises the actual module's preview and renderer through the common readability contract. */
 final class AllFormsPlanContract extends TestCase {
@@ -82,10 +85,15 @@ final class AllFormsPlanContract extends TestCase {
 		] as $tool => $arguments) {
 			$sharePlans[$tool] = $shares->preview($tool, ['form_id' => 1] + $arguments, 'alice');
 		}
+		$links = (new LinkHarness())->flow($this, new PlanState((new InMemoryConfig())->mock($this)));
+		$linkPlans = [
+			LinkFlow::CREATE => $links->preview(LinkFlow::CREATE, ['form_id' => 1], 'alice'),
+			LinkFlow::REVOKE => $links->preview(LinkFlow::REVOKE, ['form_id' => 1, 'share_id' => 5], 'alice'),
+		];
 		$this->assertEveryWriteToolHasAReadablePlan($module, ['forms_create_form' => $plan,
 			'forms_update_question' => $module->preview('forms_update_question', ['form_id'=>1,'question_id'=>2,'changes'=>['text'=>str_repeat('q',2048)]], 'alice'),
 			'forms_update_option' => $module->preview('forms_update_option', ['form_id'=>1,'question_id'=>2,'option_id'=>3,'changes'=>['text'=>str_repeat('o',1024)]], 'alice')]
-			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans);
+			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans + $sharePlans + $linkPlans);
 		self::assertStringContainsString(str_repeat('z', 1024), $module->renderPlan('forms_create_form', $plan));
 		self::assertSame(CreateFormRequest::of($args), $plan['after']);
 	}

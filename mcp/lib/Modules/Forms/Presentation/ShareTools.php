@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Forms\Presentation;
 
 use OCA\Mcp\Modules\Forms\Integration\StructureCapabilities;
 use OCA\Mcp\Modules\Forms\Sharing\ShareFlow;
+use OCA\Mcp\Modules\Forms\Sharing\LinkFlow;
 
 /** Closed client-facing schemas for owner-only Forms sharing. */
 final class ShareTools {
@@ -27,17 +28,21 @@ final class ShareTools {
 			self::row(ShareFlow::REMOVE, 'Remove one local share. Another share or instance access may continue granting access.', ['share_id' => FormsSchema::id()]),
 			self::row(ShareFlow::INSTANCE, 'Control whether all signed-in users can respond and whether the form appears in their Forms navigation.', [
 				'permit_all_users' => ['type' => 'boolean'], 'show_to_all_users' => ['type' => 'boolean']]),
+			self::row(LinkFlow::CREATE, 'Create a public response link with native submit permission. Anyone with the address can respond while the form accepts responses. The creation receipt contains the credential once.', []),
+			self::row(LinkFlow::REVOKE, 'Revoke a public response link by share ID. Find the ID in forms_read_form when you have read access. Responses already received are kept.', ['share_id' => FormsSchema::id()]),
 		];
 	}
 
 	/** @return array<string,mixed> Shared Forms metadata and the operation-specific required fields. */
 	private static function row(string $tool, string $description, array $fields): array {
 		$read = $tool === ShareFlow::LIST;
+		$link = in_array($tool, [LinkFlow::CREATE, LinkFlow::REVOKE], true);
+		$grant = $link ? 'link' : 'share';
 		$required = ['form_id' => FormsSchema::id()] + $fields;
 		return [
-			'name' => $tool, 'operation' => $read ? 'read' : 'share', 'grantAnyOf' => ['share'], 'requires' => [StructureCapabilities::SHARE],
-			'destructiveHint' => $tool === ShareFlow::REMOVE,
-			'description' => $description . ' Requires native ownership and forms.share.'
+			'name' => $tool, 'operation' => $read ? 'read' : $grant, 'grantAnyOf' => [$grant], 'requires' => [$link ? StructureCapabilities::LINK : StructureCapabilities::SHARE],
+			'destructiveHint' => $tool === ShareFlow::REMOVE || $tool === LinkFlow::REVOKE,
+			'description' => $description . ' Requires native ownership and forms.' . $grant . '.'
 				. ($read ? '' : ' Review the plan and pass confirm, confirm_shared and plan_state to apply.'),
 			'inputSchema' => ['type' => 'object', 'properties' => $required + ($read ? [] : FormsSchema::confirmation()),
 				'required' => array_keys($required), 'additionalProperties' => false],

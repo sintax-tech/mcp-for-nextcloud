@@ -193,6 +193,8 @@ final class ToolTitles {
 			'forms_create_form' => Translator::t('Create a form'),
 			'forms_configure' => Translator::t('Configure form'),
 			'forms_set_state' => Translator::t('Set form state'),
+			'forms_create_link' => Translator::t('Create public form link'),
+			'forms_revoke_link' => Translator::t('Revoke public form link'),
 			'forms_list_shares' => Translator::t('List form shares'),
 			'forms_share' => Translator::t('Share form'),
 			'forms_update_share' => Translator::t('Update form share'),

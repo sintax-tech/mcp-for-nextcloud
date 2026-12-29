@@ -49,7 +49,7 @@ final class GrantCatalog {
 		// Nextcloud Tables: 'read' lists the tables, views, columns and rows the user can open; 'create' adds one row and
 		// 'edit' changes cells of one row. 'schema' manages structure and 'share' manages access; these four writes start denied.
 		'tables' => ['read', 'create', 'edit', 'schema', 'share'],
-		'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share'],
+		'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'],
 		// 'options.remove' is one literal operation, independent of 'options'; all new writes start denied.
 		'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 		// Collectives (#22): 'read' lists collectives and pages, reads and searches them; on by default like every read.

@@ -13,6 +13,7 @@ use OCA\Circles\Model\Member;
 use OCA\Forms\Service\CirclesService;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Forms\Integration\ShareAudience;
+use OCA\Mcp\Modules\Forms\Presentation\LinkMessages;
 use OCA\Mcp\Modules\Forms\Presentation\ShareMessages;
 use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
 use OCP\{IGroup, IGroupManager, IUser, IUserManager};
@@ -60,6 +61,40 @@ final class ShareAudienceTest extends TestCase {
 		$this->expectExceptionMessage(ShareMessages::instanceDenied());
 		$audience->instance('alice', new \stdClass(), ['permitAllUsers' => true, 'showToAllUsers' => false]);
 	}
+	/** @return iterable<string,array{bool,bool,bool,bool,?string}> Core and Forms public-link policy cases. */
+	public static function linkPolicies(): iterable {
+		yield 'core sharing off' => [false, false, true, true, 'disabled'];
+		yield 'owner cannot share' => [true, true, true, true, 'account'];
+		yield 'core links off' => [true, false, false, true, 'links'];
+		yield 'Forms links off' => [true, false, true, false, 'links'];
+		yield 'both allow the link' => [true, false, true, true, null];
+	}
+
+	/** @return void Core and Forms must both allow publication and a direct share grant does not decide link policy. */
+	#[DataProvider('linkPolicies')]
+	public function testPublicLinkUsesCoreAndFormsAdministratorSettings(bool $coreShares, bool $actorDisabled,
+		bool $coreLinks, bool $formsLinks, ?string $reason): void {
+		$manager = $this->createStub(IManager::class);
+		$manager->method('shareApiEnabled')->willReturn($coreShares);
+		$manager->method('sharingDisabledForUser')->willReturn($actorDisabled);
+		$manager->method('shareApiAllowLinks')->willReturn($coreLinks);
+		$manager->method('allowGroupSharing')->willReturn(false);
+		$users = $this->createStub(IUserManager::class);
+		$users->method('get')->willReturn($this->createStub(IUser::class));
+		$groups = $this->createStub(IGroupManager::class);
+		$audience = new ShareAudience(new ShareAudienceRules($manager, $users, $groups), $manager, $users, $groups);
+		$config = new class($formsLinks) {
+			public function __construct(private bool $allow) {}
+			public function getAllowPublicLink(): bool { return $this->allow; }
+		};
+		if ($reason !== null) {
+			$this->expectExceptionMessage($reason === 'links' ? LinkMessages::disabled() : ShareMessages::policy($reason));
+		} else {
+			$this->expectNotToPerformAssertions();
+		}
+		$audience->publicLink('alice', $config);
+	}
+
 	/** @return iterable<string,array{bool,string,int,bool,bool}> Team resolution and membership outcomes. */
 	public static function teamCases(): iterable {
 		yield 'exact local Team at the limit' => [true, 'exact-team', 1000, false, true];

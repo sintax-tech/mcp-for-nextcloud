@@ -310,7 +310,7 @@
                     {
                         "name": "files_move",
                         "title": "Move file",
-                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared. For several moves in one reorganization, prefer files_move_batch and keep the requested order.",
+                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared. For several moves in one reorganization, prefer files_move_batch and keep the requested order. Plan cross-storage moves and moves outside the personal folder separately.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -7586,7 +7586,7 @@
                     {
                         "name": "talk_send_batch",
                         "title": "Send batch in Talk",
-                        "description": "Sends several messages at once in the same conversation, each one optionally quoting an earlier message: send messages with the list of objects {message, reply_to}. Prefer it for several text messages in the same conversation, keeping their order. Use the single-message tool for one message or when the batch does not support a needed feature. The conversation and the quotes are checked before anything is sent; sending happens item by item and each item is reported in sent or failed, without repeating what was already published. Before sending, the agent MUST call the tool without confirm, which returns a plan and writes nothing, show that plan to the user and ask whether they really want it; only after an explicit yes repeat the same call with confirm: true and the same arguments. Nothing is kept on the server: there is no approval id, no token and no expiry, so the confirmation covers the whole batch, not each item, and the confirmation itself depends on the agent showing the plan and on the user saying yes in the client.",
+                        "description": "Sends several messages at once in the same conversation, each one optionally quoting an earlier message: send messages with the list of objects {message, reply_to}. Prefer it for several text messages in the same conversation, keeping their order. Use the single-message tool for one message. Use talk_reply when you need path or reference. The conversation and the quotes are checked before anything is sent; sending happens item by item and each item is reported in sent or failed, without repeating what was already published. Before sending, the agent MUST call the tool without confirm, which returns a plan and writes nothing, show that plan to the user and ask whether they really want it; only after an explicit yes repeat the same call with confirm: true and the same arguments. Nothing is kept on the server: there is no approval id, no token and no expiry, so the confirmation covers the whole batch, not each item, and the confirmation itself depends on the agent showing the plan and on the user saying yes in the client.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -9120,7 +9120,7 @@
                     {
                         "name": "tables_create_row",
                         "title": "Create table row",
-                        "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                        "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -13713,7 +13713,7 @@
                     {
                         "name": "collectives_attach_file",
                         "title": "Attach file to collective page",
-                        "description": "Copy one existing Nextcloud file into a Collectives page’s attachments. Requires Collectives page edit and Files read access. Nothing is overwritten. After confirmation, use the returned Markdown with collectives_edit.",
+                        "description": "Copy one existing Nextcloud file into a Collectives page’s attachments. Requires Collectives page edit and Files read access. Nothing is overwritten. After confirmation, use the returned Markdown with collectives_edit. For several files on the same page, prefer collectives_attach_files.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

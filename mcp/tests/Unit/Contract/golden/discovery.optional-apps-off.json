@@ -310,7 +310,7 @@
                     {
                         "name": "files_move",
                         "title": "Move file",
-                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared. For several moves in one reorganization, prefer files_move_batch and keep the requested order.",
+                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared. For several moves in one reorganization, prefer files_move_batch and keep the requested order. Plan cross-storage moves and moves outside the personal folder separately.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

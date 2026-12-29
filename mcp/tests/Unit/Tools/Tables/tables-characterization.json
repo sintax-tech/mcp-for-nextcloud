@@ -245,6 +245,9 @@
                 "required": [
                     "cells"
                 ]
+            },
+            "descriptionHints": {
+                "tables_create_rows": "For several new rows in the same table or view, prefer tables_create_rows."
             }
         },
         {
@@ -1141,7 +1144,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -2162,7 +2165,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -3172,7 +3175,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -4193,7 +4196,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -5199,7 +5202,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -6220,7 +6223,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -7222,7 +7225,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -8243,7 +8246,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -9245,7 +9248,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -10266,7 +10269,7 @@
                 {
                     "name": "tables_create_row",
                     "title": "Create table row",
-                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it.",
+                    "description": "Creates one row in one table (table_id) or one view (view_id) the authenticated user may add rows to, through the Tables app itself, which also fires its events, activity and notifications. cells lists 1 to 100 {column_id, value} pairs, each column once, on the columns tables_list_columns shows for that table or view, never read-only ones; the value follows the column type (see the guide). Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. Through a view, Tables may fill columns the view does not show so the row matches it. For several new rows in the same table or view, prefer tables_create_rows.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {

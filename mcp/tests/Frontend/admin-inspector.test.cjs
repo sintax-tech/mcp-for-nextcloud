@@ -389,7 +389,7 @@ test('S12: the open drawer sits right under the Nextcloud header, even when the 
 })
 
 test('Forms presets render their explicit names in the inspector consumer', async () => {
-	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails']]) {
+	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read responses, write, share and delete empty forms, manage public links, close and archive forms, and configure confirmation emails']]) {
 		const operations = ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'].map((operation) => {
 			const allowed = !['results', 'settings', 'share', 'link'].includes(operation) || results
 			return row('forms', operation, allowed, allowed ? null : 'grant', 'default')
@@ -450,7 +450,7 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 
 for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
 	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share', 'delete'] },
-	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link'] },
+	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write, share and delete empty forms, manage public links, close and archive forms, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link', 'delete'] },
 ]) {
 	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {
 		test(`partial ${label} compatibility keeps the ${level} level and identifies the affected operations`, async () => {
@@ -521,23 +521,23 @@ test('Tables without the list of rows names that tool, alone or beside the reaso
 	}
 })
 
-test('Forms 5.5.1 distinguishes sharing and analysis from legacy results', async () => {
+test('Forms 5.5.1 distinguishes sharing, deletion and analysis from legacy results', async () => {
 	const unaffected = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => row('forms', operation, true, null, 'default'))
-	const sharing = ['share', 'link'].map((operation) => row('forms', operation, false, 'forms_version', 'default', {
+	const sharing = ['share', 'link', 'delete'].map((operation) => row('forms', operation, false, 'forms_version', 'default', {
 		grant: { allowed: true, source: 'default', groupIds: [] },
 	}))
 	const operations = [...unaffected, ...sharing]
-	const capabilityReasons = { forms: { code: 'forms_version', version: '5.5.1', supportedVersions: ['5.5.2'], operations: ['share', 'link'], tools: ['forms_summarize_submissions', 'forms_export_submissions'], toolReason: 'forms_analysis_version', also: { tools: ['forms_clone_form', 'forms_clone_question'], code: 'forms_clone_version' } } }
+	const capabilityReasons = { forms: { code: 'forms_version', version: '5.5.1', supportedVersions: ['5.5.2'], operations: ['share', 'link', 'delete'], tools: ['forms_summarize_submissions', 'forms_export_submissions'], toolReason: 'forms_analysis_version', also: { tools: ['forms_clone_form', 'forms_clone_question'], code: 'forms_clone_version' } } }
 	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
 	ui.ids['mcp-inspector-user'].value = 'alice'
 	await ui.submit('mcp-inspector-form')
 	const access = ui.ids['mcp-inspector-access']
-	assert.match(access.textContent, /Forms 5\.5\.1 does not support sharing tools/)
+	assert.match(access.textContent, /Forms 5\.5\.1 does not support sharing or deletion tools/)
 	assert.match(access.textContent, /Unavailable tools: forms_summarize_submissions, forms_export_submissions/)
 	assert.match(access.textContent, /Summaries and exports are available on Forms 5\.4\.6 and 5\.5\.2/)
 	assert.match(access.textContent, /Unavailable tools: forms_clone_form, forms_clone_question/)
 	assert.match(access.textContent, /Forms duplication is available on Forms 5\.5\.2/)
 	assert.doesNotMatch(access.textContent, /does not support creation and editing/)
 	const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
-	assert.deepEqual(rows.map(([result]) => result.textContent), ['Allowed', 'Allowed', 'Allowed', 'Allowed', 'Allowed', 'Blocked', 'Blocked'])
+	assert.deepEqual(rows.map(([result]) => result.textContent), ['Allowed', 'Allowed', 'Allowed', 'Allowed', 'Allowed', 'Blocked', 'Blocked', 'Blocked'])
 })

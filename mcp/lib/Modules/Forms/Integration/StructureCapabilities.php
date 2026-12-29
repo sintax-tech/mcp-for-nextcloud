@@ -36,6 +36,17 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		'OCA\\Forms\\Service\\ConfigService' => ['getAllowConfirmationEmail'],
 		'OCA\\Forms\\Db\\Form' => ['read'],
 	];
+	public const DELETE = 'forms.native_delete_form';
+	private const DELETE_MEMBERS = [
+		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'getShares', 'deleteForm'],
+		'OCA\\Forms\\Db\\FormMapper' => ['findById', 'deleteForm'],
+		'OCA\\Forms\\Db\\Form' => ['read'],
+		'OCA\\Forms\\Db\\QuestionMapper' => ['findByForm'],
+		'OCA\\Forms\\Db\\OptionMapper' => ['findByQuestions'],
+		'OCA\\Forms\\Db\\UploadedFileMapper' => ['findByFormId'],
+		'OCA\\Forms\\Db\\SubmissionMapper' => ['countSubmissions'],
+		'OCA\\Forms\\Helper\\FilePathHelper' => ['getFormsFolder'],
+	];
 	public const ANALYSIS = 'forms.native_results_analysis';
 	private const ANALYSIS_PINS = ['5.4.6', '5.5.2'];
 	private const ANALYSIS_MEMBERS = [
@@ -85,7 +96,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
-		$operations = ['create', 'edit', 'settings', 'share', 'link'];
+		$operations = ['create', 'edit', 'settings', 'share', 'link', 'delete'];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'forms')) {
 				return null;
@@ -98,6 +109,9 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 			if (FormsVersionProfiles::supportsServer($version, $major)) {
 				$analysis = $this->analysisReason($version) + $this->cloneReason($version);
 				$missing = [];
+				if (FormsVersionProfiles::supportsDeletion($version) && !$this->hasMembers(self::DELETE_MEMBERS)) {
+					$missing[] = 'delete';
+				}
 				if (!$this->matchesNativeShape()) {
 					$missing[] = 'edit';
 				}
@@ -109,12 +123,12 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 				}
 				if ($missing !== []) {
 					if ($version !== self::SHARE_VERSION) {
-						array_push($missing, 'share', 'link');
+						array_push($missing, 'share', 'link', 'delete');
 					}
 					return $this->unknownReason($missing) + $analysis;
 				}
 				return $version === self::SHARE_VERSION ? ($analysis === [] ? null : $analysis + ['code' => 'forms_capability_unknown', 'operations' => []]) : [
-					'code' => 'forms_version', 'version' => $version, 'supportedVersions' => [self::SHARE_VERSION], 'operations' => ['share', 'link'],
+					'code' => 'forms_version', 'version' => $version, 'supportedVersions' => [self::SHARE_VERSION], 'operations' => ['share', 'link', 'delete'],
 				] + $analysis;
 			}
 			return [
@@ -205,7 +219,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK, self::ANALYSIS, self::CLONE_FORM, self::CLONE_QUESTION];
+		return [self::KEY, self::SETTINGS, self::SHARE, self::LINK, self::ANALYSIS, self::CLONE_FORM, self::CLONE_QUESTION, self::DELETE];
 	}
 
 	/** {@inheritDoc} */
@@ -220,6 +234,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		}
 		return match ($key) {
 			self::ANALYSIS => in_array($version, self::ANALYSIS_PINS, true) && $this->hasMembers(self::ANALYSIS_MEMBERS),
+			self::DELETE => FormsVersionProfiles::supportsDeletion($version) && $this->hasMembers(self::DELETE_MEMBERS),
 			self::SETTINGS => $this->matchesSettingsShape($version),
 			self::CLONE_FORM, self::CLONE_QUESTION => $this->cloneAvailable($version, $key === self::CLONE_FORM),
 			self::SHARE, self::LINK => $version === self::SHARE_VERSION && $this->matchesShareShape($version),

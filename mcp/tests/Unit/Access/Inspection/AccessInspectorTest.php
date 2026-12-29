@@ -170,7 +170,7 @@ final class AccessInspectorTest extends TestCase {
 			return $hasStructureApi || $member !== 'reorderQuestions';
 		});
 		$this->inspector = $this->inspector(forms: $probe);
-		foreach (['read', 'results', 'create', 'edit', 'settings', 'share', 'link'] as $operation) {
+		foreach (['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'] as $operation) {
 			$this->fx->config->user['alice']['mcp']['grant_forms_' . $operation] = '1';
 		}
 
@@ -179,11 +179,11 @@ final class AccessInspectorTest extends TestCase {
 			'code' => 'forms_version',
 			'version' => '5.5.3',
 			'supportedVersions' => ['5.3.0', '5.3.7', '5.4.0', '5.4.1', '5.4.2', '5.4.3', '5.4.4', '5.4.5', '5.4.6', '5.5.0', '5.5.1', '5.5.2'],
-			'operations' => ['create', 'edit', 'settings', 'share', 'link'],
+			'operations' => ['create', 'edit', 'settings', 'share', 'link', 'delete'],
 		], $data['capabilityReasons']['forms']);
 		self::assertFalse($probe->supports(StructureCapabilities::KEY));
 		$rows = $this->effective();
-		foreach (['create', 'edit', 'settings', 'share', 'link'] as $operation) {
+		foreach (['create', 'edit', 'settings', 'share', 'link', 'delete'] as $operation) {
 			self::assertFalse($rows['forms.' . $operation]['allowed']);
 			self::assertSame('forms_version', $rows['forms.' . $operation]['blockingGate']);
 		}
@@ -192,7 +192,7 @@ final class AccessInspectorTest extends TestCase {
 		}
 
 		$version = '5.5.1';
-		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link'],
+		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link', 'delete'],
 			'tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version',
 			'also' => ['tools' => ['forms_clone_form', 'forms_clone_question'], 'code' => 'forms_clone_version']],
 			$this->inspector->effective('alice')['capabilityReasons']['forms']);

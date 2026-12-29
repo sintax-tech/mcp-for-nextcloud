@@ -39,6 +39,7 @@ final class FormsToolCatalog {
 		Tools\ExportSubmissions::class,
 		Tools\CloneForm::class,
 		Tools\CloneQuestion::class,
+		Tools\DeleteForm::class,
 	];
 
 	/** Prevents construction of the ordered catalog. */

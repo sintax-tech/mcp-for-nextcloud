@@ -22,7 +22,7 @@ final class LegacyCatalogContractTest extends TestCase {
 			'calendar' => ['read'],
 			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
 			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete'],
-			'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'],
+			'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
 			'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
@@ -49,6 +49,15 @@ final class LegacyCatalogContractTest extends TestCase {
 				self::assertNotContains($argument, $tools[$name]->inputSchema['required'] ?? []);
 			}
 		}
+	}
+
+	public function testApprovedFormDeletionIsTheLastToolAndRequiresItsOwnGrant(): void {
+		$catalog = \OCA\Mcp\Modules\Forms\FormsToolCatalog::TOOLS;
+		$definition = $catalog[array_key_last($catalog)]::definition();
+		self::assertSame(['forms_delete_form' => 'delete'], LegacyCatalogContract::FORMS_DELETE_TOOLS_1_8_0);
+		self::assertSame(LegacyCatalogContract::FORMS_DELETE_TOOLS_1_8_0, [$definition->name => $definition->operation]);
+		self::assertArrayHasKey('confirm_shared', $definition->inputSchema['properties']);
+		self::assertArrayHasKey('plan_state', $definition->inputSchema['properties']);
 	}
 
 	/** @return void Only the reviewed additions are removed from the legacy comparison. */

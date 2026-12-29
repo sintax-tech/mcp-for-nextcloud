@@ -1,0 +1,115 @@
+{
+    "5.5.2": {
+        "archiveSha256": "5edbb06ecce6b8b87683c71e90d438149760bb74b02aa0ddcb66617aafcc2032",
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "7e4313c3b2f1b131ab943f059ec7cff4e9476a4507faaad4e86c450dd1e32b84",
+                "methods": {
+                    "deleteForm": [
+                        "public function deleteForm(int $formId): DataResponse",
+                        "112e97f39758e95c0bde9c1b19247af09f33a9578cbb9fc51ceb7037db946f8c"
+                    ],
+                    "newSubmission": [
+                        "public function newSubmission(int $formId, array $answers, string $shareHash = ''): DataResponse",
+                        "c6255ea538c38545904aebfb872e6e25f2d61de72a54442c481d829ea41456d1"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "712d8476caff9d38d05ff7ac0c1014ec103d9479d4a7aaabc6cf4a37b73fa55e",
+                "methods": {
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "deleteForm": [
+                        "public function deleteForm(Form $form): void",
+                        "3f212555ad46300df6622b7904d03e5bde8c74258125872713b7c81791802cd9"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "loadFormForSubmission": [
+                        "public function loadFormForSubmission(int $formId, string $shareHash): Form",
+                        "99b8c263f6c4573514c2ec1f88350706803aa6afe00da4855fb11d44e76de6c6"
+                    ],
+                    "hasFormOpened": [
+                        "public function hasFormOpened(Form $form): bool",
+                        "6e910d9ceccffce149990d5070b304ca98cc979c0cb81f151b37baeb248dbcb1"
+                    ]
+                }
+            },
+            "Db/FormMapper": {
+                "sha256": "0eaec5f9e9b0e2d16c225254933e0b1cb1605adb1341ddd582f2dd37bbd8c8db",
+                "methods": {
+                    "deleteForm": [
+                        "public function deleteForm(Form $form): void",
+                        "bc6ca59454f86d4413768e10bad82b8bd2e2cb7fdde0e1dd7e3155820f5d3d96"
+                    ],
+                    "deleteFormFolder": [
+                        "private function deleteFormFolder(Form $form): void",
+                        "0b64e134ed7730d7bd8fa1337a8cad992e6b69cd910f2312e124a374cc250853"
+                    ],
+                    "deleteUploadedFiles": [
+                        "private function deleteUploadedFiles(Form $form): void",
+                        "2a1715d4191058b5c781c76afec10d26adb0e073cd4cbf1c0ebfb073cfc0fd1a"
+                    ],
+                    "findById": [
+                        "public function findById(int $id): Form",
+                        "ddb5eceeaa1b1bf94c5e3f50acea5b3c7f1fc0c86e65cfd671602c60c0757886"
+                    ]
+                }
+            },
+            "Db/SubmissionMapper": {
+                "sha256": "0b7589dbc258643949d05d48dc75496a5c0df8f830c248356f7892204c7af16b",
+                "methods": {
+                    "countSubmissions": [
+                        "public function countSubmissions(int $formId, ?string $userId = null, ?string $searchString = null): int",
+                        "6ee2318b6a18379872c82b28af4cfaf86f2f13f288387dde2a7042b8cf110325"
+                    ],
+                    "deleteByForm": [
+                        "public function deleteByForm(Form $form): void",
+                        "2781db2bab7b3f80c08aa2e052c976b8da8e186abcf8f2ad7dc149766ca843bc"
+                    ]
+                }
+            },
+            "Db/UploadedFileMapper": {
+                "sha256": "77faf99606762adc04f907460e02029415d3b528bde10b983b62e66da90568ec",
+                "methods": {
+                    "findByFormId": [
+                        "public function findByFormId(int $formId): array",
+                        "90d733d0030ab7f8ef1e05d17e22fb2e7f166bf08b974ac7e731e048e8bd7003"
+                    ]
+                }
+            },
+            "Db/QuestionMapper": {
+                "sha256": "d510f5383a5f0608a835ae150c90814fab5b08c0f2668e8ab8e107108f87ec54",
+                "methods": {
+                    "findByForm": [
+                        "public function findByForm(int $formId, bool $loadDeleted = false): array",
+                        "ae153a32858c45056519532f1ca7f5f0d6de30d3ba3a8e0f8add636ed7feae33"
+                    ]
+                }
+            },
+            "Db/OptionMapper": {
+                "sha256": "b55da1b120589e99f6d036c08f8b8299356750a271d8ee07646b5570f5402d6b",
+                "methods": {
+                    "findByQuestions": [
+                        "public function findByQuestions(array $questionIds): array",
+                        "1378c3f30aa809897dc486947efc76ec972a65c6b05138d71de9e0b8eb39bc79"
+                    ]
+                }
+            },
+            "Helper/FilePathHelper": {
+                "sha256": "b007a55c65b9c4933078828fb0e4d41fd568e5b14d1c6ff4e484a90518136f77",
+                "methods": {
+                    "getFormsFolder": [
+                        "public function getFormsFolder(string $ownerId): ?Folder",
+                        "54532451485abe35d152f2659275750f4a2c0b5793424423eb322085322a59d4"
+                    ]
+                }
+            }
+        }
+    }
+}

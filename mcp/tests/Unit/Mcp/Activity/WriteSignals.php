@@ -235,6 +235,7 @@ final class WriteSignals {
 		'forms_create_link' => ['shared', 'after-write'],
 		'forms_clone_form' => ['shared', 'after-write'],
 		'forms_clone_question' => ['shared', 'after-write'],
+		'forms_delete_form' => ['shared', 'after-write'],
 		'forms_export_submissions' => ['shared', 'uncertain', 'unverified'],
 		'forms_revoke_link' => ['shared', 'after-write'],
 		'polls_create_poll' => ['partial-status', 'uncertain-status'],

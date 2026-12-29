@@ -36,7 +36,7 @@ final class EditCatalogContract {
 			if ($create || $edit) { Assert::assertArrayNotHasKey('grantAnyOf', $definition); Assert::assertFalse($definition['annotations']['idempotentHint']); }
 		}
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($test), new InMemoryOAuthStore());
-		Assert::assertSame(['read', 'results', 'create', 'edit', 'settings', 'share', 'link'], GrantCatalog::CATALOG['forms']);
+		Assert::assertSame(['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'], GrantCatalog::CATALOG['forms']);
 		foreach (GrantCatalog::CATALOG['forms'] as $operation) { Assert::assertSame($operation === 'read', $policy->granted('alice', 'forms', $operation)); }
 	}
 }

@@ -115,6 +115,7 @@ path = [
   "mcp/tests/fixtures/nextcloud-api/forms/pins.json",
   "mcp/tests/fixtures/nextcloud-api/forms/fm-48b.json",
   "mcp/tests/fixtures/nextcloud-api/forms/fm-48d.json",
+  "mcp/tests/fixtures/nextcloud-api/forms/fm-48h.json",
   "mcp/tests/fixtures/nextcloud-api/news/news-sources.json",
   "mcp/tests/fixtures/nextcloud-api/polls/polls-sources.json",
   "mcp/tests/fixtures/nextcloud-core/notification/sources.json",

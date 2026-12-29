@@ -92,7 +92,9 @@ final class AllFormsPlanContract extends TestCase {
 			LinkFlow::REVOKE => $links->preview(LinkFlow::REVOKE, ['form_id' => 1, 'share_id' => 5], 'alice'),
 		];
 		$clone = (new \OCA\Mcp\Tests\Unit\Modules\Forms\CloneHarness())->flow($this, new PlanState((new InMemoryConfig())->mock($this)));
+		$delete = (new \OCA\Mcp\Tests\Unit\Modules\Forms\DeleteFormHarness())->flow($this, new PlanState((new InMemoryConfig())->mock($this)));
 		$clonePlans = [
+			'forms_delete_form' => $delete->preview(['form_id' => 5], 'alice'),
 			'forms_clone_form' => $clone->preview('forms_clone_form', ['form_id' => 1], 'alice'),
 			'forms_clone_question' => $clone->preview('forms_clone_question', ['form_id' => 1, 'question_id' => 4], 'alice'),
 		];

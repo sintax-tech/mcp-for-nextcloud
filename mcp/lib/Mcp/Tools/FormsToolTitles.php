@@ -26,6 +26,7 @@ final class FormsToolTitles {
 			'forms_read_submission' => Translator::t('Read form submission'),
 			'forms_summarize_submissions' => Translator::t('Summarize form responses'),
 			'forms_export_submissions' => Translator::t('Export form responses'),
+			'forms_delete_form' => Translator::t('Permanently delete an empty form'),
 			'forms_clone_form' => Translator::t('Duplicate a form'),
 			'forms_clone_question' => Translator::t('Duplicate a form question'),
 			'forms_create_form' => Translator::t('Create a form'),

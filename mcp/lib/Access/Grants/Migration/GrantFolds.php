@@ -44,6 +44,7 @@ final class GrantFolds {
 			DeckBoardsGrantFold::fold(),
 			FormsLinkGrantFold::fold(),
 			TablesDeleteGrantFold::fold(),
+			FormsDeleteGrantFold::fold(),
 		];
 	}
 
@@ -57,6 +58,8 @@ final class GrantFolds {
 			DeckBoardsGrantFold::ID => DeckBoardsGrantFold::fold(in_array(DeckShareGrantFold::ID, $ids, true), in_array(DeckCommentsGrantFold::ID, $ids, true)),
 			FormsLinkGrantFold::ID => FormsLinkGrantFold::fold(
 				in_array(FormsSettingsGrantFold::ID, $ids, true), in_array(FormsShareGrantFold::ID, $ids, true)),
+			FormsDeleteGrantFold::ID => FormsDeleteGrantFold::fold(in_array(FormsSettingsGrantFold::ID, $ids, true),
+				in_array(FormsShareGrantFold::ID, $ids, true), in_array(FormsLinkGrantFold::ID, $ids, true)),
 			default => $fold,
 		}, $pending);
 	}

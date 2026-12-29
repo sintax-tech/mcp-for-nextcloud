@@ -23,6 +23,7 @@ final class FormsPlanRenderer {
 			'forms_share', 'forms_update_share', 'forms_unshare', 'forms_set_instance_access',
 			'forms_create_link', 'forms_revoke_link' => SharePlan::render($plan),
 			'forms_export_submissions' => ExportPlan::render($plan),
+			'forms_delete_form' => DeleteFormPlan::render($plan),
 			'forms_clone_form', 'forms_clone_question' => ClonePlan::render($plan),
 			default => (new \OCA\Mcp\Modules\Forms\Presentation\CreateFormPlanRenderer())->render($plan),
 		};

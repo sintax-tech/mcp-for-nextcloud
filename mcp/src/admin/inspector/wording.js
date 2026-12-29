@@ -52,6 +52,9 @@
 			}
 			if (gate === 'forms_version' && version) {
 				const versions = capability.supportedVersions
+				if (capability.operations?.includes('delete') && capability.operations.every((operation) => ['share', 'link', 'delete'].includes(operation)) && versions?.length) {
+					return t('mcp', 'Forms {version} does not support sharing or deletion tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+				}
 				if (capability.operations?.length && capability.operations.every((operation) => operation === 'share' || operation === 'link') && versions?.length) {
 					return t('mcp', 'Forms {version} does not support sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
 				}

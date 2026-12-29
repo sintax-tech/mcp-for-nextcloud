@@ -28,7 +28,7 @@ final class StructureCapabilitiesTest extends TestCase {
 		foreach (array_keys(\OCA\Mcp\Modules\Forms\FormsVersionProfiles::PROFILES) as $version) {
 			self::assertTrue($this->probe($version)->supports(StructureCapabilities::KEY), $version);
 		}
-		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS, StructureCapabilities::SHARE, StructureCapabilities::LINK, StructureCapabilities::ANALYSIS, StructureCapabilities::CLONE_FORM, StructureCapabilities::CLONE_QUESTION], $this->probe('5.4.1')->keys());
+		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS, StructureCapabilities::SHARE, StructureCapabilities::LINK, StructureCapabilities::ANALYSIS, StructureCapabilities::CLONE_FORM, StructureCapabilities::CLONE_QUESTION, StructureCapabilities::DELETE], $this->probe('5.4.1')->keys());
 		self::assertFalse($this->probe('5.4.1')->supports('forms.other'));
 	}
 
@@ -69,8 +69,8 @@ final class StructureCapabilitiesTest extends TestCase {
 		$analysis = ['tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version',
 			'also' => ['tools' => ['forms_clone_form', 'forms_clone_question'], 'code' => 'forms_clone_version']];
 		$olderIncomplete = $this->probe('5.5.1', native: static fn (string $type, string $member): bool => $member !== 'newQuestion');
-		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit', 'share', 'link']] + $analysis, $olderIncomplete->capabilityReason());
-		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link']] + $analysis,
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit', 'share', 'link', 'delete']] + $analysis, $olderIncomplete->capabilityReason());
+		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link', 'delete']] + $analysis,
 			$this->probe('5.5.1')->capabilityReason());
 		self::assertTrue($this->probe('5.5.2')->supports(StructureCapabilities::SHARE));
 		self::assertTrue($this->probe('5.5.2')->supports(StructureCapabilities::LINK));
@@ -100,6 +100,17 @@ final class StructureCapabilitiesTest extends TestCase {
 		self::assertTrue($probe->supports(StructureCapabilities::CLONE_QUESTION));
 		self::assertSame(['tools' => ['forms_clone_form'], 'code' => 'forms_capability_unknown'], $probe->capabilityReason()['also']);
 		self::assertSame([], $probe->capabilityReason()['operations']);
+	}
+
+	public function testDeletionRequiresExactPinAndNativeFolderAndUploadEvidence(): void {
+		self::assertFalse($this->probe('5.5.1')->supports(StructureCapabilities::DELETE));
+		self::assertTrue($this->probe('5.5.2')->supports(StructureCapabilities::DELETE));
+		foreach (['deleteForm', 'findByFormId'] as $method) {
+			$probe = $this->probe('5.5.2', native: static fn (string $class, string $member): bool => $member !== $method);
+			self::assertFalse($probe->supports(StructureCapabilities::DELETE));
+			self::assertTrue($probe->supports(StructureCapabilities::KEY));
+			self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['delete']], $probe->capabilityReason());
+		}
 	}
 
 	/** Each missing native member alone turns the probe off; an exception propagates to the registry, which fails closed. @return void */

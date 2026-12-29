@@ -21,13 +21,24 @@ final class FormsSchema {
 	 * @return ToolDefinition original schema, app requirement and independent grants
 	 */
 	public static function definition(string $name): ToolDefinition {
-		$rows = [...self::reads(), ...ResultsTools::definitions(), CreateFormTools::definition(), ...EditTools::definitions(), ...StructureTools::definitions(), ...SettingsTools::definitions(), ...ShareTools::definitions(), ...CloneTools::definitions()];
+		$rows = [...self::reads(), ...ResultsTools::definitions(), CreateFormTools::definition(), ...EditTools::definitions(), ...StructureTools::definitions(), ...SettingsTools::definitions(), ...ShareTools::definitions(), ...CloneTools::definitions(), self::deletion()];
 		foreach ($rows as $row) {
 			if ($row['name'] !== $name) { continue; }
 			return new ToolDefinition($row['name'], 'forms', $row['operation'], $row['description'], $row['inputSchema'],
 				app: 'forms', grantAnyOf: $row['grantAnyOf'] ?? null, destructiveHint: ($row['destructiveHint'] ?? false) === true, requires: $row['requires'] ?? [], grantAllOf: $row['grantAllOf'] ?? [], moduleGrantsAnyOf: $row['moduleGrantsAnyOf'] ?? []);
 		}
 		throw new \InvalidArgumentException('Unknown tool');
+	}
+
+	/** @return array<string,mixed> Irreversible Forms deletion schema. */
+	private static function deletion(): array {
+		return ['name' => 'forms_delete_form', 'operation' => 'delete',
+			'requires' => [\OCA\Mcp\Modules\Forms\Integration\StructureCapabilities::DELETE],
+			'description' => 'Permanently delete a closed or archived form you own. Forms has no trash. Requires zero responses and refuses if any Files item would be removed. Review the plan and confirm with plan_state. Shared forms require confirm_shared.',
+			'inputSchema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['form_id'],
+				'properties' => ['form_id' => self::id(), PlanState::ARGUMENT => PlanState::property(),
+					'confirm_shared' => ['type' => 'boolean', 'default' => false,
+						'description' => 'Explicitly confirm the loss of shared form access shown in the plan.']]]];
 	}
 
 	/** @return array<string,mixed> positive native entity identity */

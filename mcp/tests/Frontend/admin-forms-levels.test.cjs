@@ -40,18 +40,18 @@ function formsOperations() {
 test('Forms writing never implicitly grants response reading', () => {
 	const Levels = levels()
 	const operations = formsOperations()
-	assert.deepEqual(operations, ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'])
+	assert.deepEqual(operations, ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'])
 	assert.deepEqual(plain(Levels.levels('forms', operations)), ['none', 'read', 'forms_write', 'forms_write_results'])
 	assert.deepEqual(plain(Levels.operationsFor('forms', operations, 'read')), ['read'])
 	assert.deepEqual(plain(Levels.operationsFor('forms', operations, 'forms_write')), ['read', 'create', 'edit'])
 	assert.deepEqual(plain(Levels.operationsFor('forms', operations, 'forms_write_results')), operations)
-	const prior = { read: true, results: false, create: true, edit: true, settings: false, share: false, link: false }
+	const prior = { read: true, results: false, create: true, edit: true, settings: false, share: false, link: false, delete: false }
 	const copy = plain(prior)
 	assert.equal(Levels.levelOf('forms', operations, prior), 'forms_write')
 	assert.deepEqual(prior, copy, 'rendering never rewrites a stored policy')
-	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: false, edit: false, settings: false, share: false, link: false }), 'custom', 'responses alone remains granular')
-	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: true, edit: true, settings: false, share: false, link: false }), 'custom', 'old Full does not imply the settings grant')
-	assert.equal(Levels.levelOf('forms', operations, { read: true, results: false, create: false, edit: false, settings: false, share: false, link: false }), 'read', 'old/default read remains read')
+	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: false, edit: false, settings: false, share: false, link: false, delete: false }), 'custom', 'responses alone remains granular')
+	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: true, edit: true, settings: false, share: false, link: false, delete: false }), 'custom', 'old Full does not imply the settings grant')
+	assert.equal(Levels.levelOf('forms', operations, { read: true, results: false, create: false, edit: false, settings: false, share: false, link: false, delete: false }), 'read', 'old/default read remains read')
 })
 
 test('every module label map names Forms', () => {
@@ -65,7 +65,7 @@ test('every module label map names Forms', () => {
  * @return {object} Public planner and its synthetic user.
  */
 function planner() {
-	const user = { uid: 'alice', grants: { forms: { read: true, results: false, create: false, edit: false, settings: false, share: false, link: false } } }
+	const user = { uid: 'alice', grants: { forms: { read: true, results: false, create: false, edit: false, settings: false, share: false, link: false, delete: false } } }
 	const document = { getElementById: () => ({ addEventListener() {} }), addEventListener() {} }
 	const context = { document, t: (app, text) => text }
 	context.window = { McpAdminMatrix: { data: () => ({ catalog: { forms: formsOperations() } }) }, addEventListener() {} }
@@ -87,6 +87,7 @@ test('popover commands grant writes without results and grant results only when 
 	assert.ok(full.some((command) => command.operation === 'settings' && command.state === 'allow'))
 	assert.ok(full.some((command) => command.operation === 'share' && command.state === 'allow'))
 	assert.ok(full.some((command) => command.operation === 'link' && command.state === 'allow'))
+	assert.ok(full.some((command) => command.operation === 'delete' && command.state === 'allow'))
 })
 
 test('results labels use translation in all admin paths and combined presets have explicit names', () => {
@@ -95,7 +96,7 @@ test('results labels use translation in all admin paths and combined presets hav
 		assert.match(source, /results: t\('mcp', 'results'\)/, file)
 	}
 	for (const file of ['admin-grants.js', 'admin-groups.js', 'admin-level-popover.js', 'admin-inspector.js']) {
-		assert.match(require('./AdminManifest.cjs').script(file), /forms_write_results: t\('mcp', 'Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails'\)/)
+		assert.match(require('./AdminManifest.cjs').script(file), /forms_write_results: t\('mcp', 'Read responses, write, share and delete empty forms, manage public links, close and archive forms, and configure confirmation emails'\)/)
 	}
 	const hint = 'Reserved for reading responses allowed by native Forms permissions; starts off'
 	assert.ok(require('./AdminManifest.cjs').script('admin-grants.js').includes(hint))
@@ -103,6 +104,6 @@ test('results labels use translation in all admin paths and combined presets hav
 		const translations = JSON.parse(fs.readFileSync(path.join(root, 'l10n', locale + '.json'), 'utf8')).translations
 		assert.notEqual(translations.results, 'results')
 		assert.ok(translations[hint])
-		assert.ok(translations['Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails'])
+		assert.ok(translations['Read responses, write, share and delete empty forms, manage public links, close and archive forms, and configure confirmation emails'])
 	}
 })

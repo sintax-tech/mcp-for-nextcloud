@@ -134,6 +134,9 @@
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
 			}
+			if (module === 'forms' && operation === 'delete') {
+				return t('mcp', 'Permanently delete closed or archived forms with no responses or linked items in Files.')
+			}
 			if (module === 'forms' && operation === 'link') {
 				return t('mcp', 'Create or revoke public response links on forms you own. Anyone with an active address can respond. Off by default.')
 			}

@@ -87,7 +87,8 @@
             "edit",
             "schema",
             "share",
-            "delete"
+            "delete",
+            "apps"
         ],
         "forms": [
             "read",

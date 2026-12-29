@@ -925,7 +925,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share', 'delete']]
+	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share', 'delete', 'apps']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/forms.js */
@@ -1391,7 +1391,7 @@
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
-				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
+				schema: t('mcp', 'schema'), apps: t('mcp', 'manage Tables applications'), results: t('mcp', 'results'),
 				settings: t('mcp', 'manage form settings'),
 				'collective.create': t('mcp', 'create collectives'),
 				members: t('mcp', 'manage members'),
@@ -1491,6 +1491,9 @@
 			}
 			if (module === 'forms' && operation === 'settings') {
 				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')
+			}
+			if (module === 'tables' && operation === 'apps') {
+				return t('mcp', 'Create and update Tables applications and their items after a confirmed plan. Off by default.')
 			}
 			if (module === 'tables' && operation === 'delete') {
 				return t('mcp', 'Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default.')
@@ -7755,7 +7758,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), settings: t('mcp', 'manage form settings'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), apps: t('mcp', 'manage Tables applications'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), settings: t('mcp', 'manage form settings'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** Flatten and sort granted module and operation pairs for stable draft comparison.
@@ -9820,6 +9823,8 @@
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
 				mail_flags_batch_api: t('mcp', 'The installed Mail app does not provide what marking several messages at once needs.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
+				tables_application_version: t('mcp', 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'),
+				tables_application_api: t('mcp', 'The installed Tables app does not provide the required application API.'),
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_share_access_api: t('mcp', 'The installed Tables app does not match the native API for inspecting or updating shares.'),
 				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),
@@ -10096,11 +10101,12 @@
 					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
 						tools: capability.tools.join(', '), reason: context.gateText(capability.toolReason || capability.code, module),
 					}, undefined, { escape: false }) : ''
-				const also = capability?.also?.tools?.length && !general
-					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
-						tools: capability.also.tools.join(', '), reason: context.gateText(capability.also.code, module),
-					}, undefined, { escape: false }) : ''
-				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', also].filter(Boolean).join(' — ')
+				const also = general ? [] : [capability?.also, ...(capability?.additional || [])]
+					.filter((entry) => entry?.tools?.length)
+					.map((entry) => t('mcp', 'Unavailable tools: {tools}. {reason}', {
+						tools: entry.tools.join(', '), reason: context.gateText(entry.code, module),
+					}, undefined, { escape: false }))
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', ...also].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)

@@ -963,7 +963,8 @@
                                         "edit": false,
                                         "schema": false,
                                         "share": false,
-                                        "delete": false
+                                        "delete": false,
+                                        "apps": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -1313,6 +1314,10 @@
                                             "delete": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "apps": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "forms": {
@@ -1626,7 +1631,8 @@
                                         "edit": false,
                                         "schema": false,
                                         "share": false,
-                                        "delete": false
+                                        "delete": false,
+                                        "apps": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -1974,6 +1980,10 @@
                                                 "groupIds": []
                                             },
                                             "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2616,7 +2626,8 @@
                                         "edit": false,
                                         "schema": false,
                                         "share": false,
-                                        "delete": false
+                                        "delete": false,
+                                        "apps": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -2966,6 +2977,10 @@
                                             "delete": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "apps": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "forms": {
@@ -3279,7 +3294,8 @@
                                         "edit": false,
                                         "schema": false,
                                         "share": false,
-                                        "delete": false
+                                        "delete": false,
+                                        "apps": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -3627,6 +3643,10 @@
                                                 "groupIds": []
                                             },
                                             "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

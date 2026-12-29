@@ -172,7 +172,8 @@
                             "edit": false,
                             "schema": false,
                             "share": false,
-                            "delete": false
+                            "delete": false,
+                            "apps": false
                         },
                         "forms": {
                             "read": true,
@@ -520,6 +521,10 @@
                                     "groupIds": []
                                 },
                                 "delete": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "apps": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -928,7 +933,8 @@
                             "edit": false,
                             "schema": false,
                             "share": false,
-                            "delete": false
+                            "delete": false,
+                            "apps": false
                         },
                         "forms": {
                             "read": true,
@@ -1276,6 +1282,10 @@
                                     "groupIds": []
                                 },
                                 "delete": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "apps": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2387,7 +2397,8 @@
                                         "edit": false,
                                         "schema": false,
                                         "share": false,
-                                        "delete": false
+                                        "delete": false,
+                                        "apps": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -2735,6 +2746,10 @@
                                                 "groupIds": []
                                             },
                                             "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3445,7 +3460,8 @@
                             "edit": false,
                             "schema": false,
                             "share": false,
-                            "delete": false
+                            "delete": false,
+                            "apps": false
                         },
                         "forms": {
                             "read": true,
@@ -3793,6 +3809,10 @@
                                     "groupIds": []
                                 },
                                 "delete": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "apps": {
                                     "source": "default",
                                     "groupIds": []
                                 }

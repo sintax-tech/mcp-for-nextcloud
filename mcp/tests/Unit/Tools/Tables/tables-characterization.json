@@ -1087,6 +1087,280 @@
             "requires": [
                 "tables.share_update_api"
             ]
+        },
+        {
+            "name": "tables_list_applications",
+            "description": "List Tables applications visible to your account.",
+            "module": "tables",
+            "operation": "read",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "offset": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2147483647
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 50
+                    }
+                },
+                "additionalProperties": false
+            },
+            "requires": [
+                "tables.native_application_api"
+            ]
+        },
+        {
+            "name": "tables_read_application",
+            "description": "Read a Tables application and the tables and views you can access through it.",
+            "module": "tables",
+            "operation": "read",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "application_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "application_id"
+                ]
+            },
+            "requires": [
+                "tables.native_application_api"
+            ]
+        },
+        {
+            "name": "tables_create_application",
+            "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+            "module": "tables",
+            "operation": "apps",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "icon": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Material Design icon name available in Tables. New applications default to apps."
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "items": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 50,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "table",
+                                        "view"
+                                    ]
+                                },
+                                "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                },
+                                "permissions": {
+                                    "type": "array",
+                                    "maxItems": 5,
+                                    "uniqueItems": true,
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "read",
+                                            "create",
+                                            "update",
+                                            "delete",
+                                            "manage"
+                                        ]
+                                    },
+                                    "description": "Read is always included. Omit this field when removing an item."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "id"
+                            ]
+                        }
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Confirm the application audience impact after reviewing the plan."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name"
+                ]
+            },
+            "requires": [
+                "tables.native_application_api"
+            ]
+        },
+        {
+            "name": "tables_update_application",
+            "description": "Update a Tables application name, icon or description while keeping its items and order.",
+            "module": "tables",
+            "operation": "apps",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "application_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "icon": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Material Design icon name available in Tables. New applications default to apps."
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Confirm the application audience impact after reviewing the plan."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "application_id"
+                ]
+            },
+            "requires": [
+                "tables.native_application_api"
+            ]
+        },
+        {
+            "name": "tables_set_application_items",
+            "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+            "module": "tables",
+            "operation": "apps",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "application_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "changes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "table",
+                                        "view"
+                                    ]
+                                },
+                                "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                },
+                                "permissions": {
+                                    "type": "array",
+                                    "maxItems": 5,
+                                    "uniqueItems": true,
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "read",
+                                            "create",
+                                            "update",
+                                            "delete",
+                                            "manage"
+                                        ]
+                                    },
+                                    "description": "Read is always included. Omit this field when removing an item."
+                                },
+                                "action": {
+                                    "type": "string",
+                                    "enum": [
+                                        "add",
+                                        "remove",
+                                        "set_permissions"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "action",
+                                "type",
+                                "id"
+                            ]
+                        }
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Confirm the application audience impact after reviewing the plan."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "application_id",
+                    "changes"
+                ]
+            },
+            "destructiveHint": true,
+            "requires": [
+                "tables.native_application_api"
+            ]
         }
     ],
     "notes": [
@@ -1095,6 +1369,8 @@
         "tables_create_row and tables_update_row write one row each, through the Tables app, with a plan first: column ids, option ids and the type of each column come from tables_list_columns. A relation can be written only when the related table or view is readable for the user. Creating through a view is refused when the hidden values that view would fill in cannot be checked. When a confirmed write fails, Tables may or may not have saved it: check before repeating, since repeating a creation can make a second row.",
         "For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or spreadsheet file, use the import of the Tables app instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.",
         "tables_delete_row deletes one row and tables_delete_view one view per call, for good: Tables has no trash. Read the plan to the user, with the values of the row or who loses access to the view. The relations and applications in it are the ones the user can see; there may be others. There is no tool to delete a table or a column, nor several rows in one call.",
+        "On Tables 2.5.0, list and read applications and their visible tables and views. Lists use limit and offset.",
+        "On Tables 2.5.0, create applications, change metadata without reordering items, or add, remove and set item permissions. Review the audience and confirm shared changes separately. Read is always included in item grants. Removing an item ends that route to it without deleting the table or view.",
         "Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.",
         "List the direct recipients and applications visible to you on one table or view with tables.share. Only managers can check whether a public link exists.",
         "Update an existing local user or group share by ID. Send only the permission bits that should change. The plan shows the stored bits and the access they imply for that share. An increase or a change on another owner's table needs confirm_shared. Every change needs the approved plan_state."
@@ -2348,6 +2624,316 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -3532,6 +4118,301 @@
                     },
                     "annotations": {
                         "title": "Update table or view share",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
@@ -4796,6 +5677,316 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -5980,6 +7171,301 @@
                     },
                     "annotations": {
                         "title": "Update table or view share",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
@@ -7240,6 +8726,316 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -8424,6 +10220,301 @@
                     },
                     "annotations": {
                         "title": "Update table or view share",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
@@ -9680,6 +11771,316 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -10864,6 +13265,301 @@
                     },
                     "annotations": {
                         "title": "Update table or view share",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
@@ -12120,6 +14816,316 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "apps",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -13304,6 +16310,301 @@
                     },
                     "annotations": {
                         "title": "Update table or view share",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_applications",
+                    "title": "List Tables applications",
+                    "description": "List Tables applications visible to your account.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 2147483647
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List Tables applications",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_read_application",
+                    "title": "Read a Tables application",
+                    "description": "Read a Tables application and the tables and views you can access through it.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Read a Tables application",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_application",
+                    "title": "Create a Tables application",
+                    "description": "Create a Tables application with optional tables and views. Preview first, then confirm.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "items": {
+                                "type": "array",
+                                "minItems": 0,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "name"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_update_application",
+                    "title": "Update a Tables application",
+                    "description": "Update a Tables application name, icon or description while keeping its items and order.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "icon": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64,
+                                "description": "Material Design icon name available in Tables. New applications default to apps."
+                            },
+                            "description": {
+                                "type": "string",
+                                "maxLength": 2000
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Update a Tables application",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_set_application_items",
+                    "title": "Change Tables application items",
+                    "description": "Add, remove or change the permissions of specific tables and views in a Tables application while keeping its other items.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "application_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            },
+                            "changes": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 50,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "enum": [
+                                                "table",
+                                                "view"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 2147483647
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "maxItems": 5,
+                                            "uniqueItems": true,
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "read",
+                                                    "create",
+                                                    "update",
+                                                    "delete",
+                                                    "manage"
+                                                ]
+                                            },
+                                            "description": "Read is always included. Omit this field when removing an item."
+                                        },
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "add",
+                                                "remove",
+                                                "set_permissions"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "type",
+                                        "id"
+                                    ]
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Confirm the application audience impact after reviewing the plan."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "application_id",
+                            "changes"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Change Tables application items",
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,

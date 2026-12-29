@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Tables\Tools\UpdateColumn;
 use OCA\Mcp\Modules\Tables\Tools\CreateView;
 use OCA\Mcp\Modules\Tables\Tools\UpdateView;
 use OCA\Mcp\Modules\Tables\Tools\ShareNode;
+use OCA\Mcp\Modules\Tables\Tools\{ListShares, UpdateShare};
 use OCA\Mcp\Modules\Tables\Tools\UnshareNode;
 use OCA\Mcp\Modules\Tables\Tools\CreateRows;
 use OCA\Mcp\Modules\Tables\Tools\{DeleteRow, DeleteView};
@@ -45,6 +46,8 @@ final class TablesToolCatalog {
 		CreateRows::class,
 		DeleteRow::class,
 		DeleteView::class,
+		ListShares::class,
+		UpdateShare::class,
 	];
 
 	/** Prevents construction of this ordered catalog. */

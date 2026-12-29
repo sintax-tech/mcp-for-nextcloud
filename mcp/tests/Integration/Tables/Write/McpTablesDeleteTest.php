@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
+use OCA\Mcp\Modules\Tables\Integration\ShareAccessApi;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient};
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -331,6 +332,58 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 		$this->share('view', $view, WriteCellScene::VIEWER);
 		$shared = json_decode($this->client(WriteCellScene::VIEWER)->tool('tables_list_rows', ['view_id' => $view, 'include_total' => true])->text(), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertSame(2, $shared['total'], 'only the rows of the view');
+	}
+
+	/** @return void Verifies direct share privacy, stable identity, partial patches and native row filtering on Tables 2.5.0. */
+	public function testTb49cUpdatesOnlyOnePermissionOnAFilteredView(): void {
+		$capabilities = Server::get(TablesWriteCapabilities::class);
+		if ($capabilities->profile() === null || Server::get(\OCP\App\IAppManager::class)->getAppVersion('tables') !== ShareAccessApi::VERSION) {
+			self::markTestSkipped('The direct share tools require the pinned Tables 2.5.0 profile.');
+		}
+		self::assertTrue($capabilities->supports(ShareAccessApi::LIST));
+		self::assertTrue($capabilities->supports(ShareAccessApi::UPDATE));
+		$policy = Server::get(GrantPolicy::class);
+		$grants = [];
+		foreach ([WriteCellScene::OWNER, WriteCellScene::EDITOR] as $uid) {
+			$grants[$uid] = $policy->granted($uid, 'tables', 'share');
+			$policy->setGrant($uid, 'tables', 'share', true);
+		}
+		try {
+			$view = $this->view([['columnId' => $this->columns['amount'], 'operator' => 'is-greater-than', 'value' => '10']]);
+			$editable = $this->share('view', $view, WriteCellScene::EDITOR, ['permissionCreate' => true]);
+			$hidden = $this->share('view', $view, WriteCellScene::READER);
+			$node = ['node_type' => 'view', 'node_id' => $view];
+			$owner = $this->client()->tool('tables_list_shares', $node);
+			self::assertTrue($owner->ok(), $owner->describe());
+			self::assertSame([$editable, $hidden], array_column($owner->json()['shares'], 'id'));
+			$editor = $this->client(WriteCellScene::EDITOR);
+			$visible = $editor->tool('tables_list_shares', $node);
+			self::assertTrue($visible->ok(), $visible->describe());
+			self::assertSame([$editable], array_column($visible->json()['shares'], 'id'));
+			$args = $node + ['share_id' => $editable, 'patch' => ['update' => true]];
+			self::assertTrue($editor->tool('tables_update_share', $args)->isError());
+			$before = array_column($this->api('GET', "/views/$view/shares"), null, 'id');
+			$plan = $this->plan('tables_update_share', $args);
+			self::assertSame('TB-49b view', $plan['target']['title']);
+			self::assertTrue($plan['shared']);
+			self::assertTrue($this->confirmed('tables_update_share', $args, $plan)['requiresConfirmation']);
+			self::assertSame($before, array_column($this->api('GET', "/views/$view/shares"), null, 'id'));
+			$done = $this->confirmed('tables_update_share', $args + ['confirm_shared' => true], $plan);
+			self::assertSame('observed', $done['status'], json_encode($done));
+			self::assertSame($editable, $done['observed']['id']);
+			$after = array_column($this->api('GET', "/views/$view/shares"), null, 'id');
+			self::assertSame($before[$hidden], $after[$hidden]);
+			self::assertTrue((bool)$after[$editable]['permissionUpdate']);
+			foreach (['permissionRead', 'permissionCreate', 'permissionDelete', 'permissionManage'] as $bit) {
+				self::assertSame($before[$editable][$bit], $after[$editable][$bit], $bit);
+			}
+			$rows = $editor->tool('tables_list_rows', ['view_id' => $view]);
+			self::assertTrue($rows->ok(), $rows->describe());
+			self::assertEqualsCanonicalizing(array_slice($this->rows, 1), array_column($rows->json()['rows'], 'id'));
+			self::assertTrue($editor->tool('tables_list_rows', ['table_id' => $this->table])->isError());
+		} finally {
+			foreach ($grants as $uid => $grant) $policy->setGrant($uid, 'tables', 'share', $grant);
+		}
 	}
 
 	/** @param string $tool tool @param array<string, mixed> $arguments its arguments @param string $uid who asks @return array<string, mixed> the plan */

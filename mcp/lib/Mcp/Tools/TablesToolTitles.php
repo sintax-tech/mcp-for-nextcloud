@@ -35,6 +35,8 @@ final class TablesToolTitles {
 			'tables_unshare_node' => Translator::t('Revoke table or view share'),
 			'tables_delete_row' => Translator::t('Delete table row'),
 			'tables_delete_view' => Translator::t('Delete table view'),
+			'tables_list_shares' => Translator::t('List table or view shares'),
+			'tables_update_share' => Translator::t('Update table or view share'),
 			default => null,
 		};
 	}

@@ -213,6 +213,7 @@ final class WriteSignals {
 		'tables_update_view' => self::SCHEMA,
 		'tables_share_node' => self::SCHEMA,
 		'tables_unshare_node' => self::SCHEMA,
+		'tables_update_share' => self::SCHEMA,
 		'tables_delete_row' => ['shared', 'after-write'],
 		'tables_delete_view' => ['shared', 'after-write'],
 		'forms_create_form' => ['refused', 'partial-status', 'unconfirmed-status'],

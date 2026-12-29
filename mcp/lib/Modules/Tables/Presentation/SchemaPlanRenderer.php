@@ -17,7 +17,7 @@ final class SchemaPlanRenderer {
 	 * @return bool Whether this renderer owns it.
 	 */
 	public static function supports(string $tool): bool {
-		return in_array($tool, ['tables_create_table', 'tables_update_table', 'tables_create_column', 'tables_update_column', 'tables_create_view', 'tables_update_view', 'tables_share_node', 'tables_unshare_node'], true);
+		return in_array($tool, ['tables_create_table', 'tables_update_table', 'tables_create_column', 'tables_update_column', 'tables_create_view', 'tables_update_view', 'tables_share_node', 'tables_unshare_node', 'tables_update_share'], true);
 	}
 	/**
 	 * @param array<string,mixed> $plan Authorized bounded plan.

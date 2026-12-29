@@ -12,7 +12,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, ToolFailure};
-use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, SchemaAction, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, SchemaAction, ShareAccessApi, TablesWriteCapabilities};
 use OCA\Mcp\Modules\Tables\Presentation\SchemaMessages;
 use OCA\Mcp\Modules\Tables\Checking\{TableScopeRefusal, TableScopeUnavailable};
 use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
@@ -95,7 +95,8 @@ class SchemaFlow {
 		$share = $action->operation() === 'share';
 		if (!$this->grants->granted($uid, 'tables', $share ? 'share' : 'schema')) throw new ToolFailure(CommonMessages::forbidden());
 		$this->session->assertCaller($uid);
-		if (!$this->registry->supports($share ? 'tables.native_sharing_api' : 'tables.native_schema_api')) throw new ToolFailure(SchemaMessages::incompatible());
+		$key = $action->name() === 'update_share' ? ShareAccessApi::UPDATE : ($share ? 'tables.native_sharing_api' : 'tables.native_schema_api');
+		if (!$this->registry->supports($key)) throw new ToolFailure(SchemaMessages::incompatible());
 	}
 	/**
 	 * @param SchemaAction $action Tool-specific action.
@@ -108,9 +109,10 @@ class SchemaFlow {
 		unset($intent['confirm'], $intent['confirm_shared'], $intent['plan_state']);
 		$shown = ['intent' => $intent, 'version' => $p['version'], 'profile' => $p['profile'], 'shared' => $p['shared'],
 			'before' => $p['before'], 'after' => $p['after'], 'preserved' => $p['preserved'] ?? [], 'views' => $p['views'] ?? [], 'rewrittenFields' => $p['rewrittenFields'] ?? []];
+		if (isset($p['target'])) $shown['target'] = $p['target'];
 		if (strlen(json_encode($shown, JSON_THROW_ON_ERROR)) > 60000) SchemaRequest::invalid('patch');
 		$notes = [SchemaMessages::notice(), ...$action->notes()];
-		return ['requiresConfirmation' => true, 'action' => 'tables_' . $action->name(), 'target' => $intent,
+		return ['requiresConfirmation' => true, 'action' => 'tables_' . $action->name(), 'target' => isset($p['target']) ? SchemaSnapshot::display($p['target']) : $intent,
 			'before' => SchemaSnapshot::display($p['before']), 'after' => SchemaSnapshot::display($p['after']),
 			'views' => array_map(SchemaSnapshot::display(...), $p['views'] ?? []), 'rewrittenFields' => $p['rewrittenFields'] ?? [], 'shared' => $p['shared'], 'recoveryGuaranteed' => false, 'backupCreated' => false, 'noop' => $p['noop'], 'notes' => $notes,
 			'notice' => TablesMessages::UNTRUSTED_NOTICE,

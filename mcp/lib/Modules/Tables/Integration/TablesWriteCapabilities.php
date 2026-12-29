@@ -57,7 +57,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	public function __construct(private IAppManager $apps, private LoggerInterface $logger, private ?int $major = null, private ?\Closure $probe = null) {}
 	/** @return list<string> Installation-wide keys, never actor grants. */
-	public function keys(): array { return [...array_keys(self::OPERATIONS), self::ROW_BATCH]; }
+	public function keys(): array { return [...array_keys(self::OPERATIONS), self::ROW_BATCH, ShareAccessApi::LIST, ShareAccessApi::UPDATE]; }
 	/** @return string|null Native family proven by source comparisons; unknown/prerelease versions stay closed. */
 	public function profile(): ?string {
 		return SchemaVersionFamily::of((string)$this->apps->getAppVersion('tables'), $this->serverMajor());
@@ -65,6 +65,21 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
 		$reason = $this->operationsReason();
+		try {
+			if (AppEnablement::forAnyone($this->apps, 'tables') && $this->apps->getAppVersion('tables') === ShareAccessApi::VERSION) {
+				$tools = [];
+				foreach ([ShareAccessApi::LIST => 'tables_list_shares', ShareAccessApi::UPDATE => 'tables_update_share'] as $key => $tool) {
+					if (!$this->supports($key)) $tools[] = $tool;
+				}
+				if ($tools !== []) {
+					$access = ['code' => 'tables_share_access_api', 'tools' => $tools];
+					$reason = $reason === null ? $access + ['operations' => []] : $reason + ['also' => $access];
+				}
+			}
+		} catch (Throwable) {
+			$access = ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']];
+			$reason = $reason === null ? $access + ['operations' => []] : $reason + ['also' => $access];
+		}
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'tables') || (string)$this->apps->getAppVersion('tables') === '' || $this->supports(self::ROW_BATCH)) return $reason;
 		} catch (Throwable) {
@@ -129,6 +144,12 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	public function supports(string $key): bool {
 		if (!in_array($key, $this->keys(), true) || !AppEnablement::forAnyone($this->apps, 'tables')) return false;
 		if ($key === self::ROW_BATCH) return $this->hasAll(self::ROW_BATCH_MEMBERS);
+		if (in_array($key, [ShareAccessApi::LIST, ShareAccessApi::UPDATE], true)) {
+			return $this->apps->getAppVersion('tables') === ShareAccessApi::VERSION
+				&& $this->profile() !== null && ($this->probe !== null || ShareAccessApi::pinned($key))
+				&& $this->hasAll(ShareAccessApi::members($key))
+				&& $this->matchesProfile('tables.native_sharing_api', $this->profile());
+		}
 		$profile = $this->profile();
 		return $profile !== null && $this->matchesProfile($key, $profile);
 	}

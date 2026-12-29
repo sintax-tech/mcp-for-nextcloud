@@ -20,7 +20,7 @@ final class SchemaCapabilityFixture {
 	 * @return TablesWriteCapabilities Positive source-pin capability, with no native app construction.
 	 */
 	public static function of(IAppManager&MockObject $apps): TablesWriteCapabilities {
-		$apps->method('getAppVersion')->willReturn('2.3.2');
+		$apps->method('getAppVersion')->willReturn('2.5.0');
 		$apps->method('isEnabledForAnyone')->willReturn(true);
 		return new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 	}

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{DeletionApiShape, TablesWriteCapabilities, SchemaApiShape};
+use OCA\Mcp\Modules\Tables\Integration\{DeletionApiShape, ShareAccessApi, TablesWriteCapabilities, SchemaApiShape};
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -70,6 +70,27 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 		$this->assertFalse($this->probe('2.5.0', 35, false)->supports('tables.row_batch_api'));
 		$this->assertNull($this->probe('2.5.0', 35, false, static fn (): bool => false)->capabilityReason());
 	}
+	/** @return void Direct share tools fail independently when an audited method is unavailable. */
+	public function testShareAccessNeedsThePinnedVersionAndAllMembers(): void {
+		foreach ([ShareAccessApi::LIST => 'tables_list_shares', ShareAccessApi::UPDATE => 'tables_update_share'] as $capability => $tool) {
+			self::assertFalse($this->probe('2.4.0', 35)->supports($capability));
+			self::assertFalse($this->probe('2.5.1', 35)->supports($capability));
+			self::assertTrue($this->probe('2.5.0', 35)->supports($capability));
+			foreach (ShareAccessApi::members($capability) as $missing) {
+				$probe = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $missing !== $entry);
+				self::assertFalse($probe->supports($capability));
+				$why = $probe->capabilityReason();
+				self::assertContains($tool, $why['tools'] ?? $why['also']['tools'] ?? []);
+			}
+		}
+		$pin = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/nextcloud-api/tables/tables-2.5.0.json'), true, flags: JSON_THROW_ON_ERROR);
+		$hashes = (new \ReflectionClass(ShareAccessApi::class))->getConstant('DIGESTS');
+		foreach ($hashes as $class => $digest) {
+			$path = 'lib/' . str_replace('\\', '/', substr($class, strlen('OCA\\Tables\\'))) . '.php';
+			self::assertSame($pin['files'][$path], $digest);
+		}
+	}
+
 	/** @return void Discovery contains probe exceptions and logs once per request. */
 	public function testExceptionAndMissingProbe(): void {
 		$logger = $this->createMock(LoggerInterface::class); $logger->expects($this->once())->method('warning');

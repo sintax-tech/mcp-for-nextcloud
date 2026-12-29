@@ -37,6 +37,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> TB-49b (#49) adds deleting one row and one view under the new, denied delete operation. */
 	public const TABLES_DELETE_TOOLS_1_8_0 = ['tables_delete_row' => 'delete', 'tables_delete_view' => 'delete'];
 
+	/** Direct share tools added in 1.8.0, under the existing share grant. */
+	public const TABLES_SHARE_TOOLS_1_8_0 = ['tables_list_shares' => 'read', 'tables_update_share' => 'share'];
+
 	/** @var list<string> TB-49b (#49) adds this optional argument to tables_list_rows. */
 	public const TABLES_LIST_ROWS_1_8_0 = ['include_total'];
 

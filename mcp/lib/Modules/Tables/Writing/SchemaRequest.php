@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Tables\Writing;
 use OCA\Mcp\Modules\Tables\Presentation\SchemaMessages;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
-use OCA\Mcp\Modules\Tables\Presentation\SchemaToolSchema;
+use OCA\Mcp\Modules\Tables\Presentation\{NodeShareSchema, SchemaToolSchema};
 
 /** Validates the closed request even when a handler is invoked outside the registry. */
 final class SchemaRequest {
@@ -20,7 +20,7 @@ final class SchemaRequest {
 	 * @return array<string,mixed> Validated intent.
 	 */
 	public static function of(string $action, array $args): array {
-		$schema = SchemaToolSchema::definition($action)->inputSchema;
+		$schema = ($action === 'update_share' ? NodeShareSchema::definition(true) : SchemaToolSchema::definition($action))->inputSchema;
 		$schema['properties']['confirm'] = ['type' => 'boolean'];
 		$args = ArgumentValidator::validate($schema, $args);
 		$changes = $args['patch'] ?? $args;

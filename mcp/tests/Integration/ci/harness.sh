@@ -114,7 +114,12 @@ run_cell() {
 
 # is_missing <part>: whether the provisioning of the part failed.
 is_missing() {
-    grep -qx "$1" "$WORK/provision-failures" 2>/dev/null
+    grep -qx "$1" "$WORK/provision-failures" "$WORK/provision-warnings" 2>/dev/null
+}
+
+# missing_parts <failures|warnings>: the parts that failed and the selected tests use, or do not use, on one line.
+missing_parts() {
+    [ ! -f "$WORK/provision-$1" ] || paste -s -d ' ' "$WORK/provision-$1"
 }
 
 info_version() {
@@ -463,7 +468,8 @@ provision_part() {
 
 # Each part is attempted on its own and a failure is recorded, so one run names everything that is missing, with this log in
 # the uploaded artifact. What the selected tests use (scripts/ci/PhpunitIntegrationApps.php, by the shard or the filter) ends
-# the cell: those tests would skip themselves, and a filtered run would pass with nothing tested. The rest is a warning.
+# the cell: those tests would skip themselves, and a filtered run would pass with nothing tested. The rest is a warning, kept
+# apart and named in the report: ProvisioningTest only answers for what the selection uses.
 cmd_provision() {
     pin_releases
     case "${MCP_IT_WITH_DECK:-1}" in 0|1) ;; *) echo "MCP_IT_WITH_DECK must be 0 or 1" >&2; return 1 ;; esac
@@ -478,6 +484,7 @@ cmd_provision() {
     log="$ARTIFACTS/provision.log"
     : > "$log"
     : > "$WORK/provision-failures"
+    : > "$WORK/provision-warnings"
     parts="groupfolders files_external talk notes calendar contacts guests activity"
     [ "${MCP_IT_WITH_DECK:-1}" != 1 ] || parts="$parts deck"
     parts="$parts $(cell_apps)"
@@ -493,19 +500,17 @@ cmd_provision() {
             echo "$part: provisioned" | tee -a "$log"
         else
             echo "$part: FAILED (exit $status)" | tee -a "$log"
-            echo "$part" >> "$WORK/provision-failures"
+            if printf '%s\n' "$needed" | grep -qx "$part"; then list=failures; else list=warnings; fi
+            echo "$part" >> "$WORK/provision-$list"
         fi
     done
     occ app:list --enabled >> "$log" 2>&1 || true
     cat "$log"
-    missing=""
-    unused=""
-    for part in $(cat "$WORK/provision-failures"); do
-        if printf '%s\n' "$needed" | grep -qx "$part"; then missing="$missing $part"; else unused="$unused $part"; fi
-    done
-    [ -z "$unused" ] || echo "WARNING: not provisioned, but the selected tests do not use:$unused (see $log)" >&2
+    unused=$(missing_parts warnings)
+    missing=$(missing_parts failures)
+    [ -z "$unused" ] || echo "WARNING: not provisioned, but the selected tests do not use: $unused (see $log)" >&2
     if [ -n "$missing" ]; then
-        echo "Not provisioned, so the selected tests that use them would be skipped:$missing (see $log)" >&2
+        echo "Not provisioned, so the selected tests that use them would be skipped: $missing (see $log)" >&2
         return 1
     fi
 }
@@ -559,6 +564,7 @@ cmd_report() {
     fi
     contacts='not provisioned'
     is_missing contacts || contacts="$(report_value "Contacts installed_version" occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
+    unused=$(missing_parts warnings)
     fence='```'
     report="$ARTIFACTS/runtime.md"
     cat > "$report" <<REPORT
@@ -572,6 +578,7 @@ $status
 mcp installed_version: $installed (expected $expected)
 Deck: $deck
 Contacts: $contacts
+Not provisioned, and not used by the selected tests: ${unused:-none}
 $fence
 REPORT
     cat "$report"
@@ -589,10 +596,12 @@ cmd_test() {
     fi
     pin_releases
     expected=$(cat "$WORK/expected-version")
+    failures=$(missing_parts failures)
+    warnings=$(missing_parts warnings)
     set -- -e NEXTCLOUD_ROOT=/var/www/html -e MCP_IT_NC="$MCP_IT_NC" -e MCP_IT_DB="$MCP_IT_DB" \
         -e MCP_IT_MODE="$MCP_IT_MODE" -e MCP_IT_EXPECTED_VERSION="$expected" -e MCP_IT_LEGACY=/tmp/mcp-it-legacy.json \
         -e MCP_IT_SNAPSHOT=/tmp/mcp-it-snapshot.json -e MCP_IT_BASELINE_APP=/tmp/mcp-previous \
-        -e MCP_IT_PROVISION_FAILURES="$(tr '\n' ' ' < "$WORK/provision-failures" 2>/dev/null || true)" \
+        -e MCP_IT_PROVISION_FAILURES="$failures" -e MCP_IT_PROVISION_WARNINGS="$warnings" \
         -e MCP_IT_GF_NAME="$GF_NAME" -e MCP_IT_DECK_VERSION="${DECK_TAG#v}"
     if [ "$MCP_IT_DB" = pgsql ]; then
         set -- "$@" -e MCP_IT_PG_LOG=/mcp-it-pglog/postgresql.log

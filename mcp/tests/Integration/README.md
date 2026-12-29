@@ -369,8 +369,9 @@ controls; `Unit/Contract/EXCLUSION-MATRIX.md` holds the verdict and the limits.
   (`MCP_IT_WITH_*=1`), is attempted on its own, and a failure is recorded in `provision.log`, in the cell's
   artifact. The tests of a missing app skip themselves, so a failure ends the cell when a selected test uses the app. What each
   test uses is in `scripts/ci/PhpunitIntegrationApps.php`; the selection is the `--filter` of `MCP_IT_PHPUNIT_ARGS`, else the
-  shard, else everything. Any other failure is a warning with the name of the app: `ProvisioningTest` still fails on it, and
-  the coverage verifier refuses a skip that is not expected.
+  shard, else everything. Any other failure is a warning with the name of the app, in the log, in the report of the
+  cell and in `MCP_IT_PROVISION_WARNINGS`. `ProvisioningTest` answers for `MCP_IT_PROVISION_FAILURES`, which has only what the
+  selection uses, and the coverage verifier refuses a skip that is not expected.
   A release that is not pinned (`MCP_IT_TABLES_RELEASE`, `MCP_IT_COLLECTIVES_RELEASE`, `MCP_IT_NEWS_RELEASE`,
   `MCP_IT_FORMS_ANALYSIS_PIN`) ends the run before anything is started.
 - **Real logins**: an app password (HTTP Basic, created through the core token provider) and an OAuth access token from the

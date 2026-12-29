@@ -185,7 +185,8 @@ final class CellProvisioningTest extends TestCase {
 		}
 		$calls = file($this->folder . '/docker.log') ?: [];
 		self::assertStringContainsString('<--filter><ReleaseUpgradeTest>', (string)end($calls));
-		self::assertStringContainsString("<MCP_IT_PROVISION_FAILURES=$app >", (string)end($calls));
+		self::assertStringContainsString("<MCP_IT_PROVISION_FAILURES=><-e><MCP_IT_PROVISION_WARNINGS=$app>", (string)end($calls));
+		self::assertStringContainsString("not used by the selected tests: $app\n", (string)file_get_contents($this->folder . '/mcp-it/artifacts/runtime.md'));
 	}
 
 	/** @return void the same app ends the cell when its tests are the selected ones, by a filter or by the shard */
@@ -195,9 +196,23 @@ final class CellProvisioningTest extends TestCase {
 			self::assertNotSame(0, $status, $out);
 			self::assertStringContainsString('would be skipped: news (see', $out);
 		}
-		[$status, $out] = $this->execute(['harness.sh', 'provision'], ['MCP_IT_CI_REPORTS' => '1', 'MCP_IT_SHARD' => '1', 'MCP_IT_SHARDS' => '3', 'MCP_TEST_FAILS' => 'app:enable news', 'MCP_IT_WITH_NEWS' => '1']);
-		self::assertSame(0, $status, $out);
-		self::assertStringContainsString('do not use: news (see', $out);
+	}
+
+	/** @return void the shard with ProvisioningTest::testNothingFailedToProvision, which reads the failures, is not failed by an app of another shard */
+	public function testAnAppOfAnotherShardDoesNotReachTheProvisioningTest(): void {
+		$cell = ['MCP_IT_CI_REPORTS' => '1', 'MCP_IT_SHARD' => '1', 'MCP_IT_SHARDS' => '3'] + self::WITH_ALL;
+		file_put_contents($this->folder . '/mcp-it/expected-version', '1.0.0');
+		foreach (['app:enable news' => ['', 'news'], 'app:enable' => ['groupfolders files_external talk notes calendar activity deck mail', 'contacts tables forms polls collectives news']] as $fails => [$failures, $warnings]) {
+			[$status, $out] = $this->execute(['harness.sh', 'provision'], ['MCP_TEST_FAILS' => $fails] + $cell);
+			self::assertSame($failures === '', $status === 0, $out);
+			self::assertStringContainsString("do not use: $warnings (see", $out);
+			[$status, $out] = $this->execute(['harness.sh', 'test'], $cell);
+			self::assertSame(0, $status, $out);
+			$calls = file($this->folder . '/docker.log') ?: [];
+			self::assertStringContainsString("<MCP_IT_PROVISION_FAILURES=$failures><-e><MCP_IT_PROVISION_WARNINGS=$warnings>", (string)end($calls));
+			self::assertSame(1, preg_match('/<--filter><([^>]+)>/', (string)end($calls), $filter));
+			self::assertSame(1, preg_match($filter[1], 'OCA\\Mcp\\Tests\\Integration\\Exclusion\\ProvisioningTest::testNothingFailedToProvision'));
+		}
 	}
 
 	/** @return void a checkout may have spaces in its path, as on a Mac */

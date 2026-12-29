@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Collectives\Attaching;
 
 use OCA\Mcp\Mcp\Batch\BatchReceipt;
+use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
 
 /** What one confirmed list of attachments has done so far. One instance lives for one call. */
 final class AttachFilesOutcome {
@@ -26,7 +27,7 @@ final class AttachFilesOutcome {
 	public ?int $folderId;
 	/** Why the call stopped before every item was tried, null when it did not. */
 	public ?\Throwable $cause = null;
-	/** @var array<int, string> attachment names of the verified copies, by item */
+	/** @var array<int, array{name:string,fileId:int}> verified copies, by item */
 	public array $copies = [];
 	private string $folder;
 	/** @var array<int, string> Markdown of the verified copies, by item */
@@ -48,7 +49,7 @@ final class AttachFilesOutcome {
 	/** @param int $index item @param array<string,mixed> $copy verified receipt of {@see \OCA\Mcp\Modules\Collectives\Integration\PageAttachments::create()} */
 	public function applied(int $index, array $copy): void {
 		$this->receipt->applied($index, array_intersect_key($copy, array_flip(['name', 'size', 'mimetype', 'markdown'])));
-		$this->copies[$index] = $copy['name'];
+		$this->copies[$index] = ['name' => $copy['name'], 'fileId' => $copy['fileId']];
 		$this->markdown[$index] = $copy['markdown'];
 	}
 
@@ -66,16 +67,19 @@ final class AttachFilesOutcome {
 
 	/**
 	 * @param array<string,mixed> $facts the page the list belongs to
-	 * @param list<int>|null $concealed items whose copy may not be shown any more, null when the page may not either
+	 * @param array{hidden:list<int>,replaced:list<int>}|null $review copies that may not be shown any more or whose name another file has, null when the page may not be shown either
 	 * @return array<string,mixed> the receipt, with only counts and positions for whatever is hidden now
 	 */
-	public function toArray(array $facts, ?array $concealed): array {
-		if ($concealed === null) {
+	public function toArray(array $facts, ?array $review): array {
+		foreach ($review['replaced'] ?? [] as $index) {
+			$this->receipt->doubted($index, AttachmentMessages::uncertain());
+		}
+		if ($review === null) {
 			$this->receipt->conceal(null);
 			return $this->receipt->toArray();
 		}
-		$this->receipt->conceal($concealed);
+		$this->receipt->conceal($review['hidden']);
 		return $this->receipt->toArray($facts + ['attachment_folder' => $this->folder,
-			'markdown' => implode("\n\n", array_diff_key($this->markdown, array_flip($concealed)))]);
+			'markdown' => implode("\n\n", array_diff_key($this->markdown, array_flip([...$review['hidden'], ...$review['replaced']])))]);
 	}
 }

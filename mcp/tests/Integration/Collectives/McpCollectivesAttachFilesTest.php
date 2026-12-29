@@ -172,6 +172,49 @@ final class McpCollectivesAttachFilesTest extends IntegrationTestCase {
 		$this->assertSame(strlen('somebody else'), $sizes['photo-2.png'], 'the other file was not overwritten');
 	}
 
+	/** @return void a source hidden after its own content was read is not attached, and a copy another client replaced is not called done */
+	public function testAChangeAfterTheReadOrTheCopyIsNotReportedAsDone(): void {
+		[$cid, $pid] = $this->page('LT-3 last look');
+		$arguments = ['collective_id' => $cid, 'page_id' => $pid, 'files' => $this->images(3)];
+		$visibility = Server::get(VisibilityGuard::class);
+		$tags = Server::get(ISystemTagManager::class);
+		$previous = $visibility->getHiddenTagIds();
+		$tag = $tags->createTag('lt3-last-look', true, false)->getId();
+		$visibility->setHiddenTagIds([...$previous, $tag]);
+		$statuses = [];
+		try {
+			$receipt = $this->attached($arguments, $this->interrupted('/' . self::FOLDER . '/photo-2.png', function () use ($pid, $tag, &$statuses): void {
+				Server::get(ISystemTagObjectMapper::class)->assignTags((string)$this->sources->get('photo-2.png')->getId(), 'files', [$tag]);
+				$copy = $this->folderPath($pid) . '/photo-1.png';
+				$statuses = [$this->dav('DELETE', $copy), $this->dav('PUT', $copy, 'somebody else')];
+			}, afterRead: true));
+		} finally {
+			$visibility->setHiddenTagIds($previous);
+			$tags->deleteTags([$tag]);
+		}
+		$this->assertSame([204, 201], $statuses);
+		$this->assertSame([[2], [1], [0]], [array_column($receipt['applied'], 'index'), array_column($receipt['failed'], 'index'),
+			array_column($receipt['uncertain'], 'index')], json_encode($receipt));
+		$this->assertArrayNotHasKey('label', $receipt['uncertain'][0]);
+		$this->assertStringNotContainsString('photo-1', $receipt['markdown']);
+		$this->assertEqualsCanonicalizing(['photo-1.png', 'photo-3.png'], array_column($this->nativeAttachments($cid, $pid), 'name'));
+	}
+
+	/** @return void an attachment folder another client swapped ends the call, although the new one already has the next name */
+	public function testASwappedFolderEndsTheCall(): void {
+		[$cid, $pid] = $this->page('LT-3 swapped folder');
+		$arguments = ['collective_id' => $cid, 'page_id' => $pid, 'files' => $this->images(3)];
+		$statuses = [];
+		$receipt = $this->attached($arguments, $this->interrupted('/' . self::FOLDER . '/photo-2.png', function () use ($pid, &$statuses): void {
+			$folder = $this->folderPath($pid);
+			$statuses = [$this->dav('DELETE', $folder), $this->dav('MKCOL', $folder), $this->dav('PUT', $folder . '/photo-2.png', 'somebody else')];
+		}, afterRead: true));
+		$this->assertSame([204, 201, 201], $statuses);
+		$this->assertSame(['total' => 3, 'applied' => 1, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 2], $receipt['batch'], json_encode($receipt));
+		$this->assertSame([['index' => 0]], $receipt['applied'], 'a copy that is gone is not named');
+		$this->assertSame(['photo-2.png'], array_column($this->nativeAttachments($cid, $pid), 'name'));
+	}
+
 	/** @return void a folder another client makes just before the native creation takes its lock is not adopted: the call writes nothing and asks again */
 	public function testAFolderOfAnotherClientIsNotAdopted(): void {
 		[$cid, $pid] = $this->page('LT-3 folder race');
@@ -301,17 +344,17 @@ final class McpCollectivesAttachFilesTest extends IntegrationTestCase {
 		return $root->getRelativePath($root->getFirstNodeById($pid)->getParent()->getPath()) . '/.attachments.' . $pid;
 	}
 
-	/** @param string|null $path source before whose write the world changes, null for each one @param \Closure(): void $change the change @return AttachmentFiles the real Files reads */
-	private function interrupted(?string $path, \Closure $change): AttachmentFiles {
-		return new class (Server::get(AttachmentFiles::class), $path, $change) implements AttachmentFiles {
-			/** @param AttachmentFiles $files real reads @param string|null $path source, null for each one @param \Closure $change change */
-			public function __construct(private AttachmentFiles $files, private ?string $path, private \Closure $change) {
+	/** @param string|null $path source before whose write the world changes, null for each one @param \Closure(): void $change the change @param bool $afterRead right after its content was read instead @return AttachmentFiles the real Files reads */
+	private function interrupted(?string $path, \Closure $change, bool $afterRead = false): AttachmentFiles {
+		return new class (Server::get(AttachmentFiles::class), $path, $change, $afterRead) implements AttachmentFiles {
+			/** @param AttachmentFiles $files real reads @param string|null $path source, null for each one @param \Closure $change change @param bool $afterRead when */
+			public function __construct(private AttachmentFiles $files, private ?string $path, private \Closure $change, private bool $afterRead) {
 			}
 
 			/** {@inheritDoc} */
 			public function inspect(string $userId, array $paths): array {
 				$facts = $this->files->inspect($userId, $paths);
-				if ($this->path === null ? count($paths) === 1 : $paths === [$this->path]) {
+				if (!$this->afterRead && ($this->path === null ? count($paths) === 1 : $paths === [$this->path])) {
 					($this->change)();
 				}
 				return $facts;
@@ -319,7 +362,11 @@ final class McpCollectivesAttachFilesTest extends IntegrationTestCase {
 
 			/** {@inheritDoc} */
 			public function contents(string $userId, array $snapshots, int $limit): array {
-				return $this->files->contents($userId, $snapshots, $limit);
+				$contents = $this->files->contents($userId, $snapshots, $limit);
+				if ($this->afterRead && array_column($snapshots, 'path') === [$this->path]) {
+					($this->change)();
+				}
+				return $contents;
 			}
 		};
 	}

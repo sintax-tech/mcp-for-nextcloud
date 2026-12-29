@@ -48,9 +48,11 @@ final class PageAttachments {
 	 * @param string $uid authenticated actor
 	 * @param File $page admitted page in the actor's mount
 	 * @param string $name requested basename
+	 * @param array{int,?int,string}|null $approved {@see self::identity()} the destination must still have, compared before anything inside the folder
 	 * @return array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} free destination and its nearest existing folder
+	 * @throws AttachmentTargetChanged when it is not the approved one
 	 */
-	public function inspect(string $uid, File $page, string $name): array {
+	public function inspect(string $uid, File $page, string $name, ?array $approved = null): array {
 		$this->visibility->clearCache();
 		$this->visibility->assertScopeReadable();
 		$this->visibility->assertVisible($page);
@@ -80,13 +82,17 @@ final class PageAttachments {
 			}
 			$this->visibility->assertVisible($folder);
 		}
-		$this->types->assertWritableName($name);
-		$this->assertCreatable($folder ?? $parent);
 		$relative = $this->roots->get($uid)->getRelativePath($parent->getPath());
 		if (!is_string($relative)) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
 		$path = '/' . ltrim(rtrim($relative, '/') . '/' . $directory . '/' . $name, '/');
+		$target = ['parent' => $parent, 'folder' => $folder, 'directory' => $directory, 'path' => $path, 'name' => $name];
+		if ($approved !== null && self::identity($target) !== $approved) {
+			throw new AttachmentTargetChanged();
+		}
+		$this->types->assertWritableName($name);
+		$this->assertCreatable($folder ?? $parent);
 		if ($folder !== null) {
 			try {
 				$this->destination->inspect($uid, $path);
@@ -94,7 +100,7 @@ final class PageAttachments {
 				throw new FileNameTaken(AttachmentMessages::nameTaken());
 			}
 		}
-		return ['parent' => $parent, 'folder' => $folder, 'directory' => $directory, 'path' => $path, 'name' => $name];
+		return $target;
 	}
 
 	/**
@@ -103,12 +109,15 @@ final class PageAttachments {
 	 * @param array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} $target approved destination
 	 * @param string $bytes revalidated source content
 	 * @param string $pageEtag approved page revision
-	 * @return array<string,mixed> attachment receipt, with Markdown only after verified creation
+	 * @param (\Closure(): void)|null $admit last look at the source under the page lock, right before Nextcloud is asked to write; it throws to refuse
+	 * @return array<string,mixed> attachment receipt, with Markdown and the id of the copy only after verified creation
 	 */
-	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag): array {
-		return $this->underPage($page, function () use ($uid, $page, $target, $bytes, $pageEtag): array {
+	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag, ?\Closure $admit = null): array {
+		return $this->underPage($page, function () use ($uid, $page, $target, $bytes, $pageEtag, $admit): array {
 			$current = $this->unchanged($uid, $page, $target, $pageEtag);
 			$folder = $current['folder'] ?? AttachmentFolder::make($current, $this->visibility);
+			$this->assertCreatable($folder);
+			$admit === null || $admit();
 			return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
 		});
 	}
@@ -120,16 +129,18 @@ final class PageAttachments {
 	 * @param File $page admitted page in the actor's mount
 	 * @param array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} $target approved destination, without a folder
 	 * @param string $pageEtag approved page revision
+	 * @param \Closure(): void $admit last look at the source under the page lock, right before Nextcloud is asked for the folder; it throws to refuse
 	 * @return int id of the folder this call created
 	 * @throws AttachmentTargetChanged when the page changed or somebody else created the folder; nothing was written
 	 * @throws AttachmentFolderUnconfirmed when the folder may exist and could not be confirmed
 	 */
-	public function createFolder(string $uid, File $page, array $target, string $pageEtag): int {
-		return $this->underPage($page, function () use ($uid, $page, $target, $pageEtag): int {
+	public function createFolder(string $uid, File $page, array $target, string $pageEtag, \Closure $admit): int {
+		return $this->underPage($page, function () use ($uid, $page, $target, $pageEtag, $admit): int {
 			$current = $this->unchanged($uid, $page, $target, $pageEtag);
 			if ($current['folder'] !== null) {
 				throw new AttachmentTargetChanged();
 			}
+			$admit();
 			try {
 				return (int)AttachmentFolder::make($current, $this->visibility)->getId();
 			} catch (AttachmentTargetChanged $taken) {
@@ -151,30 +162,35 @@ final class PageAttachments {
 	}
 
 	/**
-	 * Which copies of a finished call may no longer be shown.
+	 * Looks at the copies of a finished call again: a name proves nothing, since another file may have taken it.
 	 *
 	 * @param File $page page of the copies, read now
-	 * @param array<int, string> $names attachment names by item
-	 * @return list<int> items whose copy, or whose folder, is hidden or gone
+	 * @param array<int, array{name:string,fileId:int}> $copies verified copies by item
+	 * @return array{hidden:list<int>,replaced:list<int>} items whose copy, or whose folder, is hidden or gone, and items whose name belongs to another file now
 	 * @throws ToolFailure when the page itself may not be shown
 	 */
-	public function concealed(File $page, array $names): array {
+	public function review(File $page, array $copies): array {
 		$this->visibility->clearCache();
 		$this->visibility->assertScopeReadable();
 		$this->visibility->assertVisible($page);
 		$parent = $page->getParent();
 		$this->visibility->assertVisible($parent);
-		$concealed = [];
-		foreach ($names as $index => $name) {
+		$review = ['hidden' => [], 'replaced' => []];
+		foreach ($copies as $index => ['name' => $name, 'fileId' => $id]) {
 			try {
 				$folder = $parent->get('.attachments.' . $page->getId());
 				$this->visibility->assertVisible($folder);
-				$this->visibility->assertVisible($folder->get($name));
+				$copy = $folder->get($name);
+				if ((int)$copy->getId() !== $id) {
+					$review['replaced'][] = $index;
+					continue;
+				}
+				$this->visibility->assertVisible($copy);
 			} catch (\Throwable) {
-				$concealed[] = $index;
+				$review['hidden'][] = $index;
 			}
 		}
-		return $concealed;
+		return $review;
 	}
 
 	/**
@@ -211,11 +227,11 @@ final class PageAttachments {
 		if (!$locked instanceof File || $locked->getId() !== $page->getId() || (string)$locked->getEtag() !== $pageEtag) {
 			throw new AttachmentTargetChanged();
 		}
-		$current = $this->inspect($uid, $locked, $target['name']);
-		if (self::identity($current) !== self::identity($target)) {
-			throw new AttachmentTargetChanged();
+		try {
+			return $this->inspect($uid, $locked, $target['name'], self::identity($target));
+		} catch (ToolFailure $failure) {
+			throw $failure->getMessage() === CommonMessages::notFound() ? new AttachmentTargetChanged() : $failure;
 		}
-		return $current;
 	}
 
 	/**
@@ -236,7 +252,6 @@ final class PageAttachments {
 	 * @return array<string,mixed> attachment receipt or uncertain outcome
 	 */
 	private function write(string $uid, Folder $folder, string $path, string $name, string $directory, string $bytes): array {
-		$this->assertCreatable($folder);
 		try {
 			$receipt = $this->destination->create($uid, $path, $bytes, true, (int)$folder->getId());
 		} catch (FileNameTaken) {
@@ -263,7 +278,7 @@ final class PageAttachments {
 			return ['status' => 'uncertain', 'verified' => false, 'message' => AttachmentMessages::uncertain()];
 		}
 		$mime = $node->getMimeType();
-		return ['status' => 'applied', 'verified' => true, 'name' => $node->getName(), 'size' => $node->getSize(), 'mimetype' => $mime,
+		return ['status' => 'applied', 'verified' => true, 'fileId' => (int)$node->getId(), 'name' => $node->getName(), 'size' => $node->getSize(), 'mimetype' => $mime,
 			'markdown' => AttachmentMessages::markdown($directory, $name)];
 	}
 

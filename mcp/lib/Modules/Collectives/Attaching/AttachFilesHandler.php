@@ -72,7 +72,7 @@ final class AttachFilesHandler {
 			throw $outcome->cause instanceof AttachmentTargetChanged ? new PlanChanged($this->plans->build($uid, $arguments)['plan']) : $outcome->cause;
 		}
 		return $outcome->toArray(['title' => $approved['plan']['page']['title'], 'collective_id' => $approved['plan']['collective_id'],
-			'page_id' => $approved['page_id']], $this->destination->concealed($uid, $approved, $outcome->copies));
+			'page_id' => $approved['page_id']], $this->destination->review($uid, $approved, $outcome->copies));
 	}
 
 	/**
@@ -100,7 +100,7 @@ final class AttachFilesHandler {
 		} catch (\Throwable $failure) {
 			return $outcome->stop($failure, $this->reason($failure));
 		}
-		return $this->write($uid, $approved, $index, $ready, $bytes, $outcome);
+		return $this->write($uid, $approved, $index, $item['source'], $ready, $bytes, $outcome);
 	}
 
 	/**
@@ -118,8 +118,8 @@ final class AttachFilesHandler {
 	}
 
 	/**
-	 * The last look at a source, right before something is written because of it: grant, scope, exclusions, download
-	 * permission and revision.
+	 * The last look at a source, under the page lock and right before something is written because of it: grant, scope,
+	 * exclusions, download permission and revision.
 	 *
 	 * @param string $uid authenticated actor
 	 * @param array<string,mixed> $source approved source
@@ -140,40 +140,47 @@ final class AttachFilesHandler {
 	 */
 	private function place(string $uid, array $approved, array $item, AttachFilesOutcome $outcome): array {
 		$ready = $this->destination->ready($uid, $approved, $item, $outcome->folderId);
-		$this->assertSource($uid, $item['source']);
 		if ($outcome->folderId !== null) {
 			return $ready;
 		}
 		try {
-			$outcome->folderRequested($this->attachments->createFolder($uid, $ready['page'], $ready['target'], $approved['page_etag']));
+			$outcome->folderRequested($this->attachments->createFolder($uid, $ready['page'], $ready['target'], $approved['page_etag'],
+				fn () => $this->assertSource($uid, $item['source'])));
 		} catch (AttachmentFolderUnconfirmed $failure) {
 			$outcome->folderRequested(null);
 			throw $failure;
 		}
-		$ready = $this->destination->ready($uid, $approved, $item, $outcome->folderId);
-		$this->assertSource($uid, $item['source']);
-		return $ready;
+		return $this->destination->ready($uid, $approved, $item, $outcome->folderId);
 	}
 
 	/**
 	 * @param string $uid authenticated actor
 	 * @param array<string,mixed> $approved what the plan found
 	 * @param int $index item
+	 * @param array<string,mixed> $source approved source of the item
 	 * @param array<string,mixed> $ready page and destination of the item
 	 * @param string $bytes source content
 	 * @param AttachFilesOutcome $outcome record of the call
 	 * @return bool whether the next item may start
 	 */
-	private function write(string $uid, array $approved, int $index, array $ready, string $bytes, AttachFilesOutcome $outcome): bool {
+	private function write(string $uid, array $approved, int $index, array $source, array $ready, string $bytes, AttachFilesOutcome $outcome): bool {
+		$asked = false;
 		try {
-			$copy = $this->attachments->create($uid, $ready['page'], $ready['target'], $bytes, $approved['page_etag']);
-		} catch (FileNameTaken|FileTypeDenied $failure) {
+			$copy = $this->attachments->create($uid, $ready['page'], $ready['target'], $bytes, $approved['page_etag'],
+				function () use ($uid, $source, &$asked): void {
+					$this->assertSource($uid, $source);
+					$asked = true;
+				});
+		} catch (FileNameTaken|FileTypeDenied|SourceUnavailable $failure) {
 			$outcome->receipt->failed($index, $failure->getMessage());
 			return true;
 		} catch (AttachmentTargetChanged $failure) {
 			return $outcome->stop($failure, $this->reason($failure));
 		} catch (\Throwable $failure) {
 			$reason = $this->reason($failure);
+			if (!$asked) {
+				return $outcome->stop($failure, $reason);
+			}
 			if (self::wroteNothing($failure)) {
 				$outcome->receipt->failed($index, $reason);
 				return $outcome->stop($failure, $reason);

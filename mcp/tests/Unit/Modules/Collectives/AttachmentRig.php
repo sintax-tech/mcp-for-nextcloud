@@ -29,6 +29,11 @@ final class AttachmentRig {
 	public array $written = [];
 	/** @var (\Closure(string): void)|null runs after the bytes of a source were read, with its path */
 	public ?\Closure $afterRead = null;
+	/** @var (\Closure(int): void)|null runs at each look at the destination after a source was read, counted from 1 for every source */
+	public ?\Closure $onLook = null;
+	/** What every look at a source ends in instead of its facts. */
+	public ?\Throwable $sourceFailure = null;
+	private int $looks = 0;
 	/** Node the Files guard hides, by id. */
 	public ?int $hidden = null;
 	/** The real page destination. */
@@ -48,6 +53,7 @@ final class AttachmentRig {
 					throw new ToolFailure(CommonMessages::notFound());
 				}
 				$bytes[] = $tree->nodes[$tree->root . $snapshot['path']]['content'];
+				$this->looks = 0;
 				$this->afterRead === null || ($this->afterRead)($snapshot['path']);
 			}
 			return $bytes;
@@ -86,10 +92,15 @@ final class AttachmentRig {
 				throw new ToolFailure(CommonMessages::notFound());
 			}
 		});
+		$locks = $mock(LockAwareWrite::class);
+		$locks->method('assertWritable')->willReturnCallback(function (): void {
+			$this->looks++;
+			$this->onLook === null || ($this->onLook)($this->looks);
+		});
 		$rig->bind(AttachmentFiles::class, $files);
 		$this->attachments = new PageAttachments(new ActorRoot($tree->filesystemRoot(), $session), $visibility,
 			new FileTypeGuard(new FileWritePolicy($mock(IAppConfig::class), $mock(IDBConnection::class))), $mock(IFilenameValidator::class),
-			$sink, $config, $tree->locking, $mock(LockAwareWrite::class));
+			$sink, $config, $tree->locking, $locks);
 		$rig->bind(PageAttachments::class, $this->attachments);
 	}
 
@@ -106,6 +117,9 @@ final class AttachmentRig {
 
 	/** @param string $path actor-relative source @return array<string, mixed> its facts now */
 	private function snapshot(string $path): array {
+		if ($this->sourceFailure !== null) {
+			throw $this->sourceFailure;
+		}
 		$tree = CollectivesScene::$tree;
 		$node = $tree->nodes[$tree->root . $path] ?? null;
 		if ($node === null || in_array($path, $this->unreadable, true)) {

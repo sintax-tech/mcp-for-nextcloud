@@ -34,6 +34,8 @@ final class AttachFileHandler {
 		[$bytes] = $this->files->contents($uid, [$initial['source']], $initial['limit']);
 		$current = $this->plans->build($uid, $arguments);
 		$this->confirmation->confirm($arguments, $current['plan']);
-		return $this->attachments->create($uid, $current['page'], $current['target'], $bytes, $current['pageEtag']);
+		$receipt = $this->attachments->create($uid, $current['page'], $current['target'], $bytes, $current['pageEtag']);
+		unset($receipt['fileId']);
+		return $receipt;
 	}
 }

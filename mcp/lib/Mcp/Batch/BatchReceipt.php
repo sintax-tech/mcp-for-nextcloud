@@ -51,6 +51,22 @@ final class BatchReceipt {
 		$this->record(self::UNCERTAIN, $index, ['reason' => $reason]);
 	}
 
+	/**
+	 * Takes back an applied item whose result is no longer the one that was verified. Whatever is there now belongs to
+	 * somebody else, so the receipt keeps only its position.
+	 *
+	 * @param int $index applied item
+	 * @param string $reason client-safe reason
+	 */
+	public function doubted(int $index, string $reason): void {
+		if (!isset($this->groups[self::APPLIED][$index])) {
+			throw new \LogicException('Only an applied batch item can be doubted');
+		}
+		unset($this->groups[self::APPLIED][$index]);
+		$this->groups[self::UNCERTAIN][$index] = ['index' => $index, 'reason' => $reason];
+		ksort($this->groups[self::UNCERTAIN]);
+	}
+
 	/** @param string $reason client-safe reason no further item starts */
 	public function stop(string $reason): void {
 		$this->stopped = $reason;

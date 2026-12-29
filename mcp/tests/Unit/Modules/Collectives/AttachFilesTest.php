@@ -256,6 +256,84 @@ final class AttachFilesTest extends TestCase {
 		$this->assertSame(['photo-2.png', 'photo-3.png'], $this->ports->written);
 	}
 
+	/** @return void a source revoked once the page is locked and its destination was read again gets neither a folder nor a copy */
+	public function testASourceRevokedUnderThePageLockIsNotWritten(): void {
+		// Looks at the destination for the first file: before and under the lock of the folder, then of the copy.
+		foreach ([2 => 'missing', 4 => 'created'] as $look => $folder) {
+			$this->setUp();
+			$arguments = $this->arguments($this->ports->photos(2));
+			$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+			$written = null;
+			$this->ports->onLook = function (int $at) use ($look, &$written): void {
+				if ($at === $look && $this->ports->written === []) {
+					$this->ports->unreadable = ['/Photos/photo-1.png'];
+					$written = isset(CollectivesScene::$tree->nodes[$this->directory]) ? 'created' : 'missing';
+				}
+			};
+			$receipt = $this->confirm($arguments, $plan);
+			$this->assertSame($folder, $written, 'the folder when the source was revoked');
+			$this->assertSame([[0], [1]], [array_column($receipt['failed'], 'index'), array_column($receipt['applied'], 'index')]);
+			$this->assertSame(['photo-2.png'], $this->ports->written);
+		}
+	}
+
+	/** @return void a source that cannot be checked under the lock ends the call; its item was never written, so it is not uncertain */
+	public function testAFailedLastLookIsNotAnUncertainCopy(): void {
+		$arguments = $this->arguments($this->ports->photos(3));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->ports->onLook = function (int $at): void {
+			if ($at === 2 && $this->ports->written === ['photo-1.png']) {
+				$this->ports->sourceFailure = new \RuntimeException('storage detail');
+			}
+		};
+		$receipt = $this->confirm($arguments, $plan);
+		$this->assertSame(['total' => 3, 'applied' => 1, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 2], $receipt['batch']);
+		$this->assertSame(['photo-1.png'], $this->ports->written);
+		$this->assertStringNotContainsString('storage detail', (string)json_encode($receipt));
+	}
+
+	/** @return void a copy whose name another file took before the call ended is uncertain, with neither name nor Markdown */
+	public function testAReplacedCopyIsUncertain(): void {
+		$arguments = $this->arguments($this->ports->photos(2));
+		$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+		$this->ports->afterRead = function (string $path): void {
+			if ($path === '/Photos/photo-2.png') {
+				unset(CollectivesScene::$tree->nodes[$this->directory . '/photo-1.png']);
+				CollectivesScene::$tree->addFile($this->directory . '/photo-1.png', 'image 1', 'image/png');
+			}
+		};
+		$receipt = $this->confirm($arguments, $plan);
+		$this->assertSame(['total' => 2, 'applied' => 1, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 0], $receipt['batch']);
+		$this->assertSame([['index' => 0, 'reason' => 'The attachment may be incomplete. Check the page attachments before trying again.']], $receipt['uncertain']);
+		$this->assertSame($receipt['applied'][0]['markdown'], $receipt['markdown']);
+		$this->assertStringNotContainsString('photo-1', (string)json_encode($receipt));
+		$this->assertStringStartsWith('1 of 2', $receipt['message']);
+	}
+
+	/** @return void another folder under the same name ends the call even when it already has a file of that name */
+	public function testAnotherFolderIsNotTakenForACollision(): void {
+		foreach ([1, 2] as $look) {
+			$this->setUp();
+			$arguments = $this->arguments($this->ports->photos(3));
+			$plan = $this->rig->module()->preview(self::TOOL, $arguments, 'alice');
+			$swapped = false;
+			$this->ports->onLook = function (int $at) use ($look, &$swapped): void {
+				if ($at === $look && !$swapped && $this->ports->written === ['photo-1.png']) {
+					$swapped = true;
+					$tree = CollectivesScene::$tree;
+					unset($tree->nodes[$this->directory], $tree->nodes[$this->directory . '/photo-1.png']);
+					$tree->addFolder($this->directory);
+					$tree->addFile($this->directory . '/photo-2.png', 'somebody else', 'image/png');
+				}
+			};
+			$receipt = $this->confirm($arguments, $plan);
+			$this->assertTrue($swapped);
+			$this->assertSame([0, 0, 2], [$receipt['batch']['failed'], $receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
+			$this->assertSame('The page or its attachment folder changed, or is no longer available.', $receipt['stopped']);
+			$this->assertSame(['photo-1.png'], $this->ports->written);
+		}
+	}
+
 	/** @return void a page saved after it was loaded is noticed under its lock, although the loaded node still has the old ETag */
 	public function testAStalePageIsNoticedUnderTheLock(): void {
 		$tree = CollectivesScene::$tree;
@@ -272,7 +350,7 @@ final class AttachFilesTest extends TestCase {
 		});
 		$target = $this->ports->attachments->inspect('alice', $page, 'a.png');
 		foreach ([fn (): array => $this->ports->attachments->create('alice', $page, $target, 'bytes', $etag),
-			fn (): int => $this->ports->attachments->createFolder('alice', $page, $target, $etag)] as $write) {
+			fn (): int => $this->ports->attachments->createFolder('alice', $page, $target, $etag, static fn () => null)] as $write) {
 			try {
 				$write();
 				$this->fail('A stale page was accepted');

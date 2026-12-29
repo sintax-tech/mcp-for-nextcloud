@@ -39,7 +39,7 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS)];
+		return ['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes', ...array_keys(DeckTrashApi::TOOLS), ...array_keys(BoardEditApi::TOOLS)];
 	}
 
 	/**
@@ -57,6 +57,8 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore' => $this->supportsVersion()
 				&& DeckTrashApi::supports($key, $this->nativeProbe ?? method_exists(...))
 				&& ($key !== 'deck.trash-restore' || $this->nativeProbe !== null || DeckTrashApi::restoreSignature()),
+			'deck.board-update', 'deck.stack-update', 'deck.stack-reorder' => $this->supportsVersion()
+				&& BoardEditApi::supports($key, $this->nativeProbe ?? method_exists(...)),
 			default => false,
 		};
 	}
@@ -81,7 +83,7 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
 		$read = $write = false;
-		$trash = [];
+		$trash = $editing = [];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'deck')) {
 				return null;
@@ -93,16 +95,24 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 					$trash[] = $tool;
 				}
 			}
+			foreach (BoardEditApi::TOOLS as $key => $tools) {
+				if (!$this->supports($key)) {
+					array_push($editing, ...$tools);
+				}
+			}
 		} catch (\Throwable) {
 			$trash = array_values(DeckTrashApi::TOOLS);
+			$editing = array_merge(...array_values(BoardEditApi::TOOLS));
 		}
 		$members = $write ? [] : [...($read ? [] : ['deck_list_members']),
 			'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'];
-		if ($members === [] && $trash === []) {
+		$codes = array_keys(array_filter(['deck_members_api' => $members, 'deck_trash_api' => $trash, 'deck_board_edit_api' => $editing]));
+		if ($codes === []) {
 			return null;
 		}
-		return ['code' => $members === [] ? 'deck_trash_api' : ($trash === [] ? 'deck_members_api' : 'deck_tools_api'),
-			'operations' => $members === [] ? [] : ['share'], 'tools' => [...$members, ...$trash]];
+		return ['code' => count($codes) === 1 ? $codes[0] : 'deck_tools_api',
+			'operations' => [...($members === [] ? [] : ['share']), ...(count($editing) === 4 ? ['boards'] : [])],
+			'tools' => [...$members, ...$trash, ...$editing]];
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

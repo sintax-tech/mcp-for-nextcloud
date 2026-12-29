@@ -197,6 +197,8 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Service\\StackService::create' => ['title', 'boardId', 'order'],
 		'OCA\\Deck\\Service\\StackService::delete' => ['id'],
 		'OCA\\Deck\\Service\\StackService::findAll' => ['boardId'],
+		'OCA\\Deck\\Service\\BoardService::update' => ['id', 'title', 'color', 'archived'],
+		'OCA\\Deck\\Service\\StackService::reorder' => ['id', 'order'],
 		'OCA\\Deck\\Service\\StackService::update' => ['id', 'title', 'boardId', 'order', 'deletedAt'],
 		'OCA\\Deck\\Db\\StackMapper::findAll' => ['boardId'],
 		'OCA\\Deck\\Db\\StackMapper::findBoardId' => ['id'],

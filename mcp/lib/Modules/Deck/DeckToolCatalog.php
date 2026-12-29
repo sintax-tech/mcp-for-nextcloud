@@ -49,6 +49,10 @@ final class DeckToolCatalog {
 		\OCA\Mcp\Modules\Deck\Tools\ListArchived::class,
 		\OCA\Mcp\Modules\Deck\Tools\ListDeleted::class,
 		\OCA\Mcp\Modules\Deck\Tools\RestoreItem::class,
+		\OCA\Mcp\Modules\Deck\Tools\EditBoard::class,
+		\OCA\Mcp\Modules\Deck\Tools\SetBoardArchived::class,
+		\OCA\Mcp\Modules\Deck\Tools\EditStack::class,
+		\OCA\Mcp\Modules\Deck\Tools\ReorderStacks::class,
 	];
 
 	/** Constant holder. */

@@ -64,6 +64,7 @@
 				quote: t('mcp', 'quote'),
 				share: module === 'deck' ? t('mcp', 'manage Deck board access') : t('mcp', 'share'),
 				link: t('mcp', 'link'),
+				boards: t('mcp', 'edit Deck boards and lists'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
@@ -77,6 +78,9 @@
 		 * @return {string} description
 		 */
 		function operationHint(module, operation) {
+			if (module === 'deck' && operation === 'boards') {
+				return t('mcp', 'Edit Deck board names and colors, archive or reactivate boards, and rename or reorder lists after confirmation; starts off')
+			}
 			if (module === 'deck' && operation === 'share') {
 				return t('mcp', 'Add members, change permissions or remove access from Deck boards after confirmation; starts off')
 			}

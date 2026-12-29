@@ -40,7 +40,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
 		self::assertSame(['deck.dependencies', 'deck.comments', 'deck.comment-edit', 'deck.comment-delete', 'deck.members', 'deck.member-writes',
-			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore'], $cap->keys());
+			'deck.archive-read', 'deck.trash-read', 'deck.trash-restore', 'deck.board-update', 'deck.stack-update', 'deck.stack-reorder'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -142,6 +142,14 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		self::assertTrue($probe->supports('deck.member-writes'));
 		self::assertSame(['code' => 'deck_trash_api', 'operations' => [],
 			'tools' => ['deck_list_deleted', 'deck_restore_item']], $probe->capabilityReason());
+	}
+
+	public function testBoardEditingCapabilityNamesExactUnavailableTools(): void {
+		$probe = new DeckCapabilities($this->apps('1.19.4'), 35, static fn (string $class, string $member): bool => $member !== 'reorder');
+		self::assertTrue($probe->supports('deck.board-update'));
+		self::assertTrue($probe->supports('deck.stack-update'));
+		self::assertFalse($probe->supports('deck.stack-reorder'));
+		self::assertSame(['code' => 'deck_board_edit_api', 'operations' => [], 'tools' => ['deck_reorder_stacks']], $probe->capabilityReason());
 	}
 
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */

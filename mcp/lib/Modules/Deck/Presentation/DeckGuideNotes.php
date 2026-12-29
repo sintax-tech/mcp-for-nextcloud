@@ -72,6 +72,8 @@ final class DeckGuideNotes {
 			'Use deck_list_deleted with board_id for deleted cards and lists or without it for your own deleted boards. '
 			. 'Restore with deck_restore_item after approval, using confirm:true, plan_state, and confirm_shared:true when the plan marks a shared board. '
 			. 'Restore a deleted parent list first. Only the owner can restore a deleted board. Deck can purge items at any time after the deadline shown. An item can still be restored while it exists.');
+		$notes[] = new ToolGuideNote(['deck_edit_board', 'deck_set_board_archived', 'deck_edit_stack', 'deck_reorder_stacks'],
+			'Editing boards and lists requires deck.boards and native board management rights. Confirm the plan_state with confirm:true and include confirm_shared:true when the plan requires it. Reactivate an archived board before changing its lists. Send every current list ID once to reorder, and read a partial receipt before retrying.');
 		return $notes;
 	}
 

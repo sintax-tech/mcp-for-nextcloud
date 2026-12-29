@@ -73,6 +73,7 @@ namespace OCA\Deck\Service {
 
 	/** Board service double; signatures mirror Deck `v1.17.5` `lib/Service/BoardService.php`. */
 	class BoardService {
+		public function update(int $id, string $title, string $color, bool $archived): Board { throw new \LogicException('Stub'); }
 		public function addAcl(int $boardId, int $type, $participant, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
 		public function updateAcl(int $id, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
 		public function deleteAcl(int $id): ?\OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
@@ -146,6 +147,7 @@ namespace OCA\Deck\Service {
 	}
 
 	class StackService {
+		public function reorder(int $id, int $order): array { throw new \LogicException('Stub'); }
 		public function fetchDeleted(int $boardId): array { return []; }
 		public function findAllArchived(int $boardId): array { return []; }
 

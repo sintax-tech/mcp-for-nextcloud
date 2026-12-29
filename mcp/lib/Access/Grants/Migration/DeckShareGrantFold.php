@@ -15,7 +15,7 @@ final class DeckShareGrantFold {
 	public const NOTICE = 'deck_share';
 
 	/** The operations stored by Deck Full before board sharing. */
-	private const PREVIOUS_FULL = ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'];
+	public const PREVIOUS_FULL = ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'];
 	/** New operations in matrix order. */
 	private const ADDED = ['share'];
 

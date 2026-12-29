@@ -45,6 +45,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 				'deck_move_card' => (new CardPlanText())->renderMove($plan),
 				'deck_clone_card' => (new ClonePlanText())->render($plan),
 				'deck_delete_card' => (new CardPlanText())->renderDelete($plan),
+				'deck_edit_board', 'deck_set_board_archived', 'deck_edit_stack', 'deck_reorder_stacks' => \OCA\Mcp\Modules\Deck\Presentation\BoardEditText::render($tool, $plan),
 				'deck_restore_item' => \OCA\Mcp\Modules\Deck\Presentation\DeckTrashText::render($plan, $zone),
 				'deck_create_board' => (new StructurePlanText())->renderCreateBoard($plan, $zone),
 				'deck_create_stack' => (new StructurePlanText())->renderCreateStack($plan),

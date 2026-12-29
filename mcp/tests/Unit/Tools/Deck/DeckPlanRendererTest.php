@@ -322,7 +322,7 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
-		] + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+		] + self::boardEditPlans() + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 
 	/**
@@ -465,7 +465,22 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
-		] + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+		] + self::boardEditPlans() + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+	}
+
+	/** @return array<string,array<string,mixed>> Confirmation fixtures with untrusted board and list titles. */
+	private static function boardEditPlans(): array {
+		$board = ['board' => ['id' => 7, 'title' => 'Project', 'owner' => 'alice',
+			'owner_name' => 'Alice'], 'requiresSharedConfirmation' => true];
+		$list = ['id' => 8, 'title' => 'Sprint'];
+		return [
+			'deck_edit_board' => $board + ['action' => 'deck_edit_board', 'before' => ['title' => 'Board', 'color' => 'ffffff'],
+				'after' => ['title' => 'New board', 'color' => 'abcdef']],
+			'deck_set_board_archived' => $board + ['action' => 'deck_set_board_archived', 'before' => ['archived' => false], 'after' => ['archived' => true]],
+			'deck_edit_stack' => $board + ['action' => 'deck_edit_stack', 'before' => $list, 'after' => ['title' => 'Backlog'] + $list],
+			'deck_reorder_stacks' => $board + ['action' => 'deck_reorder_stacks', 'before' => [$list, ['id' => 9, 'title' => 'Ready']],
+				'after' => [['id' => 9, 'title' => 'Ready'], $list]],
+		];
 	}
 
 	/** @return array<string,array<string,mixed>> Plan fixtures with hostile board and recipient names. */

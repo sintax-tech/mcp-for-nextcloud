@@ -41,6 +41,7 @@ final class GrantFolds {
 			FormsSettingsGrantFold::fold(),
 			DeckShareGrantFold::fold(),
 			FormsShareGrantFold::fold(),
+			DeckBoardsGrantFold::fold(),
 		];
 	}
 
@@ -51,6 +52,7 @@ final class GrantFolds {
 		return array_map(static fn (GrantFold $fold): GrantFold => match ($fold->id) {
 			DeckShareGrantFold::ID => DeckShareGrantFold::fold(in_array(DeckCommentsGrantFold::ID, $ids, true)),
 			FormsShareGrantFold::ID => FormsShareGrantFold::fold(in_array(FormsSettingsGrantFold::ID, $ids, true)),
+			DeckBoardsGrantFold::ID => DeckBoardsGrantFold::fold(in_array(DeckShareGrantFold::ID, $ids, true), in_array(DeckCommentsGrantFold::ID, $ids, true)),
 			default => $fold,
 		}, $pending);
 	}

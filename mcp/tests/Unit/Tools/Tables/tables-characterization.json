@@ -912,7 +912,7 @@
                     "rows": {
                         "type": "array",
                         "minItems": 1,
-                        "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                        "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -1444,22 +1444,70 @@
             "grantAllOf": [
                 "schema"
             ]
+        },
+        {
+            "name": "tables_import_file",
+            "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+            "module": "tables",
+            "operation": "import_file",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "table_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the table, as tables_list_tables returns it."
+                    },
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000,
+                        "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "table_id",
+                    "path"
+                ]
+            },
+            "requires": [
+                "tables.native_import_api"
+            ],
+            "grantAllOf": [
+                "import_file"
+            ],
+            "moduleGrantsAnyOf": {
+                "files": "read"
+            }
         }
     ],
     "notes": [
         "Nextcloud Tables: list the tables and views the user can open, then the columns of one of them, then its rows. A view shows only some rows and columns of its table; for a user who can open only the view, the table and its other columns stay out of reach.",
         "tables_list_rows reads rows of a table or a view; take column ids and selection option ids from tables_list_columns. Filter and sort only on columns the view shows. The placeholders accepted are @me on user and group columns, @checked and @unchecked on yes/no columns, and on date columns @datetime-date-today, @datetime-date-start-of-year, @datetime-date-start-of-month, @datetime-date-start-of-week, @datetime-time-now and @datetime-now, plus @datetime-exact-date:YYYY-MM-DD, @datetime-days-ahead:N and @datetime-days-ago:N from Tables 1.0.10 on: any other value starting with @ is refused. To reopen an authorized row by ID without paging, call tables_list_rows with `{\"table_id\":7,\"filter\":[[{\"column_id\":-1,\"operator\":\"is-equal\",\"value\":42}]]}`; use view_id instead of table_id for a view, whose saved filter still applies. Pages are offsets: rows edited in between can move between pages.",
         "tables_create_row and tables_update_row write one row each, through the Tables app, with a plan first: column ids, option ids and the type of each column come from tables_list_columns. A relation can be written only when the related table or view is readable for the user. Creating through a view is refused when the hidden values that view would fill in cannot be checked. When a confirmed write fails, Tables may or may not have saved it: check before repeating, since repeating a creation can make a second row.",
-        "For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or spreadsheet file, use the import of the Tables app instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.",
+        "For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app, instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.",
         "tables_delete_row deletes one row and tables_delete_view one view per call, for good: Tables has no trash. Read the plan to the user, with the values of the row or who loses access to the view. The relations and applications in it are the ones the user can see; there may be others. There is no tool to delete a table or a column, nor several rows in one call.",
         "On Tables 2.5.0, list and read applications and their visible tables and views. Lists use limit and offset.",
         "On Tables 2.5.0, create applications, change metadata without reordering items, or add, remove and set item permissions. Review the audience and confirm shared changes separately. Read is always included in item grants. Removing an item ends that route to it without deleting the table or view.",
         "A missing table or view is marked unavailable. An application manager can remove that item through the reviewed plan.",
         "The application owner has full access to items included in the application. People with a direct share keep the permissions of that share.",
         "tables_create_column creates relation columns: choose the target and its label with tables_list_relation_targets, then write the id of the related row with tables_create_row or tables_update_row. Everyone who opens the table receives the ID and the label of every row of the related table, or of every row the related view shows, linked or not, so when other people may open it the plan says shared and needs confirm_shared: true. The target of an existing relation cannot change, and another column cannot become a relation. A technical name is what integrations use, so changing it can break them.",
-        "Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.",
+        "Tables 2.5.0 supports schema, sharing, deletion and import tools; the import needs Tables 2.4.0 or 2.5.0. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.",
         "List the direct recipients and applications visible to you on one table or view with tables.share. Only managers can check whether a public link exists.",
-        "Update an existing local user or group share by ID. Send only the permission bits that should change. The plan shows the stored bits and the access they imply for that share. An increase or a change on another owner's table needs confirm_shared. Every change needs the approved plan_state."
+        "Update an existing local user or group share by ID. Send only the permission bits that should change. The plan shows the stored bits and the access they imply for that share. An increase or a change on another owner's table needs confirm_shared. Every change needs the approved plan_state.",
+        "tables_import_file adds the rows of a CSV or XLSX file that is in Files to a table, with one plan and one confirmation. Use it instead of reading the file and creating its rows. Read to the user which columns are ignored, which rows are left out and which values Tables stores differently: Tables reads \"1,5\" as 1 and 00123 as 123, for example. If the answer is uncertain or never arrives, look at the table first; importing the file again adds its rows twice."
     ],
     "registry": {
         "all-on": {
@@ -2489,7 +2537,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -3102,6 +3150,62 @@
                     "grantAllOf": [
                         "schema"
                     ]
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "import_file",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "import_file"
+                    ],
+                    "moduleGrantsAnyOf": {
+                        "files": "read"
+                    }
                 }
             ],
             "list": [
@@ -4088,7 +4192,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -4660,6 +4764,53 @@
                         "readOnlyHint": true,
                         "destructiveHint": false,
                         "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
                         "openWorldHint": false
                     }
                 }
@@ -5700,7 +5851,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -6313,6 +6464,62 @@
                     "grantAllOf": [
                         "schema"
                     ]
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "import_file",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "import_file"
+                    ],
+                    "moduleGrantsAnyOf": {
+                        "files": "read"
+                    }
                 }
             ],
             "list": [
@@ -7299,7 +7506,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -7871,6 +8078,53 @@
                         "readOnlyHint": true,
                         "destructiveHint": false,
                         "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
                         "openWorldHint": false
                     }
                 }
@@ -8907,7 +9161,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -9520,6 +9774,62 @@
                     "grantAllOf": [
                         "schema"
                     ]
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "import_file",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "import_file"
+                    ],
+                    "moduleGrantsAnyOf": {
+                        "files": "read"
+                    }
                 }
             ],
             "list": [
@@ -10506,7 +10816,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -11078,6 +11388,53 @@
                         "readOnlyHint": true,
                         "destructiveHint": false,
                         "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
                         "openWorldHint": false
                     }
                 }
@@ -12110,7 +12467,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -12723,6 +13080,62 @@
                     "grantAllOf": [
                         "schema"
                     ]
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "import_file",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "import_file"
+                    ],
+                    "moduleGrantsAnyOf": {
+                        "files": "read"
+                    }
                 }
             ],
             "list": [
@@ -13709,7 +14122,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -14281,6 +14694,53 @@
                         "readOnlyHint": true,
                         "destructiveHint": false,
                         "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
                         "openWorldHint": false
                     }
                 }
@@ -15313,7 +15773,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -15926,6 +16386,62 @@
                     "grantAllOf": [
                         "schema"
                     ]
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "import_file",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "import_file"
+                    ],
+                    "moduleGrantsAnyOf": {
+                        "files": "read"
+                    }
                 }
             ],
             "list": [
@@ -16912,7 +17428,7 @@
                             "rows": {
                                 "type": "array",
                                 "minItems": 1,
-                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                 "items": {
                                     "type": "object",
                                     "properties": {
@@ -17484,6 +18000,53 @@
                         "readOnlyHint": true,
                         "destructiveHint": false,
                         "idempotentHint": true,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_import_file",
+                    "title": "Import file into table",
+                    "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it."
+                            },
+                            "path": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000,
+                                "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "table_id",
+                            "path"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Import file into table",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
                         "openWorldHint": false
                     }
                 }

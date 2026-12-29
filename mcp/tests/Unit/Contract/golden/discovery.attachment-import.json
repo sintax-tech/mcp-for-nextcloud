@@ -10318,7 +10318,7 @@
                                 "rows": {
                                     "type": "array",
                                     "minItems": 1,
-                                    "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                    "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.",
                                     "items": {
                                         "type": "object",
                                         "properties": {
@@ -10982,6 +10982,62 @@
                                     "model"
                                 ]
                             }
+                        }
+                    },
+                    {
+                        "name": "tables_import_file",
+                        "title": "Import file into table",
+                        "description": "Adds the rows of one CSV or XLSX file of the user's Files (path) to one table (table_id), with the import of the Tables app. It needs tables.import_file and files.read. The first line of the sheet holds the column titles, and each one fills the table column with exactly the same title; other columns are ignored. It only adds rows: it never updates rows or creates columns. At most 200 rows, 20 columns and 2 MB; split a larger file. Without confirm the answer is the plan: which columns are used and ignored, how many rows enter, the first ones as Tables will store them, and every row or value Tables cannot take; show it, ask, and repeat with confirm: true and its plan_state. A file or table that changed since the plan is not imported. A sheet with formulas is refused: it has to be saved with values only, for example as CSV. It is not all or nothing and cannot be undone in bulk. When the plan says shared, it also needs confirm_shared: true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "table_id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Id of the table, as tables_list_tables returns it."
+                                },
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 4000,
+                                    "description": "Path of the CSV or XLSX file in the user's Files, as files_list returns it. In an XLSX, the sheet that was open when it was saved is used."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Set to true, after the user agreed, when the plan says shared: other people have access to the table and will see the new rows."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "table_id",
+                                "path"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Import file into table",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {

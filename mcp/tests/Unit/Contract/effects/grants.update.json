@@ -173,7 +173,8 @@
                             "schema": false,
                             "share": false,
                             "delete": false,
-                            "apps": false
+                            "apps": false,
+                            "import_file": false
                         },
                         "forms": {
                             "read": true,
@@ -525,6 +526,10 @@
                                     "groupIds": []
                                 },
                                 "apps": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "import_file": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -934,7 +939,8 @@
                             "schema": false,
                             "share": false,
                             "delete": false,
-                            "apps": false
+                            "apps": false,
+                            "import_file": false
                         },
                         "forms": {
                             "read": true,
@@ -1286,6 +1292,10 @@
                                     "groupIds": []
                                 },
                                 "apps": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "import_file": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2398,7 +2408,8 @@
                                         "schema": false,
                                         "share": false,
                                         "delete": false,
-                                        "apps": false
+                                        "apps": false,
+                                        "import_file": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -2750,6 +2761,10 @@
                                                 "groupIds": []
                                             },
                                             "apps": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_file": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3461,7 +3476,8 @@
                             "schema": false,
                             "share": false,
                             "delete": false,
-                            "apps": false
+                            "apps": false,
+                            "import_file": false
                         },
                         "forms": {
                             "read": true,
@@ -3813,6 +3829,10 @@
                                     "groupIds": []
                                 },
                                 "apps": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "import_file": {
                                     "source": "default",
                                     "groupIds": []
                                 }

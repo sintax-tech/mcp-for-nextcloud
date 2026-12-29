@@ -163,6 +163,7 @@
             "OCA\\Mcp\\Modules\\Tables\\Writing\\ViewDefaultsGate",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\RowBatchReader",
             "OCA\\Mcp\\Modules\\Tables\\Creation\\CreateRowsCheck",
+            "OCA\\Mcp\\Modules\\Tables\\Importing\\ImportPlan",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaGateway",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaObservation",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaTargetReader",

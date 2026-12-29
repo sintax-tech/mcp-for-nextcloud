@@ -36,6 +36,7 @@ final class WriteSignals {
 		'undone-none' => [WriteOutcome::Nothing, ['undone' => 0, 'conflicts' => [['from' => '/a']]]],
 		'split-rejected' => [WriteOutcome::Nothing, ['splitReceipt' => ['status' => 'rejected']]],
 		'stopped-first' => [WriteOutcome::Nothing, ['status' => 'stopped', 'steps' => [['status' => 'failed'], ['status' => 'not_started']]]],
+		'batch-refused' => [WriteOutcome::Nothing, ['batch' => ['total' => 1, 'applied' => 0, 'failed' => 1, 'uncertain' => 0, 'not_attempted' => 0], 'failed' => [['index' => 0, 'label' => 'a']]]],
 		// Something was written, or may have been.
 		'uncertain' => [WriteOutcome::Incomplete, ['outcome' => 'uncertain']],
 		'uncertain-status' => [WriteOutcome::Incomplete, ['status' => 'uncertain']],
@@ -76,6 +77,9 @@ final class WriteSignals {
 		'split-partial' => [WriteOutcome::Incomplete, ['splitReceipt' => ['status' => 'partial']]],
 		'cancellation-uncertain' => [WriteOutcome::Incomplete, ['cancellationReceipt' => ['status' => 'uncertain']]],
 		'cancellation-partial' => [WriteOutcome::Incomplete, ['cancellationReceipt' => ['status' => 'partial']]],
+		'batch-part' => [WriteOutcome::Incomplete, ['batch' => ['total' => 2, 'applied' => 1, 'failed' => 1, 'uncertain' => 0, 'not_attempted' => 0], 'failed' => [['index' => 1]]]],
+		'batch-uncertain' => [WriteOutcome::Incomplete, ['batch' => ['total' => 2, 'applied' => 0, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 1]]],
+		'batch-folder' => [WriteOutcome::Incomplete, ['batch' => ['total' => 1, 'applied' => 0, 'failed' => 1, 'uncertain' => 0, 'not_attempted' => 0], 'attachment_folder' => 'created']],
 		'stopped-halfway' => [WriteOutcome::Incomplete, ['status' => 'stopped', 'steps' => [['status' => 'applied'], ['status' => 'failed']]]],
 	];
 
@@ -216,6 +220,7 @@ final class WriteSignals {
 		'collectives_set_member_level' => [...self::MEMBER, 'not-attempted'],
 		'collectives_remove_member' => self::MEMBER,
 		'collectives_attach_file' => ['uncertain-status', 'unverified'],
+		'collectives_attach_files' => ['batch-refused', 'batch-part', 'batch-uncertain', 'batch-folder'],
 		'notifications_dismiss' => ['absent', 'uncertain'],
 		'notifications_send' => ['not-sent', 'uncertain'],
 		'availability_set_absence' => ['not-saved'],

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Mcp\Activity;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Activity\WriteOutcome;
 use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
+use OCA\Mcp\Mcp\Batch\BatchReceipt;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
@@ -70,9 +71,42 @@ final class WriteOutcomeReaderTest extends TestCase {
 		yield 'routine stopped at once' => [WriteOutcome::Nothing, ['status' => 'stopped', 'steps' => [['status' => 'failed'], ['status' => 'not_attempted']]]];
 		yield 'routine stopped halfway' => [WriteOutcome::Incomplete, ['status' => 'stopped', 'steps' => [['status' => 'applied'], ['status' => 'failed']]]];
 		// Values of the user's data are never signals.
+		yield from self::batches();
 		yield 'task status' => [WriteOutcome::Written, ['uid' => 'a', 'status' => 'IN-PROCESS']];
 		yield 'HTTP status' => [WriteOutcome::Written, ['uri' => 'a', 'status' => 201]];
 		yield 'draft' => [WriteOutcome::Written, ['id' => 1, 'sent' => false, 'recoverable' => false]];
+	}
+
+	/** @return iterable<string, array{WriteOutcome, array<string, mixed>}> receipts of a list, built by the class every batch uses */
+	private static function batches(): iterable {
+		$receipt = static function (\Closure $record, array $facts = ['attachment_folder' => 'existing']): array {
+			$batch = new BatchReceipt(['a.png', 'b.png']);
+			$record($batch);
+			return $batch->toArray($facts);
+		};
+		$done = static function (BatchReceipt $batch): void {
+			$batch->applied(0);
+			$batch->applied(1);
+		};
+		$refused = static function (BatchReceipt $batch): void {
+			$batch->failed(0, 'Taken.');
+			$batch->stop('Page changed.');
+		};
+		yield 'batch done' => [WriteOutcome::Written, $receipt($done)];
+		yield 'batch done in a new folder' => [WriteOutcome::Written, $receipt($done, ['attachment_folder' => 'created'])];
+		yield 'batch with a refused item' => [WriteOutcome::Incomplete, $receipt(static function (BatchReceipt $batch): void {
+			$batch->applied(0);
+			$batch->failed(1, 'Taken.');
+		})];
+		yield 'batch stopped halfway' => [WriteOutcome::Incomplete, $receipt(static fn (BatchReceipt $batch) => $batch->applied(0))];
+		yield 'batch with only an uncertain item' => [WriteOutcome::Incomplete, $receipt(static fn (BatchReceipt $batch) => $batch->uncertain(0, 'Check it.'))];
+		yield 'batch refused whole' => [WriteOutcome::Nothing, $receipt($refused)];
+		yield 'batch refused whole after its folder was made' => [WriteOutcome::Incomplete, $receipt($refused, ['attachment_folder' => 'created'])];
+		yield 'batch refused whole with a folder nobody confirmed' => [WriteOutcome::Incomplete, $receipt($refused, ['attachment_folder' => 'uncertain'])];
+		yield 'batch that may no longer be shown' => [WriteOutcome::Incomplete, $receipt(static function (BatchReceipt $batch) use ($refused): void {
+			$refused($batch);
+			$batch->conceal(null);
+		}, [])];
 	}
 
 	public function testASentenceAloneIsReadByItsErrorFlag(): void {

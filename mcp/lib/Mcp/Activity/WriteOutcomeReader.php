@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Activity;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Batch\BatchReceipt;
 use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
@@ -119,11 +120,31 @@ final class WriteOutcomeReader {
 			// A message the server refused to send still waits in the Outbox.
 			return !isset($data['outboxId']);
 		}
+		if (is_array($data[BatchReceipt::KEY] ?? null)) {
+			return self::batchChangedNothing($data);
+		}
 		if (($data['status'] ?? null) === 'stopped' && is_array($data['steps'] ?? null)) {
 			return array_intersect(array_column($data['steps'], 'status'), self::DONE_STEPS) === [];
 		}
 		// An undo refused by its conflicts put nothing back; one resumed may only have folders left to remove.
 		return (!$partial && ($data['undone'] ?? null) === 0 && ($data['removed_dirs'] ?? []) === []) || ($data['splitReceipt']['status'] ?? null) === 'rejected';
+	}
+
+	/**
+	 * A list whose items were all refused or never tried changed nothing, unless the folder for them was made. When the
+	 * items may no longer be shown the receipt cannot tell about the folder either, so it proves nothing.
+	 *
+	 * @param array<string, mixed> $data receipt of a batch, see {@see BatchReceipt::toArray()}
+	 * @return bool whether it says nothing was changed
+	 */
+	private static function batchChangedNothing(array $data): bool {
+		$counts = $data[BatchReceipt::KEY];
+		if (($counts[BatchReceipt::APPLIED] ?? null) !== 0 || ($counts[BatchReceipt::UNCERTAIN] ?? null) !== 0
+			|| in_array($data['attachment_folder'] ?? null, ['created', 'uncertain'], true)) {
+			return false;
+		}
+		$items = [...($data[BatchReceipt::FAILED] ?? []), ...($data[BatchReceipt::NOT_ATTEMPTED] ?? [])];
+		return count(array_column($items, 'label')) === count($items);
 	}
 
 	/**
@@ -135,6 +156,9 @@ final class WriteOutcomeReader {
 			|| ($data['colorApplied'] ?? null) === 'unconfirmed' || isset($data['outboxId'])
 			|| ($data['permissions_adjusted'] ?? false) === true
 			|| self::states($data, self::INCOMPLETE_STATES)) {
+			return true;
+		}
+		if (is_array($data[BatchReceipt::KEY] ?? null) && ($data[BatchReceipt::KEY][BatchReceipt::APPLIED] ?? null) !== ($data[BatchReceipt::KEY]['total'] ?? null)) {
 			return true;
 		}
 		foreach (self::INCOMPLETE_WHEN_FALSE as $flag) {

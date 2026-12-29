@@ -52,12 +52,15 @@ use OCA\Mcp\Modules\Status\Presentation\StatusMessageSchema;
 use OCA\Mcp\Modules\Status\Reading\StatusSnapshot;
 use OCA\Mcp\Modules\Status\Tools\SetOwnStatusMessage;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /** Preview writes nothing. Confirm follows the status menu and reads the row back. */
 final class StatusSetMessageTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private const NOW = 1_700_000_100;
 
 	/** @return void the published tool edits only the actor's own message */
@@ -284,6 +287,16 @@ final class StatusSetMessageTest extends TestCase {
 			new SetOwnStatusMessagePreview($gateway, $time),
 		);
 	}
+
+	/** @return void a row that cannot be read after the change keeps the 503, marked as coming after the write */
+	public function testAChangeThatCannotBeReadBackIsMarked(): void {
+		$scene = new MessageScene(message: 'Old');
+		$scene->unreadableAfterWrite = true;
+		$failure = self::incompleteAnswer(fn (): array => $this->tool($scene)->execute(['message' => 'At the desk'], new ToolContext('alice')));
+		self::assertInstanceOf(PolicyUnavailable::class, $failure);
+		self::assertTrue($failure->uncertain);
+		self::assertNotSame([], $scene->serviceCalls);
+	}
 }
 
 /** One row and the calls the message menu makes. */
@@ -292,6 +305,8 @@ final class MessageScene {
 	public array $reads = [];
 	/** @var list<array<int, mixed>> native message calls */
 	public array $serviceCalls = [];
+	/** Whether the row can no longer be read once the service was called. */
+	public bool $unreadableAfterWrite = false;
 
 	public function __construct(
 		public ?string $message,
@@ -310,6 +325,9 @@ final class MessageMapper {
 
 	public function findByUserId(string $userId, bool $isBackup = false): \OCA\UserStatus\Db\UserStatus {
 		$this->scene->reads[] = [$userId, $isBackup];
+		if ($this->scene->unreadableAfterWrite && $this->scene->serviceCalls !== []) {
+			throw new \OCP\AppFramework\Db\MultipleObjectsReturnedException('two rows');
+		}
 		return new MessageRow($this->scene, $userId);
 	}
 }

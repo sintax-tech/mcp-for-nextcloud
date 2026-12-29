@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Notes\Creation;
 
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
@@ -86,7 +87,8 @@ final class CreateNoteHandler {
 		if (!$created instanceof File) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
-		return $this->notes->displayInfo($created, $root);
+		// The note exists from here on, whatever its description answers.
+		return UncertainWriteFailure::after(fn (): array => $this->notes->displayInfo($created, $root));
 	}
 
 	/**

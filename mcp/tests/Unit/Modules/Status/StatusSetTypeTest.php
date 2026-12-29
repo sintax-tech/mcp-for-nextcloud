@@ -37,6 +37,7 @@ use OCA\Mcp\Modules\Status\Presentation\StatusTypes;
 use OCA\Mcp\Modules\Status\Reading\StatusSnapshot;
 use OCA\Mcp\Modules\Status\Tools\SetOwnStatusType;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\UserStatus\IUserStatus;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,8 @@ use Psr\Container\ContainerInterface;
 
 /** Preview writes nothing. Confirm follows the status menu and reads the row back. */
 final class StatusSetTypeTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	/** @return void the published tool edits only the actor's own type */
 	public function testDefinitionIsAnOwnTypeEdit(): void {
 		$definition = SetOwnStatusType::definition();
@@ -185,6 +188,16 @@ final class StatusSetTypeTest extends TestCase {
 			new SetOwnStatusTypePreview($gateway),
 		);
 	}
+
+	/** @return void a row that cannot be read after the change keeps the 503, marked as coming after the write */
+	public function testAChangeThatCannotBeReadBackIsMarked(): void {
+		$scene = new SetTypeScene(status: 'online', message: null);
+		$scene->unreadableAfterWrite = true;
+		$failure = self::incompleteAnswer(fn (): array => $this->tool($scene)->execute(['status' => 'dnd'], new ToolContext('alice')));
+		self::assertInstanceOf(PolicyUnavailable::class, $failure);
+		self::assertTrue($failure->uncertain);
+		self::assertNotSame([], $scene->serviceCalls);
+	}
 }
 
 /** One row and the calls the menu path makes. */
@@ -193,6 +206,8 @@ final class SetTypeScene {
 	public array $reads = [];
 	/** @var list<array<int, mixed>> setStatus and removeBackup calls */
 	public array $serviceCalls = [];
+	/** Whether the row can no longer be read once the service was called. */
+	public bool $unreadableAfterWrite = false;
 
 	public function __construct(
 		public string $status,
@@ -210,6 +225,9 @@ final class SetTypeMapper {
 
 	public function findByUserId(string $userId, bool $isBackup = false): \OCA\UserStatus\Db\UserStatus {
 		$this->scene->reads[] = [$userId, $isBackup];
+		if ($this->scene->unreadableAfterWrite && $this->scene->serviceCalls !== []) {
+			throw new \OCP\AppFramework\Db\MultipleObjectsReturnedException('two rows');
+		}
 		return new SetTypeRow($this->scene, $userId);
 	}
 }

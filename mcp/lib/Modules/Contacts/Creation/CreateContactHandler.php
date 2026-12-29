@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Contacts\Creation;
 
 use LogicException;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use RuntimeException;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
@@ -63,7 +64,8 @@ final class CreateContactHandler {
 		}
 		$book = $prepared['book'];
 		$result = $this->dav->put($userId, $book->uri, $prepared['uri'], $prepared['card']->serialize());
-		$written = $this->access->row($book->id, $prepared['uri']);
+		// The contact exists from here on, whatever its read back answers.
+		$written = UncertainWriteFailure::after(fn (): array => $this->access->row($book->id, $prepared['uri']));
 
 		return ToolResult::json(
 			ContactFields::touched($this->cards->displayItem($this->cards->parse($written['data'])), $arguments) + [

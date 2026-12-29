@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Status\Editing;
 
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Status\Integration\StatusEditor;
 use OCA\Mcp\Modules\Status\Integration\StatusGateway;
 use OCA\Mcp\Modules\Status\Presentation\StatusTypes;
@@ -39,7 +40,8 @@ final class SetOwnStatusTypeHandler {
 	public function apply(string $actor, string $status): array {
 		StatusTypes::require($status);
 		$removed = $this->editor->setOwnType($actor, $status);
-		$snapshot = $this->snapshot->project($this->native->find($actor), $this->time->getTime());
+		// The status is set from here on, whatever its read back answers.
+		$snapshot = UncertainWriteFailure::after(fn (): array => $this->snapshot->project($this->native->find($actor), $this->time->getTime()));
 		return $snapshot + ['removed_backup' => $removed];
 	}
 }

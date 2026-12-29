@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools;
 use InvalidArgumentException;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
 use OCA\Mcp\Tests\Unit\Tools\Notes\NotesTestModule;
 
 final class NotesModuleTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private FakeTree $tree;
 	private InMemoryConfig $config;
 	private array $apps = ['notes', 'files_trashbin'];
@@ -748,4 +751,41 @@ final class NotesModuleTest extends TestCase {
 		self::assertSame([], $this->tree->contentReads);
 	}
 
+
+	/** @return void a note hidden as soon as it was written is told as possibly written, never as a plain refusal */
+	public function testAWrittenNoteThatCannotBeDescribedIsUncertain(): void {
+		foreach ([
+			'notes_create' => [['title' => 'Nova', 'content' => 'texto'], '/alice/files/Notes/Nova.md'],
+			'notes_move' => [['id' => $this->ata, 'category' => 'Arquivo'], '/alice/files/Notes/Arquivo/Ata.md'],
+		] as $tool => [$arguments, $written]) {
+			$hidden = false;
+			$tags = $this->createMock(\OCP\SystemTag\ISystemTagObjectMapper::class);
+			$tags->method('getTagIdsForObjects')->willReturnCallback(static function (array $ids) use (&$hidden): array {
+				return array_fill_keys($ids, $hidden ? ['999'] : []);
+			});
+			$this->config->app['mcp'][VisibilityGuard::CONFIG_KEY] = json_encode(['999']);
+			$guard = new VisibilityGuard($this->config->mock($this), $tags, $this->tree->filesystemRoot());
+			$root = $this->createMock(IRootFolder::class);
+			$root->method('getUserFolder')->willReturnCallback(fn () => $this->tree->rootFolder());
+			$apps = $this->createMock(IAppManager::class);
+			$apps->method('isEnabledForUser')->willReturn(true);
+			$users = $this->createMock(IUserManager::class);
+			$users->method('get')->willReturn($this->createMock(IUser::class));
+			$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
+			$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this), $guard), $apps, $users,
+				new SharedWriteGuard($access), $access, $guard, writes: $this->tree->contentOverwrite());
+			$this->tree->afterCreate = $this->tree->afterMove = static function () use (&$hidden): void { $hidden = true; };
+			$failure = self::incompleteAnswer(fn (): array => $this->tool($tool, $arguments));
+			$this->assertArrayHasKey($written, $this->tree->nodes, $tool);
+			$this->assertInstanceOf(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class, $failure, $tool);
+			$this->assertSame(CommonMessages::notFound(), $failure->getMessage(), $tool);
+		}
+	}
+
+	/** @return void a listener that fails after the note left does not prove that it stayed */
+	public function testADeletionWhoseListenerFailsIsUncertain(): void {
+		$this->tree->afterDelete = static fn () => throw new \RuntimeException('listener failed');
+		self::incompleteAnswer(fn (): array => $this->tool('notes_delete', ['id' => $this->ata, 'confirm' => true]));
+		$this->assertArrayNotHasKey('/alice/files/Notes/Reuniões/Ata.md', $this->tree->nodes);
+	}
 }

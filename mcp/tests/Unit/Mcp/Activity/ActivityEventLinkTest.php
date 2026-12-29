@@ -41,7 +41,18 @@ final class ActivityEventLinkTest extends TestCase {
 		$apps->method('getAppVersion')->willReturn('5.5.2');
 
 		$policy = $this->createMock(GrantPolicy::class);
-		$policy->method('grantedAny')->with('alice', 'forms', ['read'])->willReturn($situation !== 'revoked grant');
+		$inOperation = false;
+		$checksAccess = in_array($situation, ['readable', 'revoked grant', 'revoked native access', 'wrong origin'], true);
+		$policy->expects($checksAccess ? $this->once() : $this->never())->method('within')->with('alice')->willReturnCallback(static function (string $actor, \Closure $work) use (&$inOperation): ?string {
+			$inOperation = true;
+			try { return $work(); }
+			finally { $inOperation = false; }
+		});
+		$policy->method('grantedAny')->with('alice', 'forms', ['read'])
+			->willReturnCallback(static function () use (&$inOperation, $situation): bool {
+				self::assertTrue($inOperation);
+				return $situation !== 'revoked grant';
+			});
 		$access = new ToolAccess($policy, $apps, $users, null, new CapabilityRegistry([], new NullLogger()));
 		$forms = $this->createMock(FormsActivityLink::class);
 		$forms->expects(in_array($situation, ['readable', 'revoked native access', 'wrong origin'], true) ? $this->once() : $this->never())
@@ -63,7 +74,7 @@ final class ActivityEventLinkTest extends TestCase {
 		$languages->method('get')->willReturn(new JsonL10n('en'));
 		$routes = new WriteReceiptLinks($urls, new ActorRoot($this->createStub(IRootFolder::class), $session), $this->createStub(FilesAccessGuard::class),
 			$this->createStub(ReadableCalendarEvent::class), $this->createStub(ReadableDeckCard::class), $this->createStub(NoteResource::class));
-		$links = new ActivityEventLink($session, new ActivityReference($crypto), $access, $routes, $forms, $this->createStub(TablesActivityLink::class));
+		$links = new ActivityEventLink($session, new ActivityReference($crypto), $policy, $access, $routes, $forms, $this->createStub(TablesActivityLink::class));
 
 		$event = $this->createMock(IEvent::class);
 		$event->method('getApp')->willReturn('mcp');

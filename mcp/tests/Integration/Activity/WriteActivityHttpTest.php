@@ -122,32 +122,43 @@ final class WriteActivityHttpTest extends IntegrationTestCase {
 		$file = $this->write($client, 'files_create', ['path' => '/activity-reference.md', 'content' => self::PRIVATE])->json();
 		$parameters = json_decode($this->rows('activity', 'app')[0]['subjectparams'], true, flags: JSON_THROW_ON_ERROR);
 		self::assertTrue(isset($parameters[ActivityReference::PARAMETER]), 'Files reference was sealed at publication');
-		$headers = ['Authorization' => $reader->authorization(), 'OCS-APIRequest' => true, 'Accept' => 'application/json'];
+		$headers = ['Authorization: ' . $reader->authorization()];
 		$fileEvent = $this->events($reader)[0];
-		self::assertStringEndsWith('/f/' . $file['fileId'], (string)parse_url($fileEvent['link'], PHP_URL_PATH));
+		self::assertTrue(str_ends_with((string)parse_url($fileEvent['link'], PHP_URL_PATH), '/f/' . $file['fileId']), 'Activity uses the native Files route');
 		$dav = Http::BASE . '/remote.php/dav/files/' . rawurlencode($actor) . '/activity-reference.md';
 		self::assertSame(200, Http::request('GET', $dav, $headers)['status']);
 		self::assertSame(204, Http::request('DELETE', $dav, $headers)['status']);
 		self::assertSame(404, Http::request('GET', $dav, $headers)['status']);
-		self::assertSame(array_replace($fileEvent, ['link' => '']), $this->events($reader)[0]);
+		$this->assertOnlyLinkDisappeared($fileEvent, $this->events($reader)[0]);
 
 		$created = $this->forms->api($owner, 'POST', 'forms');
 		$id = $created['id'];
-		$shareId = $this->forms->api($owner, 'POST', "forms/$id/shares",
+		$share = $this->forms->api($owner, 'POST', "forms/$id/shares",
 			['shareType' => 0, 'shareWith' => $actor, 'permissions' => ['submit', 'edit']]);
+		$this->forms->api($owner, 'PATCH', "forms/$id", ['keyValuePairs' => ['lockedUntil' => null]]);
 		$this->write($client, 'forms_add_question', ['form_id' => $id, 'type' => 'short', 'text' => 'Activity question'], shared: true);
 		$formEvent = $this->events($reader)[0];
-		self::assertStringEndsWith('/apps/forms/' . $created['hash'] . '/edit', (string)parse_url($formEvent['link'], PHP_URL_PATH));
+		self::assertTrue(str_ends_with((string)parse_url($formEvent['link'], PHP_URL_PATH), '/apps/forms/' . $created['hash'] . '/edit'),
+			'Activity uses the authenticated Forms editor route');
 		$native = Http::BASE . '/ocs/v2.php/apps/forms/api/v3/forms/' . $id;
+		$headers = [...$headers, 'OCS-APIRequest: true', 'Accept: application/json'];
 		self::assertSame(200, Http::request('GET', $native, $headers)['status']);
-		$this->forms->api($owner, 'DELETE', "forms/$id/shares/" . $shareId);
+		$this->forms->api($actor, 'PATCH', "forms/$id", ['keyValuePairs' => ['lockedUntil' => null]]);
+		$this->forms->api($owner, 'DELETE', "forms/$id/shares/" . $share['id']);
 		self::assertContains(Http::request('GET', $native, $headers)['status'], [403, 404]);
-		self::assertSame(array_replace($formEvent, ['link' => '']), $this->events($reader)[0]);
+		$this->assertOnlyLinkDisappeared($formEvent, $this->events($reader)[0]);
 		foreach ($this->rows('activity', 'app') as $row) {
 			self::assertSame(0, (int)$row['object_id']);
 			self::assertSame('', $row['file']);
 			self::assertSame('', $row['link']);
 		}
+	}
+
+	/** @param array $before Original event. @param array $after Event after losing access. @return void */
+	private function assertOnlyLinkDisappeared(array $before, array $after): void {
+		self::assertTrue($after['link'] === '', 'Activity removed the link');
+		unset($before['link'], $after['link']);
+		self::assertSame($before, $after);
 	}
 
 	/** A reservation and an unexpected failure say so in the feed, through the real publisher and provider. */

@@ -23,7 +23,7 @@ use OCA\Mcp\Modules\Tables\Tools\ShareNode;
 use OCA\Mcp\Modules\Tables\Tools\{ListShares, UpdateShare};
 use OCA\Mcp\Modules\Tables\Tools\UnshareNode;
 use OCA\Mcp\Modules\Tables\Tools\CreateRows;
-use OCA\Mcp\Modules\Tables\Tools\{CreateApplication, DeleteRow, DeleteView, ListApplications, ReadApplication, SetApplicationItems, UpdateApplication};
+use OCA\Mcp\Modules\Tables\Tools\{CreateApplication, DeleteRow, DeleteView, ListApplications, ListRelationTargets, ReadApplication, SetApplicationItems, UpdateApplication};
 
 /** The Tables tools in their published order. */
 final class TablesToolCatalog {
@@ -53,6 +53,7 @@ final class TablesToolCatalog {
 		CreateApplication::class,
 		UpdateApplication::class,
 		SetApplicationItems::class,
+		ListRelationTargets::class,
 	];
 
 	/** Prevents construction of this ordered catalog. */

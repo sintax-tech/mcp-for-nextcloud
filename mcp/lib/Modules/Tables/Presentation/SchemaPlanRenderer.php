@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Tables\Presentation;
 use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
 
-/** Full bounded JSON plan: nested filters never disappear in the generic renderer's depth limit. */
+/** Full bounded JSON plan: nested filters never disappear in the generic renderer's depth limit. The target of a relation is also named before it. */
 final class SchemaPlanRenderer {
 	/**
 	 * @param string $tool Published tool.
@@ -27,6 +27,19 @@ final class SchemaPlanRenderer {
 		unset($plan['plan_state']);
 		$json = VisibleText::escapeJson(json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
 		$inert = preg_replace_callback('/"(?:[^"\\\\]|\\\\.)*"/s', static fn (array $match): string => PlanText::quoted(json_decode($match[0], true, 512, JSON_THROW_ON_ERROR)), $json);
-		return implode("\n", array_map(static fn (string $line): string => '> ' . $line, explode("\n", $inert)));
+		return implode("\n", [...self::relation($plan['relation'] ?? null), ...array_map(static fn (string $line): string => '> ' . $line, explode("\n", $inert))]);
+	}
+
+	/** @param array{target:array{type:string, id:int, title:string}, label:array{id:int, title:string}}|null $relation Names behind the IDs. @return list<string> Lines the card cannot approve once a name is cut or marked. */
+	private static function relation(?array $relation): array {
+		if ($relation === null) return [];
+		['target' => $target, 'label' => $label] = $relation;
+		return ['- ' . PlanText::item(RelationMessages::target($target['type'] === 'view', self::title($target['title']), $target['id'])),
+			'- ' . PlanText::item(RelationMessages::label(self::title($label['title']), $label['id'])), ''];
+	}
+
+	/** @param string $title Title with its hidden characters already marked. @return string Inert title; the card also flags one that carries a mark. */
+	private static function title(string $title): string {
+		return str_contains($title, VisibleText::MARKER) ? PlanText::inexact(CellPlanText::value($title)) : CellPlanText::value($title);
 	}
 }

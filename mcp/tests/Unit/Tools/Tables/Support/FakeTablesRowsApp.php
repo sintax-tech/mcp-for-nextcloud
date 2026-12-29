@@ -121,10 +121,13 @@ final class FakeTablesRowsApp extends FakeTablesApp {
 		return match ($class) {
 			'OCA\\Tables\\Service\\PermissionsService' => $this->fakePermissions(parent::resolve($class, $userId), parent::resolve('OCA\\Tables\\Service\\ViewService', $userId)),
 			'OCA\\Tables\\Service\\ViewService' => $this->fakeViews(parent::resolve($class, $userId)),
-			'OCA\\Tables\\Service\\TableService' => $this->tablesWithSort(),
+			'OCA\\Tables\\Service\\TableService' => $this->tablesWithSort(parent::resolve($class, $userId)),
+			'OCA\\Tables\\Db\\TableMapper' => new TablesDouble('TableMapper', [
+				'find' => fn (int $id): TablesDouble => new TablesDouble("Table#$id", ['isFederated' => static fn (): bool => false], $this->journal),
+			], $this->journal),
 			'OCA\\Tables\\Db\\Row2Mapper' => $this->fakeRowMapper(),
 			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', [
-				'find' => fn (int $id): object => parent::resolve('OCA\\Tables\\Service\\ViewService', $userId)->find($id, true, $userId),
+				'find' => fn (int $id): object => $this->viewWithRules(parent::resolve('OCA\\Tables\\Service\\ViewService', $userId)->find($id, true, $userId)),
 			], $this->journal),
 			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', [
 				'getRowsCount' => fn (int $tableId): int => count($this->rows[$tableId] ?? []),
@@ -190,6 +193,7 @@ final class FakeTablesRowsApp extends FakeTablesApp {
 		return new TablesDouble("View#$id", [
 			'getId' => static fn (): int => $id,
 			'getTableId' => static fn (): int => (int)$view->getTableId(),
+			'isFederated' => static fn (): bool => false,
 			'getTitle' => static fn (): string => $view->getTitle(),
 			'getEmoji' => static fn (): ?string => $view->getEmoji(),
 			'getDescription' => static fn (): ?string => $view->getDescription(),
@@ -202,12 +206,14 @@ final class FakeTablesRowsApp extends FakeTablesApp {
 	}
 
 	/**
-	 * TableService answering find() with a table that has its saved sort.
+	 * TableService answering find() with a table that has its saved sort, and findAll() as the parent does.
 	 *
+	 * @param object $base the TableService double of the parent
 	 * @return TablesDouble the double
 	 */
-	private function tablesWithSort(): object {
+	private function tablesWithSort(object $base): object {
 		return new TablesDouble('TableService', [
+			'findAll' => static fn (mixed ...$args): array => $base->findAll(...$args),
 			'find' => function (int $id, bool $skip = false, ?string $userId = null): object {
 				$sort = $this->tableSort[$id] ?? null;
 				$metadata = new TablesDouble("Table#$id", [

@@ -12,10 +12,11 @@ use PHPUnit\Framework\TestCase;
 
 /** Relation immutability, typed filter domains and bounded regex compilation. */
 final class SchemaChangesTest extends TestCase {
-	/** @return void Unsupported relation columns cannot be edited, including metadata. */
-	public function testRelationColumnRejected(): void {
+	/** @return void A relation has no typed options: its target only comes through the relation arguments. */
+	public function testARelationColumnTakesNoOptions(): void {
+		$this->assertSame('Changed', SchemaColumnChanges::of(['title' => 'Changed'], ['type' => 'relation', 'subtype' => ''])['title']);
 		$this->expectException(\InvalidArgumentException::class);
-		SchemaColumnChanges::of(['title' => 'Changed'], ['type' => 'relation', 'subtype' => '']);
+		SchemaColumnChanges::of(['options' => [['name' => 'targetId', 'value' => 5]]], ['type' => 'relation', 'subtype' => '']);
 	}
 	/** @return void A view may edit metadata while leaving its existing relation references untouched. */
 	public function testRelationReferencesArePreservedWithoutEditing(): void {

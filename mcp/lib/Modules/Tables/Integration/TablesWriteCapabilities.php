@@ -26,8 +26,21 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** Capability of tables_create_rows: the native count and the validators a list needs before its first write. */
 	public const ROW_BATCH = 'tables.row_batch_api';
 
-	/** @var array{code:string, operations:list<string>, tools:list<string>} It hides one tool; the create operation stays usable. */
-	private const ROW_BATCH_MISSING = ['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']];
+	/** Capability of tables_list_relation_targets and of the relation type of the column tools. */
+	public const RELATION = 'tables.relation_column_api';
+
+	/**
+	 * Tools that close apart from their operation, by capability. The code ends in _api when a member is missing, and in
+	 * _version when the installed version is not one of those listed.
+	 *
+	 * @var list<array{code:string, version?:list<string>, tools:array<string, string>}>
+	 */
+	private const TOOL_GROUPS = [
+		['code' => 'tables_share_access', 'version' => [ShareAccessApi::VERSION],
+			'tools' => [ShareAccessApi::LIST => 'tables_list_shares', ShareAccessApi::UPDATE => 'tables_update_share']],
+		['code' => 'tables_row_batch', 'tools' => [self::ROW_BATCH => 'tables_create_rows']],
+		['code' => 'tables_relation', 'version' => RelationApiShape::VERSIONS, 'tools' => [self::RELATION => 'tables_list_relation_targets']],
+	];
 
 	/** @var list<array{0:string, 1:string, 2:list<array{name:string, type:string, optional:bool}>, 3:string}> Native counts of the total of tables_list_rows. */
 	public const TOTAL_MEMBERS = [
@@ -57,7 +70,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	public function __construct(private IAppManager $apps, private LoggerInterface $logger, private ?int $major = null, private ?\Closure $probe = null) {}
 	/** @return list<string> Installation-wide keys, never actor grants. */
-	public function keys(): array { return [...array_keys(self::OPERATIONS), self::ROW_BATCH, ShareAccessApi::LIST, ShareAccessApi::UPDATE, ApplicationApi::KEY]; }
+	public function keys(): array { return [...array_keys(self::OPERATIONS), ...array_merge(...array_map(array_keys(...), array_column(self::TOOL_GROUPS, 'tools'))), ApplicationApi::KEY]; }
 	/** @return string|null Native family proven by source comparisons; unknown/prerelease versions stay closed. */
 	public function profile(): ?string {
 		return SchemaVersionFamily::of((string)$this->apps->getAppVersion('tables'), $this->serverMajor());
@@ -65,51 +78,52 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
 		$reason = $this->operationsReason();
+		$hidden = $this->hiddenTools();
 		$application = $this->applicationReason();
-		if ($application !== null) {
-			if ($reason === null) {
-				$reason = $application;
-			} else {
-				$reason['operations'][] = 'apps';
-				$reason['also'] = ['code' => $application['code'], 'tools' => ApplicationApi::TOOLS];
-			}
+		if ($application !== null && $reason !== null) {
+			$reason['operations'][] = 'apps';
+			array_unshift($hidden, array_diff_key($application, ['operations' => true]));
 		}
-		try {
-			$version = (string)$this->apps->getAppVersion('tables');
-			if (AppEnablement::forAnyone($this->apps, 'tables') && $this->profile() !== null) {
-				$tools = [];
-				foreach ([ShareAccessApi::LIST => 'tables_list_shares', ShareAccessApi::UPDATE => 'tables_update_share'] as $key => $tool) {
-					if (!$this->supports($key)) $tools[] = $tool;
-				}
-				if ($tools !== []) {
-					$access = ['code' => $version === ShareAccessApi::VERSION ? 'tables_share_access_api' : 'tables_share_access_version', 'tools' => $tools];
-					$reason = self::withTools($reason, $access);
-				}
-			}
-		} catch (Throwable) {
-			$access = ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']];
-			$reason = self::withTools($reason, $access);
+		$reason ??= $application;
+		if ($reason === null && $hidden !== []) {
+			$first = array_shift($hidden);
+			$reason = ['code' => $first['code'], 'operations' => [], 'tools' => $first['tools']];
 		}
-		try {
-			if (!AppEnablement::forAnyone($this->apps, 'tables') || (string)$this->apps->getAppVersion('tables') === '' || $this->supports(self::ROW_BATCH)) return $reason;
-		} catch (Throwable) {
-			// An installation that cannot be inspected hides the tool too, so it is named like a missing member.
-		}
-		if ($reason === null) return self::ROW_BATCH_MISSING;
-		return self::withTools($reason, array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true]));
+		return $hidden === [] ? $reason : $reason + ['also' => $hidden];
 	}
 
-	/**
-	 * @param array|null $reason Capability reasons already collected.
-	 * @param array{code:string,tools:list<string>} $missing Additional conditional tools.
-	 * @return array All relevant reasons shown by the inspector.
-	 */
-	private static function withTools(?array $reason, array $missing): array {
-		if ($reason === null) return $missing + ['operations' => []];
-		if (!isset($reason['also'])) return $reason + ['also' => $missing];
-		if (!isset($reason['tools'])) return $reason + ['tools' => $missing['tools'], 'toolReason' => $missing['code']];
-		$reason['additional'][] = $missing;
-		return $reason;
+	/** @return list<array{code:string, tools:list<string>}> The tools hidden apart from their operation, each group with its own reason. */
+	private function hiddenTools(): array {
+		$inspected = false;
+		$version = '';
+		$profile = null;
+		try {
+			if (!AppEnablement::forAnyone($this->apps, 'tables') || ($version = (string)$this->apps->getAppVersion('tables')) === '') return [];
+			$profile = $this->profile();
+			$inspected = true;
+		} catch (Throwable) {
+			// An installation that cannot be inspected hides the tools too, so they are named like a missing member.
+		}
+		$hidden = [];
+		foreach (self::TOOL_GROUPS as $group) {
+			$needs = $group['version'] ?? null;
+			// The reason of the operations already says that the whole version is unsupported.
+			if ($inspected && $profile === null && $needs !== null) continue;
+			$tools = array_values(array_filter($group['tools'], fn (string $key): bool => !$this->answers($key), ARRAY_FILTER_USE_KEY));
+			if ($tools === []) continue;
+			$fits = !$inspected || $needs === null || in_array($version, $needs, true);
+			$hidden[] = ['code' => $group['code'] . ($fits ? '_api' : '_version'), 'tools' => $tools];
+		}
+		return $hidden;
+	}
+
+	/** @param string $key Known capability key. @return bool Whether it is supported; a failed inspection is a no. */
+	private function answers(string $key): bool {
+		try {
+			return $this->supports($key);
+		} catch (Throwable) {
+			return false;
+		}
 	}
 
 	/** @return array<string,mixed>|null Diagnostic specific to the application API. */
@@ -193,6 +207,9 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 				&& $this->matchesProfile('tables.native_sharing_api', $this->profile());
 		}
 		$profile = $this->profile();
+		if ($key === self::RELATION) {
+			return $profile === RelationApiShape::PROFILE && $this->hasAll(RelationApiShape::MEMBERS) && $this->matchesProfile('tables.native_schema_api', $profile);
+		}
 		return $profile !== null && $this->matchesProfile($key, $profile);
 	}
 

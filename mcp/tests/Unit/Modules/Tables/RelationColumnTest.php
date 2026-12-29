@@ -1,0 +1,287 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Tables;
+
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState, PlanText};
+use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Tables\Checking\{TableScope, TableScopeRefusal};
+use OCA\Mcp\Modules\Tables\Integration\{CreateColumnAction, SchemaGateway, SchemaNativeWriter, SchemaObservation, SchemaTargetReader, ScopedSchemaGateway, TablesWriteCapabilities, UpdateColumnAction};
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages, SchemaPlanRenderer};
+use OCA\Mcp\Modules\Tables\TablesSessionGuard;
+use OCA\Mcp\Modules\Tables\Tools\{CreateColumn, ListRelationTargets, UpdateColumn};
+use OCA\Mcp\Modules\Tables\Writing\SchemaFlow;
+use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/** Relation columns and technical names, from the request to the native call: who may use the target, who sees it and what is refused. */
+final class RelationColumnTest extends TestCase {
+	/** A new relation of table 1 to table 5, labelled by its name. */
+	private const CREATE = ['table_id' => 1, 'title' => 'Client', 'type' => 'relation', 'subtype' => '', 'relation' => ['target_type' => 'table', 'target_id' => 5, 'label_column_id' => 51]];
+
+	private SchemaPreparationScene $scene;
+
+	/** @return void Table 1 is alice's alone; table 5 and its view 6 are bob's, and alice reads them. */
+	protected function setUp(): void {
+		$this->scene = new SchemaPreparationScene($this);
+		$this->scene->shares = [];
+		$this->scene->entities['table'] = [1 => new SchemaNativeEntity(['id' => 1, 'title' => 'Orders', 'ownership' => 'alice']),
+			5 => new SchemaNativeEntity(['id' => 5, 'title' => "Clients\u{202E}", 'ownership' => 'bob'])];
+		$this->scene->entities['view'] = [6 => new SchemaNativeEntity(['id' => 6, 'tableId' => 5, 'title' => 'Active clients', 'columnSettings' => [['columnId' => 51]]])];
+		$this->scene->entities['column'] = [2 => new SchemaNativeEntity(['id' => 2, 'tableId' => 1, 'title' => 'Number', 'type' => 'text', 'subtype' => 'line', 'technicalName' => 'order_number'])];
+		foreach ([51 => ['Name', 'text', 'line'], 52 => ['Code', 'number', ''], 53 => ['Kind', 'selection', ''], 54 => ['Notes', 'text', 'long'], 55 => ['Score', 'number', 'stars']] as $id => [$title, $type, $subtype]) {
+			$this->scene->entities['column'][$id] = new SchemaNativeEntity(['id' => $id, 'tableId' => 5, 'title' => $title, 'type' => $type, 'subtype' => $subtype]);
+		}
+	}
+
+	/** @return void Tables receives exactly the settings its own screen sends, the plan names the target, and the receipt reads them back. */
+	public function testARelationIsPlannedAndCreated(): void {
+		$native = $this->recorder();
+		$flow = $this->flow();
+		$plan = $flow->preview($this->action(true), self::CREATE + ['technical_name' => 'client'], 'alice');
+		$this->assertSame([], $native->calls);
+		$this->assertSame(['type' => 'table', 'id' => 5, 'title' => "Clients\u{FFFD}"], $plan['relation']['target']);
+		$this->assertSame(['id' => 51, 'title' => 'Name'], $plan['relation']['label']);
+		$this->assertSame(['relation', 'table', 5, 51, 'client'], [$plan['after']['type'], $plan['after']['relationType'], $plan['after']['targetId'], $plan['after']['labelColumn'], $plan['after']['technicalName']]);
+		$this->assertFalse($plan['shared']);
+		$this->assertStringStartsWith("- Related table: Clients\u{FFFD} (ID 5)\n- Label of the related rows: column Name (ID 51)\n\n> {", SchemaPlanRenderer::render($plan));
+		$card = explode("\n", PlanText::forCard(static fn (): string => SchemaPlanRenderer::render($plan)));
+		$this->assertStringContainsString(PlanText::ITEM, $card[0]);
+		$this->assertStringContainsString(PlanText::INEXACT, $card[0], 'a marked name is not approved from the card');
+		$this->assertStringNotContainsString(PlanText::INEXACT, $card[1]);
+		$receipt = $this->answer($flow, true, self::CREATE + ['technical_name' => 'client'], $plan);
+		$this->assertSame(['observed', []], [$receipt['status'], $receipt['differentFields']]);
+		$this->assertSame([['relationType' => 'table', 'targetId' => 5, 'labelColumn' => 51]], array_column($native->calls, 'customSettings'));
+		$this->assertSame(['client'], array_column($native->calls, 'technicalName'));
+		GoldenFile::assertMatches($this, __DIR__ . '/../../Contract/effects/tables.create-relation-column.json',
+			['tool' => 'tables_create_column', 'plan' => array_diff_key($plan, ['plan_state' => true]), 'nativeCalls' => $native->calls, 'receipt' => $receipt]);
+	}
+
+	/** @return void A missing target, an unreadable one, a foreign label and a label the screen does not offer end in one refusal that names nothing. */
+	public function testEveryUnusableTargetHasTheSameRefusal(): void {
+		$cases = ['missing table' => [['target_id' => 99], null], 'missing view' => [['target_type' => 'view', 'target_id' => 99], null],
+			'unreadable table' => [[], 'table:5'], 'unreadable view' => [['target_type' => 'view', 'target_id' => 6], 'view:6'],
+			'label of the source' => [['label_column_id' => 2], null], 'missing label' => [['label_column_id' => 99], null],
+			'label the view hides' => [['target_type' => 'view', 'target_id' => 6, 'label_column_id' => 52], null],
+			'selection' => [['label_column_id' => 53], null], 'long text' => [['label_column_id' => 54], null], 'stars' => [['label_column_id' => 55], null]];
+		foreach ($cases as $case => [$relation, $unreadable]) {
+			$this->scene->read = $unreadable === null ? [] : [$unreadable => false];
+			$args = array_replace_recursive(self::CREATE, ['relation' => $relation]);
+			$this->assertSame(RelationMessages::refused(), $this->refusal(fn () => $this->flow()->preview($this->action(true), $args, 'alice')), $case);
+		}
+		$this->scene->read = [];
+		foreach ([['target_type' => 'table', 'target_id' => 5, 'label_column_id' => 52], ['target_type' => 'view', 'target_id' => 6, 'label_column_id' => 51]] as $relation) {
+			$this->assertTrue($this->flow()->preview($this->action(true), ['relation' => $relation] + self::CREATE, 'alice')['requiresConfirmation']);
+		}
+	}
+
+	/** @return void Access lost after the plan refuses the write, and a renamed target or label asks again. */
+	public function testTheTargetIsCheckedAgainWhenWriting(): void {
+		$native = $this->recorder();
+		$flow = $this->flow();
+		$plan = $flow->preview($this->action(true), self::CREATE, 'alice');
+		$this->scene->read = ['table:5' => false];
+		$this->assertSame(RelationMessages::refused(), $this->refusal(fn () => $this->answer($flow, true, self::CREATE, $plan)));
+		$this->scene->read = [];
+		foreach ([['table', 5], ['column', 51]] as [$kind, $id]) {
+			$title = $this->scene->entities[$kind][$id]->data['title'];
+			$this->scene->entities[$kind][$id]->data['title'] = 'Suppliers';
+			try { $this->answer($flow, true, self::CREATE, $plan); $this->fail('A renamed ' . $kind . ' kept the approval'); }
+			catch (PlanChanged) { $this->scene->entities[$kind][$id]->data['title'] = $title; }
+		}
+		$this->assertSame([], $native->calls);
+	}
+
+	/** @return void Anybody else who may open the table sees the labels: the plan says so and nothing is written without the separate confirmation. */
+	public function testLabelsShownToOthersNeedTheSharedConfirmation(): void {
+		$native = $this->recorder();
+		$cases = ['share' => fn () => $this->scene->shares = [['id' => 9]], 'application' => fn () => $this->scene->applications = [3],
+			'owner' => fn () => $this->scene->entities['table'][1]->data['ownership'] = 'carol'];
+		foreach ($cases as $case => $arrange) {
+			$this->scene->shares = $this->scene->applications = [];
+			$arrange();
+			$flow = $this->flow();
+			$plan = $flow->preview($this->action(true), self::CREATE, 'alice');
+			$this->assertTrue($plan['shared'], $case);
+			$this->assertContains(RelationMessages::disclosure(), $plan['notes'], $case);
+			$asked = $this->answer($flow, true, self::CREATE, $plan);
+			$this->assertStringContainsString(RelationMessages::disclosure(), $asked['message'], $case);
+			$this->assertSame($case === 'owner', str_contains($asked['message'], SchemaMessages::shared()), $case);
+			$this->assertSame([], $native->calls, $case);
+		}
+		$this->assertSame('observed', $this->answer($flow, true, self::CREATE + ['confirm_shared' => true], $plan)['status']);
+		$this->assertCount(1, $native->calls);
+	}
+
+	/** @return void Where Tables does not check the target, the type is refused with the reason and other columns still work. */
+	public function testAVersionWithoutTheNativeCheckRefusesTheTypeOnly(): void {
+		$this->scene->relations = false;
+		$this->scene->entities['column'][3] = $this->relationColumn();
+		$this->assertSame(RelationMessages::unsupported(), $this->refusal(fn () => $this->flow()->preview($this->action(true), self::CREATE, 'alice')));
+		$this->assertSame(RelationMessages::unsupported(), $this->refusal(fn () => $this->flow()->preview($this->action(false), ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'New']], 'alice')));
+		$this->assertArrayNotHasKey('relation', $this->flow()->preview($this->action(true), ['table_id' => 1, 'title' => 'New', 'type' => 'text', 'subtype' => 'line', 'technical_name' => 'new'], 'alice'));
+	}
+
+	/** @return void An existing relation keeps its target and its width; only the label changes, and a new title discloses nothing new. */
+	public function testAnExistingRelationKeepsItsTarget(): void {
+		$native = $this->recorder();
+		$this->scene->shares = [['id' => 9]];
+		$this->scene->entities['column'][3] = $this->relationColumn();
+		$flow = $this->flow();
+		$rename = ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'Buyer']];
+		$plan = $flow->preview($this->action(false), $rename, 'alice');
+		$this->assertSame([false, false], [$plan['shared'], isset($plan['relation'])]);
+		$this->assertSame([5, 5], [$plan['before']['targetId'], $plan['after']['targetId']]);
+		$this->assertSame('observed', $this->answer($flow, false, $rename, $plan)['status']);
+		$label = ['table_id' => 1, 'column_id' => 3, 'patch' => ['relation_label_column_id' => 52]];
+		$plan = $flow->preview($this->action(false), $label, 'alice');
+		$this->assertSame([true, 51, 52, 'Code'], [$plan['shared'], $plan['before']['labelColumn'], $plan['after']['labelColumn'], $plan['relation']['label']['title']]);
+		$receipt = $this->answer($flow, false, $label + ['confirm_shared' => true], $plan);
+		$this->assertSame('observed', $receipt['status']);
+		GoldenFile::assertMatches($this, __DIR__ . '/../../Contract/effects/tables.update-relation-label.json',
+			['tool' => 'tables_update_column', 'plan' => array_diff_key($plan, ['plan_state' => true]), 'nativeCalls' => array_slice($native->calls, -1), 'receipt' => $receipt]);
+		$settings = array_column($native->calls, 'customSettings');
+		$this->assertSame([[5, 51, 300], [5, 52, 300]], array_map(static fn (array $s): array => [$s['targetId'], $s['labelColumn'], $s['width']], $settings));
+		$this->assertArrayNotHasKey('targetSetBy', $settings[1], 'the author is written by Tables only');
+		foreach ([['relation_label_column_id' => 53], ['relation_label_column_id' => 2]] as $patch) {
+			$this->assertSame(RelationMessages::refused(), $this->refusal(fn () => $flow->preview($this->action(false), ['patch' => $patch] + $label, 'alice')));
+		}
+	}
+
+	/** @return void The relation comes with its type and only with it, a target is no field of an update, and the names Tables keeps are refused. */
+	public function testInvalidRequestsNeverReachTheTarget(): void {
+		$create = array_diff_key(self::CREATE, ['relation' => true]);
+		foreach ([$create, ['type' => 'text', 'subtype' => 'line'] + self::CREATE, ['subtype' => 'line'] + self::CREATE,
+			self::CREATE + ['options' => [['name' => 'targetId', 'value' => 5]]]] as $args) $this->assertInvalid(true, $args);
+		foreach (['Client', '1client', 'client name', "client\n", 'id', 'created_by', 'data', '', str_repeat('a', 201)] as $name) {
+			$this->assertInvalid(true, ['technical_name' => $name] + self::CREATE);
+		}
+		foreach ([['relation' => self::CREATE['relation']], ['relation_label_column_id' => 51], ['technical_name' => 'last_edit_at']] as $patch) {
+			$this->assertInvalid(false, ['table_id' => 1, 'column_id' => 2, 'patch' => $patch]);
+		}
+	}
+
+	/** @return void A technical name is unique in the table, its change warns about integrations, and repeating the current one does not. */
+	public function testTechnicalNames(): void {
+		$this->assertSame(RelationMessages::nameTaken(), $this->refusal(fn () => $this->flow()->preview($this->action(true), self::CREATE + ['technical_name' => 'order_number'], 'alice')));
+		$native = $this->recorder();
+		$flow = $this->flow();
+		$args = ['table_id' => 1, 'column_id' => 2, 'patch' => ['technical_name' => 'number']];
+		$plan = $flow->preview($this->action(false), $args, 'alice');
+		$this->assertSame(['order_number', 'number'], [$plan['before']['technicalName'], $plan['after']['technicalName']]);
+		$this->assertContains(RelationMessages::nameChange(), $plan['notes']);
+		$receipt = $this->answer($flow, false, $args, $plan);
+		$this->assertSame(['observed', 'number'], [$receipt['status'], $receipt['observed']['technicalName']]);
+		$this->assertSame('number', $native->calls[0]['technicalName']);
+		$this->assertNotContains(RelationMessages::nameChange(), $flow->preview($this->action(false), $args, 'alice')['notes']);
+		$plan = $flow->preview($this->action(false), ['table_id' => 1, 'column_id' => 2, 'patch' => ['title' => 'No name asked']], 'alice');
+		$this->assertArrayNotHasKey('technicalName', $plan['after']);
+		$this->assertNotContains('technicalName', $plan['rewrittenFields'], 'Tables keeps the name it has');
+		$this->assertSame(SchemaMessages::incompatible(), $this->refusal(fn () => $this->scene->prepare('update_column', $args, 'alice', '1.0.10')));
+	}
+
+	/** @return void Scope taken from the target between the check and the write stops the native call with the same refusal. */
+	public function testTheScopeOfTheTargetIsCheckedBeforeTheNativeCall(): void {
+		$policy = $this->createMock(GrantPolicy::class);
+		$policy->method('scopeItems')->willReturn(['1']);
+		$scope = new TableScope($policy);
+		$inner = $this->createMock(SchemaGateway::class);
+		$inner->expects($this->never())->method('apply');
+		$prepared = ['arguments' => ['table_id' => 1], 'relation' => ['target' => ['type' => 'table', 'id' => 2], 'label' => ['id' => 21]]];
+		$this->expectException(TableScopeRefusal::class);
+		$this->expectExceptionMessage(RelationMessages::refused());
+		(new ScopedSchemaGateway($inner, $scope, TableScopeScene::references($scope)))->apply($this->action(true), $prepared, 'alice');
+	}
+
+	/** @return void What this version publishes is the declared addition to the released catalog. */
+	public function testThePublishedAdditionIsDeclared(): void {
+		$list = ListRelationTargets::definition();
+		$this->assertSame([[$list->name => $list->operation], ['schema'], [TablesWriteCapabilities::RELATION]], [LegacyCatalogContract::TABLES_RELATION_TOOLS_1_8_0, $list->grantAllOf, $list->requires]);
+		$create = CreateColumn::definition()->inputSchema;
+		$update = UpdateColumn::definition()->inputSchema;
+		foreach (LegacyCatalogContract::TABLES_COLUMN_ARGUMENTS_1_8_0 as $tool => $added) {
+			$fields = $tool === 'tables_create_column' ? $create : $update['properties']['patch'];
+			foreach ($added as $argument) {
+				$this->assertArrayHasKey($argument, $fields['properties']);
+				$this->assertNotContains($argument, $fields['required']);
+			}
+		}
+	}
+
+	/** @param bool $create Whether the column is new. @param array<string,mixed> $args Request. @return void */
+	private function assertInvalid(bool $create, array $args): void {
+		try { $this->flow()->preview($this->action($create), $args, 'alice'); }
+		catch (\InvalidArgumentException) { $this->addToAssertionCount(1); return; }
+		$this->fail('Accepted: ' . json_encode($args));
+	}
+
+	/** @param callable():mixed $call Refused call. @return string Its message. */
+	private function refusal(callable $call): string {
+		try { $call(); } catch (ToolFailure $e) { return $e->getMessage(); }
+		$this->fail('Nothing was refused');
+	}
+
+	/** @return SchemaNativeEntity A stored relation of table 1, as Tables 2.4.0 keeps it. */
+	private function relationColumn(): SchemaNativeEntity {
+		return new SchemaNativeEntity(['id' => 3, 'tableId' => 1, 'title' => 'Client', 'type' => 'relation', 'subtype' => '', 'technicalName' => 'client',
+			'customSettings' => ['relationType' => 'table', 'targetId' => 5, 'labelColumn' => 51, 'width' => 300, 'targetSetBy' => 'alice']]);
+	}
+
+	/** @param SchemaFlow $flow Protocol. @param bool $create Whether the column is new. @param array<string,mixed> $args Request. @param array<string,mixed> $plan Approved plan. @return array<string,mixed> Confirmed answer. */
+	private function answer(SchemaFlow $flow, bool $create, array $args, array $plan): array {
+		return json_decode($flow->handle($this->action($create), $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice')['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	/** @param bool $create Whether the column is new. @return CreateColumnAction|UpdateColumnAction Real action over the native state of the scene. */
+	private function action(bool $create): CreateColumnAction|UpdateColumnAction {
+		$parts = [$this->scene->preparation, new SchemaNativeWriter($this->scene->services), new SchemaObservation(new SchemaTargetReader($this->scene->services))];
+		return $create ? new CreateColumnAction(...$parts) : new UpdateColumnAction(...$parts);
+	}
+
+	/** @return SchemaFlow Real confirmation protocol with the schema grant. */
+	private function flow(): SchemaFlow {
+		$config = (new InMemoryConfig())->mock($this);
+		$grants = InMemoryConfig::policy($config, new InMemoryOAuthStore());
+		$grants->setGrant('alice', 'tables', 'schema', true);
+		$capabilities = $this->createMock(TablesWriteCapabilities::class);
+		$capabilities->method('keys')->willReturn(['tables.native_schema_api']);
+		$capabilities->method('supports')->willReturn(true);
+		$capabilities->method('profile')->willReturn('2.3.2');
+		return new SchemaFlow(new SchemaGateway(), new PlanState($config), $grants, $this->createMock(TablesSessionGuard::class), $capabilities,
+			new CapabilityRegistry([$capabilities], $this->createMock(LoggerInterface::class)));
+	}
+
+	/** @return object Native ColumnService that stores what it receives, as Tables does, and remembers every call. */
+	private function recorder(): object {
+		return $this->scene->columnService = new class($this->scene) {
+			/** @var list<array<string,mixed>> Fields of each native write. */
+			public array $calls = [];
+			/** @param SchemaPreparationScene $scene Native state. */
+			public function __construct(private SchemaPreparationScene $scene) {}
+			/** @param string $uid Actor. @param int $tableId Table. @param int|null $viewId View. @param object $dto Native fields. @param list<int> $views Views. @return SchemaNativeEntity New column. */
+			public function create(string $uid, int $tableId, ?int $viewId, object $dto, array $views): SchemaNativeEntity {
+				return $this->store(30, ['id' => 30, 'tableId' => $tableId, 'type' => $dto->getType(), 'subtype' => $dto->getSubtype()], $uid, $dto);
+			}
+			/** @param int $id Column. @param string $uid Actor. @param object $dto Native fields. @return SchemaNativeEntity Changed column. */
+			public function update(int $id, string $uid, object $dto): SchemaNativeEntity { return $this->store($id, $this->scene->entities['column'][$id]->data, $uid, $dto); }
+			/** @param int $id Column. @param array<string,mixed> $data Stored fields. @param string $uid Actor. @param object $dto Native fields. @return SchemaNativeEntity Stored column. */
+			private function store(int $id, array $data, string $uid, object $dto): SchemaNativeEntity {
+				$settings = $dto->getCustomSettings() === null ? null : json_decode($dto->getCustomSettings(), true);
+				$this->calls[] = ['title' => $dto->getTitle(), 'technicalName' => $dto->getTechnicalName(), 'customSettings' => $settings];
+				$data = ['title' => $dto->getTitle(), 'technicalName' => $dto->getTechnicalName() ?? $data['technicalName'] ?? 'column_' . $id,
+					'customSettings' => $settings === null ? [] : $settings + ['targetSetBy' => $uid]] + $data;
+				return $this->scene->entities['column'][$id] = new SchemaNativeEntity($data);
+			}
+		};
+	}
+}

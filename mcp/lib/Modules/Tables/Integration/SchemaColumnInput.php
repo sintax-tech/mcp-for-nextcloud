@@ -29,7 +29,6 @@ class SchemaColumnInput {
 	 * @return array{dto:object,data:array<string,mixed>,rewrittenFields:list<string>} Validated DTO and final native values.
 	 */
 	public function of(array $changes, ?array $current, string $uid, string $profile): array {
-		if ($current !== null && ($current['type'] ?? '') === 'relation') SchemaRequest::invalid('column_id');
 		foreach ($changes['options'] ?? [] as $option) {
 			if (($option['name'] ?? '') === 'selectionOptions') {
 				if (!is_array($option['value'] ?? null) || !array_is_list($option['value'])) SchemaRequest::invalid('options');
@@ -50,7 +49,9 @@ class SchemaColumnInput {
 			}
 		}
 		$fields = ['title', 'description', 'mandatory', 'customSettings'];
-		foreach (ColumnOptions::TYPE_FIELDS as $type => $names) if ($type !== 'relation') $fields = [...$fields, ...$names];
+		foreach (ColumnOptions::TYPE_FIELDS as $names) $fields = [...$fields, ...$names];
+		// Without the field Tables keeps the current name.
+		if (isset($changes['technicalName'])) $fields[] = 'technicalName';
 		if ($current === null) $fields = [...$fields, 'type', 'subtype'];
 		$native = array_intersect_key($data, array_flip($fields));
 		foreach (['selectionOptions', 'selectionDefault', 'usergroupDefault', 'customSettings'] as $key) {

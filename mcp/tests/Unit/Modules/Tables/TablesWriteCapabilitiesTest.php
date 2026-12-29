@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{ApplicationApi, DeletionApiShape, ShareAccessApi, TablesWriteCapabilities, SchemaApiShape};
+use OCA\Mcp\Modules\Tables\Integration\{ApplicationApi, DeletionApiShape, RelationApiShape, SchemaApiShape, ShareAccessApi, TablesWriteCapabilities};
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -62,12 +62,12 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 				$this->assertSame(['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']], $probe->capabilityReason());
 			}
 			$this->assertSame('tables_version', $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['code']);
-			$older = $this->probe('2.0.0', 35, true, $gone)->capabilityReason();
-			$this->assertSame($tool, ['code' => $older['toolReason'], 'tools' => $older['tools']]);
-			$this->assertSame('tables_application_version', $older['also']['code']);
+			$also = $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['also'];
+			$this->assertSame(['tables_application_version', $tool['code']], array_column($also, 'code'));
+			$this->assertSame($tool, $also[1]);
 		}
 		$this->assertTrue($this->probe('2.6.0', 35)->supports('tables.row_batch_api'), 'the members decide, not the version');
-		$this->assertSame('tables_application_version', $this->probe('2.6.0', 35)->capabilityReason()['also']['code']);
+		$this->assertSame('tables_application_version', $this->probe('2.6.0', 35)->capabilityReason()['also'][0]['code']);
 		$this->assertNull($this->probe('2.5.0', 35)->capabilityReason());
 		$this->assertFalse($this->probe('2.5.0', 35, false)->supports('tables.row_batch_api'));
 		$this->assertNull($this->probe('2.5.0', 35, false, static fn (): bool => false)->capabilityReason());
@@ -82,7 +82,7 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 				$probe = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $missing !== $entry);
 				self::assertFalse($probe->supports($capability));
 				$why = $probe->capabilityReason();
-				self::assertContains($tool, $why['tools'] ?? $why['also']['tools'] ?? []);
+				self::assertContains($tool, array_merge($why['tools'] ?? [], ...array_column($why['also'] ?? [], 'tools')));
 			}
 		}
 		$pin = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/nextcloud-api/tables/tables-2.5.0.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -104,19 +104,22 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			);
 			self::assertSame([
 				'code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => ApplicationApi::TOOLS,
-				'also' => ['code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share']],
+				'also' => [['code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share']],
+					...($version === '2.4.0' ? [] : [['code' => 'tables_relation_version', 'tools' => ['tables_list_relation_targets']]])],
 			], $reasons->all()['tables'], $version);
 		}
 	}
 
-	/** @return void When three capabilities are unavailable, the row batch reason keeps its own tool entry. */
+	/** @return void When three capabilities are unavailable, each hidden group keeps its own reason, and a version that fits is never blamed. */
 	public function testBatchReasonSurvivesWithOtherCapabilityReasons(): void {
 		$probe = $this->probe('2.5.0', 35, true, static fn (array $member): bool => !in_array($member[1], ['@layout', 'getRowsCount'], true));
 		$reason = $probe->capabilityReason();
 		self::assertSame(['schema', 'share'], $reason['operations']);
-		self::assertSame(['tables_list_shares', 'tables_update_share'], $reason['also']['tools']);
-		self::assertSame(['tables_create_rows'], $reason['tools']);
-		self::assertSame('tables_row_batch_api', $reason['toolReason']);
+		self::assertSame([
+			['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']],
+			['code' => 'tables_row_batch_api', 'tools' => ['tables_create_rows']],
+			['code' => 'tables_relation_api', 'tools' => ['tables_list_relation_targets']],
+		], $reason['also']);
 	}
 
 	/** @return void Even exact native signatures are refused when the real probe detects different sources. */
@@ -187,10 +190,33 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			$probe = $this->probe('2.5.0', 35, true, static fn (array $member): bool => $member !== $missing);
 			self::assertFalse($probe->supports(ApplicationApi::KEY), $missing[0] . '::' . $missing[1]);
 			$reason = $probe->capabilityReason();
-			self::assertContains('tables_application_api', [$reason['code'], $reason['also']['code'] ?? null]);
+			self::assertContains('tables_application_api', [$reason['code'], ...array_column($reason['also'] ?? [], 'code')]);
 		}
 	}
 
+	/** @return void Relations need the versions where Tables checks the target, and the member that does it; without them the other tools stay and the tool is named. */
+	public function testRelationsNeedTheNativeTargetCheck(): void {
+		$named = static function (?array $reason): ?string {
+			foreach ([$reason ?? [], ...($reason['also'] ?? [])] as $entry) if (($entry['tools'] ?? []) === ['tables_list_relation_targets']) return $entry['code'];
+			return null;
+		};
+		foreach (['2.2.2' => false, '2.3.1' => false, '2.3.2' => false, '2.4.0' => true, '2.5.0' => true] as $version => $allowed) {
+			$probe = $this->probe($version, 35);
+			$this->assertSame($allowed, $probe->supports(TablesWriteCapabilities::RELATION), $version);
+			$this->assertTrue($probe->supports('tables.native_schema_api'), $version);
+			$this->assertSame($allowed ? null : 'tables_relation_version', $named($probe->capabilityReason()), $version);
+		}
+		$this->assertFalse($this->probe('2.6.0', 35)->supports(TablesWriteCapabilities::RELATION));
+		foreach (RelationApiShape::MEMBERS as $missing) {
+			$probe = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry !== $missing);
+			$this->assertFalse($probe->supports(TablesWriteCapabilities::RELATION), $missing[1]);
+			$this->assertSame('tables_relation_api', $named($probe->capabilityReason()), 'a missing member is not blamed on the version');
+		}
+		$schema = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry[1] !== '@layout')->capabilityReason();
+		$this->assertContains('schema', $schema['operations']);
+		$this->assertSame('tables_relation_api', $named($schema), 'the relation says why even when the schema probe closes');
+		$this->assertNull($named($this->probe('2.0.0', 35)->capabilityReason()), 'an unsupported version already says that the schema tools are gone');
+	}
 	/** @return void Discovery contains probe exceptions and logs once per request. */
 	public function testExceptionAndMissingProbe(): void {
 		$logger = $this->createMock(LoggerInterface::class); $logger->expects($this->once())->method('warning');

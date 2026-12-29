@@ -26,7 +26,7 @@ class SchemaObservation {
 		$a = $p['arguments'];
 		if ($id === null) throw new ToolFailure(SchemaMessages::uncertain());
 		$node = $this->reader->target($p['kind'], $id, $uid, $p['kind'] !== 'table' ? $a['table_id'] : null);
-		return SchemaSnapshot::of(SchemaNativeSnapshot::of($node), $p['kind']);
+		return SchemaSnapshot::of(SchemaNativeSnapshot::of($node), $p['kind'], isset($p['changes']['technicalName']));
 	}
 	/**
 	 * @param array<string,mixed> $p New column intent.

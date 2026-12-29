@@ -53,8 +53,9 @@ final class SchemaToolSchema {
 			}
 			$patch = ['title' => $title, 'description' => $text, 'emoji' => $emoji];
 			if (str_ends_with($action, 'column')) {
-				$patch = ['title' => $title, 'description' => $text, 'mandatory' => $bool, 'options' => ['type' => 'array', 'maxItems' => 20, 'description' => 'Unique {name,value} entries. Each value is checked against the column type; no raw JSON.']];
+				$patch = ['title' => $title, 'description' => $text, 'mandatory' => $bool, 'technical_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200, 'description' => RelationMessages::TECHNICAL_NAME], 'options' => ['type' => 'array', 'maxItems' => 20, 'description' => 'Unique {name,value} entries. Each value is checked against the column type; no raw JSON.']];
 			}
+			if ($action === 'update_column') $patch['relation_label_column_id'] = $id + ['description' => RelationMessages::LABEL];
 			if ($action === 'update_table') $patch['archived'] = $bool;
 			if ($action === 'update_view') $patch += [
 				'columns' => $items + ['items' => $id, 'description' => 'Complete ordered list of unique visible column IDs. Empty clears it. Existing relation references can only be preserved.'],
@@ -69,7 +70,9 @@ final class SchemaToolSchema {
 				$properties += $patch;
 				$required[] = 'title';
 				if ($action === 'create_column') {
-					$properties += ['type' => ['type' => 'string', 'enum' => ['text', 'number', 'selection', 'datetime', 'usergroup']], 'subtype' => ['type' => 'string', 'enum' => ['', 'line', 'long', 'rich', 'link', 'stars', 'progress', 'multi', 'check', 'date', 'time'], 'description' => 'Validated together with type; the empty subtype is explicit.'], 'view_ids' => $items + ['items' => $id, 'description' => 'Unique managed view IDs in this table to include the new column in.']];
+					$properties += ['type' => ['type' => 'string', 'enum' => ['text', 'number', 'selection', 'datetime', 'usergroup', 'relation']], 'subtype' => ['type' => 'string', 'enum' => ['', 'line', 'long', 'rich', 'link', 'stars', 'progress', 'multi', 'check', 'date', 'time'], 'description' => 'Validated together with type; the empty subtype is explicit.'], 'view_ids' => $items + ['items' => $id, 'description' => 'Unique managed view IDs in this table to include the new column in.']];
+					$properties['relation'] = self::object(['target_type' => ['type' => 'string', 'enum' => ['table', 'view']], 'target_id' => $id,
+						'label_column_id' => $id], ['target_type', 'target_id', 'label_column_id']) + ['description' => RelationMessages::RELATION];
 					$required = [...$required, 'type', 'subtype'];
 				}
 			}
@@ -78,15 +81,20 @@ final class SchemaToolSchema {
 		$description = match ($action) {
 			'create_table' => 'Create one empty Tables table using only the custom template. Plan first; no columns or views are created.',
 			'update_table' => 'Update table title, description, emoji or archived state with native manage permission. Plan first; rows are preserved.',
-			'create_column' => 'Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.',
-			'update_column' => 'Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.',
+			'create_column' => 'Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first.',
+			'update_column' => 'Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first.',
 			'create_view' => 'Create one empty view in a managed local table. Plan first; rules are edited in a separate call.',
 			'update_view' => 'Update a managed view and its complete columns, filter groups or sort. Rules can hide rows without deleting them. Relation references are preserved only. Plan first.',
 			'share_node' => 'Share a managed local table or view with an existing user or group and five explicit native permissions. No public links. An identical share is a no-op; different permissions require separate revocation. Plan first.',
 			'unshare_node' => 'Revoke one user/group share of a managed local table or view. Other shares may continue granting access. Plan first.',
 		};
 		return TablesSchema::definition('tables_' . $action, $description, $properties, $sharing ? 'share' : 'schema', $required,
-			str_starts_with($action, 'update_') || $action === 'unshare_node', [$sharing ? 'tables.native_sharing_api' : 'tables.native_schema_api']);
+			str_starts_with($action, 'update_') || $action === 'unshare_node', [$sharing ? 'tables.native_sharing_api' : 'tables.native_schema_api'],
+			match ($action) {
+				'create_column' => ['tables_list_relation_targets' => RelationMessages::CREATE_HINT],
+				'update_column' => ['tables_list_relation_targets' => RelationMessages::UPDATE_HINT],
+				default => [],
+			});
 	}
 
 	/**

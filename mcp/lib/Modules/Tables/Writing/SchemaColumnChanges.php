@@ -19,8 +19,8 @@ final class SchemaColumnChanges {
 	 */
 	public static function of(array $changes, ?array $current, bool $legacyUnlimitedText = false): array {
 		$type = $current['type'] ?? $changes['type'];
-		$subtype = $current['subtype'] ?? $changes['subtype'];
-		$subtypes = ['text' => ['', 'line', 'long', 'rich', 'link'], 'number' => ['', 'stars', 'progress'], 'selection' => ['', 'multi', 'check'], 'datetime' => ['', 'date', 'time'], 'usergroup' => ['']];
+		$subtype = $current !== null ? (string)($current['subtype'] ?? '') : $changes['subtype'];
+		$subtypes = ['text' => ['', 'line', 'long', 'rich', 'link'], 'number' => ['', 'stars', 'progress'], 'selection' => ['', 'multi', 'check'], 'datetime' => ['', 'date', 'time'], 'usergroup' => [''], 'relation' => ['']];
 		if (!in_array($subtype, $subtypes[$type] ?? [], true)) SchemaRequest::invalid('type');
 		$options = $changes['options'] ?? [];
 		unset($changes['options']);

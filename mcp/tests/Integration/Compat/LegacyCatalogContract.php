@@ -44,6 +44,12 @@ final class LegacyCatalogContract {
 	/** Direct share tools added in 1.8.0, under the existing share grant. */
 	public const TABLES_SHARE_TOOLS_1_8_0 = ['tables_list_shares' => 'read', 'tables_update_share' => 'share'];
 
+	/** @var array<string,string> TB-49d (#49) adds listing the targets of a relation column under the existing read operation, which also requires schema; no new grant cell. */
+	public const TABLES_RELATION_TOOLS_1_8_0 = ['tables_list_relation_targets' => 'read'];
+
+	/** @var array<string,list<string>> TB-49d (#49) optional arguments; those of tables_update_column are fields of patch. */
+	public const TABLES_COLUMN_ARGUMENTS_1_8_0 = ['tables_create_column' => ['technical_name', 'relation'], 'tables_update_column' => ['technical_name', 'relation_label_column_id']];
+
 	/** @var list<string> TB-49b (#49) adds this optional argument to tables_list_rows. */
 	public const TABLES_LIST_ROWS_1_8_0 = ['include_total'];
 

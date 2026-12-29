@@ -20,9 +20,10 @@ class SchemaPreparation {
 	 * @param SchemaColumnInput $columns Fused DTO.
 	 * @param SchemaSharePolicy $policy Sharing restrictions.
 	 * @param ShareChanges $shares Pure share intent.
+	 * @param ColumnReferences $references Technical name and relation target of a column.
 	 */
 	public function __construct(private SchemaServices $services, private SchemaTargetReader $reader, private SchemaColumnInput $columns,
-		private SchemaSharePolicy $policy, private ShareChanges $shares) {}
+		private SchemaSharePolicy $policy, private ShareChanges $shares, private ColumnReferences $references) {}
 	/**
 	 * @param string $kind Native entity kind.
 	 * @param int|null $id Existing native target.
@@ -52,7 +53,7 @@ class SchemaPreparation {
 				: $this->reader->target('table', $tableId, $uid);
 			$shared = (string)$table->getOwnership() !== $uid;
 		}
-		$changes = $a['patch'] ?? array_intersect_key($a, array_flip(['title', 'description', 'emoji', 'mandatory', 'type', 'subtype', 'options']));
+		$changes = $a['patch'] ?? array_intersect_key($a, array_flip(['title', 'description', 'emoji', 'mandatory', 'type', 'subtype', 'options', 'technical_name', 'relation']));
 		$p = ['arguments' => $a, 'kind' => $kind, 'id' => $id, 'table' => $table, 'before' => SchemaSnapshot::of($before, $kind),
 			'preserved' => $before, 'changes' => $changes, 'shared' => $shared, 'version' => $this->services->version(), 'profile' => $profile, 'noop' => false];
 		$p['after'] = array_replace($p['before'], $p['changes']);
@@ -67,6 +68,7 @@ class SchemaPreparation {
 	public function column(array $p, bool $create, string $uid): array {
 		$a = $p['arguments'];
 		$before = $p['preserved'] ?? [];
+		$p = $this->references->resolve($p, $create, $uid);
 		$changes = $p['changes'];
 		$profile = $p['profile'];
 		$p['views'] = [];
@@ -77,7 +79,7 @@ class SchemaPreparation {
 		$column = $this->columns->of($changes, $create ? null : $before, $uid, $profile);
 		$p['rewrittenFields'] = $column['rewrittenFields'];
 		$p['dto'] = $column['dto'];
-		$p['changes'] = SchemaSnapshot::of($column['data'], 'column');
+		$p['changes'] = SchemaSnapshot::of($column['data'], 'column', isset($changes['technicalName']));
 		// Technical settings are part of confirmation too, even though they never enter the visible plan.
 		$p['preserved'] = $before;
 		$p['after'] = array_replace($p['before'], $p['changes']);

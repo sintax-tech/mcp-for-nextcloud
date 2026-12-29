@@ -88,6 +88,8 @@
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_share_access_api: t('mcp', 'The installed Tables app does not match the native API for inspecting or updating shares.'),
 				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),
+				tables_relation_api: t('mcp', 'The installed Tables app does not match the native API for relation columns.'),
+				tables_relation_version: t('mcp', 'Relation columns need Tables 2.4.0 or 2.5.0, which check the access to the related table.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing and deletion tools in MCP for Cloud.'),
 				forms_clone_version: t('mcp', 'Forms duplication is available on Forms 5.5.2.'),
 				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),

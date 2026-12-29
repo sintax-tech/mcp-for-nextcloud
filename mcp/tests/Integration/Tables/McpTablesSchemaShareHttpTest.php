@@ -116,6 +116,14 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 			self::assertSame($id, $nativeView['tableId']);
 			self::assertSame('HTTP view', $nativeView['title']);
 			Tables240HttpProof::run($client, $native, $id, $column['id'], $view['id']);
+			// On a table of its own: the rest of this test counts the columns of the first one.
+			$policy->setGrant($uid, 'tables', 'create', true);
+			$related = $this->apply($client, 'tables_create_table', ['title' => 'HTTP relation proof'])['observed']['id'];
+			try {
+				TablesRelationHttpProof::run($client, $native, $related);
+			} finally {
+				$native->api('DELETE', "tables/$related");
+			}
 
 			$shareArgs = ['node_type' => 'table', 'node_id' => $id,
 				'recipient' => ['type' => 'user', 'id' => WriteCellScene::READER],

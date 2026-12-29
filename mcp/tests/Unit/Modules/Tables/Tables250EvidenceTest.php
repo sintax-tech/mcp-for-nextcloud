@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
 use OCA\Mcp\Modules\Tables\Integration\DeletionApiShape;
+use OCA\Mcp\Modules\Tables\Integration\RelationApiShape;
 use OCA\Mcp\Modules\Tables\Integration\SchemaApiShape;
 use OCA\Mcp\Modules\Tables\Integration\SchemaVersionFamily;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
@@ -59,11 +60,11 @@ final class Tables250EvidenceTest extends TestCase {
 		}
 	}
 
-	/** @return void The calls of the deletions and of the total, their files and their signatures are the ones read in the 2.4.0 and 2.5.0 releases. */
-	public function testPinnedSourceHasTheDeletionCalls(): void {
+	/** @return void The calls of the deletions, of the relations and of the total, their files and their signatures are the ones read in the 2.4.0 and 2.5.0 releases. */
+	public function testPinnedSourceHasTheDeletionAndRelationCalls(): void {
 		$reference = self::fixture('tables-2.4.0');
 		$release = self::fixture('tables-2.5.0');
-		foreach ([...DeletionApiShape::MEMBERS, ...TablesWriteCapabilities::TOTAL_MEMBERS] as [$class, $method, $parameters]) {
+		foreach ([...DeletionApiShape::MEMBERS, ...RelationApiShape::MEMBERS, ...TablesWriteCapabilities::TOTAL_MEMBERS] as [$class, $method, $parameters]) {
 			$names = array_map(static fn (array $parameter): string => $parameter['name'] . ($parameter['optional'] ? '?' : ''), $parameters);
 			foreach ([$reference['surfaces'][$class], array_replace($reference['surfaces'][$class], $release['surfaceChanges'][$class] ?? [])] as $surface) {
 				self::assertSame($names, $surface['methods'][$method], $class . '::' . $method);
@@ -95,7 +96,8 @@ final class Tables250EvidenceTest extends TestCase {
 			$logger->expects(self::once())->method('warning');
 			$probe = new TablesWriteCapabilities($apps, $logger, 35, static fn (array $member): bool => $member[1] !== $missing);
 			self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['schema', 'share'],
-			'also' => ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']]], $probe->capabilityReason());
+			'also' => [['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']],
+				['code' => 'tables_relation_api', 'tools' => ['tables_list_relation_targets']]]], $probe->capabilityReason());
 			self::assertFalse($probe->supports('tables.native_schema_api'), $missing);
 			self::assertFalse($probe->supports('tables.native_sharing_api'), $missing);
 		}
@@ -118,7 +120,7 @@ final class Tables250EvidenceTest extends TestCase {
 		});
 		self::assertTrue($probe->supports('tables.native_schema_api'));
 		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share', 'delete'],
-			'also' => ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']]], $probe->capabilityReason());
+			'also' => [['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']]]], $probe->capabilityReason());
 	}
 
 	/**

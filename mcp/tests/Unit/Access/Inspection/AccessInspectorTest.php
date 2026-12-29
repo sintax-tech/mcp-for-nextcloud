@@ -124,7 +124,7 @@ final class AccessInspectorTest extends TestCase {
 			'version' => '2.5.1',
 			'supportedVersions' => ['2.2.2', '2.3.1', '2.3.2', '2.4.0', '2.5.0'],
 			'operations' => ['schema', 'share', 'delete', 'apps'],
-			'also' => ['code' => 'tables_application_version', 'tools' => \OCA\Mcp\Modules\Tables\Integration\ApplicationApi::TOOLS],
+			'also' => [['code' => 'tables_application_version', 'tools' => \OCA\Mcp\Modules\Tables\Integration\ApplicationApi::TOOLS]],
 		], $data['capabilityReasons']['tables']);
 		$rows = $this->effective();
 		foreach (['schema', 'share', 'delete', 'apps'] as $operation) {

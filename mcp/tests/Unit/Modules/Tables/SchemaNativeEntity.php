@@ -17,6 +17,16 @@ final class SchemaNativeEntity {
 	public function getTableId(): int { return $this->data['tableId'] ?? $this->data['id']; }
 	/** @return string Owner. */
 	public function getOwnership(): string { return $this->data['ownership'] ?? 'alice'; }
+	/** @return string Title. */
+	public function getTitle(): string { return $this->data['title'] ?? ''; }
+	/** @return string|null Saved filter. */
+	public function getFilter(): ?string { return null; }
+	/** @return string|null Saved sort. */
+	public function getSort(): ?string { return null; }
+	/** @return array Decoded filter. */
+	public function getFilterArray(): array { return []; }
+	/** @return array Decoded sort. */
+	public function getSortArray(): array { return []; }
 	/** @return bool Local node. */
 	public function isFederated(): bool { return false; }
 	/** @return array<string,mixed> Native snapshot. */

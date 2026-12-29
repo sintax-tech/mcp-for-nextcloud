@@ -510,7 +510,8 @@ test('Tables without the list of rows names that tool, alone or beside the reaso
 	const operations = ['read', 'create', 'schema'].map((operation) => row('tables', operation, operation !== 'schema', operation === 'schema' ? 'tables_version' : null, 'default'))
 	const missing = { code: 'tables_row_batch_api', tools: ['tables_create_rows'] }
 	const schema = { code: 'tables_version', version: '2.0.0', supportedVersions: ['2.5.0'], operations: ['schema'] }
-	for (const [reason, both] of [[{ ...missing, operations: [] }, false], [{ ...schema, also: missing }, true]]) {
+	const relation = { code: 'tables_relation_api', tools: ['tables_list_relation_targets'] }
+	for (const [reason, both, two] of [[{ ...missing, operations: [] }, false], [{ ...schema, also: missing }, true], [{ ...missing, operations: [], also: [relation] }, false, true]]) {
 		const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons: { tables: reason } }] : undefined)
 		ui.ids['mcp-inspector-user'].value = 'alice'
 		await ui.submit('mcp-inspector-form')
@@ -518,6 +519,7 @@ test('Tables without the list of rows names that tool, alone or beside the reaso
 		const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module').textContent
 		assert.match(summary, /Unavailable tools: tables_create_rows\. The installed Tables app does not provide what creating a list of rows needs\./)
 		assert.equal(summary.includes('Unavailable operations: '), both, summary)
+		assert.equal(/Unavailable tools: tables_list_relation_targets\. Relation columns need Tables 2\.4\.0 or 2\.5\.0/.test(summary), two === true, summary)
 	}
 })
 

@@ -390,8 +390,8 @@ test('S12: the open drawer sits right under the Nextcloud header, even when the 
 
 test('Forms presets render their explicit names in the inspector consumer', async () => {
 	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read and write forms and read responses']]) {
-		const operations = ['read', 'results', 'create', 'edit'].map((operation) => {
-			const allowed = operation !== 'results' || results
+		const operations = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => {
+			const allowed = !['results', 'settings'].includes(operation) || results
 			return row('forms', operation, allowed, allowed ? null : 'grant', 'default')
 		})
 		const ui = await inspected(operations)
@@ -450,7 +450,7 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 
 for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
 	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share'] },
-	{ module: 'forms', label: 'Forms', fullLevel: 'Read and write forms and read responses', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit'] },
+	{ module: 'forms', label: 'Forms', fullLevel: 'Read and write forms and read responses', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings'] },
 ]) {
 	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {
 		test(`partial ${label} compatibility keeps the ${level} level and identifies the affected operations`, async () => {
@@ -468,7 +468,7 @@ for (const { module, label, fullLevel, version, supported, unaffected, affected 
 			const access = ui.ids['mcp-inspector-access']
 			const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module')
 			assert.ok(summary.textContent.startsWith(`${label} ${level} `), summary.textContent)
-			assert.ok(summary.textContent.includes(`Unavailable operations: ${affected.join(', ')}. ${label} ${version}`), summary.textContent)
+			assert.ok(summary.textContent.includes(`Unavailable operations: ${affected.map((operation) => operation === 'settings' ? 'manage form settings' : operation).join(', ')}. ${label} ${version}`), summary.textContent)
 			assert.ok(summary.textContent.includes(`Supported versions: ${supported}`), summary.textContent)
 			const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
 			for (const [result, reason] of rows.slice(0, unaffected.length)) {

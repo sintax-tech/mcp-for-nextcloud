@@ -28,7 +28,7 @@ final class StructureCapabilitiesTest extends TestCase {
 		foreach (array_keys(\OCA\Mcp\Modules\Forms\FormsVersionProfiles::PROFILES) as $version) {
 			self::assertTrue($this->probe($version)->supports(StructureCapabilities::KEY), $version);
 		}
-		self::assertSame([StructureCapabilities::KEY], $this->probe('5.4.1')->keys());
+		self::assertSame([StructureCapabilities::KEY, StructureCapabilities::SETTINGS], $this->probe('5.4.1')->keys());
 		self::assertFalse($this->probe('5.4.1')->supports('forms.other'));
 	}
 
@@ -51,6 +51,16 @@ final class StructureCapabilitiesTest extends TestCase {
 		$probe = $this->probe('5.5.2', 35, true, static fn (string $class, string $member): bool => $member !== 'reorderOptions', $logger);
 		self::assertFalse($probe->supports(StructureCapabilities::KEY));
 		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit']], $probe->capabilityReason());
+	}
+
+	/** The inspector reports an unavailable native update API for settings alone. */
+	public function testMissingFormUpdateHidesSettingsOnly(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('warning')->with('The Forms app compatibility could not be confirmed.', ['operations' => ['settings']]);
+		$probe = $this->probe('5.5.2', 35, true, static fn (string $class, string $member): bool => $member !== 'updateForm', $logger);
+		self::assertTrue($probe->supports(StructureCapabilities::KEY));
+		self::assertFalse($probe->supports(StructureCapabilities::SETTINGS));
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['settings']], $probe->capabilityReason());
 	}
 
 	/** Each missing native member alone turns the probe off; an exception propagates to the registry, which fails closed. @return void */

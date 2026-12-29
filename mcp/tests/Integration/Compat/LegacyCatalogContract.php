@@ -37,6 +37,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> CT-8X (#82) adds converting a phone number to E.164 under the existing read operation; no new grant cell. */
 	public const CONTACTS_PHONE_TOOLS_1_8_0 = ['contacts_format_phone' => 'read'];
 
+	/** @var array<string,string> FM-48c form settings additions. */
+	public const FORMS_TOOLS_1_8_0 = ['forms_configure' => 'settings', 'forms_set_state' => 'settings', 'forms_set_confirmation_email' => 'settings'];
+
 	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */
 	public const CONTACTS_FIELDS_1_8_0 = ['addresses', 'birthday', 'structured_name'];
 
@@ -58,7 +61,7 @@ final class LegacyCatalogContract {
 		$expected += [
 			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
 			'tables' => ['read', 'create', 'edit', 'schema', 'share'],
-			'forms' => ['read', 'results', 'create', 'edit'],
+			'forms' => ['read', 'results', 'create', 'edit', 'settings'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
 			'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
@@ -87,7 +90,7 @@ final class LegacyCatalogContract {
 				foreach ([
 					'mail' => ['read' => false, 'read_attachments' => false, 'save_attachments' => false, 'flags' => false, 'move' => false, 'draft' => false, 'send' => false],
 					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false],
-					'forms' => ['read' => true, 'results' => false, 'create' => false, 'edit' => false],
+					'forms' => ['read' => true, 'results' => false, 'create' => false, 'edit' => false, 'settings' => false],
 					'polls' => ['read' => true, 'results' => false, 'links' => false, 'create' => false, 'configure' => false, 'options' => false, 'options.remove' => false, 'share' => false, 'invite' => false],
 					'collectives' => ['read' => true, 'create' => false, 'edit' => false, 'move' => false, 'collective.create' => false, 'members' => false],
 				] as $module => $defaults) {

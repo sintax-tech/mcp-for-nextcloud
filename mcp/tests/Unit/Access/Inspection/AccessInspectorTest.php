@@ -140,11 +140,11 @@ final class AccessInspectorTest extends TestCase {
 		$apps->method('getAppVersion')->willReturnCallback(static function () use (&$version): string { return $version; });
 		$apps->method('isEnabledForAnyone')->willReturn(true);
 		$hasStructureApi = true;
-		$probe = new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static function () use (&$hasStructureApi): bool {
-			return $hasStructureApi;
+		$probe = new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static function (string $class, string $member) use (&$hasStructureApi): bool {
+			return $hasStructureApi || $member !== 'reorderQuestions';
 		});
 		$this->inspector = $this->inspector(forms: $probe);
-		foreach (['read', 'results', 'create', 'edit'] as $operation) {
+		foreach (['read', 'results', 'create', 'edit', 'settings'] as $operation) {
 			$this->fx->config->user['alice']['mcp']['grant_forms_' . $operation] = '1';
 		}
 
@@ -153,11 +153,11 @@ final class AccessInspectorTest extends TestCase {
 			'code' => 'forms_version',
 			'version' => '5.5.3',
 			'supportedVersions' => ['5.3.0', '5.3.7', '5.4.0', '5.4.1', '5.4.2', '5.4.3', '5.4.4', '5.4.5', '5.4.6', '5.5.0', '5.5.1', '5.5.2'],
-			'operations' => ['create', 'edit'],
+			'operations' => ['create', 'edit', 'settings'],
 		], $data['capabilityReasons']['forms']);
 		self::assertFalse($probe->supports(StructureCapabilities::KEY));
 		$rows = $this->effective();
-		foreach (['create', 'edit'] as $operation) {
+		foreach (['create', 'edit', 'settings'] as $operation) {
 			self::assertFalse($rows['forms.' . $operation]['allowed']);
 			self::assertSame('forms_version', $rows['forms.' . $operation]['blockingGate']);
 		}
@@ -174,7 +174,7 @@ final class AccessInspectorTest extends TestCase {
 		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit']], $data['capabilityReasons']['forms']);
 		$rows = $this->effective();
 		self::assertSame('forms_capability_unknown', $rows['forms.edit']['blockingGate']);
-		foreach (['read', 'results', 'create'] as $operation) {
+		foreach (['read', 'results', 'create', 'settings'] as $operation) {
 			self::assertTrue($rows['forms.' . $operation]['allowed']);
 		}
 	}

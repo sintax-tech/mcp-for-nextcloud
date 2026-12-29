@@ -477,3 +477,20 @@ releases declare Nextcloud 33–35.
 
 The seven pins share the 5.4.2 constructor, title synchronization and
 question-type refusal behavior. Any later release needs its own source evidence.
+
+### Forms settings proof
+
+`McpFormsSettingsTest` uses native OCS and MCP on the existing Forms cells
+to verify an editor's deadline change, the owner-only archive transition,
+submission refusal and reopening, and survival of an actual upload after renaming.
+The Forms 5.4.x cells also exercise refusal of an opening date.
+
+The optional confirmation-email example needs the disposable NC35 container
+on an internal Docker network with the test-only `forms/smtp-sink.php` running
+on port 2525 in a sibling container. Mount the cell's tools directory as
+`/capture` in the sink and create an empty `fm48c-mail.log` before testing.
+Point the disposable Nextcloud SMTP transport at the sink on that network and
+enable Forms confirmation email. Pass `MCP_IT_FORMS_SMTP_CAPTURE=1` to PHPUnit
+inside the server. The sink has no relay and accepts only `receipt@example.test`.
+The test verifies the settings update queues nothing, submits a synthetic
+response, then starts only its native confirmation job and checks the capture.

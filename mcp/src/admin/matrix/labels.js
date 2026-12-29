@@ -45,6 +45,7 @@
 				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
 				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
+				settings: t('mcp', 'manage form settings'),
 				'collective.create': t('mcp', 'create collectives'),
 				members: t('mcp', 'manage members'),
 				edit: t('mcp', 'edit'),

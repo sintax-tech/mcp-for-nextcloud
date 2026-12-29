@@ -25,6 +25,19 @@ use Psr\Log\LoggerInterface;
 final class StructureCapabilities implements CapabilityProbe, FormsAvailability {
 	/** Capability key the seven structure tools require. */
 	public const KEY = 'forms.native_structure_api';
+	/** Native form-level settings surface. */
+	public const SETTINGS = 'forms.native_settings_api';
+	private const SETTINGS_MEMBERS = [
+		'OCA\\Forms\\Controller\\ApiController' => ['__construct', 'updateForm'],
+		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'isFormArchived', 'getPermissions', 'getShares'],
+		'OCA\\Forms\\Service\\ConfigService' => ['__construct', 'getAllowConfirmationEmail'],
+		'OCA\\Forms\\Service\\SubmissionService' => ['__construct'],
+		'OCA\\Forms\\Service\\ConfirmationEmailService' => ['validateRecipientQuestionId'],
+		'OCA\\Forms\\Db\\SubmissionMapper' => ['countSubmissions'],
+	];
+	private const UPLOAD_MEMBERS = [
+		'OCA\\Forms\\Helper\\FilePathHelper' => ['getAllFormFoldersById', 'getFormsFolder', 'getFormUploadedFilesFolderPath'],
+	];
 	/** Native members the structure flow calls, by class. */
 	private const MEMBERS = [
 		'OCA\\Forms\\Controller\\ApiController' => ['newQuestion', 'reorderQuestions', 'newOption', 'reorderOptions', 'deleteQuestion', 'deleteOption', 'updateQuestion'],
@@ -45,7 +58,7 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
-		$operations = ['create', 'edit'];
+		$operations = ['create', 'edit', 'settings'];
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'forms')) {
 				return null;
@@ -56,7 +69,14 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 				return null;
 			}
 			if (FormsVersionProfiles::supportsServer($version, $major)) {
-				return $this->matchesNativeShape() ? null : $this->unknownReason(['edit']);
+				$missing = [];
+				if (!$this->matchesNativeShape()) {
+					$missing[] = 'edit';
+				}
+				if (!$this->matchesSettingsShape($version)) {
+					$missing[] = 'settings';
+				}
+				return $missing === [] ? null : $this->unknownReason($missing);
 			}
 			return [
 				'code' => 'forms_version',
@@ -93,12 +113,12 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return [self::KEY];
+		return [self::KEY, self::SETTINGS];
 	}
 
 	/** {@inheritDoc} */
 	public function supports(string $key): bool {
-		if ($key !== self::KEY) {
+		if (!in_array($key, $this->keys(), true)) {
 			return false;
 		}
 		$version = (string)$this->apps->getAppVersion('forms');
@@ -106,20 +126,31 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 		if (!FormsVersionProfiles::supportsServer($version, $major) || !AppEnablement::forAnyone($this->apps, 'forms')) {
 			return false;
 		}
-		return $this->matchesNativeShape();
+		return $key === self::SETTINGS ? $this->matchesSettingsShape($version) : $this->matchesNativeShape();
 	}
 
 	/** @return bool Whether the installed app exposes every required structure member. */
 	private function matchesNativeShape(): bool {
+		return $this->hasMembers(self::MEMBERS + ['OCA\\Forms\\Constants' => ['ANSWER_TYPES']]);
+	}
+
+	/** @return bool Whether the installed release can update form settings and inspect its native upload folder. */
+	private function matchesSettingsShape(string $version): bool {
+		$uploads = FormsVersionProfiles::get($version)['titleFolderSync'];
+		return $this->hasMembers(self::SETTINGS_MEMBERS + ($uploads ? self::UPLOAD_MEMBERS : []));
+	}
+
+	/** @param array<string,list<string>> $surface Members of the requested native API. */
+	private function hasMembers(array $surface): bool {
 		$probe = $this->nativeProbe ?? static fn (string $class, string $member): bool => $member === 'ANSWER_TYPES'
 			? defined($class . '::' . $member) : method_exists($class, $member);
-		foreach (self::MEMBERS as $class => $members) {
+		foreach ($surface as $class => $members) {
 			foreach ($members as $member) {
 				if (!$probe($class, $member)) {
 					return false;
 				}
 			}
 		}
-		return $probe('OCA\\Forms\\Constants', 'ANSWER_TYPES');
+		return true;
 	}
 }

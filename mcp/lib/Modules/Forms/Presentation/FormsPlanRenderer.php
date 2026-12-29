@@ -19,6 +19,7 @@ final class FormsPlanRenderer {
 			'forms_update_question', 'forms_update_option' => (new \OCA\Mcp\Modules\Forms\Presentation\EditPlanRenderer())->render($plan),
 			'forms_add_question', 'forms_reorder_questions', 'forms_add_option', 'forms_reorder_options', 'forms_delete_question',
 			'forms_delete_option', 'forms_change_question_type' => (new StructurePlanRenderer())->render($plan),
+			'forms_configure', 'forms_set_state', 'forms_set_confirmation_email' => SettingsPlan::render($plan),
 			default => (new \OCA\Mcp\Modules\Forms\Presentation\CreateFormPlanRenderer())->render($plan),
 		};
 	}

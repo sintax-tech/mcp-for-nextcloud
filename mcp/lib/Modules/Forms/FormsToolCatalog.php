@@ -25,6 +25,9 @@ final class FormsToolCatalog {
 		Tools\DeleteQuestion::class,
 		Tools\DeleteOption::class,
 		Tools\ChangeQuestionType::class,
+		Tools\ConfigureForm::class,
+		Tools\SetFormState::class,
+		Tools\SetConfirmationEmail::class,
 	];
 
 	/** Prevents construction of the ordered catalog. */

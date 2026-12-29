@@ -33,6 +33,9 @@ use OCA\Mcp\Modules\Forms\Editing\EditWriter;
 use OCA\Mcp\Modules\Forms\Editing\EditQuestionHandler;
 use OCA\Mcp\Modules\Forms\Editing\EditOptionHandler;
 use PHPUnit\Framework\TestCase;
+use OCA\Mcp\Tests\Unit\Modules\Forms\SettingsHarness;
+
+require_once __DIR__ . '/../../../Modules/Forms/SettingsHarness.php';
 
 /** Exercises the actual module's preview and renderer through the common readability contract. */
 final class AllFormsPlanContract extends TestCase {
@@ -61,10 +64,15 @@ final class AllFormsPlanContract extends TestCase {
 		$module = \OCA\Mcp\Tests\Unit\Tools\Forms\FormsTestModule::build((new \ReflectionClass(ListFormsHandler::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(ReadFormHandler::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(ListSubmissionsHandler::class))->newInstanceWithoutConstructor(), (new \ReflectionClass(ReadSubmissionHandler::class))->newInstanceWithoutConstructor(), new CreateFormHandler($flow), new EditQuestionHandler($edits), new EditOptionHandler($edits));
 		$args = ['title' => 'New form', 'description' => 'Description', 'questions' => [['type' => 'short', 'text' => 'Email', 'validation' => 'email'], ['type' => 'dropdown', 'text' => 'Choice', 'options' => ['A', str_repeat('z', 1024)]]]];
 		$plan = $module->preview('forms_create_form', $args, 'alice');
+		$settings = (new SettingsHarness())->flow($this, new PlanState((new InMemoryConfig())->mock($this)));
+		$settingsPlans = [];
+		foreach (SettingsHarness::arguments() as $tool => $arguments) {
+			$settingsPlans[$tool] = $settings->preview($tool, $arguments, 'alice');
+		}
 		$this->assertEveryWriteToolHasAReadablePlan($module, ['forms_create_form' => $plan,
 			'forms_update_question' => $module->preview('forms_update_question', ['form_id'=>1,'question_id'=>2,'changes'=>['text'=>str_repeat('q',2048)]], 'alice'),
 			'forms_update_option' => $module->preview('forms_update_option', ['form_id'=>1,'question_id'=>2,'option_id'=>3,'changes'=>['text'=>str_repeat('o',1024)]], 'alice')]
-			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this));
+			+ \OCA\Mcp\Tests\Unit\Modules\Forms\StructurePlans::all($this) + $settingsPlans);
 		self::assertStringContainsString(str_repeat('z', 1024), $module->renderPlan('forms_create_form', $plan));
 		self::assertSame(CreateFormRequest::of($args), $plan['after']);
 	}

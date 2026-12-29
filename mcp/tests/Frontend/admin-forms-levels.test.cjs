@@ -40,18 +40,18 @@ function formsOperations() {
 test('Forms writing never implicitly grants response reading', () => {
 	const Levels = levels()
 	const operations = formsOperations()
-	assert.deepEqual(operations, ['read', 'results', 'create', 'edit'])
+	assert.deepEqual(operations, ['read', 'results', 'create', 'edit', 'settings'])
 	assert.deepEqual(plain(Levels.levels('forms', operations)), ['none', 'read', 'forms_write', 'forms_write_results'])
 	assert.deepEqual(plain(Levels.operationsFor('forms', operations, 'read')), ['read'])
 	assert.deepEqual(plain(Levels.operationsFor('forms', operations, 'forms_write')), ['read', 'create', 'edit'])
 	assert.deepEqual(plain(Levels.operationsFor('forms', operations, 'forms_write_results')), operations)
-	const prior = { read: true, results: false, create: true, edit: true }
+	const prior = { read: true, results: false, create: true, edit: true, settings: false }
 	const copy = plain(prior)
 	assert.equal(Levels.levelOf('forms', operations, prior), 'forms_write')
 	assert.deepEqual(prior, copy, 'rendering never rewrites a stored policy')
-	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: false, edit: false }), 'custom', 'responses alone remains granular')
-	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: true, edit: true }), 'forms_write_results', 'old Full values are retained with an explicit name')
-	assert.equal(Levels.levelOf('forms', operations, { read: true, results: false, create: false, edit: false }), 'read', 'old/default read remains read')
+	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: false, edit: false, settings: false }), 'custom', 'responses alone remains granular')
+	assert.equal(Levels.levelOf('forms', operations, { read: true, results: true, create: true, edit: true, settings: false }), 'custom', 'old Full does not imply the settings grant')
+	assert.equal(Levels.levelOf('forms', operations, { read: true, results: false, create: false, edit: false, settings: false }), 'read', 'old/default read remains read')
 })
 
 test('every module label map names Forms', () => {
@@ -65,7 +65,7 @@ test('every module label map names Forms', () => {
  * @return {object} Public planner and its synthetic user.
  */
 function planner() {
-	const user = { uid: 'alice', grants: { forms: { read: true, results: false, create: false, edit: false } } }
+	const user = { uid: 'alice', grants: { forms: { read: true, results: false, create: false, edit: false, settings: false } } }
 	const document = { getElementById: () => ({ addEventListener() {} }), addEventListener() {} }
 	const context = { document, t: (app, text) => text }
 	context.window = { McpAdminMatrix: { data: () => ({ catalog: { forms: formsOperations() } }) }, addEventListener() {} }
@@ -82,7 +82,9 @@ test('popover commands grant writes without results and grant results only when 
 		{ uid: 'alice', module: 'forms', operation: 'edit', state: 'allow' },
 	])
 	assert.deepEqual(plain(api.planOperation(user, 'forms', 'results', 'allow')), [{ uid: 'alice', module: 'forms', operation: 'results', state: 'allow' }])
-	assert.ok(plain(api.planLevel(user, 'forms', 'forms_write_results', null)).some((command) => command.operation === 'results' && command.state === 'allow'))
+	const full = plain(api.planLevel(user, 'forms', 'forms_write_results', null))
+	assert.ok(full.some((command) => command.operation === 'results' && command.state === 'allow'))
+	assert.ok(full.some((command) => command.operation === 'settings' && command.state === 'allow'))
 })
 
 test('results labels use translation in all admin paths and combined presets have explicit names', () => {

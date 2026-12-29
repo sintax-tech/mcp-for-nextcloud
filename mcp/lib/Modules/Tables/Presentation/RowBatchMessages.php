@@ -22,13 +22,13 @@ final class RowBatchMessages {
 		. 'written and a new plan comes back, so repeating an approved list does not add its rows twice.';
 
 	/** Description of the rows argument. */
-	public const ROWS = 'The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the '
-		. 'import of the Tables app for a file.';
+	public const ROWS = 'The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls. '
+		. 'For the rows of a CSV or XLSX file, use tables_import_file if it is available, or the import of the Tables app.';
 
 	/** Guide note of the batch. */
 	public const GUIDE_NOTE = 'For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: '
-		. 'one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or spreadsheet file, use the import '
-		. 'of the Tables app instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table '
+		. 'one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or XLSX file, use tables_import_file if it '
+		. 'is available, or the import of the Tables app, instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table '
 		. 'and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.';
 
 	/** Static helper only; never instantiated. */

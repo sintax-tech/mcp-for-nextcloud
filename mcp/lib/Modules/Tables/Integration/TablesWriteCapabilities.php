@@ -18,10 +18,13 @@ use Throwable;
 /** Evidence-bounded version families plus complete consumed API introspection. */
 class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** @var array<string,string> Map each probed API to its grant operation. */
-	private const OPERATIONS = ['tables.native_schema_api' => 'schema', 'tables.native_sharing_api' => 'share', self::DELETION => 'delete'];
+	private const OPERATIONS = ['tables.native_schema_api' => 'schema', 'tables.native_sharing_api' => 'share', self::DELETION => 'delete', self::IMPORT => 'import_file'];
 
 	/** Capability of tables_delete_row and tables_delete_view. */
 	public const DELETION = 'tables.native_deletion_api';
+
+	/** Capability of tables_import_file. */
+	public const IMPORT = 'tables.native_import_api';
 
 	/** Capability of tables_create_rows: the native count and the validators a list needs before its first write. */
 	public const ROW_BATCH = 'tables.row_batch_api';
@@ -139,7 +142,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 		return ['code' => $code, 'operations' => ['apps'], 'tools' => ApplicationApi::TOOLS];
 	}
 
-	/** @return array<string, mixed>|null Why schema, sharing or deletion tools are unavailable, or null. */
+	/** @return array<string, mixed>|null Why schema, sharing, deletion or import tools are unavailable, or null. */
 	private function operationsReason(): ?array {
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'tables')) return null;
@@ -162,6 +165,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 		$unconfirmed = [];
 		$error = null;
 		foreach (self::OPERATIONS as $key => $operation) {
+			if ($key === self::IMPORT && $profile !== ImportApiShape::PROFILE) continue;
 			try {
 				if ($this->matchesProfile($key, $profile)) continue;
 			} catch (Throwable $failure) {
@@ -169,7 +173,11 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 			}
 			$unconfirmed[] = $operation;
 		}
-		return $unconfirmed === [] ? null : $this->unknownReason($unconfirmed, $error);
+		if ($unconfirmed !== []) return $this->unknownReason($unconfirmed, $error);
+		return $profile === ImportApiShape::PROFILE ? null : [
+			'code' => 'tables_import_version', 'version' => $version, 'operations' => ['import_file'],
+			'supportedVersions' => array_values(array_filter(SchemaVersionFamily::supportedVersions($major), static fn (string $known): bool => SchemaVersionFamily::of($known, $major) === ImportApiShape::PROFILE)),
+		];
 	}
 
 	/**
@@ -222,6 +230,8 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	private function matchesProfile(string $key, string $profile): bool {
 		if ($key === self::DELETION) return $this->hasAll(DeletionApiShape::MEMBERS);
+		if ($key === self::IMPORT) return $profile === ImportApiShape::PROFILE
+			&& ($this->probe !== null || ImportSources::pinned()) && $this->hasAll(ImportApiShape::MEMBERS);
 		$members = SchemaApiShape::members($profile);
 		if ($members === []) return false;
 		foreach ($members as $entry) {

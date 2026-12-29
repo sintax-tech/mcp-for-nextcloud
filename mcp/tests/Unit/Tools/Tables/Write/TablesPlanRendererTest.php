@@ -12,6 +12,7 @@ use OCA\Mcp\Tests\Unit\Tools\AssertsReadablePlans;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\CreateRowsRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\DeletionRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\FakeTablesWriteApp;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\ImportRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesHandlers;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesScene;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesWriteWiring;
@@ -44,7 +45,7 @@ final class TablesPlanRendererTest extends TestCase {
 		$module = $this->module(WriteScene::app());
 		$writes = array_values(array_column(array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::isWrite($definition)), 'name'));
 		$schema = \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this);
-		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_slice(array_keys($schema), 0, -1), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_update_share', ...ApplicationSchema::WRITES], $writes);
+		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_slice(array_keys($schema), 0, -1), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_update_share', ...ApplicationSchema::WRITES, 'tables_import_file'], $writes);
 		$apps = (new ApplicationHarness())->module($this, new PlanState((new InMemoryConfig())->mock($this)));
 		$appPlans = [
 			ApplicationSchema::CREATE => $apps->preview(ApplicationSchema::CREATE, ['name' => 'New'], 'alice'),
@@ -79,8 +80,10 @@ final class TablesPlanRendererTest extends TestCase {
 	private function module(FakeTablesWriteApp $app): TablesModule {
 		$base = TablesHandlers::module($this, TablesScene::app());
 		$rows = CreateRowsRig::of($this, $app);
+		$import = ImportRig::of($this, $app);
+		$import->files = ['/Gamma.csv' => "Title\nGamma\n", '/Hostile.csv' => self::HOSTILE . "\n" . self::HOSTILE . "\n"];
 		$property = static fn (string $name): object => TablesTestModule::handler($base, $name);
-		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'), ...TablesWriteWiring::handlers($this, $app, 'alice'), ...[$rows->handler, $rows->preview], ...DeletionRig::of($this, $app)->services());
+		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'), ...TablesWriteWiring::handlers($this, $app, 'alice'), ...[$rows->handler, $rows->preview, $import->handler, $import->preview], ...DeletionRig::of($this, $app)->services());
 	}
 
 	/**
@@ -96,6 +99,7 @@ final class TablesPlanRendererTest extends TestCase {
 			'tables_update_row' => $module->preview('tables_update_row', ['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 11, 'value' => $value]]], 'alice'),
 			'tables_delete_row' => $module->preview('tables_delete_row', ['table_id' => 1, 'row_id' => 5], 'alice'),
 			'tables_delete_view' => $module->preview('tables_delete_view', ['view_id' => 41], 'alice'),
+			'tables_import_file' => $module->preview('tables_import_file', ['table_id' => 1, 'path' => $value === 'Gamma' ? '/Gamma.csv' : '/Hostile.csv'], 'alice'),
 			'tables_create_rows' => $module->preview('tables_create_rows', ['table_id' => 1, 'rows' => [['cells' => [['column_id' => 11, 'value' => $value]]], ['cells' => [['column_id' => 11, 'value' => 'Delta']]]]], 'alice'),
 		];
 	}

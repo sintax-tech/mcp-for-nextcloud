@@ -14,9 +14,11 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Tables\Checking\{TableParents, TableReferences, TableScope, ViewCandidates};
 use OCA\Mcp\Modules\Tables\Creation as Create;
+use OCA\Mcp\Modules\Tables\Importing as Import;
 use OCA\Mcp\Modules\Tables\Integration as Native;
 use OCA\Mcp\Modules\Tables\Reading as Read;
 use OCA\Mcp\Modules\Tables\Writing as Write;
+use OCA\Mcp\Platform\FileAccess\AttachmentFiles;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
@@ -70,6 +72,13 @@ final class TablesRegistration implements ModuleRegistration {
 			return new Create\CreateRowsCheck(new Write\RowWritePreflight($c->get(TablesSessionGuard::class), self::columns($c, $fresh),
 				$c->get(Write\CellValueDomain::class), self::relations($c, $fresh), self::defaults($c, $fresh), $c->get(Write\RowCurrentState::class)),
 				$c->get(Write\RowWritePlan::class), $c->get(Native\RowBatchReader::class));
+		});
+		// The plan of an import is built again right before it, so it must not remember what the first look saw.
+		$context->registerService(Import\ImportPlan::class, static function (ContainerInterface $c): Import\ImportPlan {
+			$fresh = $c->get(Native\FreshTablesServices::class);
+			return new Import\ImportPlan($c->get(TablesSessionGuard::class), $c->get(AttachmentFiles::class), $c->get(Native\SheetReader::class), self::columns($c, $fresh),
+				self::relations($c, $fresh), new Native\ImportValues($fresh), $c->get(Native\RowBatchReader::class), $c->get(Native\NodeAudience::class),
+				$c->get(Native\SchemaServices::class), $c->get(TablesLinks::class), $c->get(PlanState::class));
 		});
 		$context->registerService(Native\SchemaGateway::class, static fn (ContainerInterface $c): Native\SchemaGateway => new Native\ScopedSchemaGateway(
 			new Native\SchemaGateway(), $c->get(TableScope::class), $c->get(TableReferences::class),

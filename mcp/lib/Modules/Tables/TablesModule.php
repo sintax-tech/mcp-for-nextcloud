@@ -13,7 +13,8 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
 use OCA\Mcp\Mcp\Tools\{CatalogModule, ExplainsUnsupportedArguments, RendersReceiptFields};
 use OCA\Mcp\Modules\Tables\Creation\CreateRowsPlan;
 use OCA\Mcp\Modules\Tables\Deletion\{RowDeletionPlan, ViewDeletionPlan};
-use OCA\Mcp\Modules\Tables\Presentation\{ApplicationPlanRenderer, ApplicationSchema, DeletionPlanRenderer};
+use OCA\Mcp\Modules\Tables\Importing\ImportPlan;
+use OCA\Mcp\Modules\Tables\Presentation\{ApplicationPlanRenderer, ApplicationSchema, DeletionPlanRenderer, ImportPlanRenderer};
 use OCA\Mcp\Modules\Tables\Presentation\RowBatchPlanRenderer;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages, SchemaPlanRenderer, SchemaToolSchema};
@@ -94,11 +95,12 @@ final class TablesModule extends CatalogModule implements RendersReceiptFields, 
 		if (in_array($tool, ApplicationSchema::WRITES, true)) return ApplicationPlanRenderer::render($plan);
 		if (SchemaPlanRenderer::supports($tool)) return SchemaPlanRenderer::render($plan);
 		if ($tool === CreateRowsPlan::TOOL) return (new RowBatchPlanRenderer())->render($plan);
+		if ($tool === ImportPlan::TOOL) return (new ImportPlanRenderer())->render($plan);
 		if (in_array($tool, [RowDeletionPlan::TOOL, ViewDeletionPlan::TOOL], true)) return (new DeletionPlanRenderer())->render($plan);
 		return in_array($tool, [CreateRowHandler::TOOL, UpdateRowHandler::TOOL], true) ? (new RowWritePlanRenderer())->render($plan) : null;
 	}
 
-	/** {@inheritDoc} Only a list of rows shows its notes; the receipt of a single row stays as it is. */
+	/** {@inheritDoc} Only a list of rows or an import shows its notes; the receipt of a single row stays as it is. */
 	public function renderReceiptFields(array $receipt): array {
 		if (!isset($receipt[BatchReceipt::KEY])) {
 			return [];

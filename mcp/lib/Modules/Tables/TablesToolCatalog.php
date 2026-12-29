@@ -23,7 +23,7 @@ use OCA\Mcp\Modules\Tables\Tools\ShareNode;
 use OCA\Mcp\Modules\Tables\Tools\{ListShares, UpdateShare};
 use OCA\Mcp\Modules\Tables\Tools\UnshareNode;
 use OCA\Mcp\Modules\Tables\Tools\CreateRows;
-use OCA\Mcp\Modules\Tables\Tools\{CreateApplication, DeleteRow, DeleteView, ListApplications, ListRelationTargets, ReadApplication, SetApplicationItems, UpdateApplication};
+use OCA\Mcp\Modules\Tables\Tools\{CreateApplication, DeleteRow, DeleteView, ImportFile, ListApplications, ListRelationTargets, ReadApplication, SetApplicationItems, UpdateApplication};
 
 /** The Tables tools in their published order. */
 final class TablesToolCatalog {
@@ -54,6 +54,7 @@ final class TablesToolCatalog {
 		UpdateApplication::class,
 		SetApplicationItems::class,
 		ListRelationTargets::class,
+		ImportFile::class,
 	];
 
 	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */

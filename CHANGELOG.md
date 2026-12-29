@@ -11,6 +11,8 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ### Added
 
+- `tables_import_file` adds the rows of a CSV or XLSX file from Files to a table, with the native import of Tables. The plan shows which columns are used and ignored, how many rows enter, sample values and what Tables would store differently or leave out. It only adds rows: at most 200 rows, 20 columns and 2 MB per file. Requires Tables 2.4.0 or 2.5.0, Files read and the new opt-in `tables.import_file` permission, which the upgrade keeps denied for existing Full access policies (#49).
+
 - List visible direct shares on Tables tables and views, and update selected permissions of an existing local user or group share without replacing it. Requires Tables 2.5.0 (#49).
 
 - Compare labels across Deck boards and align up to 30 exact names and colors after confirmation. Similar names stay for review and existing card assignments are preserved.

@@ -37,11 +37,12 @@ class SchemaServices {
 			'contexts' => 'OCA\\Tables\\Service\\ContextService',
 			// The instance ColumnService updates from, with what it already read in this request.
 			'columnState' => 'OCA\\Tables\\Db\\ColumnMapper',
+			'import' => 'OCA\\Tables\\Service\\ImportService',
 			'validator' => 'OCA\\Tables\\Validation\\ColumnDtoValidator',
 			'circles' => 'OCA\\Tables\\Helper\\CircleHelper',
 		};
 		if (!class_exists($class)) throw new TablesUnavailableException();
-		return str_ends_with($name, 'Mapper') || $name === 'permissions' ? $this->fresh($class, $uid) : $this->container->get($class);
+		return str_ends_with($name, 'Mapper') || in_array($name, ['permissions', 'import'], true) ? $this->fresh($class, $uid) : $this->container->get($class);
 	}
 	/**
 	 * @param 'table'|'view' $type Kind of node.

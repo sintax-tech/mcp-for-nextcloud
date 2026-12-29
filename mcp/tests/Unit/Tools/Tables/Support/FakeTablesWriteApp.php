@@ -29,6 +29,7 @@ require_once __DIR__ . '/../Stubs/tables_write_errors.php';
  */
 final class FakeTablesWriteApp extends TablesServices {
 	use FakeTablesDeletions;
+	use FakeTablesImport;
 
 	/** The installed Tables version. */
 	public string $tablesVersion = '2.3.2';
@@ -259,7 +260,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			], $this->journal),
 			'OCA\\Tables\\Db\\Row2Mapper' => new TablesDouble('Row2Mapper', ['findAll' => $this->findRows(...)], $this->journal),
 			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u),
-				'getColumnBusinessObject' => fn (): TablesDouble => new TablesDouble('ColumnBusiness', ['validateValue' => $this->validate(...)], $this->journal)], $this->journal),
+				'getColumnBusinessObject' => fn (TablesDouble $column): TablesDouble => new TablesDouble('ColumnBusiness', ['validateValue' => $this->validate(...)] + $this->parsers($column->jsonSerialize()), $this->journal)], $this->journal),
 			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...),
 				'getRowsCount' => fn (int $tableId): int => $this->countDenied ? throw new PermissionError('no read access') : ($this->countFails ? 0 : count($this->rows[$tableId] ?? [])),
 				'getViewRowsCount' => fn (TablesDouble $view): int => $this->countFails ? 0 : count($this->findRows([], (int)$view->getTableId(), null, null, $view->getFilterArray() ?: null)),

@@ -43,6 +43,7 @@ final class TablesToolTitles {
 			'tables_update_application' => Translator::t('Update a Tables application'),
 			'tables_set_application_items' => Translator::t('Change Tables application items'),
 			'tables_list_relation_targets' => Translator::t('List relation targets'),
+			'tables_import_file' => Translator::t('Import file into table'),
 			default => null,
 		};
 	}

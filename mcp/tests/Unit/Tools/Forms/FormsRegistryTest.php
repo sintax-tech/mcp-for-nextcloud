@@ -54,5 +54,4 @@ final class FormsRegistryTest extends TestCase {
 		$tools = array_column($module->definitions(), null, 'name');
 		self::assertArrayHasKey('query', $tools['forms_list_submissions']['inputSchema']['properties']);
 	}
-
 }

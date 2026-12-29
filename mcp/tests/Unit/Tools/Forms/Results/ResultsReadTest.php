@@ -204,6 +204,52 @@ final class ResultsReadTest extends TestCase {
 		$this->refused($summary);
 	}
 
+	/** A valid form with over 10,000 answers splits into two bounded native reads. */
+	public function testSummaryFetchesFiveFullSubmissionsPerBatch(): void {
+		$this->state->headers = [];
+		foreach (range(1, 6) as $id) {
+			$this->state->headers[] = NativeResults::entity('Submission',
+				['id' => $id, 'formId' => 5, 'userId' => 'alice', 'timestamp' => 10]);
+			$this->state->answers[$id] = array_fill(0, 2000, NativeResults::entity('Answer',
+				['id' => $id, 'submissionId' => $id, 'questionId' => 9, 'text' => 'private']));
+		}
+		$result = json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		self::assertSame(6, $result['total']);
+		self::assertSame(0, $result['untrusted']['questions'][0]['unanswered']);
+		self::assertSame([['AnswerMapper::findBySubmissions', [[1, 2, 3, 4, 5]]], ['AnswerMapper::findBySubmissions', [[6]]]],
+			array_values(array_filter($this->state->calls, static fn (array $call): bool => str_starts_with($call[0], 'AnswerMapper::'))));
+	}
+
+	/** Scale values outside the supported range are counted without exposing text. */
+	public function testInvalidScaleValuesAreUnmatched(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5, 'order' => 2,
+			'type' => 'linearscale', 'name' => '', 'text' => 'Scale']);
+		foreach (['0', '10', '-1', '11', 'hidden'] as $index => $text) {
+			$this->state->answers[1][] = NativeResults::entity('Answer', ['id' => 90 + $index, 'submissionId' => 1,
+				'questionId' => 10, 'text' => $text]);
+		}
+		$result = json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		$row = $result['untrusted']['questions'][1];
+		self::assertSame([['value' => 0, 'count' => 1], ['value' => 10, 'count' => 1]], $row['choices']);
+		self::assertSame(3, $row['unmatched']);
+		self::assertSame(1, $row['unanswered']);
+		self::assertStringNotContainsString('hidden', json_encode($result));
+	}
+
+	/** A converted upload proves presence without projecting its name or an unmatched choice. */
+	public function testConvertedUploadDoesNotInflateUnanswered(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5,
+			'order' => 2, 'type' => 'multiple', 'name' => '', 'text' => 'Converted']);
+		$this->state->answers[1][] = NativeResults::entity('Answer', ['id' => 21, 'submissionId' => 1,
+			'questionId' => 10, 'fileId' => 47, 'text' => 'private attachment']);
+		$result = json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		$row = $result['untrusted']['questions'][1];
+		self::assertSame(1, $row['unanswered']);
+		self::assertSame(0, $row['unmatched']);
+		self::assertSame([], $row['choices']);
+		self::assertStringNotContainsString('private attachment', json_encode($result));
+	}
+
 	/** Omits inactive/foreign/file answers before any Files or text inspection in both handlers.
 	 * @return void
 	 */

@@ -15,20 +15,18 @@ use Psr\Container\ContainerInterface;
 
 /** Publishes the Forms catalog, its original scope notes and complete plan presentation. */
 final class FormsModule extends CatalogModule {
-	private ?IAppManager $apps = null;
 	/**
 	 * @param ContainerInterface $container Lazy tool resolver.
 	 * @param IAppManager|null $apps Runtime Forms version for projected discovery.
 	 */
-	public function __construct(ContainerInterface $container, ?IAppManager $apps = null) {
+	public function __construct(ContainerInterface $container, private ?IAppManager $apps = null) {
 		parent::__construct($container);
-		$this->apps = $apps;
 	}
 
 	/** {@inheritDoc} */
 	public function definitions(): array {
 		$definitions = parent::definitions();
-		if ($this->apps === null || $this->supportsSearch()) {
+		if (!isset($this->apps) || $this->supportsSearch()) {
 			return $definitions;
 		}
 		foreach ($definitions as &$definition) {

@@ -34,7 +34,9 @@ final class ExportPlan {
 		foreach (['users' => ['Accounts', 'userCount'], 'mail' => ['Email recipients', 'mailCount']] as $key => [$label, $count]) {
 			if ($audience[$count] > 0) {
 				$names = $audience[$key] === [] ? '' : ' — ' . implode(', ', array_map(PlanText::inline(...), $audience[$key]));
-				$lines[] = '- ' . $label . ': ' . (int)$audience[$count] . $names;
+				$remaining = $audience[$count] - count($audience[$key]);
+				$more = $names !== '' && $remaining > 0 ? ' ' . ResultsMessages::audienceMore($remaining) : '';
+				$lines[] = '- ' . $label . ': ' . (int)$audience[$count] . $names . $more;
 			}
 		}
 		if ($audience['public']) {
@@ -43,7 +45,7 @@ final class ExportPlan {
 		if ($audience['remote']) {
 			$lines[] = '- The folder is shared with accounts on other servers.';
 		}
-		if (!$audience['fullyEnumerated']) {
+		if (!$audience['fullyEnumerated'] && $access['scope'] !== 'personal') {
 			$lines[] = '- The storage may have additional recipients.';
 		}
 		if ($plan['shared']) {

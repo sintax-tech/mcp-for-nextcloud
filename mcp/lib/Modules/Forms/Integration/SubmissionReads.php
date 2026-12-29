@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Integration;
 
-use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
+use OCA\Mcp\Modules\Forms\Presentation\{ResultsBudget, ResultsMessages};
 
 use OCA\Forms\Db\{Answer, AnswerMapper, Submission};
 use OCA\Mcp\Modules\Forms\Presentation\FormsMessages;
@@ -136,11 +136,12 @@ class SubmissionReads {
 	 * @return iterable<int,list<Answer>> Native answers grouped by admitted submission, in bounded fetches.
 	 */
 	public function answerGroups(array $ids): iterable {
-		foreach (array_chunk($ids, 50) as $chunk) {
+		// Five full submissions fit the 10,000-answer fetch budget.
+		foreach (array_chunk($ids, intdiv(ResultsBudget::PAGE_ANSWERS, ResultsBudget::ANSWERS)) as $chunk) {
 			$groups = array_fill_keys($chunk, []);
 			$rows = $this->container->get(AnswerMapper::class)->findBySubmissions($chunk);
-			if (count($rows) > 10000) {
-				throw new ToolFailure(ResultsMessages::budget(true));
+			if (count($rows) > ResultsBudget::PAGE_ANSWERS) {
+				throw new ToolFailure(ResultsMessages::summaryBudget());
 			}
 			foreach ($rows as $answer) {
 				if (!$answer instanceof Answer || !isset($groups[(int)$answer->getSubmissionId()])) {
@@ -151,5 +152,4 @@ class SubmissionReads {
 			yield from $groups;
 		}
 	}
-
 }

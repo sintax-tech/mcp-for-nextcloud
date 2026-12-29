@@ -23,7 +23,7 @@ final class NativeResultsExportTest extends TestCase {
 		$reads = $this->createMock(SubmissionReads::class);
 		$reads->expects(self::once())->method('allPage')->with(5, 251, 0)->willReturn($this->headers(251));
 		$reads->expects(self::never())->method('answers');
-		$this->expectExceptionMessage(ResultsMessages::budget(true));
+		$this->expectExceptionMessage(ResultsMessages::exportBudget());
 		$this->export($reads)->snapshot(5, 'alice');
 	}
 
@@ -37,15 +37,45 @@ final class NativeResultsExportTest extends TestCase {
 			range(1, 60)));
 		$export = $this->export($reads);
 		self::assertSame(248, $export->snapshot(5, 'alice')['count']);
-		$this->expectExceptionMessage(ResultsMessages::budget(true));
+		$this->expectExceptionMessage(ResultsMessages::exportBudget());
 		$export->snapshot(5, 'alice');
 	}
 
 	/** @return void Native answer bytes over the input budget refuse before export. */
 	public function testByteCeiling(): void {
 		$reads = $this->response(str_repeat('x', 2097153), null);
-		$this->expectExceptionMessage(ResultsMessages::budget(true));
+		$this->expectExceptionMessage(ResultsMessages::exportBudget());
 		$this->export($reads)->snapshot(5, 'alice');
+	}
+
+	/** @return void An empty native result is never admitted as a generated file. */
+	public function testEmptyGeneratedFileRefuses(): void {
+		$this->expectExceptionMessage(ResultsMessages::exportEmpty());
+		$this->render('');
+	}
+
+	/** @return void Two MiB of native bytes pass, while one extra byte is refused. */
+	public function testGeneratedByteCeiling(): void {
+		self::assertSame(2097152, strlen($this->render(str_repeat('x', 2097152))));
+		$this->expectExceptionMessage(ResultsMessages::exportBudget());
+		$this->render(str_repeat('x', 2097153));
+	}
+
+	/**
+	 * @param string $bytes Native writer output.
+	 * @return string Bytes admitted by the export boundary.
+	 */
+	private function render(string $bytes): string {
+		$container = $this->createStub(ContainerInterface::class);
+		$container->method('get')->willReturn(new class($bytes) {
+			public function __construct(private string $bytes) {}
+			public function getSubmissionsData(object $form, string $format): string {
+				return $this->bytes;
+			}
+		});
+		$reads = $this->createStub(SubmissionReads::class);
+		$export = new NativeResultsExport($container, $reads, new ResultsSchema($reads), $this->createStub(ResultFileAccess::class));
+		return $export->render(['form' => new \stdClass()], 'csv');
 	}
 
 	/** @return void The same refusal covers no Files grant, invisible and missing converted attachments. */

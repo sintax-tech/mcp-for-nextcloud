@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Forms\Integration;
 
 use OCA\Forms\Db\Answer;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
+use OCA\Mcp\Modules\Forms\Presentation\{ResultsBudget, ResultsMessages};
 
 /** Reduces native answers to presence and supported numeric choices before they leave Integration. */
 final class SummaryAnswers {
@@ -36,12 +36,17 @@ final class SummaryAnswers {
 	 */
 	private function reduce(array $answers, array $questions): array {
 		$items = [];
-		if (count($answers) > 2000) {
-			throw new ToolFailure(ResultsMessages::budget(true));
+		if (count($answers) > ResultsBudget::ANSWERS) {
+			throw new ToolFailure(ResultsMessages::summaryBudget());
 		}
 		foreach ($answers as $answer) {
 			$id = (int)$answer->getQuestionId();
-			if (!isset($questions[$id]) || $questions[$id]['type'] === 'file' || $answer->getFileId() !== null) {
+			if (!isset($questions[$id]) || $questions[$id]['type'] === 'file') {
+				continue;
+			}
+			if ($answer->getFileId() !== null) {
+				// A converted upload remains an answer, but never contributes its name to aggregates.
+				$items[$id] ??= ['choices' => [], 'unmatched' => 0];
 				continue;
 			}
 			$text = $answer->getText();
@@ -56,6 +61,8 @@ final class SummaryAnswers {
 			if ($type === 'linearscale') {
 				if (preg_match('/^(?:[0-9]|10)$/D', $text) === 1) {
 					$items[$id]['choices'][(int)$text] = true;
+				} else {
+					$items[$id]['unmatched']++;
 				}
 				continue;
 			}

@@ -104,6 +104,7 @@ final class SummarizeSubmissionsHandler {
 					$row['choices'][] = ['optionId' => $choice, 'text' => $option['text'], 'count' => $choices[$choice] ?? 0];
 				}
 			} elseif ($question['type'] === 'linearscale') {
+				$row['unmatched'] = $counts[$questionId]['unmatched'] ?? 0;
 				ksort($choices, SORT_NUMERIC);
 				$row['choices'] = [];
 				foreach ($choices as $value => $count) {
@@ -117,7 +118,7 @@ final class SummarizeSubmissionsHandler {
 			'complete' => $complete, 'submissionLimit' => self::MAX_SUBMISSIONS, 'timezone' => $zone->getName(), 'byDay' => (object)$byDay,
 			'untrusted' => ['notice' => ResultsMessages::notice(), 'questions' => $rows]];
 		if (strlen(json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) > ResultsBudget::BYTES) {
-			throw new ToolFailure(ResultsMessages::budget(true));
+			throw new ToolFailure(ResultsMessages::summaryBudget());
 		}
 		return ToolResult::json($result);
 	}

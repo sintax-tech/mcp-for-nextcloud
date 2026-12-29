@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Forms\Integration;
 use OCA\Forms\Db\Answer;
 use OCA\Forms\Service\SubmissionService;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
+use OCA\Mcp\Modules\Forms\Presentation\{ResultsBudget, ResultsMessages};
 use OCA\Mcp\Modules\Forms\ResultFileAccess;
 use Psr\Container\ContainerInterface;
 
@@ -37,7 +37,7 @@ final class NativeResultsExport {
 	public function snapshot(int $id, string $uid): array {
 		$rows = $this->reads->allPage($id, self::MAX_SUBMISSIONS + 1, 0);
 		if (count($rows) > self::MAX_SUBMISSIONS) {
-			throw new ToolFailure(ResultsMessages::budget(true));
+			throw new ToolFailure(ResultsMessages::exportBudget());
 		}
 		$schema = $this->schema->active($id);
 		$columns = 4;
@@ -47,19 +47,19 @@ final class NativeResultsExport {
 			$columns += $question['type'] === 'grid' ? max(1, $options * $options) : max(1, $options);
 		}
 		if ($columns * (count($rows) + 2) > self::MAX_CELLS) {
-			throw new ToolFailure(ResultsMessages::budget(true));
+			throw new ToolFailure(ResultsMessages::exportBudget());
 		}
 		$hash = hash_init('sha256');
 		hash_update($hash, serialize([$rows, $schema]));
 		$size = strlen(serialize($schema));
 		if ($size > self::MAX_BYTES) {
-			throw new ToolFailure(ResultsMessages::budget(true));
+			throw new ToolFailure(ResultsMessages::exportBudget());
 		}
 		$references = [];
 		foreach ($rows as $row) {
 			$answers = $this->reads->answers($row['id']);
-			if (count($answers) > 2000) {
-				throw new ToolFailure(ResultsMessages::budget(true));
+			if (count($answers) > ResultsBudget::ANSWERS) {
+				throw new ToolFailure(ResultsMessages::exportBudget());
 			}
 			$values = [];
 			foreach ($answers as $answer) {
@@ -71,7 +71,7 @@ final class NativeResultsExport {
 					$values[$data['id']] = $data;
 					$size += strlen($data['text']);
 					if ($size > self::MAX_BYTES) {
-						throw new ToolFailure(ResultsMessages::budget(true));
+						throw new ToolFailure(ResultsMessages::exportBudget());
 					}
 					if ($schema[$data['questionId']]['type'] === 'file' || $data['fileId'] !== null) {
 						$references[(int)$data['fileId']] = true;
@@ -99,8 +99,11 @@ final class NativeResultsExport {
 	 */
 	public function render(array $context, string $format): string {
 		$bytes = $this->container->get(SubmissionService::class)->getSubmissionsData($context['form'], $format);
-		if ($bytes === '' || strlen($bytes) > self::MAX_BYTES) {
-			throw new ToolFailure(ResultsMessages::budget(true));
+		if ($bytes === '') {
+			throw new ToolFailure(ResultsMessages::exportEmpty());
+		}
+		if (strlen($bytes) > self::MAX_BYTES) {
+			throw new ToolFailure(ResultsMessages::exportBudget());
 		}
 		return $bytes;
 	}

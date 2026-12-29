@@ -65,7 +65,7 @@ final class ResultsDestination {
 			'mail' => $showIdentities ? array_map(static fn (string $value): string => VisibleText::markControls($value),
 				array_slice($mail, 0, self::MAX_SHOWN_PER_TYPE)) : [],
 			'public' => $public, 'remote' => $remote, 'identitiesVisible' => $showIdentities,
-			'fullyEnumerated' => $dest['access']['scope'] === NodeAccessInfo::PERSONAL,
+			'fullyEnumerated' => $showIdentities && max($counts) <= self::MAX_SHOWN_PER_TYPE,
 		], 'needsConfirmation' => $shared, 'audienceDigest' => $digest];
 	}
 

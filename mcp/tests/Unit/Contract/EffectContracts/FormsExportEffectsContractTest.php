@@ -85,6 +85,10 @@ final class FormsExportEffectsContractTest extends TestCase {
 		self::assertSame('/custom.csv', $personal['path']);
 		self::assertSame(30, $personal['audience']['userCount']);
 		self::assertCount(20, $personal['audience']['users']);
+		self::assertFalse($personal['audience']['fullyEnumerated']);
+		$rendered = \OCA\Mcp\Modules\Forms\Presentation\ExportPlan::render($personal);
+		self::assertStringContainsString('and 10 more', $rendered);
+		self::assertStringNotContainsString('recipient-21', $rendered);
 		self::assertSame(['recipient@example.test'], $personal['audience']['mail']);
 		$target->audience[30] = 'recipient-z';
 		$changed = $flow->run($args, 'alice', false);

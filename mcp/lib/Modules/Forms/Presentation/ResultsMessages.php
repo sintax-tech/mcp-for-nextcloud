@@ -77,4 +77,27 @@ final class ResultsMessages {
 	public static function exportName(): string {
 		return Translator::t('Use a single file name ending in the chosen export format.');
 	}
+	/** @return string Limits and native alternative for summaries. */
+	public static function summaryBudget(): string {
+		return Translator::t('A summary can cover up to 1,000 submissions, with up to 2,000 answers per submission and a 1 MiB result. Download the full results directly in Forms.');
+	}
+
+	/** @return string Limits and native alternative for exports. */
+	public static function exportBudget(): string {
+		return Translator::t('An export can contain up to 250 submissions, 2,000 answers per submission, 16,000 estimated cells and 2 MiB of data. Download the full results directly in Forms.');
+	}
+
+	/** @return string The native exporter did not provide a file. */
+	public static function exportEmpty(): string {
+		return Translator::t('Forms generated an empty export. Try downloading the results directly in Forms.');
+	}
+
+	/**
+	 * @param int $count Recipients omitted after the display cap.
+	 * @return string Localized continuation for a truncated audience.
+	 */
+	public static function audienceMore(int $count): string {
+		return Translator::t('and %s more', [(string)$count]);
+	}
+
 }

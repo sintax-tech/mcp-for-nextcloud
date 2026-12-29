@@ -50,9 +50,13 @@ final class LegacyCatalogContract {
 	public const FORMS_SHARE_TOOLS_1_8_0 = ['forms_list_shares' => 'read', 'forms_share' => 'share',
 		'forms_update_share' => 'share', 'forms_unshare' => 'share', 'forms_set_instance_access' => 'share'];
 
-	/** @var array<string,string> FM-48f independent public-link writes. */
+	/** @var array<string,string> FM-48g tools and their operation annotations. */
 	public const FORMS_ANALYSIS_TOOLS_1_8_0 = ['forms_summarize_submissions' => 'read', 'forms_export_submissions' => 'results'];
+
+	/** @var array<string,list<string>> FM-48g optional arguments. */
 	public const FORMS_ANALYSIS_ARGUMENTS_1_8_0 = ['forms_list_submissions' => ['query'], 'forms_export_submissions' => ['name']];
+
+	/** @var array<string,string> FM-48f independent public-link writes. */
 	public const FORMS_LINK_TOOLS_1_8_0 = ['forms_create_link' => 'link', 'forms_revoke_link' => 'link'];
 
 	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */

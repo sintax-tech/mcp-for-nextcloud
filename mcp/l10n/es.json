@@ -3698,6 +3698,24 @@
     "Share removed, still has access another way: %s" : "Recurso compartido eliminado, sigue teniendo acceso por otra vía: %s",
     "Other people may have access, through a share or an application: everybody who has it sees the deletion." : "Otras personas pueden tener acceso, mediante un recurso compartido o una aplicación: todas las que lo tienen ven la eliminación.",
     "Not every share and application could be checked, so it is not known who else has access." : "No se pudieron comprobar todos los recursos compartidos y aplicaciones, así que no se sabe quién más tiene acceso.",
-    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (incompleto: el valor completo tiene %2$s caracteres)"
+    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (incompleto: el valor completo tiene %2$s caracteres)",
+    "1 to %d message IDs. Split a longer list into several calls." : "De 1 a %d ID de mensaje. Divide una lista más larga en varias llamadas.",
+    "One call takes up to %d emails." : "Una llamada admite hasta %d correos.",
+    "The list, the folder or the flags are not the ones of the plan the user approved; nothing was changed. Show this new plan and ask again." : "La lista, la carpeta o las marcas no son las del plan que el usuario aprobó; no se cambió nada. Muestra este nuevo plan y vuelve a preguntar.",
+    "It is not in the same account and folder as the first message of the list." : "No está en la misma cuenta y carpeta que el primer mensaje de la lista.",
+    "This folder changed on the mail server since the Mail app last synchronized. Open the folder in Mail and plan again." : "Esta carpeta cambió en el servidor de correo desde la última sincronización de la aplicación Mail. Abre la carpeta en Mail y prepara un nuevo plan.",
+    "The mail server refused the connection or stopped answering." : "El servidor de correo rechazó la conexión o dejó de responder.",
+    "The mail server left this message as it was." : "El servidor de correo dejó este mensaje como estaba.",
+    "The mail server did not confirm the change of this message. Read it in Mail to see its state." : "El servidor de correo no confirmó el cambio de este mensaje. Ábrelo en Mail para ver cómo quedó.",
+    "A message could not be confirmed." : "No se pudo confirmar un mensaje.",
+    "Your access to this mail folder changed." : "Tu acceso a esta carpeta de correo cambió.",
+    "Something failed on this server." : "Algo falló en este servidor.",
+    "%1$d changed, %2$d already as asked" : "Cambiados: %1$d. Ya como se pidió: %2$d",
+    "Mark several mail messages read or flagged" : "Marcar varios mensajes de correo como leídos o destacados",
+    "The installed Mail app does not provide what marking several messages at once needs." : "La aplicación Mail instalada no ofrece lo necesario para marcar varios mensajes a la vez.",
+    "_Mark %n email as read_::_Mark %n emails as read_" : ["Marcar %n correo como leído", "Marcar %n correos como leídos", "Marcar %n correos como leídos"],
+    "_Mark %n email as unread_::_Mark %n emails as unread_" : ["Marcar %n correo como no leído", "Marcar %n correos como no leídos", "Marcar %n correos como no leídos"],
+    "_Flag %n email_::_Flag %n emails_" : ["Destacar %n correo", "Destacar %n correos", "Destacar %n correos"],
+    "_Remove the flag from %n email_::_Remove the flag from %n emails_" : ["Quitar la marca de destacado de %n correo", "Quitar la marca de destacado de %n correos", "Quitar la marca de destacado de %n correos"]
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

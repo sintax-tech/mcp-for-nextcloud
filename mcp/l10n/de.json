@@ -3649,6 +3649,24 @@
     "Share removed, still has access another way: %s" : "Freigabe entfernt, hat weiterhin auf anderem Weg Zugriff: %s",
     "Other people may have access, through a share or an application: everybody who has it sees the deletion." : "Andere Personen haben möglicherweise über eine Freigabe oder eine Anwendung Zugriff: Alle mit Zugriff sehen die Löschung.",
     "Not every share and application could be checked, so it is not known who else has access." : "Nicht alle Freigaben und Anwendungen konnten geprüft werden. Daher ist nicht bekannt, wer sonst noch Zugriff hat.",
-    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (unvollständig: Der ganze Wert hat %2$s Zeichen)"
+    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (unvollständig: Der ganze Wert hat %2$s Zeichen)",
+    "1 to %d message IDs. Split a longer list into several calls." : "1 bis %d Nachrichten-IDs. Teile eine längere Liste auf mehrere Aufrufe auf.",
+    "One call takes up to %d emails." : "Ein Aufruf nimmt bis zu %d E-Mails.",
+    "The list, the folder or the flags are not the ones of the plan the user approved; nothing was changed. Show this new plan and ask again." : "Die Liste, der Ordner oder die Markierungen sind nicht die des Plans, den der Benutzer genehmigt hat; es wurde nichts geändert. Zeige diesen neuen Plan und frage erneut.",
+    "It is not in the same account and folder as the first message of the list." : "Sie ist nicht im selben Konto und Ordner wie die erste Nachricht der Liste.",
+    "This folder changed on the mail server since the Mail app last synchronized. Open the folder in Mail and plan again." : "Dieser Ordner hat sich seit der letzten Synchronisierung der Mail-App auf dem Mailserver geändert. Öffne den Ordner in Mail und plane neu.",
+    "The mail server refused the connection or stopped answering." : "Der Mailserver hat die Verbindung abgelehnt oder antwortet nicht mehr.",
+    "The mail server left this message as it was." : "Der Mailserver hat diese Nachricht unverändert gelassen.",
+    "The mail server did not confirm the change of this message. Read it in Mail to see its state." : "Der Mailserver hat die Änderung dieser Nachricht nicht bestätigt. Öffne sie in Mail, um ihren Zustand zu sehen.",
+    "A message could not be confirmed." : "Eine Nachricht konnte nicht bestätigt werden.",
+    "Your access to this mail folder changed." : "Dein Zugriff auf diesen Mailordner hat sich geändert.",
+    "Something failed on this server." : "Auf diesem Server ist etwas fehlgeschlagen.",
+    "%1$d changed, %2$d already as asked" : "%1$d geändert, %2$d bereits wie gewünscht",
+    "Mark several mail messages read or flagged" : "Mehrere E-Mail-Nachrichten als gelesen oder gekennzeichnet markieren",
+    "The installed Mail app does not provide what marking several messages at once needs." : "Die installierte App Mail bietet nicht, was das Markieren mehrerer Nachrichten auf einmal benötigt.",
+    "_Mark %n email as read_::_Mark %n emails as read_" : ["%n E-Mail als gelesen markieren", "%n E-Mails als gelesen markieren"],
+    "_Mark %n email as unread_::_Mark %n emails as unread_" : ["%n E-Mail als ungelesen markieren", "%n E-Mails als ungelesen markieren"],
+    "_Flag %n email_::_Flag %n emails_" : ["%n E-Mail kennzeichnen", "%n E-Mails kennzeichnen"],
+    "_Remove the flag from %n email_::_Remove the flag from %n emails_" : ["Kennzeichnung von %n E-Mail entfernen", "Kennzeichnung von %n E-Mails entfernen"]
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

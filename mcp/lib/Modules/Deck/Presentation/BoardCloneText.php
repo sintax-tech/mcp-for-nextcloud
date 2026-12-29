@@ -29,11 +29,13 @@ final class BoardCloneText {
 		}, $audience['access']);
 		$cards = array_merge([], ...array_values($contents['cards']));
 		$archived = count(array_filter($cards, static fn (array $card): bool => $card['archived']));
-		$people = array_map(static fn (array $person): array => VisibleText::fields($person, ['display_name']) + [
-			'board_notice' => in_array($person['id'], $audience['board_notices'], true),
-			'assignment_notice' => in_array($person['id'], $audience['assignment_notices'], true),
-		], $audience['people']);
-		$people = array_values(array_filter($people, static fn (array $person): bool => $person['id'] !== $actor));
+		$people = array_values(array_filter($audience['people'], static fn (array $person): bool => $person['id'] !== $actor));
+		$boardNotices = array_fill_keys($audience['board_notices'], true);
+		$assignmentNotices = array_fill_keys($audience['assignment_notices'], true);
+		$visiblePeople = array_map(static fn (array $person): array => VisibleText::fields($person, ['display_name']) + [
+			'board_notice' => isset($boardNotices[$person['id']]),
+			'assignment_notice' => isset($assignmentNotices[$person['id']]),
+		], array_slice($people, 0, self::MAX_PEOPLE));
 		return [
 			'board' => BoardEditText::board(['id' => $board['board_id']] + $board),
 			'copy_title' => VisibleText::markControls($state['identity']['title']),
@@ -45,7 +47,7 @@ final class BoardCloneText {
 			'archived_card_count' => $archived,
 			'options' => $state['options'],
 			'access' => $access,
-			'people' => array_slice($people, 0, self::MAX_PEOPLE),
+			'people' => $visiblePeople,
 			'people_count' => count($people),
 			'original_owner_loses_access' => $board['owner'] !== $actor && !in_array($board['owner'], array_column($people, 'id'), true),
 			'requiresSharedConfirmation' => $access !== [] || $board['owner'] !== $actor,

@@ -438,3 +438,21 @@ MCP_IT_WITH_TABLES=1 MCP_IT_TABLES_ARCHIVE=/absolute/path/tables-v2.4.0.tar.gz M
 ```
 
 The archive is copied to the disposable harness tools directory and must match SHA256 `47847b64ee65a58afd2a8ac3f943c53128a927a1b321ed94c4a322daa6b5eb99` before extraction. In the active NC34/35 harness, NC34 refuses this opt-in and the additional runtime proof deliberately uses NC35. The existing app profile for NC33–35 is unchanged; that does not reintroduce NC33 test coverage. `test-env` reports 2.4.0, so the same discovery/read/row/schema/share scenarios run with the correct independent parser expectation. The schema HTTP scenario additionally configures gallery/card sources through native Tables, refuses source-removing MCP column patches without any database change, and confirms an allowed rename while preserving layout/cards in native readback. No user-instance data is used.
+
+### Additional Tables 2.5.0 source pin
+
+The NC35 cell also accepts the official archive named `tables-v2.5.0.tar.gz` with SHA-256
+`5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4`.
+Use the same command with that archive path. The default matrix pins stay in place.
+
+The archive is published by [Nextcloud Tables](https://github.com/nextcloud-releases/tables/releases/download/v2.5.0/tables-v2.5.0.tar.gz)
+and corresponds to [the upstream 2.5.0 source](https://github.com/nextcloud/tables/tree/d5eba6db440141ef72b48663db059f919fd751de).
+Its manifest declares NC33–35. The [source fixture](../fixtures/nextcloud-api/tables/tables-2.5.0.json)
+records file hashes and the public surface delta against the 2.4.0 archive.
+
+- `TableService`, `ColumnService`, `ViewService`, `Dto/Column`, `ColumnDtoValidator` and the view entity and settings models are byte-identical.
+- `ShareService` keeps its signatures and now deletes the new federated share if remote delivery fails. MCP sharing uses local users and groups.
+- `ViewUpdateInput::fromInputArray()` now normalizes legacy `columns` input before constructing ordered settings. The modern `columnSettings`, `layout` and `viewSettings` path used by MCP keeps its shape.
+- Row call signatures and parser facts used by MCP still apply. Tables added a row visibility dependency and changed single-row view membership queries. Usergroup validation now requires a native enum member, consistent with the MCP whitelist of local users, groups and teams.
+
+Tables 2.5.0 therefore uses the 2.4.0 schema profile, including the native layout and card readback proof. Later patches need their own evidence.

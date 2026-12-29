@@ -18,9 +18,12 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 	/** @return void Every supported range is bounded; unproved families/prereleases remain hidden. */
 	public function testVersionBoundaries(): void {
 		foreach ([['2.2.3',35,false],
+			['2.5.0',32,false],['2.5.0',33,true],['2.5.0',34,true],['2.5.0',35,true],['2.5.0',36,false],
+			['2.5.1',35,false],['2.5.0-rc.1',35,false],
 			['2.3.0',35,false],['2.3.1',35,true],['2.3.2',35,true],['2.3.3',35,false],['2.4.0',35,true],['2.4.0',34,true],['2.4.1',35,false],['2.4.0-rc.1',35,false],['2.3.2-rc.1',35,false],['2.0.0',34,false],] as [$version,$major,$allowed]) {
 			$probe = $this->probe($version, $major);
 			$this->assertSame($allowed, $probe->supports('tables.native_schema_api'), $version . '/' . $major);
+			$this->assertSame($allowed, $probe->supports('tables.native_sharing_api'), $version . '/' . $major);
 		}
 		$this->assertFalse($this->probe('2.3.2',35,false)->supports('tables.native_schema_api'));
 	}

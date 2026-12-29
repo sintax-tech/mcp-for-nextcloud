@@ -15,6 +15,8 @@ final class TablesGuideNotes {
 
 	/** @return list<string> the unchanged module notes, in published order */
 	public static function notes(): array {
-		return [...TablesMessages::GUIDE_NOTES, RowsMessages::GUIDE_NOTE, RowWriteMessages::GUIDE_NOTE];
+		return [...TablesMessages::GUIDE_NOTES, RowsMessages::GUIDE_NOTE, RowWriteMessages::GUIDE_NOTE,
+			'Tables 2.5.0 supports schema and sharing tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.',
+		];
 	}
 }

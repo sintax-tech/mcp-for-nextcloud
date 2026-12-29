@@ -115,7 +115,7 @@ final class ResolutionCoreTest extends TestCase {
 			new GroupTrustObserver($this->db, $this->writer, $this->life, $this->createMock(LoggerInterface::class)),
 			$this->apps, new LogsRoleReader($this->config, $this->logsGroups(), $this->manager, $this->createMock(\OCP\Security\Ip\IRemoteAddress::class), $this->createMock(\OCP\IUserSession::class)),
 			new ResourceScopeMapper($this->db),
-			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($this->manager)), $news ?? $this->createStub(NewsAvailability::class), $this->createStub(ActivityAvailability::class));
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($this->manager)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($news ?? $this->createStub(NewsAvailability::class), $this->createStub(ActivityAvailability::class), $this->createStub(\OCA\Mcp\Access\Grants\TablesAvailability::class)));
 	}
 
 	/** No group listed for the logs role: only administrators hold it. */
@@ -515,7 +515,7 @@ final class ResolutionCoreTest extends TestCase {
 			self::assertSame($version, $context->capabilityReasons()['news']['version'] ?? null);
 			self::assertSame($reason === null, $result->allowed);
 			self::assertTrue($result->grantResolution->allowed);
-			self::assertSame([], $context->activationRequired('news', $result));
+			self::assertSame([], $context->activationRequired('news', 'read', $result));
 			$context->close();
 		}
 	}

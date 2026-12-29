@@ -15,8 +15,8 @@ final class WriteParserPin {
 	 */
 	public static function facts(string $version): array {
 		$base = dirname(__DIR__, 3) . '/fixtures/nextcloud-api/tables/';
-		if ($version === '2.4.0') {
-			$data = json_decode(file_get_contents($base . 'tables-2.4.0.json'), true, 512, JSON_THROW_ON_ERROR);
+		if (in_array($version, ['2.4.0', '2.5.0'], true)) {
+			$data = json_decode(file_get_contents($base . 'tables-' . $version . '.json'), true, 512, JSON_THROW_ON_ERROR);
 			return $data['rowWrite']['facts'];
 		}
 		$data = json_decode(file_get_contents($base . 'tables-write.json'), true, 512, JSON_THROW_ON_ERROR);

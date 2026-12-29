@@ -11,22 +11,25 @@ use PHPUnit\Framework\TestCase;
 
 /** Runs only the source-only shell selector, without containers, downloads or changing any installed app. */
 final class TablesArchivePinTest extends TestCase {
-	/** @return void Default cell pins remain unchanged, while only NC35 accepts the explicit 2.4.0 archive. */
+	/** @return void Default cell pins remain unchanged, while only NC35 accepts the explicit 2.4.0 and 2.5.0 archives. */
 	public function testDefaultsAndArchiveOptInAreBounded(): void {
 		foreach ([34 => 'v2.2.2', 35 => 'v2.3.2'] as $major => $pin) {
 			[$status, $output] = $this->select($major, '');
 			self::assertSame(0, $status);
 			self::assertStringStartsWith($pin . ' ', $output);
 		}
-		foreach ([34, 36] as $major) {
-			[$status, $output] = $this->select($major, '/synthetic/tables-v2.4.0.tar.gz');
-			self::assertNotSame(0, $status);
-			self::assertSame('', $output);
+		foreach (['2.4.0', '2.5.0'] as $version) {
+			$archive = '/synthetic/tables-v' . $version . '.tar.gz';
+			foreach ([34, 36] as $major) {
+				[$status, $output] = $this->select($major, $archive);
+				self::assertNotSame(0, $status);
+				self::assertSame('', $output);
+			}
+			[$status, $output] = $this->select(35, $archive);
+			self::assertSame(0, $status);
+			$fixture = json_decode(file_get_contents(__DIR__ . '/../../../fixtures/nextcloud-api/tables/tables-' . $version . '.json'), true, 512, JSON_THROW_ON_ERROR);
+			self::assertSame('v' . $version . ' ' . $fixture['archiveSha256'], $output);
 		}
-		[$status, $output] = $this->select(35, '/synthetic/tables-v2.4.0.tar.gz');
-		self::assertSame(0, $status);
-		$fixture = json_decode(file_get_contents(__DIR__ . '/../../../fixtures/nextcloud-api/tables/tables-2.4.0.json'), true, 512, JSON_THROW_ON_ERROR);
-		self::assertSame('v2.4.0 ' . $fixture['archiveSha256'], $output);
 	}
 
 	/**

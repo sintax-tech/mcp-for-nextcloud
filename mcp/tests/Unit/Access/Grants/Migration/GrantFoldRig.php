@@ -154,7 +154,7 @@ final class GrantFoldRig {
 			$this->appConfig, $users, new MembershipReader($groups), new GroupSourceClassifier($groups),
 			new GroupGrantsMapper($this->db), $life, new GroupTrustObserver($this->db, $this->writer, $life, new NullLogger()),
 			$apps, $logs, new ResourceScopeMapper($this->db),
-			new GroupScopeReader(new GroupResourceScopeMapper($this->db), new GroupScopeSource($groups)), $mock(NewsAvailability::class), $mock(ActivityAvailability::class), $gate);
+			new GroupScopeReader(new GroupResourceScopeMapper($this->db), new GroupScopeSource($groups)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($mock(NewsAvailability::class), $mock(ActivityAvailability::class), $mock(\OCA\Mcp\Access\Grants\TablesAvailability::class)), $gate);
 	}
 
 	/**

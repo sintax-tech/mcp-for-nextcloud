@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Tables;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\TablesAvailability;
 use OCA\Mcp\Access\ResourceScope\NativeTables;
 use OCA\Mcp\Access\ResourceScope\TablesObjectScope;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -22,6 +23,7 @@ use Psr\Container\ContainerInterface;
 final class TablesRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(TablesAvailability::class, static fn (ContainerInterface $c): TablesAvailability => $c->get(Native\TablesWriteCapabilities::class));
 		$context->registerService(Native\TableMetadataServices::class, static fn (ContainerInterface $c): Native\TableMetadataServices => $c->get(Native\ScopeNativeServices::class));
 		$context->registerService(TableParents::class, static fn (ContainerInterface $c): TableParents => $c->get(Native\NativeTableParents::class));
 		$context->registerService(ViewCandidates::class, static fn (ContainerInterface $c): ViewCandidates => new Native\NativeViewCandidates(

@@ -2,6 +2,8 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Access/Policy/ModuleCapabilityReasons.php","fqcn":"OCA\\Mcp\\Access\\Policy\\ModuleCapabilityReasons","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Access/Grants/TablesAvailability.php","fqcn":"OCA\\Mcp\\Access\\Grants\\TablesAvailability","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Files/Reorganization/ListedCopyDirectoryFailure.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Reorganization\\ListedCopyDirectoryFailure","target":"stays","owner":"Files","ticket":null},
 		{"path":"lib/Modules/Files/Reorganization/ListedCopyDirectories.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Reorganization\\ListedCopyDirectories","target":"stays","owner":"Files","ticket":null},
 		{"path":"lib/Platform/FileAccess/DestinationWriteCheck.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\DestinationWriteCheck","target":"stays","owner":"Platform","ticket":null},

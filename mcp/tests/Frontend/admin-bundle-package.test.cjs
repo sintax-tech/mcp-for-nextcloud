@@ -132,3 +132,15 @@ test('the packaged inspector identifies why Activity is unavailable', { skip }, 
 	assert.equal(context.gateText('activity_version', 'activity'), 'Activity 9.1.0 is outside the supported range: 7.0.0 or later, below 9.0.0.')
 	assert.equal(context.gateText('activity_api', 'activity'), 'The installed Activity app does not provide the required API.')
 })
+
+test('the packaged inspector lists the Tables versions supported on this server', { skip }, () => {
+	const page = emptyPage()
+	page.t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
+	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-admin.js'), page)
+	const tables = { code: 'tables_version', version: '2.5.1', supportedVersions: ['2.4.0', '2.5.0'] }
+	const context = { shown: { capabilityReasons: { tables } } }
+	page.OCA.Mcp.Admin.modules.inspector.wording(context)
+	assert.equal(context.gateText('tables_version', 'tables'), 'Tables 2.5.1 does not support schema and sharing tools in MCP for Cloud on this server. Supported versions: 2.4.0, 2.5.0.')
+	tables.supportedVersions = []
+	assert.equal(context.gateText('tables_version', 'tables'), 'Tables 2.5.1 does not support schema and sharing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.')
+})

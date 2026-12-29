@@ -9,6 +9,8 @@ namespace OCA\Mcp\Tests\Unit\Access\Inspection;
 use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Access\Inspection\AccessInspector as I;
 use OCA\Mcp\Access\Grants\ActivityAvailability;
+use OCA\Mcp\Access\Grants\TablesAvailability;
+use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -48,10 +50,10 @@ final class AccessInspectorTest extends TestCase {
 	}
 
 	/** Builds the inspector with the requested installation capabilities. */
-	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null): I {
+	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null): I {
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->fx->tree->rootFolder() : throw new NotFoundException());
-		$resolver = $this->fx->resolver($this->writer, $activity, $news);
+		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables);
 		return new I($resolver, $root, $this->fx->guard,
 			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()),
 			new \OCA\Mcp\Access\ResourceScope\FilesScope($this->fx->policy($this->writer), $this->fx->guard, $this->fx->tree->filesystemRoot()));
@@ -102,6 +104,33 @@ final class AccessInspectorTest extends TestCase {
 		self::assertSame(NewsAvailability::VERSION, $rows['news.read']['blockingGate']);
 	}
 
+	/** An unknown Tables version blocks schema/sharing in the inspector while rows remain available. */
+	public function testTablesVersionHasAnOperationScopedReason(): void {
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('getAppVersion')->willReturn('2.5.1');
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$probe = new TablesWriteCapabilities($apps, 35, static fn (): bool => true);
+		$this->inspector = $this->inspector(tables: $probe);
+		foreach (['read', 'create', 'edit', 'schema', 'share'] as $operation) {
+			$this->fx->config->user['alice']['mcp']['grant_tables_' . $operation] = '1';
+		}
+		$data = $this->inspector->effective('alice');
+		self::assertSame([
+			'code' => 'tables_version',
+			'version' => '2.5.1',
+			'supportedVersions' => ['2.2.2', '2.3.1', '2.3.2', '2.4.0', '2.5.0'],
+			'operations' => ['schema', 'share'],
+		], $data['capabilityReasons']['tables']);
+		$rows = $this->effective();
+		foreach (['schema', 'share'] as $operation) {
+			self::assertFalse($rows['tables.' . $operation]['allowed']);
+			self::assertSame('tables_version', $rows['tables.' . $operation]['blockingGate']);
+		}
+		foreach (['read', 'create', 'edit'] as $operation) {
+			self::assertTrue($rows['tables.' . $operation]['allowed']);
+		}
+	}
+
 	public function testT9EveryCatalogOperationHasItsFirstGateAndItsResolvedGrant(): void {
 		$this->fx->config->user['alice']['mcp']['grant_notes_edit'] = '1';
 		$this->fx->config->user['alice']['mcp']['grant_files_read'] = '0';
@@ -118,6 +147,7 @@ final class AccessInspectorTest extends TestCase {
 		$this->assertSame([false, 'grant', 'grant', 'individual_deny'], self::summary($rows['files.read']));
 		$this->assertSame(['mode' => 'unrestricted', 'count' => null], $rows['notes.read']['scope']);
 	}
+
 
 	public function testT9AGrantStaysReadableWhileATemporaryGateBlocks(): void {
 		$this->fx->config->user['alice']['mcp']['grant_notes_edit'] = '1';
@@ -140,6 +170,7 @@ final class AccessInspectorTest extends TestCase {
 	}
 
 	/** T9: what the inspector allows is exactly what the tools' admission (connection + grant) allows. */
+
 	public function testT9TheInspectorAgreesWithTheToolsAdmission(): void {
 		$policy = $this->fx->policy($this->writer);
 		foreach ([[], ['grant_deck_edit' => '1'], ['grant_files_read' => '0'], ['connected' => null]] as $values) {

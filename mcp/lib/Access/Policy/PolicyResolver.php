@@ -15,8 +15,6 @@ use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\ModuleDenial;
-use OCA\Mcp\Access\Grants\NewsAvailability;
-use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
@@ -56,8 +54,7 @@ class PolicyResolver {
 		private LogsRoleReader $logs,
 		private ResourceScopeMapper $scopes,
 		private GroupScopeReader $groupScopes,
-		private NewsAvailability $news,
-		private ActivityAvailability $activity,
+		private ModuleCapabilityReasons $capabilities,
 		private ?GrantFoldGate $foldGate = null,
 	) {}
 
@@ -225,7 +222,7 @@ class PolicyResolver {
 				}
 				$service = $this->config->getAppValue(GrantPolicy::APP, GrantPolicy::SERVICE_KEY, '0') === '1';
 				$blocked = ($this->foldGate ??= new GrantFoldGate($this->config))->blocked();
-				$capabilityReasons = $grantsOnly ? [] : $this->capabilityReasons();
+				$capabilityReasons = $grantsOnly ? [] : $this->capabilities->all();
 				$parts = [];
 				foreach ($uids as $uid) {
 					$user = $users[$uid];
@@ -266,22 +263,6 @@ class PolicyResolver {
 			}
 			throw new PolicyUnavailable('Cannot assemble policy operation', previous: $e);
 		}
-	}
-
-	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}> By module. */
-	private function capabilityReasons(): array {
-		$reasons = [];
-		$news = $this->news->incompatibility();
-		if ($news !== null) {
-			$reasons['news'] = ['code' => $news];
-			if ($news === NewsAvailability::VERSION && ($version = $this->news->unsupportedVersion()) !== null) {
-				$reasons['news']['version'] = $version;
-			}
-		}
-		if (($activity = $this->activity->capabilityReason()) !== null) {
-			$reasons['activity'] = $activity;
-		}
-		return $reasons;
 	}
 
 	/** @return list<string> every user policy key: eligibility, connection, operation grants and module denials */

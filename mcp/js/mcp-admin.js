@@ -9718,6 +9718,12 @@
 					? t('mcp', 'Tables {version} does not support schema and sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
 					: t('mcp', 'Tables {version} does not support schema and sharing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
 			}
+			if (gate === 'forms_version' && version) {
+				const versions = capability.supportedVersions
+				return versions?.length
+					? t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. No Forms versions are supported for these tools on this server.', { version })
+			}
 			return {
 				account: t('mcp', 'The account does not exist or is disabled.'),
 				service: t('mcp', 'The MCP service is switched off.'),
@@ -9733,6 +9739,7 @@
 				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),
+				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
 				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),

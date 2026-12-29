@@ -18,9 +18,10 @@ use OCP\Lock\{ILockingProvider, LockedException};
  *
  * What it does not cover, since Tables itself accepts equal rows:
  * - only the lists of this tool take the lock; the Tables app, its import and tables_create_row do not;
- * - the total can match again when somebody deletes as many rows as were added between two uses of one approval;
- * - with file locking switched off on the server the lock excludes nobody, and only the total protects. The list is not
- *   refused then: the lock is the second protection, not the only one.
+ * - the total can match again when somebody deletes as many rows as were added between two uses of one approval.
+ *
+ * Returning from acquireLock() is no proof of exclusion: with file locking switched off the server's provider locks
+ * nothing and never reports a lock as held. The lock must therefore read as held, or the list is refused before any work.
  */
 final class RowBatchLock {
 	/** Prefix of the lock key; the table id follows, so tables never wait on each other. */
@@ -35,7 +36,7 @@ final class RowBatchLock {
 	 * @param int $tableId table the rows go to
 	 * @param Closure(): T $work the check and the writes
 	 * @return T what the work returned
-	 * @throws ToolFailure when another list holds the table; nothing was run
+	 * @throws ToolFailure when another list holds the table, or the locking of the server excludes nobody; nothing was run
 	 */
 	public function run(int $tableId, Closure $work): mixed {
 		$key = self::KEY_PREFIX . $tableId;
@@ -45,6 +46,9 @@ final class RowBatchLock {
 			throw new ToolFailure(RowBatchMessages::busy());
 		}
 		try {
+			if (!$this->locks->isLocked($key, ILockingProvider::LOCK_EXCLUSIVE)) {
+				throw new ToolFailure(RowBatchMessages::lockingUnavailable());
+			}
 			return $work();
 		} finally {
 			$this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE);

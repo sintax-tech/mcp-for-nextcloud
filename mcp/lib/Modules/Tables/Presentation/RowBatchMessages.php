@@ -71,6 +71,11 @@ final class RowBatchMessages {
 		return Translator::t('Another list of rows is being created in this table. Nothing was changed; try again in a moment.');
 	}
 
+	/** @return string refusal where the locking of the server excludes nobody */
+	public static function lockingUnavailable(): string {
+		return Translator::t('Creating a list of rows needs the file locking of the server, which is disabled here; nothing was changed. An administrator can enable it. Rows can still be created one at a time with tables_create_row.');
+	}
+
 	/** @return string refusal without the right to read the table */
 	public static function totalUnreadable(): string {
 		return Translator::t('A list of rows needs permission to read the whole table, to notice a repeated list. Nothing was changed. Create the rows one at a time with tables_create_row.');

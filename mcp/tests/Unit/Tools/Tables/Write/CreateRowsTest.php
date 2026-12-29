@@ -147,6 +147,17 @@ final class CreateRowsTest extends TestCase {
 		$this->assertSame(RowBatchLock::KEY_PREFIX . '1', $this->rig->taken[0]);
 	}
 
+	/** @return void where the locking of the server excludes nobody a confirmed list is refused before any write */
+	public function testAListNeedsALockThatExcludes(): void {
+		$arguments = $this->rows([1, 2]);
+		$plan = $this->rig->preview->preview($arguments, 'alice');
+		$this->rig->locking = false;
+		$this->assertSame(RowBatchMessages::lockingUnavailable(), $this->refusal(fn () => $this->confirm($arguments, $plan)));
+		$this->assertSame([[RowBatchLock::KEY_PREFIX . '1'], []], [$this->rig->taken, $this->app->callsOf('RowService', 'create')]);
+		$this->rig->locking = true;
+		$this->assertSame(2, $this->confirm($arguments, $plan)['batch']['applied']);
+	}
+
 	/**
 	 * The known limit, kept on purpose: when somebody deleted as many rows as the first call added, the total matches the
 	 * approval again and nothing native tells the two apart.
@@ -253,6 +264,7 @@ final class CreateRowsTest extends TestCase {
 		$slow->method('acquireLock')->willReturnCallback(function (): void {
 			$this->rig->now += 41.0;
 		});
+		$slow->method('isLocked')->willReturn(true);
 		(new \ReflectionProperty($this->rig->handler, 'lock'))->setValue($this->rig->handler, new RowBatchLock($slow));
 		$rows = count($this->app->rowIds(1));
 		$this->assertSame('The time for this call ran out. Nothing was changed.',

@@ -22,6 +22,8 @@ final class CreateRowsRig {
 	public array $held = [];
 	/** @var list<string> locks taken so far */
 	public array $taken = [];
+	/** False as on a server with file locking switched off: taking a lock works and nothing is held. */
+	public bool $locking = true;
 	/** Seconds on the clock of the batch. */
 	public float $now = 0.0;
 	/** @var list<array{string, array<string, mixed>}> what was logged */
@@ -41,9 +43,12 @@ final class CreateRowsRig {
 			if (isset($this->held[$path])) {
 				throw new LockedException($path);
 			}
-			$this->held[$path] = true;
+			if ($this->locking) {
+				$this->held[$path] = true;
+			}
 			$this->taken[] = $path;
 		});
+		$locks->method('isLocked')->willReturnCallback(fn (string $path): bool => isset($this->held[$path]));
 		$locks->method('releaseLock')->willReturnCallback(function (string $path): void {
 			unset($this->held[$path]);
 		});

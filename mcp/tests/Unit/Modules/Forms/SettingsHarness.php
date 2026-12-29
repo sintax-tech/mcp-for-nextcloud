@@ -33,11 +33,16 @@ final class SettingsHarness {
 	public int $responses = 3;
 	public int $counts = 0;
 	public bool $allowEmail = true;
+	public array $shares = [];
+	public ?\Throwable $updateError = null;
+	public bool $applyBeforeError = false;
 	public bool $readErrorAfterWrite = false;
 	public ?object $paths = null;
 
 	public function __construct(public string $version = '5.5.2') {
 		$this->form = new class(['state' => 0, 'lockedBy' => null, 'lockedUntil' => 0, 'lastUpdated' => 1]) extends EditingForm {
+			public function setTitle(string $title): void { $this->fields['title'] = $title; }
+
 			public function read(): array {
 				return $this->fields + ['id' => 1, 'title' => 'Original', 'description' => 'Description', 'ownerId' => $this->getOwnerId(),
 					'opens' => 0, 'expires' => 0, 'maxSubmissions' => null, 'confirmationEmailEnabled' => false,
@@ -54,8 +59,10 @@ final class SettingsHarness {
 	}
 
 	public function isFormArchived(EditingForm $form): bool { return $form->fields['state'] === 2; }
-	public function getShares(int $id): array { return []; }
+	public function getShares(int $id): array { return $this->shares; }
 	public function getPermissions(EditingForm $form): array { return $this->permissions; }
+	public function getAllowPublicLink(): bool { return true; }
+	public function getQuestion(int $id): array { return ['formId' => 1, 'text' => "Email\u{202E} address"]; }
 	public function getAllowConfirmationEmail(): bool { return $this->allowEmail; }
 	public function countSubmissions(int $id): int { $this->counts++; return $this->responses; }
 	public function validateRecipientQuestionId(EditingForm $form, int $id): void {
@@ -64,7 +71,13 @@ final class SettingsHarness {
 
 	public function updateForm(int $id, array $patch): DataResponse {
 		$this->calls[] = [$id, $patch];
+		if ($this->updateError !== null && !$this->applyBeforeError) {
+			throw $this->updateError;
+		}
 		$this->form->fields = array_replace($this->form->fields, $patch);
+		if ($this->updateError !== null) {
+			throw $this->updateError;
+		}
 		return new DataResponse($id);
 	}
 

@@ -15,7 +15,7 @@ final class SettingsTools {
 	public static function definitions(): array {
 		return [
 			self::row(SettingsInput::CONFIGURE, 'Configure the provided fields of an editable form. Dates use RFC 3339 with a timezone, or null to clear. Changing the title can rename the upload folder.'),
-			self::row(SettingsInput::STATE, 'Open, close, archive or reactivate one form. Only the owner can archive or reactivate.'),
+			self::row(SettingsInput::STATE, 'Open, close, archive or reactivate one form. Only the owner can archive or take a form out of the archive. Reactivating leaves it closed. Open it in a separate confirmed step to accept responses.'),
 			self::row(SettingsInput::EMAIL, 'Configure the recipient question, subject, body and enabled flag of confirmation emails for future responses.'),
 		];
 	}

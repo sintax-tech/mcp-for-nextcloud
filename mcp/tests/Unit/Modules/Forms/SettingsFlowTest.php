@@ -15,6 +15,8 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Forms\Presentation\SettingsMessages;
 use OCA\Mcp\Modules\Forms\Settings\SettingsInput;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\AppFramework\OCS\OCSForbiddenException;
+use OCP\Share\IShare;
 use PHPUnit\Framework\TestCase;
 
 /** Tests settings input, stale plans, privacy, native access and confirmation effects. */
@@ -77,6 +79,77 @@ final class SettingsFlowTest extends TestCase {
 		$this->expectExceptionMessage(SettingsMessages::email());
 		$native->flow($this, $this->tokens())->preview(SettingsInput::EMAIL,
 			['form_id' => 1, 'enabled' => true, 'recipient_question_id' => 1234], 'alice');
+	}
+
+	public function testTitleChangeUsesNativeFolderPrecheckAndReadsBack(): void {
+		$native = new SettingsHarness();
+		$native->paths = new class {
+			public array $destinations = [];
+			public function getAllFormFoldersById(int $id, string $owner): array { return []; }
+			public function getFormUploadedFilesFolderPath(object $form): string {
+				return $this->destinations[] = 'Forms/1 - ' . $form->getTitle();
+			}
+		};
+		$flow = $native->flow($this, $this->tokens());
+		$args = ['form_id' => 1, 'title' => 'Renamed'];
+		$plan = $flow->preview(SettingsInput::CONFIGURE, $args, 'alice');
+		self::assertContains(SettingsMessages::rename(), $plan['notes']);
+		$result = $flow->handle(SettingsInput::CONFIGURE, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertSame('Renamed', self::receipt($result)['observed']['title']);
+		self::assertSame([[1, ['title' => 'Renamed']]], $native->calls);
+		self::assertSame(array_fill(0, 4, 'Forms/1 - Renamed'), $native->paths->destinations);
+		$flow->preview(SettingsInput::CONFIGURE, $args, 'alice');
+		self::assertCount(4, $native->paths->destinations);
+	}
+
+	public function testResponseCountIsRecheckedWithoutExpiringThePlan(): void {
+		$native = new SettingsHarness();
+		$flow = $native->flow($this, $this->tokens());
+		$args = ['form_id' => 1, 'max_submissions' => 4];
+		$plan = $flow->preview(SettingsInput::CONFIGURE, $args, 'alice');
+		self::assertNotContains(SettingsMessages::limitReached(), $plan['notes']);
+		$native->responses = 4;
+		$result = $flow->handle(SettingsInput::CONFIGURE, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertSame(3, $native->counts);
+		self::assertSame('applied', self::receipt($result)['status']);
+		self::assertContains(SettingsMessages::limitReached(), self::receipt($result)['notes']);
+	}
+
+	public function testWarningsShowRecipientAndNativeSubmissionConsequences(): void {
+		$native = new SettingsHarness();
+		$native->shares = [['shareType' => IShare::TYPE_LINK]];
+		$flow = $native->flow($this, $this->tokens());
+		$plan = $flow->preview(SettingsInput::CONFIGURE,
+			['form_id' => 1, 'opens' => '2032-01-01T09:00:00-03:00', 'submit_multiple' => false], 'alice');
+		self::assertSame(SettingsMessages::noDate(), $plan['before']['opens']);
+		self::assertSame('2032-01-01T12:00:00+00:00', $plan['after']['opens']);
+		self::assertContains(SettingsMessages::scheduledOpening(), $plan['notes']);
+		self::assertContains(SettingsMessages::publicLink(), $plan['notes']);
+		$email = $flow->preview(SettingsInput::EMAIL, SettingsHarness::arguments()[SettingsInput::EMAIL], 'alice');
+		self::assertStringNotContainsString("\u{202E}", $email['recipientQuestionText']);
+		self::assertStringContainsString('address', $email['recipientQuestionText']);
+		self::assertContains(SettingsMessages::unverifiedRecipient(), $email['notes']);
+	}
+
+	public function testNativeRefusalRequiresReadbackBeforeClaimingNoChange(): void {
+		$native = new SettingsHarness();
+		$native->updateError = new OCSForbiddenException('private upstream reason');
+		$flow = $native->flow($this, $this->tokens());
+		$args = SettingsHarness::arguments()[SettingsInput::CONFIGURE];
+		$plan = $flow->preview(SettingsInput::CONFIGURE, $args, 'alice');
+		$args += ['confirm' => true, 'plan_state' => $plan['plan_state']];
+		try {
+			$flow->handle(SettingsInput::CONFIGURE, $args, 'alice');
+			self::fail('Expected a definitive refusal');
+		} catch (ToolFailure $error) {
+			self::assertSame(SettingsMessages::refused(), $error->getMessage());
+		}
+		$native->applyBeforeError = true;
+		self::assertSame('uncertain', self::receipt($flow->handle(SettingsInput::CONFIGURE, $args, 'alice'))['status']);
+	}
+
+	private static function receipt(array $result): array {
+		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	private function tokens(): PlanState {

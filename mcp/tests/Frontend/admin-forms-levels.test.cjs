@@ -93,7 +93,7 @@ test('results labels use translation in all admin paths and combined presets hav
 		assert.match(source, /results: t\('mcp', 'results'\)/, file)
 	}
 	for (const file of ['admin-grants.js', 'admin-groups.js', 'admin-level-popover.js', 'admin-inspector.js']) {
-		assert.match(require('./AdminManifest.cjs').script(file), /forms_write_results: t\('mcp', 'Read and write forms and read responses'\)/)
+		assert.match(require('./AdminManifest.cjs').script(file), /forms_write_results: t\('mcp', 'Read responses, write forms, close and archive them, and configure confirmation emails'\)/)
 	}
 	const hint = 'Reserved for reading responses allowed by native Forms permissions; starts off'
 	assert.ok(require('./AdminManifest.cjs').script('admin-grants.js').includes(hint))
@@ -101,6 +101,6 @@ test('results labels use translation in all admin paths and combined presets hav
 		const translations = JSON.parse(fs.readFileSync(path.join(root, 'l10n', locale + '.json'), 'utf8')).translations
 		assert.notEqual(translations.results, 'results')
 		assert.ok(translations[hint])
-		assert.ok(translations['Read and write forms and read responses'])
+		assert.ok(translations['Read responses, write forms, close and archive them, and configure confirmation emails'])
 	}
 })

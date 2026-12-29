@@ -29,8 +29,8 @@ final class StructureCapabilities implements CapabilityProbe, FormsAvailability 
 	public const SETTINGS = 'forms.native_settings_api';
 	private const SETTINGS_MEMBERS = [
 		'OCA\\Forms\\Controller\\ApiController' => ['__construct', 'updateForm'],
-		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'isFormArchived', 'getPermissions', 'getShares'],
-		'OCA\\Forms\\Service\\ConfigService' => ['__construct', 'getAllowConfirmationEmail'],
+		'OCA\\Forms\\Service\\FormsService' => ['getFormIfAllowed', 'isFormArchived', 'getPermissions', 'getShares', 'getQuestion'],
+		'OCA\\Forms\\Service\\ConfigService' => ['__construct', 'getAllowConfirmationEmail', 'getAllowPublicLink'],
 		'OCA\\Forms\\Service\\SubmissionService' => ['__construct'],
 		'OCA\\Forms\\Service\\ConfirmationEmailService' => ['validateRecipientQuestionId'],
 		'OCA\\Forms\\Db\\SubmissionMapper' => ['countSubmissions'],

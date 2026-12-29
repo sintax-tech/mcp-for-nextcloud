@@ -126,6 +126,9 @@
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
 			}
+			if (module === 'forms' && operation === 'settings') {
+				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')
+			}
 			const mailHint = window.OCA.Mcp.Admin.pollsGrants?.operationHint(module, operation) || (window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.operationHint(module, operation) : null)
 			if (mailHint) return mailHint
 			const hints = {

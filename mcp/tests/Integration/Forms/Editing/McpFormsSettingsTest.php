@@ -72,6 +72,15 @@ final class McpFormsSettingsTest extends IntegrationTestCase {
 			$this->confirm($owner, 'forms_set_state', ['form_id' => $id, 'state' => 'archive'], true);
 			self::assertSame(2, $api->api(FormsScene::OWNER, 'GET', $path)['state']);
 			$this->confirm($owner, 'forms_set_state', ['form_id' => $id, 'state' => 'reactivate'], true);
+			self::assertSame(1, $api->api(FormsScene::OWNER, 'GET', $path)['state']);
+			$response = Http::request('POST', Http::BASE . '/ocs/v2.php/apps/forms/api/v3/' . "$path/submissions",
+				['Authorization: ' . $login->authorization(), 'OCS-APIRequest: true', 'Content-Type: application/json'],
+				json_encode(['answers' => [$q['id'] => ['Still closed']]], JSON_THROW_ON_ERROR));
+			self::assertSame(403, $response['status'], $response['body']);
+			$this->confirm($owner, 'forms_set_state', ['form_id' => $id, 'state' => 'archive'], true);
+			$this->confirm($owner, 'forms_set_state', ['form_id' => $id, 'state' => 'close'], true);
+			self::assertSame(1, $api->api(FormsScene::OWNER, 'GET', $path)['state']);
+			$this->confirm($owner, 'forms_set_state', ['form_id' => $id, 'state' => 'open'], true);
 			self::assertSame(0, $api->api(FormsScene::OWNER, 'GET', $path)['state']);
 
 			if (version_compare((string)getenv('MCP_IT_FORMS_VERSION'), '5.5.0', '<')) {

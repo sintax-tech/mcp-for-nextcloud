@@ -18,6 +18,9 @@ use OCA\Mcp\Modules\Forms\Integration\SettingsState;
 use OCA\Mcp\Modules\Forms\Presentation\FormsMessages;
 use OCA\Mcp\Modules\Forms\Presentation\SettingsMessages;
 use OCA\Mcp\Modules\Forms\Presentation\SettingsPlan;
+use OCP\AppFramework\OCS\OCSBadRequestException;
+use OCP\AppFramework\OCS\OCSForbiddenException;
+use OCP\AppFramework\OCS\OCSNotFoundException;
 
 /** Rechecks a signed plan under renewed policy and makes at most one native update. */
 final class SettingsFlow {
@@ -69,7 +72,9 @@ final class SettingsFlow {
 				&& ($expectedFolder['id'] === null || $expectedFolder['destination'] === ($actualFolder['name'] ?? null))
 			);
 			if ($folderVerified && $observed['known'] === $state['after']) {
-				return $this->receipt('applied', true, SettingsPlan::visible(array_intersect_key($observed['known'], $state['changes'])));
+				$notes = $state['count'] !== null && $state['changes']['maxSubmissions'] <= $state['count']
+					? [SettingsMessages::limitReached()] : [];
+				return $this->receipt('applied', true, SettingsPlan::visible(array_intersect_key($observed['known'], $state['changes'])), $notes);
 			}
 		} catch (\Throwable $error) {
 			if (!$attempted) {
@@ -78,8 +83,22 @@ final class SettingsFlow {
 				}
 				throw new ToolFailure(SettingsMessages::refused(), 0, $error);
 			}
+			if (($error instanceof OCSBadRequestException || $error instanceof OCSForbiddenException || $error instanceof OCSNotFoundException)
+				&& $this->unchangedAfterRefusal($actor, $id, $state)) {
+				throw new ToolFailure(SettingsMessages::refused(), 0, $error);
+			}
 		}
 		return $this->receipt('uncertain', true, []) + ['isError' => true];
+	}
+
+	/** Confirms that neither the form nor its upload folder changed during a definitive refusal. */
+	private function unchangedAfterRefusal(string $actor, int $id, array $state): bool {
+		try {
+			$observed = $this->states->read($this->native->open($actor), $id, $actor, $state['changes'], null, writable: false);
+			return $observed['fingerprint']['form'] === $state['fingerprint']['form'] && $observed['folder'] === $state['folder'];
+		} catch (\Throwable) {
+			return false;
+		}
 	}
 
 	/** @return array{SettingsContext,array<string,mixed>,array<string,mixed>} native graph, snapshot, public plan */
@@ -106,8 +125,8 @@ final class SettingsFlow {
 	}
 
 	/** @return array<string,mixed> Finished tool result without raw native errors. */
-	private function receipt(string $status, bool $attempted, array $observed): array {
+	private function receipt(string $status, bool $attempted, array $observed, array $notes = []): array {
 		return ToolResult::json(['status' => $status, 'nativeCallAttempted' => $attempted, 'observed' => $observed,
-			'notice' => $status === 'uncertain' ? SettingsMessages::uncertain() : FormsMessages::NOTICE]);
+			'notice' => $status === 'uncertain' ? SettingsMessages::uncertain() : FormsMessages::NOTICE] + ($notes === [] ? [] : ['notes' => $notes]));
 	}
 }

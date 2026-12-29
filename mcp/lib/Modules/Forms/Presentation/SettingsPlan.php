@@ -32,6 +32,9 @@ final class SettingsPlan {
 			'notes' => $state['notes'], 'notice' => FormsMessages::NOTICE,
 			'lock' => ['nativeDurationSeconds' => 900, 'obtainedByPreview' => false],
 		];
+		if ($state['recipientText'] !== null) {
+			$plan['recipientQuestionText'] = VisibleText::markControls($state['recipientText']);
+		}
 		if ($state['count'] !== null) {
 			$plan['currentResponseCount'] = $state['count'];
 		}
@@ -45,7 +48,7 @@ final class SettingsPlan {
 	/** @return string Whole rendered plan, with sanitized display fields and complete before/after values. */
 	public static function render(array $plan): string {
 		$lines = [];
-		foreach (['action', 'target', 'before', 'after', 'currentResponseCount', 'shared', 'lock', 'noChange'] as $key) {
+		foreach (['action', 'target', 'before', 'after', 'recipientQuestionText', 'currentResponseCount', 'shared', 'lock', 'noChange'] as $key) {
 			if (array_key_exists($key, $plan)) {
 				$lines[] = '- ' . PlanText::quoted($key) . ': ' . StructurePlanRenderer::value($plan[$key]);
 			}
@@ -60,6 +63,11 @@ final class SettingsPlan {
 	public static function visible(array $fields): array {
 		if (isset($fields['state'])) {
 			$fields['state'] = SettingsInput::STATE_NAMES[$fields['state']] ?? $fields['state'];
+		}
+		foreach (['opens', 'expires'] as $key) {
+			if (isset($fields[$key])) {
+				$fields[$key] = $fields[$key] === 0 ? SettingsMessages::noDate() : gmdate(DATE_RFC3339, $fields[$key]);
+			}
 		}
 		return VisibleText::fields($fields, ['title', 'confirmationEmailSubject'], ['description', 'submissionMessage', 'confirmationEmailBody']);
 	}

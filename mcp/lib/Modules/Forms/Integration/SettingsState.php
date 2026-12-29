@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Forms\Editing\EditValues;
 use OCA\Mcp\Modules\Forms\Presentation\SettingsMessages;
 use OCA\Mcp\Modules\Forms\Settings\SettingsContext;
 use OCA\Mcp\Modules\Forms\Settings\SettingsInput;
+use OCP\Share\IShare;
 
 /** Reads the current native settings and assesses the closed patch without mutating Forms or Files. */
 class SettingsState {
@@ -36,6 +37,7 @@ class SettingsState {
 		$folder = null;
 		$notes = [];
 		$count = null;
+		$recipientText = null;
 		if ($writable) {
 			if (StructureState::lockedByOther(['lockedBy' => $form->getLockedBy(), 'lockedUntil' => $form->getLockedUntil()], $actor)) {
 				throw new ToolFailure(\OCA\Mcp\Modules\Forms\Presentation\StructureMessages::locked());
@@ -43,15 +45,28 @@ class SettingsState {
 			$this->validateState($archived, $actor === $owner, $transition);
 			$this->validateDates($c->version, $patch, $after);
 			if (array_intersect_key($patch, array_flip(['confirmationEmailEnabled', 'confirmationEmailQuestionId', 'confirmationEmailSubject', 'confirmationEmailBody']))) {
-				$this->validateEmail($c, $form, $after, $patch);
+				$recipientText = $this->validateEmail($c, $form, $after, $patch);
 				$enabled = (bool)($after['confirmationEmailEnabled'] ?? false);
 				$notes[] = SettingsMessages::futureEmail($enabled);
+				if ($enabled) {
+					$notes[] = SettingsMessages::unverifiedRecipient();
+				}
 				if ($enabled && (empty($after['confirmationEmailSubject']) || empty($after['confirmationEmailBody']))) {
 					$notes[] = SettingsMessages::emailDefaults();
 				}
 			}
 			if (isset($changes['state']) || isset($changes['expires'])) {
 				$notes[] = SettingsMessages::newResponses();
+			}
+			if ($archived && in_array($transition, ['close', 'reactivate'], true)) {
+				$notes[] = SettingsMessages::reactivation();
+			}
+			if (($changes['opens'] ?? 0) > time()) {
+				$notes[] = SettingsMessages::scheduledOpening();
+			}
+			if (($changes['submitMultiple'] ?? null) === false && $c->config->getAllowPublicLink()
+				&& in_array(IShare::TYPE_LINK, array_column($shares, 'shareType'), true)) {
+				$notes[] = SettingsMessages::publicLink();
 			}
 			if (array_key_exists('maxSubmissions', $changes) && $changes['maxSubmissions'] !== null) {
 				if ($c->canCount && in_array(Constants::PERMISSION_RESULTS, $permissions, true)) {
@@ -67,13 +82,14 @@ class SettingsState {
 				$notes[] = SettingsMessages::rename();
 			}
 		}
-		if ($c->paths !== null && isset($patch['title'])) {
-			$folder = $this->uploads->existing($c->paths, $form, $patch['title']);
+		$title = $writable ? ($changes['title'] ?? null) : ($patch['title'] ?? null);
+		if ($c->paths !== null && $title !== null) {
+			$folder = $this->uploads->existing($c->paths, $form, $title);
 		}
 		return [
-			'known' => EditValues::canonical($known), 'after' => EditValues::canonical($after), 'changes' => $changes, 'folder' => $folder, 'notes' => $notes, 'count' => $count,
+			'known' => EditValues::canonical($known), 'after' => EditValues::canonical($after), 'changes' => $changes, 'folder' => $folder, 'notes' => $notes, 'count' => $count, 'recipientText' => $recipientText,
 			'shared' => $actor !== $owner || $shares !== [] || ($form->getAccess()['permitAllUsers'] ?? false) === true,
-			'fingerprint' => ['form' => $native, 'permissions' => $permissions, 'shares' => $shares, 'folder' => $folder, 'count' => $count],
+			'fingerprint' => ['form' => $native, 'permissions' => $permissions, 'shares' => $shares, 'folder' => $folder, 'recipientText' => $recipientText],
 		];
 	}
 
@@ -82,7 +98,7 @@ class SettingsState {
 		if (($archived || $transition === 'archive' || $transition === 'reactivate') && $transition !== null && !$owner) {
 			throw new ToolFailure(SettingsMessages::owner());
 		}
-		if (($archived && !in_array($transition, ['archive', 'reactivate'], true)) || (!$archived && $transition === 'reactivate')) {
+		if (($archived && !in_array($transition, ['archive', 'reactivate', 'close'], true)) || (!$archived && $transition === 'reactivate')) {
 			throw new ToolFailure(SettingsMessages::archived());
 		}
 	}
@@ -99,7 +115,7 @@ class SettingsState {
 	}
 
 	/** Checks the effective email config and the native active question before taking an editing lock. */
-	private function validateEmail(SettingsContext $c, object $form, array $after, array $patch): void {
+	private function validateEmail(SettingsContext $c, object $form, array $after, array $patch): ?string {
 		$recipient = $after['confirmationEmailQuestionId'] ?? null;
 		try {
 			if (($after['confirmationEmailEnabled'] ?? false) && (!$c->config->getAllowConfirmationEmail() || $recipient === null)) {
@@ -107,9 +123,15 @@ class SettingsState {
 			}
 			if ($recipient !== null && (($after['confirmationEmailEnabled'] ?? false) || array_key_exists('confirmationEmailQuestionId', $patch))) {
 				$c->recipients->validateRecipientQuestionId($form, $recipient);
+				$question = $c->service->getQuestion($recipient);
+				if (($question['formId'] ?? null) !== $form->getId() || !is_string($question['text'] ?? null)) {
+					throw new \InvalidArgumentException();
+				}
+				return $question['text'];
 			}
 		} catch (\InvalidArgumentException $error) {
 			throw new ToolFailure(SettingsMessages::email(), 0, $error);
 		}
+		return null;
 	}
 }

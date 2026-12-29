@@ -15,7 +15,7 @@ final class SettingsInput {
 	public const STATE = 'forms_set_state';
 	public const EMAIL = 'forms_set_confirmation_email';
 	public const STATE_NAMES = [0 => 'active', 1 => 'closed', 2 => 'archived'];
-	public const STATES = ['open' => 0, 'close' => 1, 'archive' => 2, 'reactivate' => 0];
+	public const STATES = ['open' => 0, 'close' => 1, 'archive' => 2, 'reactivate' => 1];
 	public const FIELDS = [
 		'title' => 'title', 'description' => 'description', 'submission_message' => 'submissionMessage',
 		'opens' => 'opens', 'expires' => 'expires', 'show_expiration' => 'showExpiration',

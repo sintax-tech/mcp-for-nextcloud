@@ -369,6 +369,8 @@ controls; `Unit/Contract/EXCLUSION-MATRIX.md` holds the verdict and the limits.
   external mounts for both fixture users: `mcp-it-ext-wide` (`/mcp-it-ext`), `mcp-it-ext-alias` (the same directory) and
   `mcp-it-ext-narrow` (`/mcp-it-ext/Open`). Each part is attempted on its own; a failure is recorded and
   `ProvisioningTest` fails by name, with `provision.log` in the cell's artifact. Nothing is left silently uncovered.
+  Tables is the exception: in a cell that asks for it (`MCP_IT_WITH_TABLES=1`) its failure ends the cell, since its tests
+  skip themselves without it.
 - **Real logins**: an app password (HTTP Basic, created through the core token provider) and an OAuth access token from the
   app's own `TokenService` (Bearer, PKCE), used over HTTP against the container's Apache. Files change from outside the
   tools through WebDAV and the server's Files API; tags, shares and links through the core services.
@@ -444,6 +446,7 @@ The archive is copied to the disposable harness tools directory and must match S
 The NC35 cell also accepts the official archive named `tables-v2.5.0.tar.gz` with SHA-256
 `5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4`.
 Use the same command with that archive path, or `MCP_IT_TABLES_RELEASE=2.5.0` to download it.
+That variable takes no other value: leave it unset for the default pin (2.3.2 on NC35). Anything else ends the run before it starts.
 
 In the workflow the fresh NC35 MariaDB cell asks for that release, so the whole Tables suite also runs against it. The other
 cells keep their older pins. The import (`McpTablesImport*Test`) needs 2.4.0 or 2.5.0: with an older Tables its tests only check that the tool is not offered.

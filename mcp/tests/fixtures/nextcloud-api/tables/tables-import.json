@@ -34,6 +34,7 @@
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DataType.php": "8b9070f033c7456f838a9fad2f8140c2cec5ece52e9b131382f59d29bacae4fe",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DefaultValueBinder.php": "89c7c06a96e17b772fadb5647ac723c8b8cb42227cf2c294638a7b27df954b6b",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/Date.php": "348389559dceb8607c904f212e69e17f7ad4428bbb786d019bb5c0f5ad8e8923",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/StringHelper.php": "ba68e2d2527b2e6c3b3b344b6a9391e74e70f397d5ea096c4eb7e77def358fcb",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/DateFormatter.php": "1cbeff3f9afb345ec48aedd9cc7d3fa0548eeacba043005e30c01b6a7f38f24c",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/Row.php": "8eaf032f3e3446dcc144b33510361fe1a98ca71d4bb4eed4abf8f6fba71ec297",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/RowIterator.php": "8afe8af2897b5947f1307c3b031d8c8587d93a8f265508ee647642d30c793fda",
@@ -595,6 +596,25 @@
                     ]
                 }
             },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\StringHelper": {
+                "fields": [],
+                "methods": {
+                    "convertEncoding": [
+                        "textValue",
+                        "to",
+                        "from",
+                        "options?"
+                    ]
+                },
+                "types": {
+                    "convertEncoding": [
+                        "string",
+                        "string",
+                        "string",
+                        "?string"
+                    ]
+                }
+            },
             "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Spreadsheet": {
                 "fields": [],
                 "methods": {
@@ -729,6 +749,7 @@
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DataType.php": "8b9070f033c7456f838a9fad2f8140c2cec5ece52e9b131382f59d29bacae4fe",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DefaultValueBinder.php": "89c7c06a96e17b772fadb5647ac723c8b8cb42227cf2c294638a7b27df954b6b",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/Date.php": "348389559dceb8607c904f212e69e17f7ad4428bbb786d019bb5c0f5ad8e8923",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/StringHelper.php": "ba68e2d2527b2e6c3b3b344b6a9391e74e70f397d5ea096c4eb7e77def358fcb",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/DateFormatter.php": "1cbeff3f9afb345ec48aedd9cc7d3fa0548eeacba043005e30c01b6a7f38f24c",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/Row.php": "8eaf032f3e3446dcc144b33510361fe1a98ca71d4bb4eed4abf8f6fba71ec297",
             "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/RowIterator.php": "8afe8af2897b5947f1307c3b031d8c8587d93a8f265508ee647642d30c793fda",
@@ -1287,6 +1308,25 @@
                     ],
                     "roundMicroseconds": [
                         "DateTime"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\StringHelper": {
+                "fields": [],
+                "methods": {
+                    "convertEncoding": [
+                        "textValue",
+                        "to",
+                        "from",
+                        "options?"
+                    ]
+                },
+                "types": {
+                    "convertEncoding": [
+                        "string",
+                        "string",
+                        "string",
+                        "?string"
                     ]
                 }
             },

@@ -44,8 +44,6 @@ final class SheetReader {
 	/** Columns of a sheet, and what may separate the ones of a CSV. */
 	private const MAX_COLUMNS = 16_384;
 	private const DELIMITERS = [',', ';', "\t", '|'];
-	/** Marks a text file may start with, by which the library knows its encoding. */
-	private const ENCODING_MARKS = ["\xEF\xBB\xBF", "\xFF\xFE", "\xFE\xFF", "\x00\x00\xFE\xFF"];
 
 	/** @param ITempManager $temp temporary files of the server @param SheetMemory $memory memory the process has left */
 	public function __construct(private ITempManager $temp, private SheetMemory $memory) {
@@ -196,12 +194,7 @@ final class SheetReader {
 				throw new ToolFailure(ImportRefusals::tooManyCells());
 			}
 		}
-		foreach (self::ENCODING_MARKS as $mark) {
-			if (str_starts_with($content, $mark)) {
-				return;
-			}
-		}
-		if (!mb_check_encoding($content, 'UTF-8') || str_contains($content, "\0")) {
+		if (!CsvText::isWellFormed($content)) {
 			throw new ToolFailure(ImportRefusals::encoding());
 		}
 	}

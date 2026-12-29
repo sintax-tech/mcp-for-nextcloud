@@ -77,6 +77,8 @@ final class ImportApiShape {
 		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell', 'getValue', [], 'mixed'],
 		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell', 'getDataType', [], 'string'],
 		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell', 'getFormattedValue', [], 'string'],
+		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\StringHelper', 'convertEncoding', [['name' => 'textValue', 'type' => 'string', 'optional' => false], ['name' => 'to', 'type' => 'string', 'optional' => false],
+			['name' => 'from', 'type' => 'string', 'optional' => false], ['name' => 'options', 'type' => '?string', 'optional' => true]], 'string'],
 		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\Date', 'isDateTime', [['name' => 'cell', 'type' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell', 'optional' => false], ['name' => 'value', 'type' => 'mixed', 'optional' => true],
 			['name' => 'dateWithoutTimeOkay', 'type' => 'bool', 'optional' => true]], 'bool'],
 		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\Date', 'excelToDateTimeObject', [['name' => 'excelTimestamp', 'type' => 'int|float', 'optional' => false],

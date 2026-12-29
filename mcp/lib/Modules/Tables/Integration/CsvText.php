@@ -13,24 +13,42 @@ final class CsvText {
 	/** Marks of the encodings the library turns into UTF-8 before anything else, in the order it looks for them. */
 	private const MARKS = ['UTF-16BE' => "\xFE\xFF", 'UTF-32BE' => "\0\0\xFE\xFF", 'UTF-32LE' => "\xFF\xFE\0\0", 'UTF-16LE' => "\xFF\xFE"];
 
+	/** The class the reader of the library converts with. */
+	private const STRINGS = 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\StringHelper';
+
 	/** Static helper only; never instantiated. */
 	private function __construct() {
+	}
+
+	/** @param string $content bytes of the file @return string encoding the library takes it for, by its mark */
+	private static function encoding(string $content): string {
+		foreach (self::MARKS as $encoding => $mark) {
+			if (str_starts_with($content, $mark)) {
+				return $encoding;
+			}
+		}
+		return 'UTF-8';
+	}
+
+	/** @param string $content bytes of the file @return bool whether they are whole characters of the encoding its mark names, or of UTF-8; what is not, the library drops or replaces without a word */
+	public static function isWellFormed(string $content): bool {
+		$encoding = self::encoding($content);
+		return mb_check_encoding($content, $encoding) && ($encoding !== 'UTF-8' || !str_contains($content, "\0"));
 	}
 
 	/**
 	 * What the library goes through while it looks for the delimiter. It joins the lines of an open quote, reads what it has so
 	 * far again with each of them, drops what is in quotes, and makes a list of the characters that are left.
 	 *
-	 * @param string $content bytes of the file
-	 * @return array{int, int} bytes of the longest list, taken as the whole file for UTF-16 and UTF-32; and bytes read again, which count in the UTF-8 the library makes of it
+	 * @param string $content bytes of the file, well formed
+	 * @return array{int, int} bytes of the longest list, taken as the whole file for UTF-16 and UTF-32; and bytes read again, which count in the UTF-8 the library makes of it, by its own function
 	 */
 	public static function effort(string $content): array {
-		foreach (self::MARKS as $encoding => $mark) {
-			if (str_starts_with($content, $mark)) {
-				return [strlen($content), self::effort((string)mb_convert_encoding(substr($content, strlen($mark)), 'UTF-8', $encoding))[1]];
-			}
-		}
 		$length = strlen($content);
+		$encoding = self::encoding($content);
+		if ($encoding !== 'UTF-8') {
+			return [$length, self::effort((string)(self::STRINGS)::convertEncoding($content, 'UTF-8', $encoding))[1]];
+		}
 		$longest = $line = $again = $open = 0;
 		$quoted = false;
 		for ($start = 0; $start < $length; $start += $piece + 1) {

@@ -139,7 +139,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		}
 		$nativeFiles = array_keys($nativeReferences); sort($nativeFiles);
 		$this->assertSame([
-			'Integration/ApplicationApi.php', 'Integration/DeletionApiShape.php', 'Integration/ImportApiShape.php', 'Integration/ImportCellValue.php', 'Integration/ImportSources.php', 'Integration/RelationApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
+			'Integration/ApplicationApi.php', 'Integration/CsvText.php', 'Integration/DeletionApiShape.php', 'Integration/ImportApiShape.php', 'Integration/ImportCellValue.php', 'Integration/ImportSources.php', 'Integration/RelationApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
 			'Integration/SchemaServices.php', 'Integration/SchemaViewInput.php', 'Integration/SchemaViewShape.php',
 			'Integration/ScopeNativeServices.php', 'Integration/ShareAccessApi.php', 'Integration/SheetImporter.php', 'Integration/SheetReader.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');

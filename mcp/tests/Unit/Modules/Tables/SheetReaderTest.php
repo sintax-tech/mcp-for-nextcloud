@@ -85,6 +85,8 @@ final class SheetReaderTest extends TestCase {
 			'a quote open over many lines' => ['a.csv', "A\n\"" . str_repeat("b\n", 100_000) . '"', ImportRefusals::unreadable(), 0],
 			'the same in UTF-16LE' => ['a.csv', "\xFF\xFE" . mb_convert_encoding("A\n\"" . str_repeat("b\n", 340_000), 'UTF-16LE', 'UTF-8'), ImportRefusals::unreadable(), 0],
 			'the same in UTF-16BE' => ['a.csv', "\xFE\xFF" . mb_convert_encoding("A\n\"" . str_repeat("b\n", 340_000), 'UTF-16BE', 'UTF-8'), ImportRefusals::unreadable(), 0],
+			'a quote the library sees open behind half a character, UTF-16LE' => ['a.csv', "\xFF\xFE" . mb_convert_encoding("A\n\"\\", 'UTF-16LE', 'UTF-8') . "\0\xD8" . mb_convert_encoding("\"\n" . str_repeat("b\n", 297_500), 'UTF-16LE', 'UTF-8'), ImportRefusals::encoding(), 0],
+			'a quote the library sees open behind half a character, UTF-16BE' => ['a.csv', "\xFE\xFF" . mb_convert_encoding("A\n\"\\", 'UTF-16BE', 'UTF-8') . "\xD8\0" . mb_convert_encoding("\"\n" . str_repeat("b\n", 297_500), 'UTF-16BE', 'UTF-8'), ImportRefusals::encoding(), 0],
 			'text named XLSX' => ['a.xlsx', "A\nb\n", ImportRefusals::unreadable(), 1],
 			'a broken sheet' => ['a.xlsx', self::xlsx([], 'nothing'), ImportRefusals::unreadable(), 1],
 			'an archive that expands too much' => ['a.xlsx', self::xlsx($ok, null, SheetArchive::MAX_EXPANDED), ImportRefusals::tooLarge(), 1],

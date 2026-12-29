@@ -19,7 +19,7 @@ pin_release() {
 		[ "$MCP_IT_NC" = 35 ] || { echo 'MCP_IT_TABLES_RELEASE requires NC35' >&2; return 1; }
 		case "$MCP_IT_TABLES_RELEASE" in
 			2.5.0) TABLES_TAG=v2.5.0; TABLES_SHA=$TABLES_250_SHA ;;
-			*) echo "No Tables release pinned as $MCP_IT_TABLES_RELEASE" >&2; return 1 ;;
+			*) echo "No Tables release pinned as MCP_IT_TABLES_RELEASE=$MCP_IT_TABLES_RELEASE; use 2.5.0, or leave it unset for the default of the cell" >&2; return 1 ;;
 		esac
 		return
 	fi
@@ -28,6 +28,11 @@ pin_release() {
 		35) TABLES_TAG=v2.3.2; TABLES_SHA=29953270010587fc8c0a95cfaba7b167adafb93d2f1a0a5a89e42f2d2be1cf28 ;;
 		*) echo "No Tables release pinned for Nextcloud $MCP_IT_NC" >&2; return 1 ;;
 	esac
+}
+
+# check_release: whether the cell, when it has Tables or asks for a release of it, names one that is pinned. It runs before anything is started.
+check_release() {
+	[ "${MCP_IT_WITH_TABLES:-0}" != 1 ] && [ -z "${MCP_IT_TABLES_RELEASE:-}" ] || (pin_release)
 }
 
 # stage_tables_archive <destination>: copy the explicit developer archive or download the pinned release.

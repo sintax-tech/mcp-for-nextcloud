@@ -158,4 +158,12 @@ namespace OCA\Tables\Vendor\PhpOffice\PhpSpreadsheet\Shared {
 		public static function roundMicroseconds(\DateTime $dti): void {
 		}
 	}
+
+	class StringHelper {
+		/** As in the library: what iconv cannot read is left out. */
+		public static function convertEncoding(string $textValue, string $to, string $from, ?string $options = null): string {
+			$result = @iconv($from, $to . ($options ?? '//IGNORE'), $textValue);
+			return $result !== false ? $result : (string)mb_convert_encoding($textValue, $to, $from);
+		}
+	}
 }

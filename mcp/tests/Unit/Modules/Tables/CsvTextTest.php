@@ -11,6 +11,8 @@ use OCA\Mcp\Modules\Tables\Integration\CsvText;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/../../Tools/Tables/Stubs/tables_spreadsheet.php';
+
 /** The text of a CSV by the line numbers the spreadsheet library gives. */
 final class CsvTextTest extends TestCase {
 	/** @return iterable<string, array{string, string, array<int, list<string|null>>}> content, delimiter and lines */
@@ -36,6 +38,20 @@ final class CsvTextTest extends TestCase {
 			"\xFF\xFEa\0\n\0b\0" => [8, 0], "\xFE\xFF\x4E\x2D" => [4, 0], "\0\0\xFE\xFF\0\0\0a" => [8, 0]] as $content => $effort) {
 			self::assertSame($effort, CsvText::effort((string)$content), json_encode((string)$content, JSON_INVALID_UTF8_SUBSTITUTE));
 		}
+	}
+
+	/** @return void Half a character is no text in any encoding, wherever it is; the library would drop it and see other quotes. */
+	public function testOnlyWholeCharactersAreText(): void {
+		foreach (['UTF-16LE' => ["\xFF\xFE", "\0\xD8"], 'UTF-16BE' => ["\xFE\xFF", "\xD8\0"], 'UTF-32LE' => ["\xFF\xFE\0\0", "\0\xD8\0\0"], 'UTF-32BE' => ["\0\0\xFE\xFF", "\0\0\xD8\0"], 'UTF-8' => ["\xEF\xBB\xBF", "\xE9"]] as $encoding => [$mark, $half]) {
+			$text = static fn (string $part): string => mb_convert_encoding($part, $encoding, 'UTF-8');
+			self::assertTrue(CsvText::isWellFormed($mark), $encoding);
+			self::assertTrue(CsvText::isWellFormed($mark . $text("A\n\u{1F600}\u{e9}")), $encoding);
+			self::assertFalse(CsvText::isWellFormed($mark . $text("A\n\"\\") . $half . $text("\"\n")), $encoding);
+			self::assertFalse(CsvText::isWellFormed($mark . $text('A') . $half), $encoding);
+			self::assertFalse(CsvText::isWellFormed($mark . $text('A') . "\xD8"), $encoding . ' cut short');
+		}
+		self::assertTrue(CsvText::isWellFormed("caf\u{e9}"));
+		self::assertFalse(CsvText::isWellFormed("A\0"));
 	}
 
 	/** @return void The library reads the lines of an open quote again in every encoding it turns into UTF-8. */

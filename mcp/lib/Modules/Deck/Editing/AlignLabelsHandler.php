@@ -101,9 +101,11 @@ final class AlignLabelsHandler {
 	private function write(string $actor, array $source, array &$target, array $item, int $index, BatchReceipt $receipt): bool {
 		$id = $target['boardId'];
 		$reference = $source['boardId'];
-		if (!$this->admission->admits($actor, 'deck', 'labels', [(string)$reference, (string)$id])
-			|| $source !== $this->boards->read($actor, $reference, false)
-			|| $target !== $this->boards->read($actor, $id, true)) {
+		if (!$this->admission->admits($actor, 'deck', 'labels', [(string)$reference, (string)$id])) {
+			return self::changed($index, $receipt);
+		}
+		[$currentSource, $currentTarget] = $this->boards->readPair($actor, $reference, $id);
+		if ($source !== $currentSource || $target !== $currentTarget) {
 			return self::changed($index, $receipt);
 		}
 		try {

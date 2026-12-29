@@ -154,6 +154,35 @@ final class BoardLabelsTest extends TestCase {
 		self::assertSame('defect', $payload['label']['title']);
 	}
 
+	/** @return void Recoloring preserves the exact title even when a case variant exists. */
+	public function testUpdateColorWithCaseVariant(): void {
+		$label = $this->label();
+		$board = $this->board();
+		$label['labels'][1]['title'] = 'Bug';
+		$labels = $this->catalog($label, $board);
+		$labels->expects(self::once())->method('updateLabel')->with('alice', 1, 'bug', '00ff00', LabelSnapshot::of($label, false))
+			->willReturn(['id' => 1, 'boardId' => 20, 'title' => 'bug', 'color' => '00ff00']);
+		$handler = new UpdateLabelHandler($this->deck, $this->createMock(LoggerInterface::class), $this->states());
+		$args = ['labelId' => 1, 'color' => '00ff00'];
+		$plan = $handler->preview($args, 'alice');
+		self::assertSame(['title' => 'bug', 'color' => '00ff00'], $plan['after']);
+		$payload = $this->payload($handler->handle($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+		self::assertTrue($payload['changed']);
+		self::assertSame('00ff00', $payload['label']['color']);
+	}
+
+	/** @return void An exact duplicate makes a color-only update invalid before confirmation. */
+	public function testUpdateColorRefusesExactDuplicate(): void {
+		$label = $this->label();
+		$board = $this->board();
+		$label['labels'][1]['title'] = 'bug';
+		$this->catalog($label, $board)->expects(self::never())->method('updateLabel');
+		$handler = new UpdateLabelHandler($this->deck, $this->createMock(LoggerInterface::class), $this->states());
+		$this->expectException(\OCA\Mcp\Modules\Deck\Failures\DeckRefusalException::class);
+		$this->expectExceptionMessageMatches('/already has a label named bug/');
+		$handler->preview(['labelId' => 1, 'color' => '00ff00'], 'alice');
+	}
+
 	/** @return void Verifies the label operation against the native boundary. */
 	public function testUpdateOfALabelChangedAfterThePlanNeedsANewApproval(): void {
 		$label = $this->label(); $board = $this->board();

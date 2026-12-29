@@ -42,6 +42,8 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 	private bool $revokeDuringWrite = false;
 	private bool $changeOwnerDuringWrite = false;
 	private array $writes = [];
+	private int $inventoryReads = 0;
+	private array $readsBeforeWrites = [];
 	private array $rows = [
 		1 => [10 => ['Due', 'aa0000'], 11 => ['Open', 'aabbcc'], 12 => ['Réview', '111111']],
 		2 => [20 => ['Due', 'cccccc'], 21 => [' re view ', '333333'], 22 => ['Extra', '222222']],
@@ -89,8 +91,12 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 	/** @return void Recolor the exact match while leaving its case variant in place. */
 	public function testRecolorKeepsCaseVariant(): void {
 		$this->rows[2][23] = ['due', '123456'];
-		$receipt = $this->confirm($this->preview());
+		$plan = $this->preview();
+		$this->inventoryReads = 0;
+		$receipt = $this->confirm($plan);
 		self::assertSame(3, $receipt->batch->applied);
+		// Four reads to rebuild the plan, then one to revalidate both boards before the first write.
+		self::assertSame(5, $this->readsBeforeWrites[0]);
 		self::assertSame(['Due', 'aa0000'], $this->rows[2][20]);
 		self::assertSame(['due', '123456'], $this->rows[2][23]);
 	}
@@ -227,7 +233,10 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 			return $cached[$id] ??= $this->board($id);
 		});
 		$inventory = fn (): array => array_map($this->board(...), range(1, 5));
-		$board->method('findAllForUser')->willReturnCallback($inventory);
+		$board->method('findAllForUser')->willReturnCallback(function () use ($inventory): array {
+			$this->inventoryReads++;
+			return $inventory();
+		});
 		$service = $this->createStub(BoardService::class);
 		$service->method('findAll')->willReturnCallback($inventory);
 		$permission = $this->createStub(PermissionService::class);
@@ -266,6 +275,7 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 	 * @return Label Updated native entity. */
 	private function store(int $id, string $title, string $color, int $boardId): Label {
 		$this->rows[$boardId][$id] = [$title, $color];
+		$this->readsBeforeWrites[] = $this->inventoryReads;
 		$this->writes[] = $id;
 		return new Label(compact('id', 'title', 'color', 'boardId'));
 	}

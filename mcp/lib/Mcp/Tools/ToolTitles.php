@@ -206,6 +206,7 @@ final class ToolTitles {
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
 			'routines_my_day' => Translator::t('My day'),
 			'mail_send_draft' => Translator::t('Send a mail draft'),
+			'mail_set_flags_batch' => Translator::t('Mark several mail messages read or flagged'),
 			default => DeckToolTitles::known($name) ?? FormsToolTitles::known($name) ?? TablesToolTitles::known($name),
 		};
 	}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Presentation;
 
 use OCA\Mcp\Mcp\Guide\ToolGuideNote;
+use OCA\Mcp\Modules\Mail\Editing\MailFlagBatchRequest;
 
 /** Behavioral notes that accompany the Mail catalog. */
 final class MailGuideNotes {
@@ -34,6 +35,7 @@ final class MailGuideNotes {
 				. 'Nothing is fetched. The default is false and prefers plain text.',
 			...MailAttachmentMessages::GUIDE_NOTES,
 			...MailFlagMessages::GUIDE_NOTES,
+			new ToolGuideNote([MailFlagBatchRequest::TOOL], MailFlagBatchMessages::GUIDE_NOTE),
 			...MailMoveMessages::GUIDE_NOTES,
 			...MailDraftMessages::GUIDE_NOTES,
 			...MailSendMessages::GUIDE_NOTES,

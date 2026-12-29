@@ -40,6 +40,9 @@ final class LegacyCatalogContract {
 	/** @var list<string> TB-49b (#49) adds this optional argument to tables_list_rows. */
 	public const TABLES_LIST_ROWS_1_8_0 = ['include_total'];
 
+	/** @var array<string,string> LT-5 adds marking a list of messages of one folder under the existing Mail flags operation; no new grant cell. */
+	public const MAIL_TOOLS_1_8_0 = ['mail_set_flags_batch' => 'flags'];
+
 	/** @var array<string,string> CT-82 (#82) adds moving a contact under the existing edit operation, which also requires create. */
 	public const CONTACTS_TOOLS_1_8_0 = ['contacts_move_contact' => 'edit'];
 

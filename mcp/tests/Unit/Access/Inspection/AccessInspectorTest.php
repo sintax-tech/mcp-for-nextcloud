@@ -13,6 +13,7 @@ use OCA\Mcp\Access\Grants\TablesAvailability;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Access\Grants\FormsAvailability;
 use OCA\Mcp\Access\Grants\DeckMembershipAvailability;
+use OCA\Mcp\Access\Grants\MailToolsAvailability;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -53,10 +54,10 @@ final class AccessInspectorTest extends TestCase {
 	}
 
 	/** Builds the inspector with the requested installation capabilities. */
-	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null, ?FormsAvailability $forms = null, ?DeckMembershipAvailability $deck = null): I {
+	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null, ?FormsAvailability $forms = null, ?DeckMembershipAvailability $deck = null, ?MailToolsAvailability $mail = null): I {
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->fx->tree->rootFolder() : throw new NotFoundException());
-		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables, $forms, $deck);
+		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables, $forms, $deck, $mail);
 		return new I($resolver, $root, $this->fx->guard,
 			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()),
 			new \OCA\Mcp\Access\ResourceScope\FilesScope($this->fx->policy($this->writer), $this->fx->guard, $this->fx->tree->filesystemRoot()));
@@ -145,6 +146,17 @@ final class AccessInspectorTest extends TestCase {
 		$rows = $this->effective();
 		self::assertTrue($rows['deck.read']['allowed']);
 		self::assertSame('deck_members_api', $rows['deck.share']['blockingGate']);
+	}
+
+	/** Without what a list of messages needs, only that tool is named; the flags operation keeps its single tool. */
+	public function testAMailAppWithoutTheListOfMessagesBlocksOnlyThatTool(): void {
+		$mail = $this->createStub(MailToolsAvailability::class);
+		$reason = ['code' => 'mail_flags_batch_api', 'operations' => [], 'tools' => ['mail_set_flags_batch']];
+		$mail->method('capabilityReason')->willReturn($reason);
+		$this->inspector = $this->inspector(mail: $mail);
+		$this->fx->config->user['alice']['mcp']['grant_mail_flags'] = '1';
+		self::assertSame($reason, $this->inspector->effective('alice')['capabilityReasons']['mail']);
+		self::assertTrue($this->effective()['mail.flags']['allowed']);
 	}
 
 	/** Reports unproven Forms writes independently of authorized reads and results. */

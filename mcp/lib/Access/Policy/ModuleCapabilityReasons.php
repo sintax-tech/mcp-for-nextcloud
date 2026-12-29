@@ -9,6 +9,7 @@ namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\FormsAvailability;
+use OCA\Mcp\Access\Grants\MailToolsAvailability;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Grants\TablesAvailability;
 
@@ -19,6 +20,8 @@ final class ModuleCapabilityReasons {
 	 * @param ActivityAvailability $activity Activity availability port.
 	 * @param TablesAvailability $tables Tables availability port.
 	 * @param FormsAvailability $forms Forms availability port.
+	 * @param \OCA\Mcp\Access\Grants\DeckMembershipAvailability|null $deck Deck availability port.
+	 * @param MailToolsAvailability|null $mail Mail availability port.
 	 */
 	public function __construct(
 		private NewsAvailability $news,
@@ -26,6 +29,7 @@ final class ModuleCapabilityReasons {
 		private TablesAvailability $tables,
 		private FormsAvailability $forms,
 		private ?\OCA\Mcp\Access\Grants\DeckMembershipAvailability $deck = null,
+		private ?MailToolsAvailability $mail = null,
 	) {}
 
 	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}}> By module. */
@@ -49,6 +53,9 @@ final class ModuleCapabilityReasons {
 		}
 		if (($deck = $this->deck?->capabilityReason()) !== null) {
 			$reasons['deck'] = $deck;
+		}
+		if (($mail = $this->mail?->capabilityReason()) !== null) {
+			$reasons['mail'] = $mail;
 		}
 		return $reasons;
 	}

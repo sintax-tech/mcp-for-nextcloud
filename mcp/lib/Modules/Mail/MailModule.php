@@ -6,11 +6,11 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail;
 
-use OCA\Mcp\Mcp\Tools\CatalogModule;
-use OCA\Mcp\Modules\Mail\Presentation\{MailGuideNotes, MailPlanRenderer};
+use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
+use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchPlanRenderer, MailGuideNotes, MailPlanRenderer};
 
 /** Mail discovery and lazy tool dispatch; plans and effects belong to their dedicated work classes. */
-final class MailModule extends CatalogModule {
+final class MailModule extends CatalogModule implements RendersReceiptFields {
 	/** Grant module of the tools. */
 	public const MODULE = 'mail';
 
@@ -25,4 +25,7 @@ final class MailModule extends CatalogModule {
 
 	/** {@inheritDoc} */
 	public function renderPlan(string $tool, array $plan): ?string { return (new MailPlanRenderer())->render($tool, $plan); }
+
+	/** {@inheritDoc} Only a list of messages adds rows; the other receipts stay as they are. */
+	public function renderReceiptFields(array $receipt): array { return MailFlagBatchPlanRenderer::receipt($receipt); }
 }

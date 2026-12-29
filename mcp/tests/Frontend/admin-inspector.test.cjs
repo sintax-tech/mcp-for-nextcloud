@@ -496,6 +496,16 @@ test('Deck membership compatibility names the unavailable read tool without bloc
 	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
 })
 
+test('Mail without the list of messages names that tool and blocks no operation', async () => {
+	const reason = { code: 'mail_flags_batch_api', operations: [], tools: ['mail_set_flags_batch'] }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations: [row('mail', 'flags', true, null, 'default')], capabilityReasons: { mail: reason } }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const summary = ui.ids['mcp-inspector-access'].all('li').find((item) => item.className === 'mcp-inspector-module').textContent
+	assert.match(summary, /Unavailable tools: mail_set_flags_batch\. The installed Mail app does not provide what marking several messages at once needs\./)
+	assert.ok(!summary.includes('Unavailable operations: '), summary)
+})
+
 test('Tables without the list of rows names that tool, alone or beside the reason of the schema tools', async () => {
 	const operations = ['read', 'create', 'schema'].map((operation) => row('tables', operation, operation !== 'schema', operation === 'schema' ? 'tables_version' : null, 'default'))
 	const missing = { code: 'tables_row_batch_api', tools: ['tables_create_rows'] }

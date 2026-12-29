@@ -78,6 +78,7 @@
 				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),
 				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
+				mail_flags_batch_api: t('mcp', 'The installed Mail app does not provide what marking several messages at once needs.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing and deletion tools in MCP for Cloud.'),

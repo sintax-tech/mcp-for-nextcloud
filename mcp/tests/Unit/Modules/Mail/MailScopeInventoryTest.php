@@ -95,6 +95,10 @@ final class MailScopeInventoryTest extends TestCase {
 		[Mail\Sending\SendDraftHandler::class, 'handle', Mail\Sending\SendDraftPlan::class],
 		[Mail\Integration\MailDraftSource::class, 'read', Mail\Sending\SendDraftPlan::class],
 		[Mail\Integration\MailDraftDelivery::class, 'deliver', Mail\Sending\SendDraftPlan::class],
+		// LT-5: every message of a list passes the same locator and gateway as the single tool, in the plan and before its change.
+		[Mail\Editing\SetFlagsBatchPreview::class, 'plan', Mail\Editing\SetFlagsBatchPreview::class],
+		[Mail\Editing\SetFlagsBatchHandler::class, 'handle', Mail\Editing\SetFlagsBatchHandler::class],
+		[Mail\Integration\MailFlagStore::class, 'open', Mail\Editing\SetFlagsBatchHandler::class],
 	];
 
 	/** @return iterable<string,array{class-string,string,class-string}> the Mail tool scope entrypoints */
@@ -113,14 +117,14 @@ final class MailScopeInventoryTest extends TestCase {
 	public function testEveryPublishedToolHasAnExplicitInventoriedScopePath(): void {
 		$expected = ['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message',
 			'mail_read_thread', 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message',
-			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft'];
+			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft', 'mail_set_flags_batch'];
 		$actual = [];
 		foreach (Mail\MailModule::catalog() as $class) {
 			$actual[] = $class::definition()->name;
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(70, self::POINTS);
+		self::assertCount(73, self::POINTS);
 	}
 
 	/**

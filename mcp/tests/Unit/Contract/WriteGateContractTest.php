@@ -101,6 +101,7 @@ final class WriteGateContractTest extends TestCase {
 		return new ToolRegistry($modules, $policy, $apps, $users, $logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([
 			$this->build(\OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe::class),
 			new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe(),
+			new \OCA\Mcp\Tests\Unit\Modules\Mail\MailFlagBatchDiscoveryProbe(),
 			$this->build(\OCA\Mcp\Modules\Deck\Integration\DeckCapabilities::class),
 			$this->build(\OCA\Mcp\Modules\Forms\Integration\StructureCapabilities::class),
 			\OCA\Mcp\Tests\Unit\Modules\Polls\PollsDiscoveryProbe::build($this),

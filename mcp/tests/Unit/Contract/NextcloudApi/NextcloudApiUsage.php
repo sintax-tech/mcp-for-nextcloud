@@ -273,7 +273,7 @@ final class NextcloudApiUsage {
 		// One attachment, read by OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader on the client it already checked.
 		'OCA\\Mail\\IMAP\\MessageMapper::getAttachment' => ['client', 'mailbox', 'messageUid', 'attachmentId', 'userId'],
 		'OCA\\Mail\\Attachment::getContent' => [],
-		// One flag change, by OCA\Mcp\Modules\Mail\Integration\MailFlagStore on the client it already checked, then the Mail app's
+		// One flag change, by OCA\Mcp\Modules\Mail\Integration\MailFlagSession on the client MailFlagStore already checked, then the Mail app's
 		// own event (the shape of the pinned releases; Mail 5.11.0 on takes the message: mail-flag-event.json).
 		'OCA\\Mail\\IMAP\\MessageMapper::addFlag' => ['client', 'mailbox', 'uids', 'flag'],
 		'OCA\\Mail\\IMAP\\MessageMapper::removeFlag' => ['client', 'mailbox', 'uids', 'flag'],
@@ -513,7 +513,7 @@ final class NextcloudApiUsage {
 	 * surface from the same pinned Mail releases into mail-horde-surfaces.json, and MailHordeSurfaceContractTest
 	 * checks this list against it per major. Only {@see \OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight},
 	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailBodyReader}, {@see \OCA\Mcp\Modules\Mail\Reading\MailAttachmentPreflight} and
-	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader}, {@see \OCA\Mcp\Modules\Mail\Integration\MailFlagStore} and
+	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader}, {@see \OCA\Mcp\Modules\Mail\Integration\MailFlagStore}, {@see \OCA\Mcp\Modules\Mail\Integration\MailFlagSession} and
 	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailMoveStore} use them: the STATUS and the metadata FETCH before a body or an
 	 * attachment is read, a flag is stored or a message is moved, the read-write selection of a flag change or a move, the
 	 * capabilities {@see \OCA\Mcp\Modules\Mail\Moving\MailMoveCapability} checks before a move (MOVE or UIDPLUS), and the

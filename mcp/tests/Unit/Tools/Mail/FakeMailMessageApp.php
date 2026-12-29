@@ -62,6 +62,12 @@ final class FakeMailMessageApp extends FakeMailApp {
 	/** Whether the next STORE throws a server error. */
 	public bool $storeFails = false;
 
+	/** @var \Closure(int, string): bool|null what the server does with a STORE of this UID and signed flag: false ignores it, a throw loses the connection */
+	public ?\Closure $onStore = null;
+
+	/** @var \Closure(int): void|null runs before the server answers a FETCH of this UID; a throw loses the connection */
+	public ?\Closure $onFetch = null;
+
 	/** Whether a read-write SELECT throws a server error. */
 	public bool $selectFails = false;
 
@@ -492,6 +498,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 		if ($this->storeFails) {
 			throw new \RuntimeException('IMAP said: secret mailbox detail');
 		}
+		if ($this->onStore !== null && !($this->onStore)($uids[0], $sign . $flag)) {
+			return;
+		}
 		foreach ($this->messages as $id => $row) {
 			if ($row['mailboxId'] === $mailbox->getId() && in_array($row['uid'], $uids, true)) {
 				$flags = array_values(array_diff($row['serverFlags'], [$flag]));
@@ -759,6 +768,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$selected[$mailbox] ??= $this->uidValidityOnOpen[$mailbox] ?? $this->uidValidity[$mailbox] ?? '7';
 				$this->journal[] = 'imap:fetch:' . implode(',', $query->items);
 				$uid = $options['ids']->ids[0];
+				if ($this->onFetch !== null) {
+					($this->onFetch)($uid);
+				}
 				$found = null;
 				foreach ($this->messages as $row) {
 					if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid && ($row['onServer'] ?? true)) {

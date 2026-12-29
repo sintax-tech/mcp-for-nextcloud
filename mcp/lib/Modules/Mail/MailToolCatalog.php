@@ -22,6 +22,7 @@ use OCA\Mcp\Modules\Mail\Tools\ReplyMessage;
 use OCA\Mcp\Modules\Mail\Tools\ListTags;
 use OCA\Mcp\Modules\Mail\Tools\SetTags;
 use OCA\Mcp\Modules\Mail\Tools\SendDraft;
+use OCA\Mcp\Modules\Mail\Tools\SetFlagsBatch;
 
 /** The Mail tools in their published order, including the conditional attachment read and the conditional reply. */
 final class MailToolCatalog {
@@ -43,6 +44,7 @@ final class MailToolCatalog {
 		ListTags::class,
 		SetTags::class,
 		SendDraft::class,
+		SetFlagsBatch::class,
 	];
 
 	/** Static ordered catalog only. */

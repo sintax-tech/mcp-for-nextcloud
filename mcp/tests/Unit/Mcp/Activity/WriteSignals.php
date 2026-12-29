@@ -201,6 +201,7 @@ final class WriteSignals {
 		'mail_reply_message' => [...self::SEND, 'after-write'],
 		'mail_set_tags' => ['unchanged', 'uncertain'],
 		'mail_send_draft' => self::SEND,
+		'mail_set_flags_batch' => ['no-flag-changed', 'batch-refused', 'batch-part', 'batch-cut', 'batch-uncertain'],
 		'tables_create_row' => ['shared', 'stored-differs', 'after-write'],
 		'tables_update_row' => ['shared', 'stored-differs', 'after-write'],
 		'tables_create_rows' => ['shared', 'stored-differs', 'batch-refused', 'batch-part', 'batch-cut', 'batch-uncertain'],

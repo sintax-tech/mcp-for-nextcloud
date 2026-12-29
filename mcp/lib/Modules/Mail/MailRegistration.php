@@ -6,11 +6,12 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail;
 
-use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\{GrantPolicy, MailToolsAvailability};
 use OCA\Mcp\Access\ResourceScope\{MailObjectScope, NativeMailAccounts};
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe;
+use OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport;
 use OCA\Mcp\Modules\Mail\Integration\MailReplyProbe;
 use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailObjectAccounts, MailScopeAccounts, MailServices, ScopedMailGateway, ScopedMailMessageGateway};
 use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
@@ -28,6 +29,7 @@ final class MailRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
 		$context->registerService(\OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Mail\MailAttachmentCopies => $c->get(Integration\MailLocalAttachmentCopies::class));
+		$context->registerService(MailToolsAvailability::class, static fn (ContainerInterface $c): MailFlagBatchSupport => $c->get(MailFlagBatchSupport::class));
 		$context->registerService(NativeMailAccounts::class,
 			static fn (ContainerInterface $c): NativeMailAccounts => new MailScopeAccounts($c->get(MailServices::class)));
 		$context->registerService(MailObjectScope::class, static fn (ContainerInterface $c): MailObjectScope => new MailObjectAccounts(
@@ -55,5 +57,5 @@ final class MailRegistration implements ModuleRegistration {
 	}
 
 	/** {@inheritDoc} */
-	public function probes(): array { return [MailAttachmentProbe::class, MailReplyProbe::class]; }
+	public function probes(): array { return [MailAttachmentProbe::class, MailReplyProbe::class, MailFlagBatchSupport::class]; }
 }

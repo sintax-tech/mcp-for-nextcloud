@@ -7,7 +7,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Replying, Integration, Extraction, Tagging, Tools, MailModule, MailLinks};
-use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\{GrantPolicy, RenewedAdmission};
+use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
@@ -69,6 +70,7 @@ final class MailTestModule {
 			Tools\CreateDraft::class => new Tools\CreateDraft(new Creation\CreateDraftHandler($draftAccount, $draftPlan, new Integration\MailDraftStore($services), $links, $apps, $draftHtml, new Integration\MailAttachedDraftStore($services, $draftFiles, new Integration\MailDraftAttachmentReceipt($services))), new Creation\CreateDraftPreview($draftAccount, $draftPlan, $apps, $draftHtml)),
 			Tools\SendMessage::class => new Tools\SendMessage(new Sending\SendMessageHandler($sendAccount, $sendPlan, new Integration\MailSendOutbox($services), $services), new Sending\SendMessagePreview($sendAccount, $sendPlan)),
 			Tools\ReplyMessage::class => new Tools\ReplyMessage(new Replying\ReplyMessageHandler($replySource, $replyPlan, new Integration\MailSendOutbox($services), $services), new Replying\ReplyMessagePreview($replySource, $replyPlan)),
+			Tools\SetFlagsBatch::class => new Tools\SetFlagsBatch(new Editing\SetFlagsBatchHandler($flags, new RenewedAdmission($grants), new BatchClock(), new NullLogger()), new Editing\SetFlagsBatchPreview($flags)),
 		];
 		if ($draftSnapshot !== null) {
 			$plans = new Sending\SendDraftPlan($grants, $locator, $sendAccount, $draftSnapshot, $states, $apps);
@@ -85,6 +87,6 @@ final class MailTestModule {
 	}
 
 	public static function capabilities(IAppManager $apps): CapabilityRegistry {
-		return new CapabilityRegistry([new Integration\MailAttachmentProbe($apps), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe()], new NullLogger());
+		return new CapabilityRegistry([new Integration\MailAttachmentProbe($apps), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe(), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailFlagBatchDiscoveryProbe()], new NullLogger());
 	}
 }

@@ -37,6 +37,8 @@ final class CatalogContractTest extends ArchitectureCase {
 		array_splice($names, $position, 0, ['mail_read_attachment']);
 		// The reply needs the mail.reply capability, which the legacy golden has none of either: last of the Mail catalog.
 		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment', 'mail_reply_message']);
+		// So does the list of messages to mark, with the mail.flags_batch capability.
+		array_splice($names, array_search('mail_send_draft', $names, true) + 1, 0, ['mail_set_flags_batch']);
 		// The mail card routine also needs the attachment capability, so the legacy golden has none either.
 		array_splice($names, array_search('routines_create_meeting', $names, true) + 1, 0, ['routines_create_mail_card']);
 		// The all-on golden leaves the attachment capability off. The tools come last in Files.

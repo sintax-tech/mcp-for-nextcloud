@@ -44,7 +44,7 @@ final class MailModuleTest extends TestCase {
 			$this->assertSame('mail', $definition['module']);
 			$this->assertSame('mail', $definition['app']);
 			$this->assertFalse($definition['inputSchema']['additionalProperties']);
-			$write = ['mail_set_flags' => 'flags', 'mail_move_message' => 'move', 'mail_create_draft' => 'draft', 'mail_send_message' => 'send', 'mail_save_attachment' => 'save_attachments', 'mail_reply_message' => 'send', 'mail_send_draft' => 'send', 'mail_set_tags' => 'tags'][$definition['name']] ?? null;
+			$write = ['mail_set_flags' => 'flags', 'mail_move_message' => 'move', 'mail_create_draft' => 'draft', 'mail_send_message' => 'send', 'mail_save_attachment' => 'save_attachments', 'mail_reply_message' => 'send', 'mail_send_draft' => 'send', 'mail_set_tags' => 'tags', 'mail_set_flags_batch' => 'flags'][$definition['name']] ?? null;
 			if ($write !== null) {
 				$this->assertSame($write, $definition['operation']);
 				$this->assertTrue(WriteGate::isWrite($definition));

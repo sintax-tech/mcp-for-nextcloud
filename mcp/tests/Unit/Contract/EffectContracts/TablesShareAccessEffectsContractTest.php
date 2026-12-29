@@ -169,7 +169,7 @@ final class TablesShareAccessEffectsContractTest extends TestCase {
 		self::assertSame([8], array_column($list['shares'], 'id'));
 		$this->boundNode = 21;
 		$this->kind = 'circle';
-		$this->assertRefused('tables_update_share', self::REQUEST);
+		$this->assertRefused('tables_update_share', self::NODE + ['share_id' => 7, 'patch' => ['read' => false]]);
 	}
 
 	/** @return void Policy checks increases and hostile directory labels are marked across the display boundary. */

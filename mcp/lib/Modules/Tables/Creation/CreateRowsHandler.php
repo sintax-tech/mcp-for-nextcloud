@@ -95,7 +95,7 @@ final class CreateRowsHandler {
 		$shown = $cause === null || $cause instanceof UncertainWriteFailure || $cause->getMessage() === BatchMessages::nothingInTime();
 		$notes = [...CreateRowsPlan::notes($first), ...($differs ? [RowWriteMessages::differs()] : [])];
 		$facts = $receipt->toArray(($shown ? ['title' => TablesText::display($approved['name']), 'target' => $this->targets->target($first)] : [])
-			+ ($notes === [] ? [] : ['notes' => $notes])) + ['notice' => TablesMessages::UNTRUSTED_NOTICE];
+			+ ($differs ? ['outcome' => 'stored_differs'] : []) + ($notes === [] ? [] : ['notes' => $notes])) + ['notice' => TablesMessages::UNTRUSTED_NOTICE];
 		return ToolResult::structured(ToolResult::encode($facts), $facts);
 	}
 

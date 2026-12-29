@@ -278,6 +278,7 @@ final class CreateRowsTest extends TestCase {
 		$this->assertSame([1, 0, 1, 1], array_values(array_slice($receipt['batch'], 1)));
 		$this->assertSame([1, RowWriteMessages::createUncertain()], [$receipt['uncertain'][0]['index'], $receipt['uncertain'][0]['reason']]);
 		$this->assertSame(RowBatchMessages::stoppedUncertain(), $receipt['stopped']);
+		$this->assertArrayNotHasKey('outcome', $receipt);
 		$this->assertCount(2, $this->app->callsOf('RowService', 'create'));
 		$this->assertStringNotContainsString('listener failed', (string)json_encode($receipt));
 
@@ -423,6 +424,7 @@ final class CreateRowsTest extends TestCase {
 		$this->assertArrayNotHasKey('cells', $receipt['applied'][0]);
 		$this->assertSame(['columnId' => 11, 'requested' => 'Row 2', 'returned' => 'Row'], $receipt['applied'][1]['cells'][0]);
 		$this->assertContains(RowWriteMessages::differs(), $receipt['notes']);
+		$this->assertSame(['stored_differs', 2], [$receipt['outcome'], $receipt['batch']['applied']]);
 		$text = json_encode($receipt, JSON_THROW_ON_ERROR);
 		$module = TablesHandlers::module($this, TablesScene::app());
 		$card = WriteCardResult::receipt(['content' => [['type' => 'text', 'text' => $text]]], self::TOOL, false, $module);

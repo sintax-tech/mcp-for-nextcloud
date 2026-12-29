@@ -201,6 +201,7 @@ final class WriteSignals {
 		'mail_send_draft' => self::SEND,
 		'tables_create_row' => ['shared', 'stored-differs', 'after-write'],
 		'tables_update_row' => ['shared', 'stored-differs', 'after-write'],
+		'tables_create_rows' => ['shared', 'stored-differs', 'batch-refused', 'batch-part', 'batch-cut', 'batch-uncertain'],
 		'tables_create_table' => self::SCHEMA,
 		'tables_update_table' => self::SCHEMA,
 		'tables_create_column' => self::SCHEMA,

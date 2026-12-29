@@ -88,7 +88,7 @@ final class CloneFlow {
 		$source = $this->native->read($context, $args['form_id']);
 		$form = $source['form'];
 		$thirdParty = $form['ownerId'] !== $uid;
-		$plan = ['action' => $tool, 'formId' => $form['id'], 'target' => ['title' => VisibleText::markControls($form['title'])],
+		$plan = ['action' => $tool, 'formId' => $form['id'], 'target' => ['title' => VisibleText::markControls($form['title'], multiline: true)],
 			'shared' => $thirdParty, 'notes' => $formCopy ? CloneMessages::formEffects() : CloneMessages::questionEffects()];
 		if ($thirdParty) {
 			$plan['sourceOwner'] = VisibleText::markControls($form['ownerId']);
@@ -103,7 +103,7 @@ final class CloneFlow {
 			if (mb_strlen($copyTitle, 'UTF-8') > 256) {
 				throw new ToolFailure(CloneMessages::titleLimit());
 			}
-			$plan['copyTitle'] = VisibleText::markControls($copyTitle);
+			$plan['copyTitle'] = VisibleText::markControls($copyTitle, multiline: true);
 			$plan['questionCount'] = count($source['questions']);
 			$plan['confirmationEmail'] = ['enabled' => $form['confirmationEmailEnabled'],
 				'allowedByServer' => $source['emailAllowed'],

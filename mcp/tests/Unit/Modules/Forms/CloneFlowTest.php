@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Forms;
 
 require_once __DIR__ . '/CloneHarness.php';
 
-use OCA\Mcp\Mcp\Confirmation\{PlanCardRows, PlanChanged, PlanState};
+use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanCardRows, PlanChanged, PlanState, PlanText};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Forms\Cloning\CloneFlow;
 use OCA\Mcp\Modules\Forms\Presentation\{CloneMessages, ClonePlan};
@@ -261,6 +261,35 @@ final class CloneFlowTest extends TestCase {
 		$this->expectException(UncertainWriteFailure::class);
 		$this->expectExceptionMessage('Forms could not verify form copy #2.');
 		$flow->handle(CloneFlow::FORM, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+	}
+
+	public function testCardOffersExactCloneTargetsAndMarksFlattenedTitles(): void {
+		foreach ([CloneFlow::FORM, CloneFlow::QUESTION] as $tool) {
+			$rig = new CloneHarness();
+			$flow = $this->flow($rig);
+			$args = ['form_id' => 1] + ($tool === CloneFlow::QUESTION ? ['question_id' => 4] : []);
+			foreach (['Survey' => false, "Survey  for\n2026" => true] as $title => $inexact) {
+				$rig->forms[1]['title'] = $title;
+				$plan = $flow->preview($tool, $args, 'alice');
+				$body = PlanText::forCard(fn (): string => ClonePlan::render($plan));
+				$card = PlanCard::make('plan', 'Duplicate', PlanCardRows::body($body, $tool));
+				self::assertSame($inexact ? 'Form #1: Survey for 2026' : 'Form #1: **Survey**', $card['rows'][0]['text']);
+				self::assertSame($inexact, $card['replyInChat'] ?? false);
+			}
+		}
+	}
+
+	public function testCardRequiresChatWhenOnlyTheCopyTitleIsFlattened(): void {
+		$rig = new CloneHarness();
+		$tool = CloneFlow::FORM;
+		$plan = $this->flow($rig)->preview($tool, ['form_id' => 1], 'alice');
+		$plan['copyTitle'] = "Survey -  Localized\ncopy";
+		$body = PlanText::forCard(fn (): string => ClonePlan::render($plan));
+		$rows = iterator_to_array(PlanCardRows::body($body, $tool));
+		self::assertSame('Form #1: **Survey**', $rows[0]['text']);
+		self::assertSame('Copy title: Survey - Localized copy', $rows[1]['text']);
+		self::assertArrayHasKey(PlanText::ITEM, $rows[1]);
+		self::assertArrayHasKey(PlanText::INEXACT, $rows[1]);
 	}
 
 	private function assertRefused(CloneHarness $rig, string $tool, array $args, string $message): void {

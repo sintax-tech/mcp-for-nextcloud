@@ -46,7 +46,7 @@ final class DeleteFormPlan {
 	public static function render(array $plan): string {
 		$state = $plan['state'] === 'archived' ? Translator::t('Archived') : Translator::t('Closed');
 		$lines = [
-			PlanText::item(Translator::t('Form #%s: %s', [$plan['formId'], self::renderText($plan['target'])])),
+			PlanText::item(Translator::t('Form #%s: %s', [$plan['formId'], self::renderText($plan['target'], target: true)])),
 			'- ' . Translator::t('State') . ': ' . $state,
 			'',
 			Translator::t('Forms permanently deletes this form and its comments. Forms has no trash for forms.'),
@@ -93,16 +93,17 @@ final class DeleteFormPlan {
 
 	/**
 	 * @param array{text:string,inexact:bool} $item Form title or question label.
+	 * @param bool $target Whether the exact value should be quotable from the card.
 	 * @return string Reviewable text; inexact card rows cannot be approved from the card.
 	 */
-	private static function renderText(array $item): string {
+	private static function renderText(array $item, bool $target = false): string {
 		$text = $item['text'];
 		if (!PlanText::onCard()) {
 			return PlanText::identifier($text);
 		}
 		$shown = PlanText::inline($text, 1200);
 		return $item['inexact'] || !PlanText::isPlain($text) || mb_strlen($text) > 1200
-			? PlanText::inexact($shown) : $shown;
+			? PlanText::inexact($shown) : ($target ? PlanText::strongIdentifier($text) : $shown);
 	}
 
 	/**
@@ -114,9 +115,9 @@ final class DeleteFormPlan {
 			return $share['displayName'];
 		}
 		return match ($share['type']) {
-			'user' => Translator::t('Removed account for share #%s', [$share['shareId']]),
-			'group' => Translator::t('Removed group for share #%s', [$share['shareId']]),
-			'team' => Translator::t('Removed team for share #%s', [$share['shareId']]),
+			'user' => Translator::t('Account no longer exists (share #%s)', [$share['shareId']]),
+			'group' => Translator::t('Group no longer exists (share #%s)', [$share['shareId']]),
+			'team' => Translator::t('Team no longer exists (share #%s)', [$share['shareId']]),
 			default => Translator::t('Recipient unavailable'),
 		};
 	}

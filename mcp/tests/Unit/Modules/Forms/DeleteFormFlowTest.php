@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Forms;
 
 require_once __DIR__ . '/DeleteFormHarness.php';
 
-use OCA\Mcp\Mcp\Confirmation\{PlanCardRows, PlanChanged, PlanState, PlanText};
+use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanCardRows, PlanChanged, PlanState, PlanText};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Forms\Deletion\DeleteFormFlow;
 use OCA\Mcp\Modules\Forms\Presentation\{DeleteFormMessages, DeleteFormPlan, StructureMessages};
@@ -190,14 +190,16 @@ final class DeleteFormFlowTest extends TestCase {
 	public static function disclosure(): iterable {
 		yield 'read grant and visible' => [true, true, false, true];
 		yield 'no read grant' => [false, true, false, false];
+		yield 'Guests blocks Files' => [true, true, false, false, false];
 		yield 'file is unreadable' => [true, false, false, false];
 		yield 'effective protection hides node' => [true, true, true, false];
 	}
 
 	#[DataProvider('disclosure')]
-	public function testPathDisclosureRequiresReadGrantNativeReadAndProtection(bool $grant, bool $readable, bool $hidden, bool $show): void {
+	public function testPathDisclosureRequiresReadGrantNativeReadAndProtection(bool $grant, bool $readable, bool $hidden, bool $show, bool $guestAllowsFiles = true): void {
 		$rig = new DeleteFormHarness();
 		$rig->canReadFiles = $grant;
+		$rig->guestAllowsFiles = $guestAllowsFiles;
 		$rig->hidden = $hidden;
 		$rig->nodes = [$this->file('5 - Visible subject', $readable)];
 		$this->refused(fn () => $this->flow($rig)->preview(['form_id' => 5], 'alice'),
@@ -213,7 +215,7 @@ final class DeleteFormFlowTest extends TestCase {
 			$flow = $this->flow($rig);
 			$plan = $flow->preview(['form_id' => 5], 'alice');
 			if (!$instance) {
-				self::assertStringContainsString('Removed team for share \#7', DeleteFormPlan::render($plan));
+				self::assertStringContainsString('Team no longer exists (share \#7)', DeleteFormPlan::render($plan));
 			}
 			$args = ['form_id' => 5, 'confirm' => true, 'plan_state' => $plan['plan_state']];
 			self::assertTrue(json_decode($flow->handle($args, 'alice')['content'][0]['text'], true)['requiresConfirmation']);
@@ -243,6 +245,23 @@ final class DeleteFormFlowTest extends TestCase {
 		}
 		self::assertSame([[5, true]], $rig->calls);
 		self::assertFalse($rig->lockHeld);
+	}
+
+	public function testCardOffersExactDeletionTargetAndMarksCutTitle(): void {
+		$rig = new DeleteFormHarness();
+		$rig->questionCount = 0;
+		$flow = $this->flow($rig);
+		foreach (['Trial' => false, str_repeat('A', 1201) => true] as $title => $inexact) {
+			$rig->header['title'] = $title;
+			$plan = $flow->preview(['form_id' => 5], 'alice');
+			$body = PlanText::forCard(fn (): string => DeleteFormPlan::render($plan));
+			$card = PlanCard::make('plan', 'Delete form', PlanCardRows::body($body, DeleteFormFlow::TOOL));
+			self::assertSame('target', $card['rows'][0]['kind']);
+			self::assertSame($inexact, $card['replyInChat'] ?? false);
+			if (!$inexact) {
+				self::assertSame('Form #5: **Trial**', $card['rows'][0]['text']);
+			}
+		}
 	}
 
 	public function testCardIdentifiesTargetAndMarksFlattenedAndCutValues(): void {

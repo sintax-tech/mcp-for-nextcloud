@@ -17,9 +17,9 @@ final class ClonePlan {
 	 * @return string Human-readable plan with inert source text.
 	 */
 	public static function render(array $plan): string {
-		$lines = [Translator::t('Form #%s: %s', [(int)$plan['formId'], PlanText::identifier($plan['target']['title'])])];
+		$lines = [PlanText::item(Translator::t('Form #%s: %s', [(int)$plan['formId'], self::title($plan['target']['title'], target: true)]))];
 		if (!isset($plan['questionId'])) {
-			$lines[] = '- ' . Translator::t('Copy title: %s', [PlanText::inline($plan['copyTitle'], 2048)]);
+			$lines[] = '- ' . PlanText::item(Translator::t('Copy title: %s', [self::title($plan['copyTitle'])]));
 			$lines[] = '- ' . Translator::t('Questions: %s', [(int)$plan['questionCount']]);
 			$email = $plan['confirmationEmail'];
 			$lines[] = $email['enabled'] ? Translator::t('The copy inherits enabled confirmation email settings.')
@@ -49,5 +49,21 @@ final class ClonePlan {
 			? Translator::t('Duplicating the question changes the source form. This plan expires after the copy is made.')
 			: Translator::t('Confirming again can create another copy.');
 		return implode("\n", [...$lines, ...array_map(PlanText::inline(...), $plan['notes'])]);
+	}
+
+	/**
+	 * @param string $title Visible source or copy title.
+	 * @param bool $target Whether the exact value should be quotable from the card.
+	 * @return string Reviewable Markdown with a card marker for lost shaping.
+	 */
+	private static function title(string $title, bool $target = false): string {
+		if (!PlanText::onCard()) {
+			return PlanText::identifier($title);
+		}
+		$shown = PlanText::inline($title, 1200);
+		if (!PlanText::isPlain($title) || mb_strlen($title) > 1200) {
+			return PlanText::inexact($shown);
+		}
+		return $target ? PlanText::strongIdentifier($title) : $shown;
 	}
 }

@@ -49,6 +49,7 @@ final class DeleteFormHarness {
 	public bool $canDelete = true;
 	public bool $canReadFiles = false;
 	public bool $guestAllows = true;
+	public bool $guestAllowsFiles = true;
 	public string $sessionUser = 'alice';
 	public string $version = '5.5.2';
 	public bool $hidden = false;
@@ -189,7 +190,7 @@ final class DeleteFormHarness {
 			if ($app === 'forms' && ++$this->opens === $this->denyAtOpen) {
 				$settings->user['alice']['mcp']['grant_forms_delete'] = '0';
 			}
-			return $this->guestAllows;
+			return $app === 'files' ? $this->guestAllowsFiles : $this->guestAllows;
 		});
 		$forms = $test->getMockBuilder(FormsServices::class)->disableOriginalConstructor()->getMock();
 		$forms->method('open')->willReturnCallback(fn (): array => ['service' => $this, 'mapper' => $this, 'version' => $this->version]);

@@ -122,7 +122,7 @@ final class TablesEffectsContractTest extends TestCase {
 		$this->gate->grant('tables', 'create', true);
 		$result = $this->gate->call('tables_create_rows', $args)['body']->result;
 		self::assertSame('Table 1', $result->structuredContent->tableName);
-		self::assertStringContainsString('Table 1', $result->content[0]->text);
+		self::assertStringContainsString('Create 2 rows in “Table 1”', $result->content[0]->text);
 		$flow = (new CriticalFlow('create-rows', 'tables_create_rows', 'tables', 'create', $args, fn (): array => $this->state()))
 			->changing(function (): void {
 				$this->app->withRow(WriteScene::TABLE, 9, [11 => 'Added by somebody else']);

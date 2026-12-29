@@ -105,7 +105,7 @@ final class StructureCapabilitiesTest extends TestCase {
 	public function testDeletionRequiresExactPinAndNativeFolderAndUploadEvidence(): void {
 		self::assertFalse($this->probe('5.5.1')->supports(StructureCapabilities::DELETE));
 		self::assertTrue($this->probe('5.5.2')->supports(StructureCapabilities::DELETE));
-		foreach (['deleteForm', 'findByFormId'] as $method) {
+		foreach (['deleteForm', 'findByFormId', 'removeAllForForm'] as $method) {
 			$probe = $this->probe('5.5.2', native: static fn (string $class, string $member): bool => $member !== $method);
 			self::assertFalse($probe->supports(StructureCapabilities::DELETE));
 			self::assertTrue($probe->supports(StructureCapabilities::KEY));

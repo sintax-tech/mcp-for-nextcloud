@@ -13,6 +13,9 @@ use Psr\Log\LoggerInterface;
 
 /** Records admission before an effect can occur, including effects whose receipt may fail to verify. */
 final class ConfirmationAudit {
+	/** Where each waiver is recorded, for the guide of the tools a policy may cover. */
+	public const GUIDE = 'Each waiver leaves a warning in the server log. The audit log also keeps it while the Auditing / Logging app is enabled and the server log level is Info.';
+
 	/** @param IEventDispatcher $events native audit event dispatcher @param LoggerInterface $logger Nextcloud log */
 	public function __construct(private IEventDispatcher $events, private LoggerInterface $logger) {}
 

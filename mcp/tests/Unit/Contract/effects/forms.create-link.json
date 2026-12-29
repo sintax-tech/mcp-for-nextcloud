@@ -296,7 +296,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"status\": \"applied\",\n    \"shareId\": 8,\n    \"url\": \"https://cloud.test/apps/forms/s/<redacted-public-link>\",\n    \"notice\": \"This address is a credential and is shown only in this receipt. Anyone with the address can respond while the form allows it.\"\n}"
+                                "text": "{\n    \"status\": \"applied\",\n    \"shareId\": 8,\n    \"url\": \"https://cloud.test/apps/forms/s/<redacted-public-link>\",\n    \"notice\": \"Treat this address as a credential. Anyone with the address can respond while the form allows it.\"\n}"
                             }
                         ]
                     }

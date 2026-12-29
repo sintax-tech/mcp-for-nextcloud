@@ -11,7 +11,7 @@ require_once __DIR__ . '/LinkHarness.php';
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Forms\Presentation\{LinkMessages, SettingsMessages, SharePlan};
+use OCA\Mcp\Modules\Forms\Presentation\{LinkMessages, SettingsMessages, ShareMessages, SharePlan};
 use OCA\Mcp\Modules\Forms\Sharing\LinkFlow;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use PHPUnit\Framework\TestCase;
@@ -68,6 +68,35 @@ final class LinkFlowTest extends TestCase {
 		self::assertSame(5, json_decode($receipt['content'][0]['text'], true)['removedShareId']);
 		self::assertSame([6], $rig->ids());
 		self::assertFalse(str_contains($receipt['content'][0]['text'], $rig->tokens[5]));
+	}
+
+	public function testRevocationRejectsOtherFormLinksAndCollaboratorShares(): void {
+		$rig = new LinkHarness();
+		$rig->rows[6]['formId'] = 2;
+		$flow = $this->flow($rig);
+		$valid = $flow->preview(LinkFlow::REVOKE, ['form_id' => 1, 'share_id' => 5], 'alice');
+		$otherForm = $flow->preview(LinkFlow::REVOKE, ['form_id' => 2, 'share_id' => 6], 'alice');
+		self::assertSame(6, $otherForm['before']['shareId']);
+
+		foreach ([6, 7] as $shareId) {
+			$args = ['form_id' => 1, 'share_id' => $shareId];
+			try {
+				$flow->preview(LinkFlow::REVOKE, $args, 'alice');
+				self::fail('An unrelated share reached the revoke plan');
+			} catch (ToolFailure $error) {
+				self::assertSame(ShareMessages::refused(), $error->getMessage());
+			}
+
+			try {
+				$flow->handle(LinkFlow::REVOKE, $args + ['confirm' => true, 'confirm_shared' => true,
+					'plan_state' => $valid['plan_state']], 'alice');
+				self::fail('An unrelated share reached the revoke execution');
+			} catch (ToolFailure $error) {
+				self::assertSame(ShareMessages::refused(), $error->getMessage());
+			}
+		}
+		self::assertSame([], $rig->calls);
+		self::assertSame([5, 6, 7], array_keys($rig->rows));
 	}
 
 	private function flow(LinkHarness $rig): LinkFlow {

@@ -39,7 +39,7 @@ final class McpPublicFormLinkTest extends IntegrationTestCase {
 		}
 	}
 
-	/** @return void Anonymous response works once created, cannot use the revoked page, and the credential stays out of MCP reads and application logs. */
+	/** @return void Verifies the link lifecycle, native editor visibility and credential-free application logs. */
 	public function testNativeLinkLifecycleAndApplicationLog(): void {
 		$api = new FormsApiScene();
 		$title = 'FM48f public fixture';
@@ -54,9 +54,11 @@ final class McpPublicFormLinkTest extends IntegrationTestCase {
 			$grant->setGrant(FormsScene::OWNER, 'forms', 'share', false);
 			$grant->setGrant(FormsScene::EDITOR, 'forms', 'link', true);
 			$api->share($id, 0, FormsScene::EDITOR, ['submit', 'edit']);
+			$api->share($id, 0, FormsScene::READER, ['submit']);
 			$question = $api->api(FormsScene::OWNER, 'POST', "forms/$id/questions", ['type' => 'short', 'text' => 'Public reply']);
 			$owner = new McpClient(LoginFactory::bearer(FormsScene::OWNER));
 			$editor = new McpClient(LoginFactory::bearer(FormsScene::EDITOR));
+			$reader = new McpClient(LoginFactory::bearer(FormsScene::READER));
 			$args = ['form_id' => $id];
 			self::assertTrue($editor->tool('forms_create_link', $args)->isError());
 			$settings->set('forms', 'allowPublicLink', false);
@@ -73,9 +75,29 @@ final class McpPublicFormLinkTest extends IntegrationTestCase {
 			foreach ([$owner, $editor] as $client) {
 				$read = $client->tool('forms_read_form', $args);
 				self::assertTrue($read->ok());
-				self::assertFalse(str_contains($read->text(), $token), 'MCP read returned link credential');
-				self::assertSame($created['shareId'], $read->json()['untrusted']['form']['links']['public'][0]['shareId']);
+				$list = $client->tool('forms_list_forms');
+				self::assertTrue($list->ok());
+				$listed = array_column($list->json()['untrusted']['forms'], null, 'id');
+				foreach ([$read->json()['untrusted']['form'], $listed[$id] ?? []] as $view) {
+					$link = $view['links']['public'][0] ?? [];
+					self::assertSame($created['shareId'], $link['shareId'] ?? null);
+					self::assertTrue(hash_equals($created['url'], $link['url'] ?? ''), 'The editor view must return the native link');
+					self::assertFalse($link['embedEnabled']);
+					self::assertArrayNotHasKey('embedUrl', $link);
+				}
 			}
+			$read = $reader->tool('forms_read_form', $args);
+			self::assertTrue($read->ok());
+			self::assertArrayNotHasKey('public', $read->json()['untrusted']['form']['links']);
+			self::assertFalse(str_contains($read->text(), $token), 'The respondent read returned the credential');
+
+			self::assertFalse($owner->tool('forms_list_shares', $args)->ok(), 'The link grant alone must not grant the shares list');
+			$grant->setGrant(FormsScene::OWNER, 'forms', 'share', true);
+			$shares = $owner->tool('forms_list_shares', $args);
+			self::assertTrue($shares->ok());
+			self::assertTrue($shares->json()['hasPublicLink']);
+			self::assertFalse(str_contains($shares->text(), $token), 'The shares list returned the credential');
+			$grant->setGrant(FormsScene::OWNER, 'forms', 'share', false);
 
 			$page = $this->anonymous('GET', $relative);
 			self::assertSame(200, $page['status']);
@@ -99,6 +121,7 @@ final class McpPublicFormLinkTest extends IntegrationTestCase {
 			self::assertFalse(str_contains($contents, $token), 'A public link credential appeared in the Nextcloud application log');
 		} finally {
 			$settings->restore();
+			$grant->setGrant(FormsScene::OWNER, 'forms', 'share', false);
 			$grant->setGrant(FormsScene::OWNER, 'forms', 'link', false);
 			$grant->setGrant(FormsScene::EDITOR, 'forms', 'link', false);
 			$api->api(FormsScene::OWNER, 'DELETE', "forms/$id");

@@ -389,7 +389,7 @@ test('S12: the open drawer sits right under the Nextcloud header, even when the 
 })
 
 test('Forms presets render their explicit names in the inspector consumer', async () => {
-	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read responses, write and share forms, close and archive them, and configure confirmation emails']]) {
+	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails']]) {
 		const operations = ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'].map((operation) => {
 			const allowed = !['results', 'settings', 'share', 'link'].includes(operation) || results
 			return row('forms', operation, allowed, allowed ? null : 'grant', 'default')
@@ -450,7 +450,7 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 
 for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
 	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share'] },
-	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write and share forms, close and archive them, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link'] },
+	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link'] },
 ]) {
 	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {
 		test(`partial ${label} compatibility keeps the ${level} level and identifies the affected operations`, async () => {

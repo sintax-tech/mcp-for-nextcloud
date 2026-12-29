@@ -53,7 +53,8 @@ final class LinkHarness extends ShareNative {
 			public function getLockedUntil(): int { return 0; }
 			public function read(): array { return ['state' => 0, 'opens' => 0, 'expires' => $this->expires, 'maxSubmissions' => $this->max]; }
 		};
-		return ['form' => $form, 'shares' => array_values($this->rows), 'archived' => false, 'config' => new \stdClass()];
+		$shares = array_filter($this->rows, static fn (array $share): bool => ($share['formId'] ?? 1) === $id);
+		return ['form' => $form, 'shares' => array_values($shares), 'archived' => false, 'config' => new \stdClass()];
 	}
 
 	/** @return DataResponse Simulated native create or delete. */

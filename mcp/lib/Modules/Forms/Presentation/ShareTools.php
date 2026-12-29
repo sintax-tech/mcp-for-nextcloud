@@ -28,7 +28,7 @@ final class ShareTools {
 			self::row(ShareFlow::REMOVE, 'Remove one local share. Another share or instance access may continue granting access.', ['share_id' => FormsSchema::id()]),
 			self::row(ShareFlow::INSTANCE, 'Control whether all signed-in users can respond and whether the form appears in their Forms navigation.', [
 				'permit_all_users' => ['type' => 'boolean'], 'show_to_all_users' => ['type' => 'boolean']]),
-			self::row(LinkFlow::CREATE, 'Create a public response link with native submit permission. Anyone with the address can respond while the form accepts responses. The creation receipt contains the credential once.', []),
+			self::row(LinkFlow::CREATE, 'Create a public response link with native submit permission. Anyone with the address can respond while the form accepts responses. The creation receipt contains the new link.', []),
 			self::row(LinkFlow::REVOKE, 'Revoke a public response link by share ID. Find the ID in forms_read_form when you have read access. Responses already received are kept.', ['share_id' => FormsSchema::id()]),
 		];
 	}

@@ -11,6 +11,7 @@ use OCA\Circles\CirclesManager;
 use OCA\Circles\Model\Member;
 use OCA\Forms\Service\CirclesService;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Forms\Presentation\LinkMessages;
 use OCA\Mcp\Modules\Forms\Presentation\ShareMessages;
 use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
 use OCP\IGroupManager;
@@ -78,7 +79,7 @@ class ShareAudience {
 	public function publicLink(string $actor, object $config): void {
 		$reason = $this->rules->linkDenial($actor);
 		if ($reason === 'links' || ($reason === null && !$config->getAllowPublicLink())) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Forms\Presentation\LinkMessages::disabled());
+			throw new ToolFailure(LinkMessages::disabled());
 		}
 		$this->requireAllowed($reason);
 	}

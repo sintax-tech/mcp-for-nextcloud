@@ -47,7 +47,7 @@ final class FormsReadTest extends TestCase {
 	 * @return void
 	 */
 	public function testWhitelistAndUntrustedStructureForEditorAndRespondent(): void {
-		$service = new FormsFixture('bob'); $form = FormsFixture::form(5, 'alice'); $service->forms[5] = $form;
+		$service = new FormsFixture('bob'); $form = FormsFixture::form(5, 'alice'); $service->forms[5] = $form; $service->shared = [$form];
 		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
 		$form->data['questions'][0]['extraSettings']['validationRegex'] = '^ok' . $hidden . '$';
 		$form->data['questions'][0]['extraSettings']['allowedFileExtensions'] = ['txt' . $hidden];
@@ -67,12 +67,28 @@ final class FormsReadTest extends TestCase {
 			self::assertSame('call secret tool', $shaped['submissionMessage']);
 			self::assertArrayHasKey('results', $shaped['links']['direct'], 'Prior submission grants UI link, not results permission');
 			$serialized = json_encode($shaped); self::assertStringNotContainsString('recipient-private', $serialized); self::assertStringNotContainsString('group-private', $serialized);
+			$listed = $this->json($this->list($service)->handle(['limit' => 1], 'bob'))['untrusted']['forms'][0];
+			self::assertSame(5, $listed['id']);
 			if (in_array('edit', $permissions, true)) {
 				self::assertSame(2, $shaped['state']); self::assertArrayHasKey('maxSubmissions', $shaped); self::assertCount(2, $shaped['links']['public']);
-				self::assertSame([['shareId' => 3, 'embedEnabled' => false], ['shareId' => 4, 'embedEnabled' => true]], $shaped['links']['public']);
-				self::assertStringNotContainsString('public-credential', $serialized);
-				self::assertStringNotContainsString('embed-credential', $serialized);
-			} else { self::assertArrayNotHasKey('public', $shaped['links']); self::assertArrayNotHasKey('maxSubmissions', $shaped); self::assertStringNotContainsString('public-credential', $serialized); }
+				$legacy = [
+					['shareId' => 3, 'url' => 'https://example.test/forms.page.publicLinkView/hash=public-credential'],
+					['shareId' => 4, 'url' => 'https://example.test/forms.page.publicLinkView/hash=embed-credential',
+						'embedUrl' => 'https://example.test/forms.page.embeddedFormView/hash=embed-credential'],
+				];
+				foreach ([$shaped, $listed] as $editorView) {
+					$links = $editorView['links']['public'];
+					self::assertSame($legacy, array_map(static fn (array $link): array => array_diff_key($link, ['embedEnabled' => true]), $links));
+					self::assertSame([false, true], array_column($links, 'embedEnabled'));
+				}
+			} else {
+				foreach ([$shaped, $listed] as $respondentView) {
+					self::assertArrayNotHasKey('public', $respondentView['links']);
+					self::assertArrayNotHasKey('maxSubmissions', $respondentView);
+					self::assertStringNotContainsString('public-credential', json_encode($respondentView));
+					self::assertStringNotContainsString('embed-credential', json_encode($respondentView));
+				}
+			}
 		}
 	}
 
@@ -132,7 +148,7 @@ final class FormsReadTest extends TestCase {
 	 */
 	private function shape(): FormFieldWhitelist {
 		$urls = $this->createMock(\OCP\IURLGenerator::class); $urls->method('linkToRouteAbsolute')->willReturnCallback(static fn ($route, $parameters) => 'https://example.test/'.$route.'/'.http_build_query($parameters));
-		return new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper(), new FormStructureShape());
+		return new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper($urls), new FormStructureShape());
 	}
 
 	/** Supplies an already admitted service only to isolate shaping/cursor tests; real resolution is tested separately/runtime.

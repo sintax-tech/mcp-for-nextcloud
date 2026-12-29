@@ -90,7 +90,7 @@ final class FormsResponseLimitsTest extends TestCase {
 		$service = new FormsFixture('bob'); $service->forms[1] = FormsFixture::form(1, 'bob');
 		$urls = $this->createMock(\OCP\IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturn('https://example.test/' . str_repeat('a', FormsResponseBudget::RESPONSE_BYTES));
-		$shape = new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper(), new FormStructureShape());
+		$shape = new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper($urls), new FormStructureShape());
 		$config = $this->createMock(\OCP\IConfig::class); $config->method('getSystemValueString')->willReturn('secret');
 		$handler = new ListFormsHandler($this->services($service), new FormCandidates(new FormReauthorizer()), $shape, new PlanState($config));
 		try { $handler->handle(['limit' => 200], 'bob'); self::fail('Oversized page escaped'); }
@@ -135,7 +135,7 @@ final class FormsResponseLimitsTest extends TestCase {
 	 */
 	private function shape(): FormFieldWhitelist {
 		$urls = $this->createMock(\OCP\IURLGenerator::class); $urls->method('linkToRouteAbsolute')->willReturn('https://example.test/credential');
-		return new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper(), new FormStructureShape());
+		return new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper($urls), new FormStructureShape());
 	}
 
 	/** Decodes the normal tool text envelope.

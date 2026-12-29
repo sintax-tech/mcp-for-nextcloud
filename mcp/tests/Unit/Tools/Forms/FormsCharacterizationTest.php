@@ -77,7 +77,7 @@ final class FormsCharacterizationTest extends TestCase {
 		});
 		$urls = $this->createMock(\OCP\IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(static fn ($route, $args) => 'https://cloud.test/' . $route . '?' . http_build_query($args));
-		$shape = new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper(), new FormStructureShape());
+		$shape = new FormFieldWhitelist(new FormDirectLinks($urls), new PublicLinkShaper($urls), new FormStructureShape());
 		$config = $this->createMock(\OCP\IConfig::class); $config->method('getSystemValueString')->willReturn('characterization secret');
 		return FormsTestModule::build(
 			new ListFormsHandler($services, new FormCandidates(new FormReauthorizer()), $shape, new PlanState($config)),

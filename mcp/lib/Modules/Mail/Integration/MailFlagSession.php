@@ -54,31 +54,24 @@ final class MailFlagSession {
 	}
 
 	/**
-	 * Stores only the asked flags that differ from the server's.
+	 * Stores exactly these changes, which the caller has just compared with the approved plan on this selection.
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
-	 * @param MailFlagRequest $request the asked state
-	 * @param array<string, bool> $approved the changes the user saw; any other refuses the message
-	 * @return array{before:array<string, bool>, changed:array<string, bool>} the state the server had and the flags changed
-	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone, another one or of unknown state, the folder is read-only or the server failed
+	 * @param array<string, bool> $changes flags to set (true) or clear (false)
+	 * @return void
+	 * @throws MailFlagRefusal when nothing was asked to change: the folder is read-only or the server failed
 	 * @throws UncertainWriteFailure when the server failed after a change was asked
 	 */
-	public function change(object $message, MailFlagRequest $request, array $approved): array {
+	public function store(object $message, array $changes): void {
 		$attempted = false;
 		try {
-			$before = $this->current($message);
-			$changed = $request->changes($before);
-			if (array_diff_key($changed, $approved) !== []) {
-				throw MailFlagRefusal::drifted();
-			}
-			foreach ($changed as $flag => $set) {
+			foreach ($changes as $flag => $set) {
 				$this->requireWritable();
 				$attempted = true;
 				$set
 					? $this->mapper->addFlag($this->client, $this->mailbox, [(int)$message->getUid()], MailFlagRequest::FLAGS[$flag])
 					: $this->mapper->removeFlag($this->client, $this->mailbox, [(int)$message->getUid()], MailFlagRequest::FLAGS[$flag]);
 			}
-			return ['before' => $before, 'changed' => $changed];
 		} catch (\Throwable $e) {
 			// A server, network or protocol failure of the Mail app: never its message, which can carry mailbox data.
 			throw match (true) {
@@ -90,21 +83,25 @@ final class MailFlagSession {
 	}
 
 	/**
-	 * The same change, then the whole asked state read back from the server: another client may have undone a flag that
-	 * was already as asked, and so was not stored.
+	 * One message of an approved list: its state read again, only the asked flags that differ stored, then the whole asked
+	 * state read back: another client may have undone a flag that was already as asked, and so was not stored.
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @param MailFlagRequest $request the asked state
-	 * @param array<string, bool> $approved the changes the user saw
+	 * @param array<string, bool> $approved the changes the user saw; any other refuses the message
 	 * @return array{changed:array<string, bool>, missing:array<string, bool>} the flags asked to change, and every asked flag the server does not hold after it
-	 * @throws MailFlagRefusal when nothing was asked to change
+	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone, another one or of unknown state, the folder is read-only or the server failed
 	 * @throws UncertainWriteFailure when a change was asked and cannot be read back
 	 */
 	public function changeAndCheck(object $message, MailFlagRequest $request, array $approved): array {
-		$changed = $this->change($message, $request, $approved)['changed'];
+		$changed = $request->changes($this->current($message));
+		if (array_diff_key($changed, $approved) !== []) {
+			throw MailFlagRefusal::drifted();
+		}
 		if ($changed === []) {
 			return ['changed' => [], 'missing' => []];
 		}
+		$this->store($message, $changed);
 		try {
 			return ['changed' => $changed, 'missing' => $request->changes($this->current($message))];
 		} catch (\Throwable $e) {

@@ -250,6 +250,40 @@ final class MailFlagToolsTest extends TestCase {
 		$this->assertSame(['\\seen'], $this->app->messages[7]['serverFlags']);
 	}
 
+	/** @return iterable<string, array{list<string>, list<string>, list<string|null>}> server flags at the first reading and at the second one, and the current state of each flag the new plan changes */
+	public static function lateDrifts(): iterable {
+		yield 'one of two flags set by another client' => [[], ['\\seen'], [MailFlagMessages::state('flagged', false)]];
+		yield 'a flag already so cleared by another client' => [['\\seen'], [], [MailFlagMessages::state('seen', false), MailFlagMessages::state('flagged', false)]];
+		yield 'both flags set by another client' => [[], ['\\seen', '\\flagged'], []];
+	}
+
+	/**
+	 * @param list<string> $before flags at the plan and the first reading @param list<string> $after flags at the second one
+	 * @param list<string|null> $from current states the new plan changes
+	 * @return void a change that only the reading right before the STORE shows needs a new plan too: nothing is written, on one connection
+	 */
+	#[DataProvider('lateDrifts')]
+	public function testAChangeBetweenTheReadingsNeedsANewPlan(array $before, array $after, array $from): void {
+		$call = ['message_id' => 7, 'seen' => true, 'flagged' => true];
+		$this->app->messages[7]['serverFlags'] = $before;
+		$state = $this->state($call);
+		$readings = 0;
+		$this->app->onFetch = function () use (&$readings, $after): void {
+			if (++$readings === 2) { $this->app->messages[7]['serverFlags'] = $after; }
+		};
+		$this->app->journal->exchangeArray([]);
+		$this->app->cachedClients = [];
+		$new = $this->replanned($call + [PlanState::ARGUMENT => $state]);
+		$this->assertSame(['imap:status', 'imap:select', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:fetch:envelope,flags', 'imap:logout'], $this->app->imapCommands());
+		$this->assertSame([false], $this->app->cachedClients);
+		$this->assertSame([$after, []], [$this->app->messages[7]['serverFlags'], $this->events]);
+		$this->assertSame([MailFlagMessages::planChanged()], array_column($new['warnings'], 'message'));
+		$this->assertSame($from, array_column($new['changes'], 'from'));
+		$this->app->onFetch = null;
+		$this->tools()->call('mail_set_flags', $call + ['confirm' => true, PlanState::ARGUMENT => $new[PlanState::ARGUMENT]], 'alice');
+		$this->assertEqualsCanonicalizing(['\\seen', '\\flagged'], $this->app->messages[7]['serverFlags']);
+	}
+
 	/** @return void a flag nobody asked for can change without undoing the approval */
 	public function testAFlagNotAskedForIsNotCompared(): void {
 		$state = $this->state(['message_id' => 7, 'seen' => true]);

@@ -169,6 +169,39 @@ final class McpMailFlagsTest extends IntegrationTestCase {
 		}
 	}
 
+	/**
+	 * Another client changes the message between the two readings of the confirmation, right before the STORE.
+	 *
+	 * @param bool $before whether the message is read at the plan and the first reading @param bool $after whether it is at the second one
+	 * @return void nothing is stored, and the new plan comes from the same connection
+	 */
+	#[DataProvider('drifts')]
+	public function testAMessageMarkedRightBeforeTheChangeNeedsANewPlan(bool $before, bool $after): void {
+		[$own, $id, $uid, $imap] = $this->listed();
+		$item = static fn (bool $read): string => ($read ? '+' : '-') . 'FLAGS.SILENT (\\Seen)';
+		$arguments = ['message_id' => $id, 'seen' => true, 'flagged' => true];
+		try {
+			$imap->store('Flag list', (string)$uid, $item($before));
+			$plan = $this->call([self::TOOL, $arguments]);
+			$this->assertCount($before ? 1 : 2, $plan['structuredContent']['changes'], json_encode($plan, JSON_THROW_ON_ERROR));
+			$proxy = new ImapProxy($own, change: [2, 'Flag list', $uid, $item($after)]);
+			try {
+				$new = $this->call([self::TOOL, $arguments + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]]);
+				$this->assertSame([1, 0, 1], [$proxy->count('connect'), $proxy->count('store'), $proxy->count('changed')], json_encode($new, JSON_THROW_ON_ERROR));
+			} finally {
+				$proxy->close();
+			}
+			$this->assertSame(MailFlagMessages::planChanged(), $new['structuredContent']['warnings'][0]['message'] ?? '', json_encode($new, JSON_THROW_ON_ERROR));
+			$this->assertCount($after ? 1 : 2, $new['structuredContent']['changes']);
+			$this->assertSame($after ? ['\\Seen'] : [], $imap->state()['Flag list']['flags'][$uid]);
+			$this->confirm($new, $arguments);
+			$this->assertSame(['\\Flagged', '\\Seen'], $imap->state()['Flag list']['flags'][$uid]);
+		} finally {
+			$imap->store('Flag list', (string)$uid, '-FLAGS.SILENT (\\Seen \\Flagged)');
+			$imap->close();
+		}
+	}
+
 	/** @return void a FETCH the server refuses with the connection alive is no missing message: the plan does not know the state, and the confirmation writes nothing */
 	public function testARefusedFetchIsNotAMissingMessage(): void {
 		[$own, $id, $uid, $imap] = $this->listed();

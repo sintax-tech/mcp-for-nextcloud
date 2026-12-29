@@ -5,15 +5,20 @@
  */
 declare(strict_types=1);
 
+use OCA\Mcp\Tests\Integration\Mail\ImapProbe;
+
 /*
  * A loopback TCP proxy to the throwaway IMAP server of a Mail cell, started by ImapProxy: it logs each connection and
  * each UID STORE, and can lose the connection at one of them, after the server answered and before the client hears it.
  * It can answer NO to a UID FETCH in place of the server, with the connection and the selection alive.
+ * It can change a message as another client, on a connection of its own, right before the server gets one UID FETCH.
  * It can also turn the READ-WRITE of an opened folder into READ-ONLY, as a server does for a folder shared without write access.
  *
- * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <STORE or FETCH: the command counted to cut> <1 for read-only folders> <numbers of the UID FETCH to refuse, comma-separated>
+ * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <STORE or FETCH: the command counted to cut> <1 for read-only folders> <numbers of the UID FETCH to refuse, comma-separated> <JSON of the change before a UID FETCH: its number, folder, UID and STORE item; [] for none>
  */
-[, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly, $refuse] = $argv;
+[, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly, $refuse, $change] = $argv;
+require __DIR__ . '/ImapProbe.php';
+[$changeAt, $folder, $uid, $item] = json_decode($change, true, 512, JSON_THROW_ON_ERROR) ?: [0, '', '', ''];
 $write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
 $server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
 $write('ready');
@@ -58,10 +63,19 @@ while (true) {
 		if ($readOnly === '1' && !isset($fromClient[$id])) {
 			$data = str_replace('[READ-WRITE]', '[READ-ONLY]', $data);
 		}
-		if (isset($fromClient[$id]) && preg_match('/^(\S+) UID FETCH /m', $data, $command) === 1 && in_array((string)++$fetches, $refused, true)) {
-			$write('refused');
-			fwrite($socket, $command[1] . " NO [UNAVAILABLE] Not now\r\n");
-			continue;
+		if (isset($fromClient[$id]) && preg_match('/^(\S+) UID FETCH /m', $data, $command) === 1) {
+			$fetches++;
+			if ($fetches === $changeAt) {
+				$other = new ImapProbe($host, (int)$imapPort, 'alice', (string)getenv('MCP_IT_IMAP_PASSWORD'));
+				$other->store($folder, (string)$uid, $item);
+				$other->close();
+				$write('changed');
+			}
+			if (in_array((string)$fetches, $refused, true)) {
+				$write('refused');
+				fwrite($socket, $command[1] . " NO [UNAVAILABLE] Not now\r\n");
+				continue;
+			}
 		}
 		fwrite($sockets[$peers[$id]], $data);
 		if (isset($fromClient[$id]) && preg_match('/^\S+ UID STORE /m', $data) === 1) {

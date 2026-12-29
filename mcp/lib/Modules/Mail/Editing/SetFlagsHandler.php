@@ -26,10 +26,11 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
  *
  * A call without `confirm` gets the plan ({@see MailFlagPlan}), with the state the mail server has now. A confirmed call
  * resolves the message again through the user's own accounts ({@see MailMessageLocator}), requires the `plan_state` of the
- * plan and reads the state again on the one connection of the call ({@see MailFlagStore}). When the message, its state or
- * the arguments are not the approved ones it writes nothing and answers with a new plan made of that same reading
- * ({@see PlanChanged}); a state the server does not tell refuses the call. Then it sets the flags on that selection and tells
- * the Mail app of each change as its own flag action does ({@see MailFlagEvent}), so its cache follows.
+ * plan and reads the state again, up to right before the change, on the one connection of the call ({@see MailFlagStore}).
+ * When the message, its state or the arguments are not the approved ones it writes nothing and answers with a new plan made
+ * of that same reading ({@see PlanChanged}); a state the server does not tell refuses the call. Then it sets the flags on
+ * that selection and tells the Mail app of each change as its own flag action does ({@see MailFlagEvent}), so its cache
+ * follows.
  */
 final class SetFlagsHandler {
 	/** MCP tool name this handler serves. */
@@ -57,16 +58,21 @@ final class SetFlagsHandler {
 		$eventClass = $services->flagEventClass($userId);
 		$session = $store->open($userId, $found['account'], $found['mailbox']);
 		try {
-			$current = $session->current($found['message']);
-			if (!PlanState::matches($plans->state($userId, $found, $request, $current), $arguments)) {
-				throw new PlanChanged($plans->plan($userId, $found, $request, $current, true));
+			// Read twice: a server may tell a selection of another client's change only along with an answer. Each reading must
+			// be the approved state, and the second one comes right before the change.
+			for ($reading = 1; $reading <= 2; $reading++) {
+				$current = $session->current($found['message']);
+				if (!PlanState::matches($plans->state($userId, $found, $request, $current), $arguments)) {
+					throw new PlanChanged($plans->plan($userId, $found, $request, $current, true));
+				}
 			}
-			$result = $session->change($found['message'], $request, $request->changes($current));
+			$changed = $request->changes($current);
+			$session->store($found['message'], $changed);
 		} finally {
 			$session->close();
 		}
 		$notes = [];
-		foreach ($result['changed'] as $flag => $set) {
+		foreach ($changed as $flag => $set) {
 			try {
 				$events->dispatch($eventClass, $found['account'], $found['mailbox'], $found['message'], $flag, $set);
 			} catch (\Throwable) {
@@ -74,14 +80,14 @@ final class SetFlagsHandler {
 				$notes = [MailFlagMessages::cacheBehind()];
 			}
 		}
-		if ($result['changed'] === []) {
+		if ($changed === []) {
 			$notes[] = MailFlagMessages::alreadySet();
 		}
-		$after = array_replace($result['before'], $result['changed']);
+		$after = array_replace($current, $changed);
 		return ToolResult::json([
 			'messageId' => (int)$found['message']->getId(),
 			'changed' => array_map(static fn (string $flag, bool $set): array => ['flag' => $flag, 'to' => MailFlagMessages::state($flag, $set)],
-				array_keys($result['changed']), $result['changed']),
+				array_keys($changed), $changed),
 			'flags' => ['seen' => $after['seen'], 'flagged' => $after['flagged']],
 		] + ($notes === [] ? [] : ['notes' => array_values(array_unique($notes))]));
 	}

@@ -50,7 +50,8 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\ViewRemover::class => ['remove'],
 		Native\RowCounter::class => ['count'],
 		Native\RowFingerprint::class => ['of'],
-		Native\NodeAudience::class => ['of', 'table'],
+		Native\NodeAudience::class => ['directShares', 'of', 'table', 'visibleApplications'],
+		Native\NodeShareAccess::class => ['list', 'managed'],
 		Native\SavedViewFilter::class => ['of'],
 		Native\ViewDefinition::class => ['read'],
 		Native\ViewDependents::class => ['access', 'applications'],
@@ -82,12 +83,12 @@ final class TablesScopeInventoryTest extends TestCase {
 		foreach (self::INTERNAL as $class => $expected) $this->assertSame($expected, $this->operations($class), 'Unclassified native/internal operation: ' . $class);
 	}
 
-	public function testEveryPublishedToolAndItsThirtyEntrypointsAreConstructedWithScopedFacades(): void {
+	public function testEveryPublishedToolAndTheirEntrypointsAreConstructedWithScopedFacades(): void {
 		$resolver = new ServiceResolver(Registrations::capture($this), function (string $class): object {
 			$this->assertFalse(str_starts_with($class, 'OCA\\Mcp\\'), 'Never double an internal gate');
 			return $this->createMock($class);
 		});
-		$this->assertCount(17, TablesToolCatalog::TOOLS);
+		$this->assertCount(19, TablesToolCatalog::TOOLS);
 		$entries = 0;
 		foreach (TablesToolCatalog::TOOLS as $class) {
 			$this->assertInstanceOf($class, $resolver->get($class));
@@ -98,7 +99,7 @@ final class TablesScopeInventoryTest extends TestCase {
 				$entries++;
 			}
 		}
-		$this->assertSame(30, $entries);
+		$this->assertSame(33, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
 		$source = $resolver->get(NativeTables::class);
 		$this->assertInstanceOf(Native\TablesScopeResources::class, $source);
@@ -136,7 +137,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		$this->assertSame([
 			'Integration/DeletionApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
 			'Integration/SchemaServices.php', 'Integration/SchemaViewInput.php', 'Integration/SchemaViewShape.php',
-			'Integration/ScopeNativeServices.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
+			'Integration/ScopeNativeServices.php', 'Integration/ShareAccessApi.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([

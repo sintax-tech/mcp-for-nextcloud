@@ -8,7 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
 use OCA\Mcp\Modules\Tables\TablesToolCatalog;
-use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Checking\{TableParents, TableReferences, TableScope};
+use OCA\Mcp\Modules\Tables\Integration\{NodeAudience, NodeShareAccess, SchemaGateway, SchemaServices, SchemaSharePolicy, SchemaTargetReader, UpdateShareAction};
 use OCA\Mcp\Modules\Tables\Writing\SchemaFlow;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -28,7 +29,10 @@ final class SchemaReadablePlans {
 		$grants = InMemoryConfig::policy($config, new InMemoryOAuthStore());
 		foreach (['schema', 'share'] as $grant) $grants->setGrant('alice', 'tables', $grant, true);
 		$gateway = $mock->invoke($test, SchemaGateway::class);
-		$gateway->method('prepare')->willReturnCallback(static fn ($action, $args): array => ['arguments' => $args, 'profile' => '2.3.2', 'version' => '2.3.2', 'before' => [], 'after' => ['title' => 'new'], 'shared' => false, 'noop' => false]);
+		$gateway->method('prepare')->willReturnCallback(static fn ($action, $args): array => [
+			'arguments' => $args, 'profile' => '2.4.0', 'version' => '2.5.0', 'before' => [], 'after' => ['title' => 'new'], 'shared' => false, 'noop' => false,
+			'target' => ['type' => 'table', 'id' => 1, 'title' => 'Operations'],
+		]);
 		$caps = SchemaCapabilityFixture::of($mock->invoke($test, \OCP\App\IAppManager::class));
 		$flow = new SchemaFlow($gateway, new PlanState($config), $grants, $mock->invoke($test, TablesSessionGuard::class), $caps, new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([$caps], $mock->invoke($test, \Psr\Log\LoggerInterface::class)));
 		$plans = [];
@@ -47,6 +51,12 @@ final class SchemaReadablePlans {
 			};
 			$plans[$name] = $flow->preview(SchemaActionFixture::of($test, $action), $args, 'alice');
 		}
+		$services = $mock->invoke($test, SchemaServices::class);
+		$refs = new TableReferences(new TableScope($grants), $mock->invoke($test, TableParents::class));
+		$audience = new NodeAudience($services);
+		$access = new NodeShareAccess($services, new SchemaTargetReader($services), $refs, $audience);
+		$update = new UpdateShareAction($access, $services, $mock->invoke($test, SchemaSharePolicy::class));
+		$plans['tables_update_share'] = $flow->preview($update, ['node_type' => 'table', 'node_id' => 1, 'share_id' => 2, 'patch' => ['create' => true]], 'alice');
 		return $plans;
 	}
 }

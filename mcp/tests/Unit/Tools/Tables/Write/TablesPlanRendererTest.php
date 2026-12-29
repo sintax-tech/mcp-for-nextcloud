@@ -39,8 +39,9 @@ final class TablesPlanRendererTest extends TestCase {
 	public function testEveryTablesWriteHasAReadablePlan(): void {
 		$module = $this->module(WriteScene::app());
 		$writes = array_values(array_column(array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::isWrite($definition)), 'name'));
-		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_keys(\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this)), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view'], $writes);
-		$this->assertEveryWriteToolHasAReadablePlan($module, self::plans($module) + \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this));
+		$schema = \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this);
+		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_slice(array_keys($schema), 0, -1), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_update_share'], $writes);
+		$this->assertEveryWriteToolHasAReadablePlan($module, self::plans($module) + $schema);
 	}
 
 	/**

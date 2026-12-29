@@ -74,11 +74,13 @@ final class NodeShareAccess {
 
 	/** @param object $share Native entity. @return array<string,mixed> Whitelist excludes tokens, passwords and public URLs. */
 	private static function snapshot(object $share): array {
-		$permissions = [];
-		foreach (NodeShareText::PERMISSIONS as $bit) {
-			$getter = 'getPermission' . ucfirst($bit);
-			$permissions[$bit] = (bool)$share->$getter();
-		}
+		$permissions = [
+			'read' => (bool)$share->getPermissionRead(),
+			'create' => (bool)$share->getPermissionCreate(),
+			'update' => (bool)$share->getPermissionUpdate(),
+			'delete' => (bool)$share->getPermissionDelete(),
+			'manage' => (bool)$share->getPermissionManage(),
+		];
 		return ['id' => (int)$share->getId(), 'recipient' => ['type' => (string)$share->getReceiverType(),
 			'id' => (string)$share->getReceiver()], 'permissions' => $permissions];
 	}

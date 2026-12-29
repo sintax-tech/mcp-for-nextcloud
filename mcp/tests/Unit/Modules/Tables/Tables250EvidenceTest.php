@@ -94,7 +94,8 @@ final class Tables250EvidenceTest extends TestCase {
 			$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
 			$logger->expects(self::once())->method('warning');
 			$probe = new TablesWriteCapabilities($apps, $logger, 35, static fn (array $member): bool => $member[1] !== $missing);
-			self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['schema', 'share']], $probe->capabilityReason());
+			self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['schema', 'share'],
+			'also' => ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']]], $probe->capabilityReason());
 			self::assertFalse($probe->supports('tables.native_schema_api'), $missing);
 			self::assertFalse($probe->supports('tables.native_sharing_api'), $missing);
 		}
@@ -116,7 +117,8 @@ final class Tables250EvidenceTest extends TestCase {
 			return true;
 		});
 		self::assertTrue($probe->supports('tables.native_schema_api'));
-		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share', 'delete']], $probe->capabilityReason());
+		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share', 'delete'],
+			'also' => ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']]], $probe->capabilityReason());
 	}
 
 	/**

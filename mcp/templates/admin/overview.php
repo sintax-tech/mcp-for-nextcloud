@@ -53,7 +53,7 @@ declare(strict_types=1);
                     <label for="mcp-write-audit"><?php p($l->t('Record actions through MCP in the audit log')); ?></label>
                     <span class="mcp-status" id="mcp-write-audit-status" role="status"></span>
                 </span>
-                <span class="mcp-hint" id="mcp-write-audit-hint"><?php p($l->t('Records the account, tool, app and result of each action. When an item is confirmed, the log also includes its type and ID. Titles, paths and content are omitted. The Auditing / Logging app decides where the log is and how long it is kept.')); ?></span>
+                <span class="mcp-hint" id="mcp-write-audit-hint"><?php p($l->t('Records the account, tool, app and result for the actions of all users. When an item is confirmed, the log also includes its type and ID. Titles, paths and content are omitted. The Auditing / Logging app decides where the log is and how long it is kept.')); ?></span>
 <?php if ($_['auditLogState'] === 'app'): ?>
                 <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled.')); ?> <a href="<?php p($_['auditAppUrl']); ?>"><?php p($l->t('Open Apps')); ?></a></span>
 <?php elseif ($_['auditLogState'] === 'level'): ?>

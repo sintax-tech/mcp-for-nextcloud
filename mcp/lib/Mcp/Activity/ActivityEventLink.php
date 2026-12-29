@@ -86,6 +86,7 @@ final class ActivityEventLink {
 		$this->warned = true;
 		try {
 			$this->logger->warning('MCP Activity link could not be resolved: {tool}: {exception}', [
+				'app' => 'mcp',
 				'tool' => ToolTitles::known($tool) === null ? 'unknown' : $tool,
 				'exception' => $error::class,
 			]);

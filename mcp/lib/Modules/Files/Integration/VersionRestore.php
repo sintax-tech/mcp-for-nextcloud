@@ -93,7 +93,7 @@ final class VersionRestore {
 	 * @param string $revision Version identifier as returned by list().
 	 * @param string $viewerUid Authenticated user.
 	 * @param \OCA\Mcp\Modules\Files\Backups\FileBackup $backup Backup service of the caller. This class does not ask it to read the policy.
-	 * @return array{path:string, size:int, etag:string, access:array<string, mixed>, backup:string, version:string, outcome?:string, verified?:bool, message?:string}
+	 * @return array{path:string, size:int, fileId:?int, etag:string, access:array<string, mixed>, backup:string, version:string, outcome?:string, verified?:bool, message?:string}
 	 *         What the file holds now; `outcome` is `uncertain` when that is not the version that was written.
 	 * @throws ToolFailure When versioning is off, the version does not exist or cannot be read, the backup fails, a
 	 *         lock refuses the write ({@see LockWriteFailure}), the file changed meanwhile, or the type policy refuses the name.

@@ -18,6 +18,8 @@ use OCA\Mcp\Mcp\Tools\Discovery\{CapabilityRegistry, ToolAccess};
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use OCA\Mcp\Tests\Unit\{InMemoryConfig, OAuth\Storage\InMemoryOAuthStore};
+use OCA\Mcp\Modules\Notes\Reading\NoteResourceReader;
+use OCA\Mcp\Tests\Unit\Modules\Notes\NoteScopeFixture;
 use OCP\Activity\IEvent;
 use OCP\Files\IRootFolder;
 use OCP\App\IAppManager;
@@ -138,6 +140,23 @@ final class ActivityEventLinkTest extends TestCase {
 		self::assertNull($policy->operationUser());
 	}
 
+	public function testDownloadForbiddenNoteHasNoActivityLink(): void {
+		$fixture = new NoteScopeFixture($this);
+		$path = '/alice/files/Notes/selected/a.md';
+		$id = (int)$fixture->id('selected/a.md');
+		$fixture->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $fixture->tree->nodes[$path];
+		$noteReader = new NoteResourceReader($fixture->notes, $fixture->visibility);
+		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
+		$policy->setGrant('alice', 'notes', 'read', true);
+		$crypto = $this->createStub(ICrypto::class);
+		$crypto->method('decrypt')->willReturn(json_encode(['mcp_activity_v1', 'alice', 'notes_edit', 'note', $id, null], JSON_THROW_ON_ERROR));
+		$parameters = ['tool' => 'notes_edit', ActivityReference::PARAMETER => 'sealed'];
+		self::assertNull($this->noteResolver($policy, $noteReader, $crypto, new NullLogger())->forEvent($this->activity(), $parameters));
+		$fixture->tree->nodes[$path]['download'] = true;
+		self::assertNotNull($this->noteResolver($policy, $noteReader, $crypto, new NullLogger())->forEvent($this->activity(), $parameters));
+		self::assertSame([], $fixture->tree->contentReads);
+	}
+
 	public function testNativeFailureWarnsOnceWithoutLocatorsAndIsMemoized(): void {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('within')->willReturnCallback(static fn (string $uid, \Closure $work): mixed => $work());
@@ -148,7 +167,7 @@ final class ActivityEventLinkTest extends TestCase {
 		$crypto->method('decrypt')->willReturnCallback(static fn (string $token): string =>
 			json_encode(['mcp_activity_v1', 'alice', 'notes_edit', 'note', (int)$token, null], JSON_THROW_ON_ERROR));
 		$log = $this->createMock(LoggerInterface::class);
-		$log->expects($this->once())->method('warning')->with($this->anything(), ['tool' => 'notes_edit', 'exception' => \RuntimeException::class]);
+		$log->expects($this->once())->method('warning')->with($this->anything(), ['app' => 'mcp', 'tool' => 'notes_edit', 'exception' => \RuntimeException::class]);
 		$resolver = $this->noteResolver($policy, $notes, $crypto, $log);
 		foreach (['7', '7', '8'] as $token) {
 			self::assertNull($resolver->forEvent($this->activity(), ['tool' => 'notes_edit', ActivityReference::PARAMETER => $token]));

@@ -432,6 +432,18 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		yield 'replace' => ['files_replace', ['path' => '/Documentos/ata.md', 'old' => 'olá', 'new' => 'novo']];
 	}
 
+	#[\PHPUnit\Framework\Attributes\DataProvider('contentWrites')]
+	public function testFileReplacedDuringWriteIsNotIdentifiedInTheReceipt(string $tool, array $arguments): void {
+		$this->tree->afterWrite = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[$path]['id'] += 1000;
+			}
+		};
+		$receipt = $this->json($tool, $arguments);
+		self::assertArrayHasKey('fileId', $receipt);
+		self::assertNull($receipt['fileId']);
+	}
+
 	/**
 	 * Nextcloud took the read permission away in a hook of the write. The content is written, the file stays visible to
 	 * the policy, and the refusal of the re-read ends with where the original is kept instead of leaving the copy unannounced.

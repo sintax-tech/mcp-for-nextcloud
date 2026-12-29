@@ -8,6 +8,14 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Mcp\Activity;
 
 use OCA\Mcp\Mcp\Activity\{ActivityReference, WriteActivity};
+use OCA\Mcp\Mcp\Activity\ActivityTarget;
+use OCA\Mcp\Mcp\Audit\{WriteAudit, WriteAuditSetting};
+use OCA\Mcp\Mcp\Tools\{CatalogModule, ToolRegistry, WriteRecords};
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCP\IUserManager;
+use Psr\Container\ContainerInterface;
 use OCP\Security\ICrypto;
 use OCA\Mcp\Mcp\Activity\WriteActivitySetting;
 use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
@@ -73,6 +81,50 @@ final class WriteActivityTest extends TestCase {
 		yield 'missing exact field' => [[], false];
 		yield 'invalid ID' => [['item' => ['id' => 'https://cloud.test/share']], false];
 		yield 'native call failed' => [['item' => ['id' => 7], 'attemptFailed' => true], false];
+	}
+
+
+	public function testRegistryPassesTheCatalogTargetToWriteRecords(): void {
+		$module = new class($this->createStub(ContainerInterface::class)) extends CatalogModule {
+			public static function catalog(): array { return []; }
+			protected static function activityTargets(): array {
+				return ['files_edit' => [['kind' => 'file', 'id' => 'fileId']]];
+			}
+			public function definitions(): array {
+				return [['name' => 'files_edit', 'description' => 'Edit', 'module' => 'files', 'operation' => 'edit',
+					'inputSchema' => ['type' => 'object', 'properties' => [], 'additionalProperties' => false]]];
+			}
+			public function call(string $name, array $arguments, string $userId, bool $chatApps = false): array {
+				return ToolResult::json(['fileId' => 7]);
+			}
+		};
+		$config = (new InMemoryConfig())->mock($this);
+		$policy = InMemoryConfig::policy($config, new InMemoryOAuthStore());
+		$policy->setGrant('alice', 'files', 'edit', true);
+		$calls = [];
+		$event = $this->event($calls);
+		$manager = $this->createMock(IManager::class);
+		$manager->method('generateEvent')->willReturn($event);
+		$manager->expects($this->once())->method('publish')->with($event);
+		$crypto = $this->createMock(ICrypto::class);
+		$crypto->expects($this->once())->method('encrypt')
+			->with('["mcp_activity_v1","alice","files_edit","file",7,null]')->willReturn('sealed');
+		$logger = $this->createStub(LoggerInterface::class);
+		$audit = new WriteAudit(new WriteAuditSetting((new InMemoryAppConfig())->worker($this)), new WriteOutcomeReader(),
+			$this->createStub(IEventDispatcher::class), $logger);
+		$records = new WriteRecords($this->activity($manager, references: new ActivityReference($crypto)), $audit);
+		$registry = new ToolRegistry([$module], $policy, $this->createStub(IAppManager::class),
+			$this->createStub(IUserManager::class), $logger, records: $records);
+		$registry->call('files_edit', ['confirm' => true], 'alice');
+		self::assertSame('sealed', $calls['setSubject'][1][ActivityReference::PARAMETER]);
+	}
+
+	public function testAReceiptWithTwoMatchingTargetsHasNoIdentity(): void {
+		$definition = ['activityTarget' => [
+			['kind' => 'view', 'id' => 'target.viewId'], ['kind' => 'table', 'id' => 'target.tableId'],
+		]];
+		self::assertNotNull(ActivityTarget::fromAnswer($definition, ToolResult::json(['target' => ['viewId' => 3]])));
+		self::assertNull(ActivityTarget::fromAnswer($definition, ToolResult::json(['target' => ['viewId' => 3, 'tableId' => 7]])));
 	}
 
 	public function testAnUnexpectedFailureIsPublishedAsIncomplete(): void {

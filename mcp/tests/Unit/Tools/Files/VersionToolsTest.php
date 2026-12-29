@@ -214,7 +214,7 @@ final class VersionToolsTest extends TestCase {
 	public function testRestoreBacksUpThenWritesTheVersion(): void {
 		$this->manager->versions[1]->withContent('versão antiga');
 		$out = $this->tools->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', '1759100000', 'alice');
-		$this->assertSame(['path', 'size', 'etag', 'access', 'backup', 'version'], array_keys($out));
+		$this->assertSame(['path', 'size', 'fileId', 'etag', 'access', 'backup', 'version'], array_keys($out));
 		$this->assertSame('1759100000', $out['version']);
 		$this->assertStringStartsWith('/MCP backups/Documentos/ata.md.', $out['backup']);
 		$this->assertSame('# Ata' . "\n" . 'olá', $this->tree->nodes['/alice/files' . $out['backup']]['content']);
@@ -483,6 +483,18 @@ final class VersionToolsTest extends TestCase {
 		$this->assertContains('write ' . self::FILE, $this->tree->ops);
 		$this->assertSame("# Ata\nolá", $this->tree->nodes['/alice/files' . $out['backup']]['content']);
 		$this->assertSame('1759100000', $out['version']);
+	}
+
+	public function testFileReplacedDuringRestoreIsNotIdentifiedInTheReceipt(): void {
+		$this->manager->versions[1]->withContent('versão antiga');
+		$this->tree->afterWrite = function (string $written): void {
+			if ($written === self::FILE) {
+				$this->tree->nodes[self::FILE]['id'] += 1000;
+			}
+		};
+		$receipt = $this->lockedTools(new FakeLockManager())->restore($this->tree->rootFolder(), $this->file(), '/Documentos/ata.md', '1759100000', 'alice');
+		self::assertArrayHasKey('fileId', $receipt);
+		self::assertNull($receipt['fileId']);
 	}
 
 	/**

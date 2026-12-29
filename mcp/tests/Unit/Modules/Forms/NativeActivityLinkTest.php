@@ -7,8 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Forms;
 
-namespace OCA\Mcp\Tests\Unit\Modules\Forms;
-
 require_once __DIR__ . '/CloneHarness.php';
 
 use OCA\Forms\Constants;

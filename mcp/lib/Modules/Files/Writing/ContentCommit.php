@@ -66,7 +66,7 @@ final class ContentCommit {
 	 * @param string|null $etag ETag the caller read before, null to skip the check.
 	 * @param string $before Content as read, for the diff.
 	 * @param ExpectedFile $expected The file with the bytes the new content was made over.
-	 * @return array{path:string, size:int, etag:string, access:array<string, mixed>, backup:string, diff:string}
+	 * @return array{path:string, size:int, fileId:?int, etag:string, access:array<string, mixed>, backup:string, diff:string}
 	 * @throws ToolFailure When the preparation or the write fails, or the type policy refuses the name.
 	 * @throws PolicyUnavailable When the Files scope cannot be read after the copy.
 	 */

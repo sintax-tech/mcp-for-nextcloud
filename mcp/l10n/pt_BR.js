@@ -1,6 +1,13 @@
 OC.L10N.register(
     "mcp",
     {
+    "List archived Deck cards" : "Listar cartões arquivados do Deck",
+    "List deleted Deck items" : "Listar itens excluídos do Deck",
+    "Restore Deck item" : "Restaurar item do Deck",
+    "Restore the Deck board first." : "Restaure primeiro o quadro do Deck.",
+    "Restoring this board gives people it was shared with access again." : "Restaurar este quadro devolve o acesso a quem já tinha acesso por compartilhamento.",
+    "The list returns with the cards it still contains." : "A lista volta com os cartões que ainda contém.",
+    "The restoration deadline of %s has passed. Deck can permanently delete the item at any time." : "O prazo de restauração de %s passou. O Deck pode excluir o item permanentemente a qualquer momento.",
     "The installed Deck app does not provide the required archive or trash API." : "O Deck instalado não oferece a API necessária de arquivos ou lixeira.",
     "The installed Deck app does not provide the native API required by these tools." : "O Deck instalado não oferece a API nativa necessária para estas ferramentas.",
     "The card goes to the Deck trash and can be restored while it is still there." : "O cartão vai para a lixeira do Deck e pode ser restaurado enquanto estiver lá.",
@@ -10,7 +17,6 @@ OC.L10N.register(
     "If deleted now, restore by %s. Deck can permanently delete the item at any time after this deadline." : "Se excluído agora, restaure até %s. Depois desse prazo, o Deck pode excluir o item permanentemente a qualquer momento.",
     "Deck restored the item with its original ID." : "O Deck restaurou o item com seu ID original.",
     "Deck did not confirm the restore. Check the item before trying again." : "O Deck não confirmou a restauração. Confira o item antes de tentar novamente.",
-    "The Deck restoration period has expired. The item may already have been permanently deleted." : "O prazo de restauração do Deck expirou. O item pode já ter sido excluído permanentemente.",
     "This item is unavailable in the Deck trash. It may have been restored or permanently deleted." : "Este item está indisponível na lixeira do Deck. Ele pode ter sido restaurado ou excluído permanentemente.",
     "card" : "cartão",
     "list" : "lista",

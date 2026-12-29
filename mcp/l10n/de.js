@@ -1,6 +1,13 @@
 OC.L10N.register(
     "mcp",
     {
+    "List archived Deck cards" : "Archivierte Deck-Karten auflisten",
+    "List deleted Deck items" : "Gelöschte Deck-Elemente auflisten",
+    "Restore Deck item" : "Deck-Element wiederherstellen",
+    "Restore the Deck board first." : "Stelle zuerst das Deck-Board wieder her.",
+    "Restoring this board gives people it was shared with access again." : "Wenn du dieses Board wiederherstellst, erhalten Personen, mit denen es geteilt war, erneut Zugriff.",
+    "The list returns with the cards it still contains." : "Die Liste wird mit den Karten wiederhergestellt, die sie noch enthält.",
+    "The restoration deadline of %s has passed. Deck can permanently delete the item at any time." : "Die Wiederherstellungsfrist vom %s ist abgelaufen. Deck kann das Element jederzeit endgültig löschen.",
     "The installed Deck app does not provide the required archive or trash API." : "Die installierte Deck-App stellt die benötigte Archiv- oder Papierkorb-API nicht bereit.",
     "The installed Deck app does not provide the native API required by these tools." : "Die installierte Deck-App stellt die für diese Werkzeuge benötigte native API nicht bereit.",
     "The card goes to the Deck trash and can be restored while it is still there." : "Die Karte wird in den Deck-Papierkorb verschoben und kann wiederhergestellt werden, solange sie sich dort befindet.",
@@ -10,7 +17,6 @@ OC.L10N.register(
     "If deleted now, restore by %s. Deck can permanently delete the item at any time after this deadline." : "Wenn du das Element jetzt löschst, kannst du es bis %s wiederherstellen. Danach kann Deck es jederzeit endgültig löschen.",
     "Deck restored the item with its original ID." : "Deck hat das Element mit seiner ursprünglichen ID wiederhergestellt.",
     "Deck did not confirm the restore. Check the item before trying again." : "Deck hat die Wiederherstellung nicht bestätigt. Prüfe das Element vor einem weiteren Versuch.",
-    "The Deck restoration period has expired. The item may already have been permanently deleted." : "Die Wiederherstellungsfrist von Deck ist abgelaufen. Das Element wurde möglicherweise bereits endgültig gelöscht.",
     "This item is unavailable in the Deck trash. It may have been restored or permanently deleted." : "Dieses Element ist im Deck-Papierkorb nicht verfügbar. Es wurde möglicherweise wiederhergestellt oder endgültig gelöscht.",
     "card" : "Karte",
     "list" : "Liste",

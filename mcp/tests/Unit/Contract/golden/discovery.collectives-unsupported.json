@@ -6908,7 +6908,7 @@
                     },
                     {
                         "name": "deck_list_archived",
-                        "title": "List archived",
+                        "title": "List archived Deck cards",
                         "description": "List archived Deck cards of a board. Use next_offset to get the next page.",
                         "inputSchema": {
                             "type": "object",
@@ -6939,7 +6939,7 @@
                             ]
                         },
                         "annotations": {
-                            "title": "List archived",
+                            "title": "List archived Deck cards",
                             "readOnlyHint": true,
                             "destructiveHint": false,
                             "idempotentHint": true,
@@ -6955,14 +6955,14 @@
                     },
                     {
                         "name": "deck_list_deleted",
-                        "title": "List deleted",
+                        "title": "List deleted Deck items",
                         "description": "List items in the Deck trash with their restoration deadline. Pass board_id for its cards and lists, or omit it for your deleted boards. Use next_offset to get the next page.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
                                 "board_id": {
                                     "type": "integer",
-                                    "description": "Deck board ID.",
+                                    "description": "Deck board ID. Omit it to list your deleted boards.",
                                     "minimum": 1
                                 },
                                 "limit": {
@@ -6983,7 +6983,7 @@
                             "additionalProperties": false
                         },
                         "annotations": {
-                            "title": "List deleted",
+                            "title": "List deleted Deck items",
                             "readOnlyHint": true,
                             "destructiveHint": false,
                             "idempotentHint": true,
@@ -6999,7 +6999,7 @@
                     },
                     {
                         "name": "deck_restore_item",
-                        "title": "Restore item",
+                        "title": "Restore Deck item",
                         "description": "Restore a deleted Deck card, list or board with its original ID. Preview first. After explicit approval, pass confirm:true and plan_state, plus confirm_shared:true for a board owned by somebody else.",
                         "inputSchema": {
                             "type": "object",
@@ -7040,7 +7040,7 @@
                             ]
                         },
                         "annotations": {
-                            "title": "Restore item",
+                            "title": "Restore Deck item",
                             "readOnlyHint": false,
                             "destructiveHint": true,
                             "idempotentHint": false,

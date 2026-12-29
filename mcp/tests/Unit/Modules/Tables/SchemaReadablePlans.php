@@ -32,7 +32,7 @@ final class SchemaReadablePlans {
 		$caps = SchemaCapabilityFixture::of($mock->invoke($test, \OCP\App\IAppManager::class));
 		$flow = new SchemaFlow($gateway, new PlanState($config), $grants, $mock->invoke($test, TablesSessionGuard::class), $caps, new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([$caps], $mock->invoke($test, \Psr\Log\LoggerInterface::class)));
 		$plans = [];
-		foreach (array_slice(TablesToolCatalog::TOOLS, 6) as $class) {
+		foreach (array_slice(TablesToolCatalog::TOOLS, 6, 8) as $class) {
 			$name = $class::definition()->name;
 			$action = substr($name, 7);
 			$args = match ($action) {

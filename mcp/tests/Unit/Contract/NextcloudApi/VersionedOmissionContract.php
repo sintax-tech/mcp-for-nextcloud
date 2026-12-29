@@ -8,6 +8,8 @@ declare (strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
 
 use OCA\Mcp\Modules\Polls\Creation\CreateDefaults;
+use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
+use OCA\Mcp\Modules\Tables\Tools\CreateRows;
 use PHPUnit\Framework\Assert;
 /** Explicit omission, distinct from a fallback API. All ordinary version gates keep the original contract. */
 final class VersionedOmissionContract {
@@ -21,6 +23,10 @@ final class VersionedOmissionContract {
 	 * @return bool whether this is an omission gate; false preserves the ordinary fallback contract unchanged
 	 */
 	public static function handled(string $api, array $gate, array $majors, callable $surface, callable $serves): bool {
+		if (array_key_exists('omittedTool', $gate)) {
+			self::tableRowLists($api, $gate, $majors, $surface, $serves);
+			return true;
+		}
 		if (!array_key_exists('omittedField', $gate)) {
 			return false;
 		}
@@ -49,6 +55,17 @@ final class VersionedOmissionContract {
 			}
 		}
 		return true;
+	}
+
+	/** The list of rows is the only tool behind the gap, and its capability hides it. TablesWriteCapabilitiesTest covers the probe. */
+	private static function tableRowLists(string $api, array $gate, array $majors, callable $surface, callable $serves): void {
+		Assert::assertSame('OCA\Tables\Helper\ColumnsHelper::getColumnBusinessObject', $api);
+		Assert::assertSame(CreateRows::definition()->name, $gate['omittedTool']);
+		Assert::assertSame([TablesWriteCapabilities::ROW_BATCH], CreateRows::definition()->requires);
+		[$class, $member] = explode('::', $api);
+		foreach ($majors as $major) {
+			Assert::assertSame(!in_array($major, $gate['missing'], true), $serves($surface($major, $class), $member), $api . ' at ' . $major);
+		}
 	}
 
 	/** Verify the native pins for older Deck installs. Runtime omission is covered by DeckTrashEffectsContractTest. */

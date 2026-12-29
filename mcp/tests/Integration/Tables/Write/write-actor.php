@@ -7,9 +7,10 @@ declare(strict_types=1);
 
 /**
  * One user of the row write integration test, in its own CLI request (see WriteActor). Actions:
- * - call: one tools/call of tables_create_row or tables_update_row through the real ToolRegistry, with or without
+ * - call: one tools/call of tables_create_row, tables_create_rows or tables_update_row through the real ToolRegistry, with or without
  *   confirm; the session holds the input's `session` user (default: the user, "" for no session user); with
- *   `failAfterInsert` a listener of the Tables app's RowAddedEvent throws, after RowService wrote the row;
+ *   `failAfterInsert` a listener of the Tables app's RowAddedEvent throws, after RowService wrote the row; with
+ *   `during` a listener of that event sends another user's requests to the server once, after the given row;
  * - native: every row of a table as RowService::findAllByTable() and formatRows() give it to the user (session = user);
  * - column-limit: sets the numberMax of a column of the scene through ColumnMapper, as a column edit stores it, and
  *   answers the previous one, so a test can change a limit between a plan and its confirmation and restore it.
@@ -17,8 +18,11 @@ declare(strict_types=1);
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Tables\Write\WriteCellScene;
+use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Modules\Tables\TablesModule;
+use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
+use OCA\Mcp\Tests\Integration\Support\Http;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IUserManager;
@@ -43,7 +47,7 @@ $apps->loadApp('tables');
 
 switch ($action) {
 	case 'call':
-		if (!in_array($in['tool'], ['tables_create_row', 'tables_update_row'], true)) {
+		if (!in_array($in['tool'], ['tables_create_row', 'tables_create_rows', 'tables_update_row'], true)) {
 			throw new RuntimeException('Only the row write tools');
 		}
 		if (($in['failAfterInsert'] ?? false) === true) {
@@ -51,8 +55,26 @@ switch ($action) {
 				throw new RuntimeException('listener failed after the insert');
 			});
 		}
+		if (isset($in['during'])) {
+			// Somebody else's requests, sent once, right after Tables stored that row of this call.
+			['row' => $row, 'authorization' => $authorization, 'requests' => $requests] = $in['during'];
+			Server::get(IEventDispatcher::class)->addListener('OCA\\Tables\\Event\\RowAddedEvent', static function () use (&$row, $authorization, $requests): void {
+				if (--$row !== 0) {
+					return;
+				}
+				foreach ($requests as [$method, $path, $body]) {
+					$response = Http::request($method, Http::BASE . $path, ['Authorization: ' . $authorization, 'Content-Type: application/json',
+						'Accept: application/json', 'OCS-APIRequest: true'], json_encode($body, JSON_THROW_ON_ERROR));
+					if ($response['status'] !== 200) {
+						fwrite(STDERR, "$method $path answered {$response['status']}: {$response['body']}");
+						exit(1);
+					}
+				}
+			});
+		}
 		$policy = Server::get(GrantPolicy::class);
-		$registry = new ToolRegistry([Server::get(TablesModule::class)], $policy, $apps, $users, Server::get(LoggerInterface::class));
+		$registry = new ToolRegistry([Server::get(TablesModule::class)], $policy, $apps, $users, Server::get(LoggerInterface::class),
+			capabilities: new CapabilityRegistry([Server::get(TablesWriteCapabilities::class)], Server::get(LoggerInterface::class)));
 		$result = $policy->within($uid, static fn (): array => $registry->call($in['tool'], $in['arguments'], $uid));
 		$out = ['isError' => ($result['isError'] ?? false) === true, 'text' => (string)($result['content'][0]['text'] ?? ''),
 			'structured' => $result['structuredContent'] ?? null];

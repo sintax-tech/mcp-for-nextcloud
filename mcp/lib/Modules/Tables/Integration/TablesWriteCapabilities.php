@@ -20,6 +20,24 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** @var array<string,string> Map each probed API to its grant operation. */
 	private const OPERATIONS = ['tables.native_schema_api' => 'schema', 'tables.native_sharing_api' => 'share'];
 
+	/** Capability of tables_create_rows: the native count and the validators a list needs before its first write. */
+	public const ROW_BATCH = 'tables.row_batch_api';
+
+	/** @var array{code:string, operations:list<string>, tools:list<string>} It hides one tool; the create operation stays usable. */
+	private const ROW_BATCH_MISSING = ['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']];
+
+	/** @var list<array{0:string, 1:string, 2:list<array{name:string, type:string, optional:bool}>, 3:string}> Native members of a list, equal from Tables 2.2.2 to 2.5.0. */
+	private const ROW_BATCH_MEMBERS = [
+		['OCA\\Tables\\Service\\RowService', 'getRowsCount', [['name' => 'tableId', 'type' => 'int', 'optional' => false]], 'int'],
+		['OCA\\Tables\\Service\\PermissionsService', 'canReadRowsByElementId', [['name' => 'elementId', 'type' => 'int', 'optional' => false],
+			['name' => 'nodeType', 'type' => 'string', 'optional' => false], ['name' => 'userId', 'type' => '?string', 'optional' => true]], 'bool'],
+		['OCA\\Tables\\Helper\\ColumnsHelper', 'getColumnBusinessObject', [['name' => 'column', 'type' => 'OCA\\Tables\\Db\\Column', 'optional' => false]],
+			'OCA\\Tables\\Service\\ColumnTypes\\IColumnTypeBusiness'],
+		['OCA\\Tables\\Service\\ColumnTypes\\TextLineBusiness', 'validateValue', [['name' => 'value', 'type' => 'mixed', 'optional' => false],
+			['name' => 'column', 'type' => 'OCA\\Tables\\Db\\Column', 'optional' => false], ['name' => 'userId', 'type' => 'string', 'optional' => false],
+			['name' => 'tableId', 'type' => 'int', 'optional' => false], ['name' => 'rowId', 'type' => '?int', 'optional' => false]], 'void'],
+	];
+
 	/**
 	 * @param IAppManager $apps Installation state.
 	 * @param LoggerInterface $logger Diagnostic warning logger.
@@ -28,13 +46,24 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	public function __construct(private IAppManager $apps, private LoggerInterface $logger, private ?int $major = null, private ?\Closure $probe = null) {}
 	/** @return list<string> Installation-wide keys, never actor grants. */
-	public function keys(): array { return array_keys(self::OPERATIONS); }
+	public function keys(): array { return [...array_keys(self::OPERATIONS), self::ROW_BATCH]; }
 	/** @return string|null Native family proven by source comparisons; unknown/prerelease versions stay closed. */
 	public function profile(): ?string {
 		return SchemaVersionFamily::of((string)$this->apps->getAppVersion('tables'), $this->serverMajor());
 	}
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
+		$reason = $this->operationsReason();
+		try {
+			if (!AppEnablement::forAnyone($this->apps, 'tables') || (string)$this->apps->getAppVersion('tables') === '' || $this->supports(self::ROW_BATCH)) return $reason;
+		} catch (Throwable) {
+			// An installation that cannot be inspected hides the tool too, so it is named like a missing member.
+		}
+		return $reason === null ? self::ROW_BATCH_MISSING : $reason + ['also' => array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true])];
+	}
+
+	/** @return array<string, mixed>|null Why schema or sharing tools are unavailable, or null. */
+	private function operationsReason(): ?array {
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'tables')) return null;
 			$version = (string)$this->apps->getAppVersion('tables');
@@ -88,6 +117,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	public function supports(string $key): bool {
 		if (!in_array($key, $this->keys(), true) || !AppEnablement::forAnyone($this->apps, 'tables')) return false;
+		if ($key === self::ROW_BATCH) return $this->hasAll(self::ROW_BATCH_MEMBERS);
 		$profile = $this->profile();
 		return $profile !== null && $this->matchesProfile($key, $profile);
 	}
@@ -106,6 +136,14 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 				'OCA\\Tables\\Db\\Table', 'OCA\\Tables\\Db\\View', 'OCA\\Tables\\Db\\TableMapper', 'OCA\\Tables\\Db\\ViewMapper', 'OCA\\Tables\\Db\\ContextMapper'], true);
 			if ($key === 'tables.native_schema_api' && $isShare) continue;
 			if ($key === 'tables.native_sharing_api' && !$isShare && !$common) continue;
+			if (!$this->hasAll([$entry])) return false;
+		}
+		return true;
+	}
+
+	/** @param list<array<int, mixed>> $members Native members with their proven signature. @return bool Whether every one is there unchanged. */
+	private function hasAll(array $members): bool {
+		foreach ($members as $entry) {
 			if (!($this->probe !== null ? ($this->probe)($entry) : SchemaApiShape::matches($entry))) return false;
 		}
 		return true;

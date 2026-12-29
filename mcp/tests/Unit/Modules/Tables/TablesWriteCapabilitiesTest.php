@@ -38,6 +38,26 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			}
 		}
 	}
+	/** @return void A list of rows needs its own native members on any Tables version; without them only that tool goes, with its reason. */
+	public function testTheListOfRowsClosesAloneAndSaysWhy(): void {
+		$tool = ['code' => 'tables_row_batch_api', 'tools' => ['tables_create_rows']];
+		foreach (['getRowsCount', 'canReadRowsByElementId', 'getColumnBusinessObject', 'validateValue'] as $missing) {
+			$gone = static fn (array $entry): bool => $entry[1] !== $missing || $entry[0] === 'OCA\\Tables\\Service\\PermissionsService' && count($entry[2]) !== 3;
+			$probe = $this->probe('2.5.0', 35, true, $gone);
+			$this->assertFalse($probe->supports('tables.row_batch_api'), $missing);
+			if ($missing !== 'canReadRowsByElementId') {
+				$this->assertTrue($probe->supports('tables.native_schema_api'), $missing);
+				$this->assertSame(['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']], $probe->capabilityReason());
+			}
+			$this->assertSame('tables_version', $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['code']);
+			$this->assertSame($tool, $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['also']);
+		}
+		$this->assertTrue($this->probe('2.6.0', 35)->supports('tables.row_batch_api'), 'the members decide, not the version');
+		$this->assertArrayNotHasKey('also', $this->probe('2.6.0', 35)->capabilityReason());
+		$this->assertNull($this->probe('2.5.0', 35)->capabilityReason());
+		$this->assertFalse($this->probe('2.5.0', 35, false)->supports('tables.row_batch_api'));
+		$this->assertNull($this->probe('2.5.0', 35, false, static fn (): bool => false)->capabilityReason());
+	}
 	/** @return void Discovery contains probe exceptions and logs once per request. */
 	public function testExceptionAndMissingProbe(): void {
 		$logger = $this->createMock(LoggerInterface::class); $logger->expects($this->once())->method('warning');

@@ -258,6 +258,7 @@ final class ToolTitles {
 			'tables_list_columns' => Translator::t('List table columns'),
 			'tables_list_rows' => Translator::t('List table rows'),
 			'tables_create_row' => Translator::t('Create table row'),
+			'tables_create_rows' => Translator::t('Create table rows'),
 			'tables_update_row' => Translator::t('Update table row'),
 			'tables_create_table' => Translator::t('Create table'),
 			'tables_update_table' => Translator::t('Update table'),

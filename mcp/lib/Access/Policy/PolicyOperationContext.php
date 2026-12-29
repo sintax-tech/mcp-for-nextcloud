@@ -25,7 +25,7 @@ final class PolicyOperationContext {
 	 * @param array<string,bool> $apps
 	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
 	 *        of theirs is admitted, while the matrix still shows what is stored
-	 * @param array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>}> $capabilityReasons Installation capability failures by module.
+	 * @param array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}}> $capabilityReasons Installation capability failures by module.
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -49,7 +49,7 @@ final class PolicyOperationContext {
 		$this->scope = null;
 	}
 
-	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>}> Installation capability failures by module. */
+	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}}> Installation capability failures by module. */
 	public function capabilityReasons(): array {
 		$this->check();
 		return $this->capabilityReasons;

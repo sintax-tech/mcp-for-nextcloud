@@ -13,7 +13,6 @@ use OCA\Mcp\Modules\Tables\Reading\RowsRefusal;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCA\Mcp\Modules\Tables\Integration\TablesServices;
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**

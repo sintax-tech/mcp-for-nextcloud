@@ -87,6 +87,10 @@ final class TablesApiUsage {
 		'OCA\\Tables\\Db\\View::getColumnsSettingsArray' => [],
 		'OCA\\Tables\\Service\\ValueObject\\ViewColumnInformation::jsonSerialize' => [],
 		'OCA\\Tables\\Helper\\ColumnsHelper::resolveSearchValue' => ['placeholder', 'userId'],
+		// A list of rows (OCA\Mcp\Modules\Tables\Integration\RowBatchReader): the total of the table, and the checks of a
+		// value that RowService::create() runs itself, asked before the first write; a new row has no id.
+		'OCA\\Tables\\Service\\RowService::getRowsCount' => ['tableId'],
+		'OCA\\Tables\\Service\\ColumnTypes\\IColumnTypeBusiness::validateValue' => ['value', 'column', 'userId', 'tableId', 'rowId'],
 		'OCA\\Tables\\Service\\RowService::create' => ['tableId', 'viewId', 'data'],
 		'OCA\\Tables\\Service\\RowService::updateSet' => ['id', 'viewId', 'data', 'userId', 'tableId'],
 	];
@@ -109,11 +113,18 @@ final class TablesApiUsage {
 	];
 
 	/**
-	 * Tables APIs a covered release lacks, with the fallback and the class that chooses it.
+	 * Tables APIs a covered release lacks, with the fallback and the class that chooses it, or the tool that is not
+	 * offered there.
 	 *
-	 * @var array<string, array{missing: list<string>, fallback: string, by: string}>
+	 * @var array<string, array{missing: list<string>, fallback?: string, omittedTool?: string, by: string}>
 	 */
 	public const VERSION_GATED = [
+		// The validators of a value are private to RowService before 2.2.2, so a list of rows is not offered there.
+		'OCA\\Tables\\Helper\\ColumnsHelper::getColumnBusinessObject' => [
+			'missing' => ['34'],
+			'omittedTool' => 'tables_create_rows',
+			'by' => \OCA\Mcp\Modules\Tables\Integration\RowBatchReader::class,
+		],
 		// The saved sort of a table exists from 2.2.2 on (NC35 pin); before, RowReader reads the rows of a table with no
 		// saved sort, as RowService::findAllByTable() does there. Kept out of POSITIONAL, which has no member gate.
 		'OCA\\Tables\\Db\\Table::getSort' => [

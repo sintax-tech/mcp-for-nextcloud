@@ -496,6 +496,21 @@ test('Deck membership compatibility names the unavailable read tool without bloc
 	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
 })
 
+test('Tables without the list of rows names that tool, alone or beside the reason of the schema tools', async () => {
+	const operations = ['read', 'create', 'schema'].map((operation) => row('tables', operation, operation !== 'schema', operation === 'schema' ? 'tables_version' : null, 'default'))
+	const missing = { code: 'tables_row_batch_api', tools: ['tables_create_rows'] }
+	const schema = { code: 'tables_version', version: '2.0.0', supportedVersions: ['2.5.0'], operations: ['schema'] }
+	for (const [reason, both] of [[{ ...missing, operations: [] }, false], [{ ...schema, also: missing }, true]]) {
+		const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons: { tables: reason } }] : undefined)
+		ui.ids['mcp-inspector-user'].value = 'alice'
+		await ui.submit('mcp-inspector-form')
+		const access = ui.ids['mcp-inspector-access']
+		const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module').textContent
+		assert.match(summary, /Unavailable tools: tables_create_rows\. The installed Tables app does not provide what creating a list of rows needs\./)
+		assert.equal(summary.includes('Unavailable operations: '), both, summary)
+	}
+})
+
 test('Forms 5.5.1 explains that only sharing tools are unavailable', async () => {
 	const unaffected = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => row('forms', operation, true, null, 'default'))
 	const sharing = ['share', 'link'].map((operation) => row('forms', operation, false, 'forms_version', 'default', {

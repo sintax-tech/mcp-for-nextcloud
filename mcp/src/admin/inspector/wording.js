@@ -77,6 +77,7 @@
 				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
+				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),
 				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),

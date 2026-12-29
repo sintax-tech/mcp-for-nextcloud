@@ -7,7 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables;
 
-use OCA\Mcp\Mcp\Tools\CatalogModule;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Batch\BatchReceipt;
+use OCA\Mcp\Mcp\Confirmation\PlanText;
+use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
+use OCA\Mcp\Modules\Tables\Creation\CreateRowsPlan;
+use OCA\Mcp\Modules\Tables\Presentation\RowBatchPlanRenderer;
 use OCA\Mcp\Modules\Tables\Presentation\SchemaPlanRenderer;
 use OCA\Mcp\Modules\Tables\Presentation\TablesGuideNotes;
 use OCA\Mcp\Modules\Tables\Presentation\RowWritePlanRenderer;
@@ -15,7 +20,7 @@ use OCA\Mcp\Modules\Tables\Creation\CreateRowHandler;
 use OCA\Mcp\Modules\Tables\Editing\UpdateRowHandler;
 
 /** Delegates the Tables catalog, guide notes and row plan rendering. */
-final class TablesModule extends CatalogModule {
+final class TablesModule extends CatalogModule implements RendersReceiptFields {
 	/** Grant module of the tools. */
 	public const MODULE = 'tables';
 
@@ -35,6 +40,16 @@ final class TablesModule extends CatalogModule {
 	/** {@inheritDoc} */
 	public function renderPlan(string $tool, array $plan): ?string {
 		if (SchemaPlanRenderer::supports($tool)) return SchemaPlanRenderer::render($plan);
+		if ($tool === CreateRowsPlan::TOOL) return (new RowBatchPlanRenderer())->render($plan);
 		return in_array($tool, [CreateRowHandler::TOOL, UpdateRowHandler::TOOL], true) ? (new RowWritePlanRenderer())->render($plan) : null;
+	}
+
+	/** {@inheritDoc} Only a list of rows shows its notes; the receipt of a single row stays as it is. */
+	public function renderReceiptFields(array $receipt): array {
+		if (!isset($receipt[BatchReceipt::KEY])) {
+			return [];
+		}
+		return array_map(static fn (string $note): array => ['label' => Translator::t('Note'), 'text' => PlanText::inline($note, 400)],
+			array_values(array_filter((array)($receipt['notes'] ?? []), 'is_string')));
 	}
 }

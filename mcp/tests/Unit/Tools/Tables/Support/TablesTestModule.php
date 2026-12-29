@@ -16,10 +16,10 @@ use Psr\Container\ContainerInterface;
 final class TablesTestModule {
 	private static ?\WeakMap $collaborators = null;
 
-	public static function make(object $tables, object $views, object $columns, object $rows, CreateRowHandler $createRow, UpdateRowHandler $updateRow): TablesModule {
+	public static function make(object $tables, object $views, object $columns, object $rows, CreateRowHandler $createRow, UpdateRowHandler $updateRow, object ...$more): TablesModule {
 		$parts = compact('tables', 'views', 'columns', 'rows', 'createRow', 'updateRow');
 		$services = [];
-		foreach ($parts as $object) {
+		foreach ([...array_values($parts), ...$more] as $object) {
 			$services[get_class($object)] = $object;
 		}
 		$flow = static fn (object $handler): object => (fn () => $this->flow)->call($handler);

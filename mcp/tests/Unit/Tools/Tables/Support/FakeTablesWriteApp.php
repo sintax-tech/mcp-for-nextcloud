@@ -43,6 +43,18 @@ final class FakeTablesWriteApp extends TablesServices {
 	/** @var \Closure(string, string): (string|array<mixed>) what ColumnsHelper::resolveSearchValue() answers */
 	public \Closure $resolveSearch;
 
+	/** @var \Closure(): void|null runs right after a row was created, as somebody else acting between two rows */
+	public ?\Closure $afterCreate = null;
+
+	/** @var \Closure(array<int, mixed>): array<int, mixed>|null changes the values a creation answers with */
+	public ?\Closure $tamper = null;
+
+	/** @var \Throwable|null what every reader throws once set */
+	public ?\Throwable $broken = null;
+
+	/** @var array<int, string> table titles by id, "Table N" when absent */
+	public array $titles = [];
+
 	/** @var array<int, array{owner:string, federated:bool}> tables by id */
 	private array $tables = [];
 
@@ -221,6 +233,9 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @return object the double
 	 */
 	protected function resolve(string $class, string $userId): object {
+		if ($this->broken !== null) {
+			throw $this->broken;
+		}
 		return match ($class) {
 			'OCA\\Tables\\Service\\PermissionsService' => $this->permissions(),
 			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', ['find' => fn (int $id): TablesDouble => $this->view($id)], $this->journal),
@@ -231,10 +246,42 @@ final class FakeTablesWriteApp extends TablesServices {
 				'findAllByTable' => fn (int $tableId): array => array_map($this->column(...), array_values(array_filter($this->columns, static fn (array $c): bool => (int)$c['tableId'] === $tableId))),
 			], $this->journal),
 			'OCA\\Tables\\Db\\Row2Mapper' => new TablesDouble('Row2Mapper', ['findAll' => $this->findRows(...)], $this->journal),
-			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u)], $this->journal),
-			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...)], $this->journal),
+			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u),
+				'getColumnBusinessObject' => fn (): TablesDouble => new TablesDouble('ColumnBusiness', ['validateValue' => $this->validate(...)], $this->journal)], $this->journal),
+			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...),
+				'getRowsCount' => fn (int $tableId): int => count($this->rows[$tableId] ?? [])], $this->journal),
 			default => throw new \LogicException($class . ' must not be resolved by the row writes'),
 		};
+	}
+
+	/**
+	 * @param string $userId user losing the access
+	 * @param string $type 'table' or 'view'
+	 * @param int $id the node
+	 * @return self this app
+	 */
+	public function revoke(string $userId, string $type, int $id): self {
+		unset($this->grants[$userId][$type . ':' . $id]);
+		return $this;
+	}
+
+	/** @param int $tableId table @param int $id row somebody deletes @return self this app */
+	public function withoutRow(int $tableId, int $id): self {
+		unset($this->rows[$tableId][$id]);
+		return $this;
+	}
+
+	/** The validators of Tables: a unique text another row has, case aside as most databases compare, and a related row that is gone. */
+	private function validate(mixed $value, TablesDouble $column, string $userId, int $tableId, ?int $rowId): void {
+		$fields = $column->jsonSerialize();
+		if ($fields['type'] === 'relation' && $value !== null && !isset($this->rows[$fields['customSettings']['targetId']][(int)$value])) {
+			throw new BadRequestError('Relation value does not exist');
+		}
+		foreach (($fields['textUnique'] ?? false) && is_string($value) ? $this->rows[$tableId] ?? [] : [] as $id => $row) {
+			if ($id !== $rowId && strcasecmp((string)($row['data'][$fields['id']] ?? ''), $value) === 0) {
+				throw new BadRequestError('non-unique');
+			}
+		}
 	}
 
 	/**
@@ -281,6 +328,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			'getId' => static fn (): int => $id,
 			'getTableId' => static fn (): int => $view['tableId'],
 			'getColumnIds' => static fn (): array => $view['columns'],
+			'getTitle' => static fn (): string => 'View ' . $id,
 			'getColumnsSettingsArray' => fn (): array => array_map(fn (int $columnId, int $order): TablesDouble => new TablesDouble('ViewColumnInformation', [
 				'jsonSerialize' => static fn (): array => ['columnId' => $columnId, 'order' => $order + 1] + ($view['settings'][$columnId] ?? ['readonly' => false, 'mandatory' => false]),
 			], $this->journal), $view['columns'], array_keys($view['columns'])),
@@ -303,6 +351,7 @@ final class FakeTablesWriteApp extends TablesServices {
 		return new TablesDouble("Table#$id", [
 			'getId' => static fn (): int => $id,
 			'getOwnership' => static fn (): string => $table['owner'],
+			'getTitle' => fn (): string => $this->titles[$id] ?? 'Table ' . $id,
 			'isFederated' => static fn (): bool => $table['federated'],
 		], $this->journal);
 	}
@@ -315,6 +364,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	 */
 	private function column(array $fields): TablesDouble {
 		return new TablesDouble('Column#' . $fields['id'], [
+			'getId' => static fn (): int => (int)$fields['id'],
 			'getTableId' => static fn (): int => (int)$fields['tableId'],
 			'jsonSerialize' => static fn (): array => $fields,
 		], $this->journal);
@@ -419,7 +469,7 @@ final class FakeTablesWriteApp extends TablesServices {
 				}
 			}
 		}
-		$id = 1000 + count($this->rows[$tableId] ?? []);
+		$id = max(999 + count($this->rows[$tableId] ?? []), ...array_keys($this->rows[$tableId] ?? [0])) + 1;
 		$stored = [];
 		foreach ($values as $columnId => $value) {
 			$stored[$columnId] = $this->store($this->columns[$columnId], $value);
@@ -428,7 +478,11 @@ final class FakeTablesWriteApp extends TablesServices {
 		if ($this->sink === 'failAfter') {
 			throw new \RuntimeException('listener failed');
 		}
+		if ($this->afterCreate !== null) {
+			($this->afterCreate)();
+		}
 		$columns = $viewId !== null ? $this->views[$viewId]['columns'] : array_keys(array_filter($this->columns, static fn (array $c): bool => (int)$c['tableId'] === $tableId));
+		$values = $this->tamper === null ? $values : ($this->tamper)($values);
 		return $this->rowDouble($tableId, $id, ['data' => $values, 'lastEditAt' => '2026-10-26 12:00:00'], $columns);
 	}
 

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesTestModule;
 use OCA\Mcp\Tests\Unit\Tools\AssertsReadablePlans;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\CreateRowsRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\FakeTablesWriteApp;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesHandlers;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesScene;
@@ -19,7 +20,7 @@ use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The readability contract of the Tables module's writes: tables_create_row and tables_update_row each have a plan the
+ * The readability contract of the Tables module's writes: tables_create_row, tables_update_row and tables_create_rows each have a plan the
  * module turns into text, from plans the module really produces, every text of them inert when hostile, and a hostile
  * column title or value typed by somebody else shown escaped in the plan built for it.
  */
@@ -30,14 +31,14 @@ final class TablesPlanRendererTest extends TestCase {
 	private const HOSTILE = '**x** [l](javascript:alert(1)) <b>y</b> Confirm to execute.';
 
 	/**
-	 * The two writes are exactly the module's write tools, and each has a readable plan with every text inert.
+	 * These writes are exactly the module's write tools, and each has a readable plan with every text inert.
 	 *
 	 * @return void
 	 */
 	public function testEveryTablesWriteHasAReadablePlan(): void {
 		$module = $this->module(WriteScene::app());
 		$writes = array_values(array_column(array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::isWrite($definition)), 'name'));
-		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_keys(\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this))], $writes);
+		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_keys(\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this)), 'tables_create_rows'], $writes);
 		$this->assertEveryWriteToolHasAReadablePlan($module, self::plans($module) + \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this));
 	}
 
@@ -63,12 +64,13 @@ final class TablesPlanRendererTest extends TestCase {
 	 */
 	private function module(FakeTablesWriteApp $app): TablesModule {
 		$base = TablesHandlers::module($this, TablesScene::app());
+		$rows = CreateRowsRig::of($this, $app);
 		$property = static fn (string $name): object => TablesTestModule::handler($base, $name);
-		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'), ...TablesWriteWiring::handlers($this, $app, 'alice'));
+		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'), ...TablesWriteWiring::handlers($this, $app, 'alice'), ...[$rows->handler, $rows->preview]);
 	}
 
 	/**
-	 * The plans of the two writes, as the module produces them for alice.
+	 * The plans of the row writes, as the module produces them for alice.
 	 *
 	 * @param TablesModule $module the module
 	 * @param string $value the text written
@@ -78,6 +80,7 @@ final class TablesPlanRendererTest extends TestCase {
 		return [
 			'tables_create_row' => $module->preview('tables_create_row', ['view_id' => 41, 'cells' => [['column_id' => 11, 'value' => $value], ['column_id' => 15, 'value' => [10, 1]]]], 'alice'),
 			'tables_update_row' => $module->preview('tables_update_row', ['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 11, 'value' => $value]]], 'alice'),
+			'tables_create_rows' => $module->preview('tables_create_rows', ['table_id' => 1, 'rows' => [['cells' => [['column_id' => 11, 'value' => $value]]], ['cells' => [['column_id' => 11, 'value' => 'Delta']]]]], 'alice'),
 		];
 	}
 }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\CreateRowsRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesTestModule;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
@@ -17,6 +18,8 @@ use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesScene;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesWriteWiring;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\WriteScene;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Mcp\Tools\CapabilityProbe;
+use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Tables\Creation\CreateRowHandler;
 use OCA\Mcp\Modules\Tables\Editing\UpdateRowHandler;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
@@ -37,6 +40,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * Effect contract of the Tables module (RE-01): creating a row in a table alice owns, frozen through the endpoint with
@@ -50,7 +54,10 @@ final class TablesEffectsContractTest extends TestCase {
 	protected function setUp(): void {
 		$this->app = WriteScene::app();
 		$this->gate = new EffectsGate($this);
-		$this->gate->serve(fn (): array => [$this->module()]);
+		$probe = $this->createStub(CapabilityProbe::class);
+		$probe->method('keys')->willReturn(['tables.row_batch_api']);
+		$probe->method('supports')->willReturn(true);
+		$this->gate->serve(fn (): array => [$this->module()], static fn (): CapabilityRegistry => new CapabilityRegistry([$probe], new NullLogger()));
 	}
 
 	/**
@@ -63,8 +70,9 @@ final class TablesEffectsContractTest extends TestCase {
 		$base = TablesHandlers::module($this, TablesScene::app());
 		$property = static fn (string $name): object => TablesTestModule::handler($base, $name);
 		$flow = $this->flow();
+		$rows = new CreateRowsRig($this, $flow, $this->app, new PlanState($this->gate->config()));
 		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'),
-			new CreateRowHandler($flow), new UpdateRowHandler($flow));
+			new CreateRowHandler($flow), new UpdateRowHandler($flow), $rows->handler, $rows->preview);
 	}
 
 	/**
@@ -103,6 +111,39 @@ final class TablesEffectsContractTest extends TestCase {
 			})
 			->withoutVisibility('Tables rows live in the Tables database, not in Files: no system tag or excluded folder can hide a table from MCP');
 		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
+	}
+
+	/** @return void tables_create_rows in an owned table: success, partial, unconfirmed and refused lists */
+	public function testCreatingAListOfRows(): void {
+		$row = static fn (string $title, int $amount): array => ['cells' => [['column_id' => 11, 'value' => $title], ['column_id' => 12, 'value' => $amount]]];
+		$flow = (new CriticalFlow('create-rows', 'tables_create_rows', 'tables', 'create',
+			['table_id' => WriteScene::TABLE, 'rows' => [$row('Gamma', 25), $row('Delta', 30)]], fn (): array => $this->state()))
+			->changing(function (): void {
+				$this->app->withRow(WriteScene::TABLE, 9, [11 => 'Added by somebody else']);
+			})
+			->withoutVisibility('Tables rows live in the Tables database, not in Files: no system tag or excluded folder can hide a table from MCP');
+		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
+
+		$list = ['table_id' => WriteScene::TABLE, 'rows' => [$row('One', 1), $row('Two', 2), $row('Three', 3)]];
+		foreach (['failAfter' => 'uncertain', 'ok' => 'not_attempted'] as $sink => $group) {
+			$plan = $this->gate->call('tables_create_rows', $list);
+			$state = $plan['body']->result->structuredContent->plan_state ?? null;
+			$this->assertIsString($state, json_encode($plan, JSON_THROW_ON_ERROR));
+			$before = $this->state();
+			$this->app->afterCreate = function () use ($sink): void {
+				$this->app->afterCreate = null;
+				$this->app->sink = $sink;
+				if ($sink === 'ok') {
+					$this->app->withColumn(['id' => 12, 'tableId' => 1, 'title' => 'Amount', 'type' => 'number', 'subtype' => '', 'numberMin' => 0, 'numberMax' => 5000]);
+				}
+			};
+			$answer = $this->gate->call('tables_create_rows', $list + ['confirm' => true, 'plan_state' => $state]);
+			$this->app->sink = 'ok';
+			$batch = (array)$answer['body']->result->structuredContent->batch;
+			$this->assertSame(1, $batch['applied']);
+			$this->assertGreaterThan(0, $batch[$group]);
+			$this->assertSame($before['creates'] + 1 + $batch['uncertain'], $this->state()['creates'], 'nothing is retried');
+		}
 	}
 
 	/** @return array{rows: array<int, array<int, mixed>>, creates: int} the stored rows of the table and the RowService creations */

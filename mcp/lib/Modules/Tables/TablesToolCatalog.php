@@ -21,6 +21,7 @@ use OCA\Mcp\Modules\Tables\Tools\CreateView;
 use OCA\Mcp\Modules\Tables\Tools\UpdateView;
 use OCA\Mcp\Modules\Tables\Tools\ShareNode;
 use OCA\Mcp\Modules\Tables\Tools\UnshareNode;
+use OCA\Mcp\Modules\Tables\Tools\CreateRows;
 
 /** The Tables tools in their published order. */
 final class TablesToolCatalog {
@@ -40,6 +41,7 @@ final class TablesToolCatalog {
 		UpdateView::class,
 		ShareNode::class,
 		UnshareNode::class,
+		CreateRows::class,
 	];
 
 	/** Prevents construction of this ordered catalog. */

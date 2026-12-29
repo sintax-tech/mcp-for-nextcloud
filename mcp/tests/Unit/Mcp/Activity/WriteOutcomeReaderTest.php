@@ -37,11 +37,11 @@ final class WriteOutcomeReaderTest extends TestCase {
 		yield 'nothing changed' => [WriteOutcome::Nothing, ['id' => 1, 'changed' => false]];
 		yield 'no changed field' => [WriteOutcome::Nothing, ['id' => 1, 'changed' => []]];
 		yield 'changed field' => [WriteOutcome::Written, ['id' => 1, 'changed' => ['title']]];
-		foreach (['not_attempted', 'not_applied', 'not_sent', 'not_changed', 'nothing_to_do', 'notCreated', 'refused', 'rejected', 'preserved', 'concurrent'] as $state) {
+		foreach (['not_attempted', 'not_applied', 'not_sent', 'not_changed', 'nothing_to_do', 'notCreated', 'refused', 'rejected', 'preserved', 'absent'] as $state) {
 			yield 'status ' . $state => [WriteOutcome::Nothing, ['status' => $state]];
 			yield 'outcome ' . $state => [WriteOutcome::Nothing, ['outcome' => $state]];
 		}
-		foreach (['uncertain', 'partial', 'unconfirmed', 'unverified', 'different', 'copy_differs', 'source_not_removed', 'stored_differs', 'sentNotCopied'] as $state) {
+		foreach (['uncertain', 'partial', 'unconfirmed', 'unverified', 'different', 'copy_differs', 'source_not_removed', 'stored_differs', 'sentNotCopied', 'concurrent'] as $state) {
 			yield 'status ' . $state => [WriteOutcome::Incomplete, ['status' => $state]];
 			yield 'outcome ' . $state => [WriteOutcome::Incomplete, ['outcome' => $state]];
 		}
@@ -59,6 +59,10 @@ final class WriteOutcomeReaderTest extends TestCase {
 		}
 		yield 'failed assignee' => [WriteOutcome::Incomplete, ['assignees' => ['added' => [], 'failed' => ['bob']]]];
 		yield 'nested receipt' => [WriteOutcome::Incomplete, ['id' => 1, 'inviteReceipt' => ['status' => 'uncertain']]];
+		yield 'nested write result' => [WriteOutcome::Incomplete, ['id' => 1, 'writeResult' => ['state' => 'uncertain']]];
+		yield 'nested write result applied' => [WriteOutcome::Written, ['id' => 1, 'writeResult' => ['state' => 'applied']]];
+		yield 'verified unchanged' => [WriteOutcome::Nothing, ['confirmed' => false, 'changed' => false]];
+		yield 'state of the user data' => [WriteOutcome::Written, ['id' => 1, 'state' => 'uncertain']];
 		yield 'refused message waiting in the Outbox' => [WriteOutcome::Incomplete, ['status' => 'refused', 'outboxId' => 9]];
 		yield 'upload link' => [WriteOutcome::Nothing, ['uploadUrl' => 'https://cloud.test/u']];
 		yield 'undo that put nothing back' => [WriteOutcome::Nothing, ['undone' => 0, 'conflicts' => [['path' => '/a']]]];
@@ -91,6 +95,7 @@ final class WriteOutcomeReaderTest extends TestCase {
 		self::assertSame(WriteOutcome::Incomplete, $reader->failure(new ToolFailure('Server error.', 500)));
 		self::assertSame(WriteOutcome::Incomplete, $reader->failure(new UncertainWriteFailure('Check it.')));
 		self::assertSame(WriteOutcome::Incomplete, $reader->failure(new \RuntimeException('private')));
-		self::assertSame(WriteOutcome::Incomplete, $reader->failure(new PolicyUnavailable()));
+		self::assertSame(WriteOutcome::Incomplete, $reader->failure(new PolicyUnavailable('x', true)));
+		self::assertSame(WriteOutcome::Nothing, $reader->failure(new PolicyUnavailable()));
 	}
 }

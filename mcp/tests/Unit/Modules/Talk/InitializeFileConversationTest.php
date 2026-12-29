@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Talk;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -138,6 +140,7 @@ final class InitializeFileConversationTest extends TestCase {
 		$answer = $this->initialize();
 
 		$this->assertSame('concurrent', self::content($answer)['status']);
+		$this->assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->result($answer), 'the extra room this call created stays');
 		$this->assertStringNotContainsString('oldroom1', json_encode($answer, JSON_THROW_ON_ERROR));
 		$this->assertCount(1, array_filter($this->world->talkCalls(), static fn (string $call): bool => str_starts_with($call, 'createConversation:')));
 	}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Activity;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
@@ -24,16 +25,19 @@ final class WriteOutcomeReader {
 	/** Values of `status` or `outcome` that say the call changed nothing. */
 	private const NOTHING_STATES = [
 		'not_attempted', 'not_applied', 'not_sent', 'not_changed', 'nothing_to_do', 'notCreated', 'refused', 'rejected',
-		'preserved', 'concurrent',
+		'preserved', 'absent',
 	];
 
 	/** Fields holding a one-time link: the file only changes when the link is used, outside this call. */
 	private const LINKS = ['uploadUrl', 'upload_url'];
 
-	/** Values of `status` or `outcome` that leave the change partial or unconfirmed. */
+	/**
+	 * Values of `status` or `outcome` that leave the change partial or unconfirmed. After a `concurrent` creation the
+	 * item this call made exists beside the one in use.
+	 */
 	private const INCOMPLETE_STATES = [
 		'uncertain', 'partial', 'unconfirmed', 'unverified', 'different', 'stopped', 'copy_differs', 'source_not_removed',
-		'stored_differs', 'sentNotCopied',
+		'stored_differs', 'sentNotCopied', 'concurrent',
 	];
 
 	/** Flags that leave a reservation when they are false. */
@@ -72,9 +76,13 @@ final class WriteOutcomeReader {
 	 * @return WriteOutcome nothing for a refusal; incomplete for anything that does not prove it
 	 */
 	public function failure(\Throwable $failure): WriteOutcome {
-		return $failure instanceof ToolFailure && !$failure instanceof PartialWriteFailure && $failure->getCode() < self::SERVER_ERROR
-			? WriteOutcome::Nothing
-			: WriteOutcome::Incomplete;
+		$refused = match (true) {
+			$failure instanceof PartialWriteFailure => false,
+			$failure instanceof ToolFailure => $failure->getCode() < self::SERVER_ERROR,
+			$failure instanceof PolicyUnavailable => !$failure->uncertain,
+			default => false,
+		};
+		return $refused ? WriteOutcome::Nothing : WriteOutcome::Incomplete;
 	}
 
 	/**
@@ -125,6 +133,7 @@ final class WriteOutcomeReader {
 	private static function leavesReservation(array $data): bool {
 		if (($data['partial'] ?? false) === true || ($data['confirmed'] ?? null) === 'probable'
 			|| ($data['colorApplied'] ?? null) === 'unconfirmed' || isset($data['outboxId'])
+			|| ($data['permissions_adjusted'] ?? false) === true
 			|| self::states($data, self::INCOMPLETE_STATES)) {
 			return true;
 		}
@@ -143,7 +152,8 @@ final class WriteOutcomeReader {
 			return true;
 		}
 		foreach ($data as $key => $nested) {
-			if (is_array($nested) && str_ends_with((string)$key, 'Receipt') && self::states($nested, self::INCOMPLETE_STATES)) {
+			if (is_array($nested) && preg_match('/(Receipt|Result)$/D', (string)$key) === 1
+				&& (self::states($nested, self::INCOMPLETE_STATES) || in_array($nested['state'] ?? null, self::INCOMPLETE_STATES, true))) {
 				return true;
 			}
 		}

@@ -9,8 +9,11 @@ namespace OCA\Mcp\Tests\Unit\Modules\Forms;
 
 require_once __DIR__ . '/ShareHarness.php';
 
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Forms\Presentation\ShareMessages;
 use OCA\Mcp\Modules\Forms\Sharing\ShareFlow;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -123,10 +126,42 @@ final class ShareFlowTest extends TestCase {
 		$rig->folderAllowed = true;
 		$plan = $flow->preview(ShareFlow::UPDATE, $args, 'alice');
 		$rig->nativeUploadFails = true;
-		$result = $flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
-		self::assertTrue($result['isError']);
-		self::assertSame(ShareMessages::uncertain(), $result['content'][0]['text']);
+		try {
+			$flow->handle(ShareFlow::UPDATE, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+			self::fail('An unverified folder share cannot be reported as applied');
+		} catch (UncertainWriteFailure $error) {
+			self::assertSame(ShareMessages::uncertain(), $error->getMessage());
+		}
 		self::assertSame([[11, ['results', 'submit']]], $rig->calls);
+	}
+
+	/** @return iterable<string,array{string,array<string,mixed>}> Every sharing write with a change it can make. */
+	public static function changes(): iterable {
+		yield 'add' => [ShareFlow::ADD, ['form_id' => 1, 'recipient_type' => 'user', 'recipient_id' => 'dana', 'permissions' => ['submit']]];
+		yield 'update' => [ShareFlow::UPDATE, ['form_id' => 1, 'share_id' => 11, 'permissions' => ['submit', 'edit']]];
+		yield 'remove' => [ShareFlow::REMOVE, ['form_id' => 1, 'share_id' => 11]];
+		yield 'instance' => [ShareFlow::INSTANCE, ['form_id' => 1, 'permit_all_users' => true, 'show_to_all_users' => false]];
+	}
+
+	/**
+	 * @param string $tool Sharing write.
+	 * @param array<string,mixed> $args Its arguments.
+	 * @return void A change made on a form that cannot be read afterwards may exist: it is never told as a refusal.
+	 */
+	#[DataProvider('changes')]
+	public function testAChangeThatCannotBeReadBackIsUncertain(string $tool, array $args): void {
+		$rig = new ShareHarness();
+		$rig->closedAfterWrite = true;
+		$flow = $this->flow($rig);
+		$plan = $flow->preview($tool, $args, 'alice');
+		try {
+			$flow->handle($tool, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+			self::fail('An unread change cannot be reported');
+		} catch (UncertainWriteFailure $error) {
+			self::assertSame(ShareMessages::uncertain(), $error->getMessage());
+			self::assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->failure($error));
+		}
+		self::assertCount(1, $rig->calls);
 	}
 
 	/** @return void Losing the verified Files share between preview and confirmation forces a new preflight. */

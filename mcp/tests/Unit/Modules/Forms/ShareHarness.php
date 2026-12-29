@@ -36,6 +36,8 @@ final class ShareHarness extends ShareNative {
 	public bool $folderAllowed = true;
 	public ?bool $uploadShared = null;
 	public bool $nativeUploadFails = false;
+	/** Whether the form can no longer be opened once the native change was made. */
+	public bool $closedAfterWrite = false;
 	public bool $archived = false;
 	public ?int $fileId = null;
 	public bool $unlinkSpreadsheet = false;
@@ -62,6 +64,7 @@ final class ShareHarness extends ShareNative {
 
 	/** @return DataResponse Write to the synthetic native model and report the analogous response. */
 	public function apply(array $state, array $change): DataResponse {
+		$this->allowed = !$this->closedAfterWrite;
 		if (isset($change['access'])) {
 			$this->calls[] = 'instance';
 			$this->access = $change['access'];

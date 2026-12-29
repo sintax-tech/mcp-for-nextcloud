@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Forms\Editing\EditValues;
 use OCA\Mcp\Modules\Forms\Integration\FormsCalls;
 use OCA\Mcp\Modules\Forms\Integration\ShareAudience;
@@ -77,7 +78,8 @@ final class ShareFlow {
 	 * @param string $tool Published sharing tool name.
 	 * @param array<string,mixed> $arguments Validated confirmation and plan state.
 	 * @param string $actor Authenticated owner user ID.
-	 * @return array<string,mixed> Observed receipt, or safe refusal on a stale plan or incomplete native effect.
+	 * @return array<string,mixed> Observed receipt, or safe refusal on a stale plan.
+	 * @throws UncertainWriteFailure When the native change was attempted and could not be verified.
 	 */
 	public function handle(string $tool, array $arguments, string $actor): array {
 		if (($arguments['confirm'] ?? null) !== true) {
@@ -107,10 +109,7 @@ final class ShareFlow {
 			$accepted = $tool === self::ADD
 				? is_int($newId) && $newId > 0 && !isset($state['rows'][$newId])
 				: $response->getStatus() === 200 && $response->getData() === ($change['before']['id'] ?? $id);
-			if (!$accepted) {
-				return ToolResult::error(ShareMessages::uncertain());
-			}
-			$result = $this->readback->verify($state, $observed, $rows, $change, $newId);
+			$result = $accepted ? $this->readback->verify($state, $observed, $rows, $change, $newId) : null;
 			if ($result !== null) {
 				$receipt = ['status' => 'applied', 'observed' => $result, 'notice' => FormsMessages::NOTICE];
 				if (isset($change['fileLink'])) {
@@ -121,7 +120,7 @@ final class ShareFlow {
 		} catch (\Throwable) {
 			// Native Forms may persist an ACL even if the cascading upload share or notification fails.
 		}
-		return ToolResult::error(ShareMessages::uncertain());
+		throw new UncertainWriteFailure(ShareMessages::uncertain());
 	}
 
 	/**

@@ -7112,6 +7112,71 @@
                         }
                     },
                     {
+                        "name": "deck_clone_board",
+                        "title": "Duplicate Deck board",
+                        "description": "Duplicate a Deck board, including its lists, board labels and access. Optionally copy cards. Preview first and approve with confirm:true and plan_state. Include confirm_shared:true when the plan requires it.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "board_id": {
+                                    "type": "integer",
+                                    "description": "Source Deck board ID.",
+                                    "minimum": 1
+                                },
+                                "with_cards": {
+                                    "type": "boolean",
+                                    "description": "Include active and archived cards. Defaults to false."
+                                },
+                                "with_assignments": {
+                                    "type": "boolean",
+                                    "description": "With cards, also copy their assignments. Defaults to false."
+                                },
+                                "with_labels": {
+                                    "type": "boolean",
+                                    "description": "With cards, keep their attached labels. Defaults to false. Board labels are always copied."
+                                },
+                                "with_due_date": {
+                                    "type": "boolean",
+                                    "description": "With cards, also copy their due dates. Defaults to false."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Approval to copy existing access or use a board owned by someone else."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "board_id"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Duplicate Deck board",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

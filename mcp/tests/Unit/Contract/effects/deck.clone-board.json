@@ -1,0 +1,1070 @@
+{
+    "tool": "deck_clone_board",
+    "grant": "deck.create",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate Deck board**\n\nDeck board *Project� template* (#7).\n\nBoard owner: Alice (alice).\n\nNew board: *Project� template (copy)*, owned by alice.\n\nLists: Inbox (#70). Board labels: 1. Cards to copy: 2.\n\nOptional card fields copied: attached labels, assignments, due dates.\n\nInherited access: \n- User Bob (bob) [Read, Edit] → Bob (bob)\n- Group staff (staff) [Read, Share] → Carol (carol)\n\nBoard share notices: Bob (bob), Carol (carol).\n\nCard assignment notices: Bob (bob).\n\nDeck gives copied teams access without a board share notice.\n\nDeck skips deleted items, comments, attachments, card dependencies and completion status.\n\nIf copying stops partway, Deck can leave an incomplete board. Check your boards before trying again.\n\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_clone_board",
+                            "title": "Duplicate Deck board",
+                            "board": {
+                                "id": 7,
+                                "title": "Project� template",
+                                "owner": "alice",
+                                "owner_name": "Alice"
+                            },
+                            "copy_title": "Project� template (copy)",
+                            "copy_owner": "alice",
+                            "lists": [
+                                {
+                                    "id": 70,
+                                    "title": "Inbox",
+                                    "order": 0
+                                }
+                            ],
+                            "label_count": 1,
+                            "card_count": 2,
+                            "options": {
+                                "with_cards": true,
+                                "with_assignments": true,
+                                "with_labels": true,
+                                "with_due_date": true
+                            },
+                            "access": [
+                                {
+                                    "type": "user",
+                                    "participant_id": "bob",
+                                    "permissions": {
+                                        "edit": true,
+                                        "share": false,
+                                        "manage": false
+                                    },
+                                    "display_name": "Bob",
+                                    "accounts": [
+                                        {
+                                            "id": "bob",
+                                            "display_name": "Bob"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "group",
+                                    "participant_id": "staff",
+                                    "permissions": {
+                                        "edit": false,
+                                        "share": true,
+                                        "manage": false
+                                    },
+                                    "display_name": "staff",
+                                    "accounts": [
+                                        {
+                                            "id": "carol",
+                                            "display_name": "Carol"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "board_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                },
+                                {
+                                    "id": "carol",
+                                    "display_name": "Carol"
+                                }
+                            ],
+                            "assignment_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                [],
+                [],
+                []
+            ]
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                [],
+                [],
+                []
+            ]
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate Deck board**\n\nDeck board *Project� template* (#7).\n\nBoard owner: Alice (alice).\n\nNew board: *Project� template (copy)*, owned by alice.\n\nLists: Inbox (#70). Board labels: 1. Cards to copy: 2.\n\nOptional card fields copied: attached labels, assignments, due dates.\n\nInherited access: \n- User Bob (bob) [Read, Edit] → Bob (bob)\n- Group staff (staff) [Read, Share] → Carol (carol)\n\nBoard share notices: Bob (bob), Carol (carol).\n\nCard assignment notices: Bob (bob).\n\nDeck gives copied teams access without a board share notice.\n\nDeck skips deleted items, comments, attachments, card dependencies and completion status.\n\nIf copying stops partway, Deck can leave an incomplete board. Check your boards before trying again.\n\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_clone_board",
+                            "title": "Duplicate Deck board",
+                            "board": {
+                                "id": 7,
+                                "title": "Project� template",
+                                "owner": "alice",
+                                "owner_name": "Alice"
+                            },
+                            "copy_title": "Project� template (copy)",
+                            "copy_owner": "alice",
+                            "lists": [
+                                {
+                                    "id": 70,
+                                    "title": "Inbox",
+                                    "order": 0
+                                }
+                            ],
+                            "label_count": 1,
+                            "card_count": 2,
+                            "options": {
+                                "with_cards": true,
+                                "with_assignments": true,
+                                "with_labels": true,
+                                "with_due_date": true
+                            },
+                            "access": [
+                                {
+                                    "type": "user",
+                                    "participant_id": "bob",
+                                    "permissions": {
+                                        "edit": true,
+                                        "share": false,
+                                        "manage": false
+                                    },
+                                    "display_name": "Bob",
+                                    "accounts": [
+                                        {
+                                            "id": "bob",
+                                            "display_name": "Bob"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "group",
+                                    "participant_id": "staff",
+                                    "permissions": {
+                                        "edit": false,
+                                        "share": true,
+                                        "manage": false
+                                    },
+                                    "display_name": "staff",
+                                    "accounts": [
+                                        {
+                                            "id": "carol",
+                                            "display_name": "Carol"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "board_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                },
+                                {
+                                    "id": "carol",
+                                    "display_name": "Carol"
+                                }
+                            ],
+                            "assignment_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                [],
+                [],
+                []
+            ]
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate Deck board**\n\nDeck board *Project� template* (#7).\n\nBoard owner: Alice (alice).\n\nNew board: *Project� template (copy)*, owned by alice.\n\nLists: Inbox (#70). Board labels: 1. Cards to copy: 2.\n\nOptional card fields copied: attached labels, assignments, due dates.\n\nInherited access: \n- User Bob (bob) [Read, Edit] → Bob (bob)\n- Group staff (staff) [Read, Share] → Carol (carol), Dana (dana)\n\nBoard share notices: Bob (bob), Carol (carol), Dana (dana).\n\nCard assignment notices: Bob (bob).\n\nDeck gives copied teams access without a board share notice.\n\nDeck skips deleted items, comments, attachments, card dependencies and completion status.\n\nIf copying stops partway, Deck can leave an incomplete board. Check your boards before trying again.\n\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_clone_board",
+                            "title": "Duplicate Deck board",
+                            "board": {
+                                "id": 7,
+                                "title": "Project� template",
+                                "owner": "alice",
+                                "owner_name": "Alice"
+                            },
+                            "copy_title": "Project� template (copy)",
+                            "copy_owner": "alice",
+                            "lists": [
+                                {
+                                    "id": 70,
+                                    "title": "Inbox",
+                                    "order": 0
+                                }
+                            ],
+                            "label_count": 1,
+                            "card_count": 2,
+                            "options": {
+                                "with_cards": true,
+                                "with_assignments": true,
+                                "with_labels": true,
+                                "with_due_date": true
+                            },
+                            "access": [
+                                {
+                                    "type": "user",
+                                    "participant_id": "bob",
+                                    "permissions": {
+                                        "edit": true,
+                                        "share": false,
+                                        "manage": false
+                                    },
+                                    "display_name": "Bob",
+                                    "accounts": [
+                                        {
+                                            "id": "bob",
+                                            "display_name": "Bob"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "group",
+                                    "participant_id": "staff",
+                                    "permissions": {
+                                        "edit": false,
+                                        "share": true,
+                                        "manage": false
+                                    },
+                                    "display_name": "staff",
+                                    "accounts": [
+                                        {
+                                            "id": "carol",
+                                            "display_name": "Carol"
+                                        },
+                                        {
+                                            "id": "dana",
+                                            "display_name": "Dana"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "board_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                },
+                                {
+                                    "id": "carol",
+                                    "display_name": "Carol"
+                                },
+                                {
+                                    "id": "dana",
+                                    "display_name": "Dana"
+                                }
+                            ],
+                            "assignment_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                [],
+                [],
+                []
+            ]
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate Deck board**\n\nDeck board *Project� template* (#7).\n\nBoard owner: Alice (alice).\n\nNew board: *Project� template (copy)*, owned by alice.\n\nLists: Inbox (#70). Board labels: 1. Cards to copy: 2.\n\nOptional card fields copied: attached labels, assignments, due dates.\n\nInherited access: \n- User Bob (bob) [Read, Edit] → Bob (bob)\n- Group staff (staff) [Read, Share] → Carol (carol), Dana (dana)\n\nBoard share notices: Bob (bob), Carol (carol), Dana (dana).\n\nCard assignment notices: Bob (bob).\n\nDeck gives copied teams access without a board share notice.\n\nDeck skips deleted items, comments, attachments, card dependencies and completion status.\n\nIf copying stops partway, Deck can leave an incomplete board. Check your boards before trying again.\n\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_clone_board",
+                            "title": "Duplicate Deck board",
+                            "board": {
+                                "id": 7,
+                                "title": "Project� template",
+                                "owner": "alice",
+                                "owner_name": "Alice"
+                            },
+                            "copy_title": "Project� template (copy)",
+                            "copy_owner": "alice",
+                            "lists": [
+                                {
+                                    "id": 70,
+                                    "title": "Inbox",
+                                    "order": 0
+                                }
+                            ],
+                            "label_count": 1,
+                            "card_count": 2,
+                            "options": {
+                                "with_cards": true,
+                                "with_assignments": true,
+                                "with_labels": true,
+                                "with_due_date": true
+                            },
+                            "access": [
+                                {
+                                    "type": "user",
+                                    "participant_id": "bob",
+                                    "permissions": {
+                                        "edit": true,
+                                        "share": false,
+                                        "manage": false
+                                    },
+                                    "display_name": "Bob",
+                                    "accounts": [
+                                        {
+                                            "id": "bob",
+                                            "display_name": "Bob"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "group",
+                                    "participant_id": "staff",
+                                    "permissions": {
+                                        "edit": false,
+                                        "share": true,
+                                        "manage": false
+                                    },
+                                    "display_name": "staff",
+                                    "accounts": [
+                                        {
+                                            "id": "carol",
+                                            "display_name": "Carol"
+                                        },
+                                        {
+                                            "id": "dana",
+                                            "display_name": "Dana"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "board_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                },
+                                {
+                                    "id": "carol",
+                                    "display_name": "Carol"
+                                },
+                                {
+                                    "id": "dana",
+                                    "display_name": "Dana"
+                                }
+                            ],
+                            "assignment_notices": [
+                                {
+                                    "id": "bob",
+                                    "display_name": "Bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                [],
+                [],
+                []
+            ]
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"source_board_id\": 7,\n    \"board_id\": 80,\n    \"message\": \"Deck confirmed the new board and its copied content and access.\"\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "confirmed": true,
+                            "source_board_id": 7,
+                            "board_id": 80,
+                            "message": "Deck confirmed the new board and its copied content and access."
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                {
+                    "80": {
+                        "id": 80,
+                        "title": "Project‮ template (copy)",
+                        "owner": "alice",
+                        "color": "abcdef",
+                        "acls": [
+                            {
+                                "id": 1,
+                                "type": 0,
+                                "participant": "bob",
+                                "permissionEdit": true
+                            },
+                            {
+                                "id": 2,
+                                "type": 1,
+                                "participant": "staff",
+                                "permissionShare": true
+                            }
+                        ],
+                        "options": [
+                            true,
+                            true,
+                            true,
+                            true,
+                            false,
+                            false
+                        ]
+                    }
+                },
+                [
+                    "bob",
+                    "carol",
+                    "dana"
+                ],
+                [
+                    true,
+                    true,
+                    true,
+                    true,
+                    false,
+                    false
+                ]
+            ]
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                {
+                    "80": {
+                        "id": 80,
+                        "title": "Project‮ template (copy)",
+                        "owner": "alice",
+                        "color": "abcdef",
+                        "acls": [
+                            {
+                                "id": 1,
+                                "type": 0,
+                                "participant": "bob",
+                                "permissionEdit": true
+                            },
+                            {
+                                "id": 2,
+                                "type": 1,
+                                "participant": "staff",
+                                "permissionShare": true
+                            }
+                        ],
+                        "options": [
+                            true,
+                            true,
+                            true,
+                            true,
+                            false,
+                            false
+                        ]
+                    }
+                },
+                [
+                    "bob",
+                    "carol",
+                    "dana"
+                ],
+                [
+                    true,
+                    true,
+                    true,
+                    true,
+                    false,
+                    false
+                ]
+            ]
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                {
+                    "80": {
+                        "id": 80,
+                        "title": "Project‮ template (copy)",
+                        "owner": "alice",
+                        "color": "abcdef",
+                        "acls": [
+                            {
+                                "id": 1,
+                                "type": 0,
+                                "participant": "bob",
+                                "permissionEdit": true
+                            },
+                            {
+                                "id": 2,
+                                "type": 1,
+                                "participant": "staff",
+                                "permissionShare": true
+                            }
+                        ],
+                        "options": [
+                            true,
+                            true,
+                            true,
+                            true,
+                            false,
+                            false
+                        ]
+                    }
+                },
+                [
+                    "bob",
+                    "carol",
+                    "dana"
+                ],
+                [
+                    true,
+                    true,
+                    true,
+                    true,
+                    false,
+                    false
+                ]
+            ]
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                {
+                    "80": {
+                        "id": 80,
+                        "title": "Project‮ template (copy)",
+                        "owner": "alice",
+                        "color": "abcdef",
+                        "acls": [
+                            {
+                                "id": 1,
+                                "type": 0,
+                                "participant": "bob",
+                                "permissionEdit": true
+                            },
+                            {
+                                "id": 2,
+                                "type": 1,
+                                "participant": "staff",
+                                "permissionShare": true
+                            }
+                        ],
+                        "options": [
+                            true,
+                            true,
+                            true,
+                            true,
+                            false,
+                            false
+                        ]
+                    }
+                },
+                [
+                    "bob",
+                    "carol",
+                    "dana"
+                ],
+                [
+                    true,
+                    true,
+                    true,
+                    true,
+                    false,
+                    false
+                ]
+            ]
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "board_id": 7,
+                "with_cards": true,
+                "with_assignments": true,
+                "with_labels": true,
+                "with_due_date": true,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": [
+                {
+                    "id": 7,
+                    "title": "Project‮ template",
+                    "owner": "alice",
+                    "color": "abcdef"
+                },
+                [
+                    {
+                        "id": 1,
+                        "type": 0,
+                        "participant": "bob",
+                        "permissionEdit": true
+                    },
+                    {
+                        "id": 2,
+                        "type": 1,
+                        "participant": "staff",
+                        "permissionShare": true
+                    }
+                ],
+                {
+                    "80": {
+                        "id": 80,
+                        "title": "Project‮ template (copy)",
+                        "owner": "alice",
+                        "color": "abcdef",
+                        "acls": [
+                            {
+                                "id": 1,
+                                "type": 0,
+                                "participant": "bob",
+                                "permissionEdit": true
+                            },
+                            {
+                                "id": 2,
+                                "type": 1,
+                                "participant": "staff",
+                                "permissionShare": true
+                            }
+                        ],
+                        "options": [
+                            true,
+                            true,
+                            true,
+                            true,
+                            false,
+                            false
+                        ]
+                    }
+                },
+                [
+                    "bob",
+                    "carol",
+                    "dana"
+                ],
+                [
+                    true,
+                    true,
+                    true,
+                    true,
+                    false,
+                    false
+                ]
+            ]
+        }
+    ]
+}

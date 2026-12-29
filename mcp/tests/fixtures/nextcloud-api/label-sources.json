@@ -5,6 +5,10 @@
       "apps/deck/lib/Service/LabelService.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.18.0/lib/Service/LabelService.php",
         "sha256": "afd804a6445bc7f00855fa7fba1159f03c7cb79c520d6b1b84fc8615879ec344"
+      },
+      "apps/deck/lib/Db/Label.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.18.0/lib/Db/Label.php",
+        "sha256": "576cadf3e74ea02e81d0ccb1a14288423c95ebd7eca8ef765ffbe06cbb0d148b"
       }
     }
   },
@@ -14,6 +18,10 @@
       "apps/deck/lib/Service/LabelService.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.19.0/lib/Service/LabelService.php",
         "sha256": "afd804a6445bc7f00855fa7fba1159f03c7cb79c520d6b1b84fc8615879ec344"
+      },
+      "apps/deck/lib/Db/Label.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.19.0/lib/Db/Label.php",
+        "sha256": "576cadf3e74ea02e81d0ccb1a14288423c95ebd7eca8ef765ffbe06cbb0d148b"
       }
     }
   }

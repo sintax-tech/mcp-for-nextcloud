@@ -18,6 +18,7 @@ final class FilesRegistration implements ModuleRegistration {
 	public function register(IRegistrationContext $context): void {
 		$context->registerService(\OCA\Mcp\Mcp\Confirmation\PrivateCreationBoundary::class, static fn (ContainerInterface $c): \OCA\Mcp\Mcp\Confirmation\PrivateCreationBoundary => $c->get(Integration\PrivateFileCreation::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\AttachmentFiles::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\AttachmentFiles => $c->get(Reading\FilesAttachmentSource::class));
+		$context->registerService(\OCA\Mcp\Platform\FileAccess\FileHold::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\FileHold => $c->get(Reading\HeldFile::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\NewFileDestination::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\NewFileDestination => $c->get(Creation\ProtectedFileDestination::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\FileReplacement::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\FileReplacement => $c->get(Editing\ProtectedFileReplacement::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ContentOverwrite::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\ContentOverwrite => $c->get(Writing\UncopiedOverwrite::class));

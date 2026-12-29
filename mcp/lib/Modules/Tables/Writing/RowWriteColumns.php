@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
 use OCA\Mcp\Modules\Tables\Integration\TablesServices;
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
 
 /**
  * The target of a write, read the way RowService::create()/updateSet() read it, under the native write permission and
@@ -22,6 +23,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * - creating in a table: TableMapper::find(), canCreateRows($table, 'table'), ColumnMapper::findAllByTable();
  * - updating: canReadRowsByElementId() and canUpdateRowsByViewId()/canUpdateRowsByTableId() of the target, as updateSet()
  *   asks, then the same metadata.
+ * - deleting: canReadRowsByElementId() and canDeleteRowsByViewId()/canDeleteRowsByTableId(), as delete() asks; who can read
+ *   the target but not delete there is told so.
  * Without the permission, and for a target that does not exist, the answer is the same "not found". A share that only
  * allows creating rows therefore gets its columns here, which the read lookup of TB-1 would refuse. A federated target
  * (Tables 2.3 sends those to its FederationService) and a view listing a column of another table are refused. Nothing
@@ -64,7 +67,7 @@ class RowWriteColumns {
 			$view = self::found(static fn (): object => $views->find($id));
 			$allowed = $update
 				? TablesCalls::run(static fn (): bool => (bool)$permissions->canReadRowsByElementId($id, 'view', $userId)
-					&& (bool)$permissions->canUpdateRowsByViewId($id, $userId))
+					&& ($request->deletes || (bool)$permissions->canUpdateRowsByViewId($id, $userId)))
 				: TablesCalls::run(static fn (): bool => (bool)$permissions->canCreateRows($view, 'view', $userId));
 			if (!$allowed) {
 				throw new ToolFailure(TablesMessages::notFound());
@@ -83,11 +86,15 @@ class RowWriteColumns {
 			$tableId = $id;
 			$allowed = $update
 				? TablesCalls::run(static fn (): bool => (bool)$permissions->canReadRowsByElementId($id, 'table', $userId)
-					&& (bool)$permissions->canUpdateRowsByTableId($id, $userId))
+					&& ($request->deletes || (bool)$permissions->canUpdateRowsByTableId($id, $userId)))
 				: null;
 			if ($allowed === false) {
 				throw new ToolFailure(TablesMessages::notFound());
 			}
+		}
+		if ($request->deletes && !TablesCalls::run(static fn (): bool => (bool)($view !== null
+			? $permissions->canDeleteRowsByViewId($id, $userId) : $permissions->canDeleteRowsByTableId($id, $userId)))) {
+			throw new ToolFailure(CommonMessages::forbidden());
 		}
 		$tables = $this->services->tableMapper($userId);
 		$table = self::found(static fn (): object => $tables->find($tableId));

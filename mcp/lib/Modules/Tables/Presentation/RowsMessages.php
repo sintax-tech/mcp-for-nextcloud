@@ -24,7 +24,7 @@ final class RowsMessages {
 		. 'Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the '
 		. 'related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is '
 		. 'returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, '
-		. 'and truncatedCells counts them. Read only.';
+		. 'and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.';
 
 	/** Guide note of the rows tool. */
 	public const GUIDE_NOTE = 'tables_list_rows reads rows of a table or a view; take column ids and selection option ids from '
@@ -52,6 +52,16 @@ final class RowsMessages {
 	 */
 	public static function sessionMismatch(): string {
 		return Translator::t('The rows cannot be read in this context: the session does not belong to the authenticated user.');
+	}
+
+	/** @return string why the total is missing: the user may not count the rows */
+	public static function totalDenied(): string {
+		return Translator::t('You do not have permission to count these rows.');
+	}
+
+	/** @return string why the total is missing: Tables gave no count that can be trusted */
+	public static function totalUnconfirmed(): string {
+		return Translator::t('The total could not be confirmed now.');
 	}
 
 	/**

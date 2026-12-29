@@ -143,6 +143,9 @@
 			if (module === 'forms' && operation === 'settings') {
 				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')
 			}
+			if (module === 'tables' && operation === 'delete') {
+				return t('mcp', 'Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default.')
+			}
 			const mailHint = window.OCA.Mcp.Admin.pollsGrants?.operationHint(module, operation) || (window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.operationHint(module, operation) : null)
 			if (mailHint) return mailHint
 			const hints = {

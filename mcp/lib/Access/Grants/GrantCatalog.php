@@ -47,8 +47,9 @@ final class GrantCatalog {
 		// Mail read covers the mailbox and its messages. Tags are an independent opt-in, outside the cumulative levels.
 		'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send', 'tags'],
 		// Nextcloud Tables: 'read' lists the tables, views, columns and rows the user can open; 'create' adds one row and
-		// 'edit' changes cells of one row. 'schema' manages structure and 'share' manages access; these four writes start denied.
-		'tables' => ['read', 'create', 'edit', 'schema', 'share'],
+		// 'edit' changes cells of one row. 'schema' manages structure and 'share' manages access. 'delete' (1.8.0) removes one
+		// row or one view for good, since Tables has no trash; these five writes start denied.
+		'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete'],
 		'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'],
 		// 'options.remove' is one literal operation, independent of 'options'; all new writes start denied.
 		'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],

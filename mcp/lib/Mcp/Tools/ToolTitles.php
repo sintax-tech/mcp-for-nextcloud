@@ -184,22 +184,6 @@ final class ToolTitles {
 			'collectives_remove_member' => Translator::t('Remove collective member'),
 			'collectives_attach_file' => Translator::t('Attach file to collective page'),
 			'collectives_attach_files' => Translator::t('Attach files to collective page'),
-			// Tables
-			'tables_list_tables' => Translator::t('List tables'),
-			'tables_list_views' => Translator::t('List table views'),
-			'tables_list_columns' => Translator::t('List table columns'),
-			'tables_list_rows' => Translator::t('List table rows'),
-			'tables_create_row' => Translator::t('Create table row'),
-			'tables_create_rows' => Translator::t('Create table rows'),
-			'tables_update_row' => Translator::t('Update table row'),
-			'tables_create_table' => Translator::t('Create table'),
-			'tables_update_table' => Translator::t('Update table'),
-			'tables_create_column' => Translator::t('Create table column'),
-			'tables_update_column' => Translator::t('Update table column'),
-			'tables_create_view' => Translator::t('Create table view'),
-			'tables_update_view' => Translator::t('Update table view'),
-			'tables_share_node' => Translator::t('Share table or view'),
-			'tables_unshare_node' => Translator::t('Revoke table or view share'),
 			// Activity
 			'activity_list_events' => Translator::t('List own activity'),
 			'notifications_list' => Translator::t('List own notifications'),
@@ -222,7 +206,7 @@ final class ToolTitles {
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
 			'routines_my_day' => Translator::t('My day'),
 			'mail_send_draft' => Translator::t('Send a mail draft'),
-			default => DeckToolTitles::known($name) ?? FormsToolTitles::known($name),
+			default => DeckToolTitles::known($name) ?? FormsToolTitles::known($name) ?? TablesToolTitles::known($name),
 		};
 	}
 }

@@ -449,7 +449,7 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 })
 
 for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
-	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share'] },
+	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share', 'delete'] },
 	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write and share forms, manage public links, close and archive forms, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link'] },
 ]) {
 	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {

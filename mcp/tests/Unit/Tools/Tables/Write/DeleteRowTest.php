@@ -1,0 +1,208 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
+
+use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanChanged, PlanRenderer};
+use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
+use OCA\Mcp\Modules\Tables\Checking\TableScopeRefusal;
+use OCA\Mcp\Modules\Tables\Presentation\{DeletionMessages, RowWriteMessages, TablesMessages};
+use OCA\Mcp\Modules\Tables\Tools\{DeleteRow, DeleteView};
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\{DeletionRig, FakeTablesWriteApp, TablesHandlers, TablesScene, WriteScene};
+use PHPUnit\Framework\TestCase;
+
+/** tables_delete_row: what the plan shows, who may delete, that nothing changed since, and what is said when Tables fails. */
+final class DeleteRowTest extends TestCase {
+	private FakeTablesWriteApp $app;
+
+	/** @return void the write scene */
+	protected function setUp(): void {
+		$this->app = WriteScene::app();
+	}
+
+	/** @return void the tool needs the delete grant and its capability, and never skips its confirmation */
+	public function testTheToolUsesTheDeleteGrantAndAlwaysConfirms(): void {
+		$definition = DeleteRow::definition();
+		$this->assertSame(['tables', 'delete', ['tables.native_deletion_api']], [$definition->module, $definition->operation, $definition->requires]);
+		require_once __DIR__ . '/../../../../Integration/Compat/LegacyCatalogContract.php';
+		$this->assertSame([$definition->name => 'delete', DeleteView::definition()->name => 'delete'], LegacyCatalogContract::TABLES_DELETE_TOOLS_1_8_0);
+		$this->assertStringNotContainsString($definition->name, (string)json_encode(ConfirmationPolicy::OPERATIONS));
+	}
+
+	/** @return void the owner sees the row, confirms once and only that row goes */
+	public function testTheOwnerDeletesOneRow(): void {
+		$rig = DeletionRig::of($this, $this->app);
+		$arguments = ['table_id' => 1, 'row_id' => 5];
+		$plan = $rig->rowPreview->preview($arguments, 'alice');
+		$this->assertSame([], $this->app->callsOf('RowService', 'delete'), 'the plan deletes nothing');
+		$this->assertSame(['tableId' => 1, 'url' => TablesScene::BASE . '#/table/1', 'rowId' => 5, 'title' => 'Table 1'], $plan['target']);
+		$this->assertSame(['columnId' => 11, 'column' => 'Title', 'value' => 'Alpha'], $plan['values'][0]);
+		$this->assertSame([false, [], false], [$plan['recoverable'], $plan['usedBy'], isset($plan['shared'])]);
+		$this->assertSame([DeletionMessages::wholeRow(), DeletionMessages::usesVisibleOnly()], $plan['notes']);
+		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), 'tables_delete_row', $plan);
+		foreach (['**Title** Alpha', '**Amount** 10', 'table 1, row 5', DeletionMessages::rowPlan(), DeletionMessages::usesVisibleOnly()] as $shown) {
+			$this->assertStringContainsString($shown, $text);
+		}
+
+		$receipt = self::json($rig->row->handle($arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+		$this->assertSame(['deleted', $plan['target'], false], [$receipt['status'], $receipt['target'], $receipt['recoverable']]);
+		$this->assertArrayNotHasKey('notes', $receipt);
+		$this->assertSame([6], $this->app->rowIds(1));
+		$this->assertSame([[5, null, 'alice', 1]], $this->app->callsOf('RowService', 'delete'));
+	}
+
+	/** @return void through a view: only its columns are shown, and a row outside its filter reads like one that does not exist */
+	public function testThroughAViewARowOutsideItReadsAsMissing(): void {
+		$this->app->grant('erin', 'view', 41, 'delete');
+		$rig = DeletionRig::of($this, $this->app, 'erin');
+		$plan = $rig->rowPreview->preview(['view_id' => 41, 'row_id' => 5], 'erin');
+		$this->assertSame([11, 12, 13, 15, 16, 21, 22], array_column($plan['values'], 'columnId'));
+		$this->assertStringNotContainsString('Secret', (string)json_encode($plan));
+		$outside = $this->refusal(fn () => $rig->rowPreview->preview(['view_id' => 41, 'row_id' => 6], 'erin'));
+		$missing = $this->refusal(fn () => $rig->rowPreview->preview(['view_id' => 41, 'row_id' => 404], 'erin'));
+		$this->assertSame($missing, $outside);
+		$rig->row->handle(['view_id' => 41, 'row_id' => 5, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'erin');
+		$this->assertSame([[5, 41, 'erin', null]], $this->app->callsOf('RowService', 'delete'));
+		$this->assertSame([6], $this->app->rowIds(1));
+	}
+
+	/** @return void who reads but may not delete is told so; who cannot read learns nothing */
+	public function testThePermissionToDeleteIsNative(): void {
+		$carol = DeletionRig::of($this, $this->app, 'carol');
+		$this->assertSame(CommonMessages::forbidden(), $this->refusal(fn () => $carol->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'carol')));
+		$dave = DeletionRig::of($this, $this->app, 'dave');
+		$this->assertSame(TablesMessages::notFound(), $this->refusal(fn () => $dave->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'dave')));
+		$this->app->grant('carol', 'table', 1, 'delete');
+		$arguments = ['table_id' => 1, 'row_id' => 5];
+		$plan = $carol->rowPreview->preview($arguments, 'carol');
+		$this->app->revoke('carol', 'table', 1)->grant('carol', 'table', 1, 'read');
+		$this->assertSame(CommonMessages::forbidden(), $this->refusal(fn () => $carol->row->handle($arguments + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'carol')));
+		$this->assertSame([5, 6], $this->app->rowIds(1));
+	}
+
+	/** @return void in a table of somebody else the plan says so and the deletion waits for the shared confirmation */
+	public function testATableOfSomebodyElseNeedsTheSharedConfirmation(): void {
+		$this->app->grant('carol', 'table', 1, 'delete');
+		$rig = DeletionRig::of($this, $this->app, 'carol');
+		$arguments = ['table_id' => 1, 'row_id' => 5];
+		$plan = $rig->rowPreview->preview($arguments, 'carol');
+		$this->assertTrue($plan['shared']);
+		$this->assertContains(RowWriteMessages::shared(), $plan['notes']);
+		$confirmed = $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']];
+		$answer = self::json($rig->row->handle($confirmed, 'carol'));
+		$this->assertSame([true, 'shared'], [$answer['requiresConfirmation'], $answer['scope']]);
+		$this->assertSame([5, 6], $this->app->rowIds(1));
+		$this->assertSame('deleted', self::json($rig->row->handle($confirmed + ['confirm_shared' => true], 'carol'))['status']);
+	}
+
+	/** @return void a value, the title or a new relation since the plan gives a new plan and keeps the row */
+	public function testAChangeSinceThePlanDeletesNothing(): void {
+		foreach ([
+			fn () => $this->app->withRow(1, 5, [11 => 'Alpha', 12 => 11.0, 14 => 'ok'], '2026-10-02 10:00:00'),
+			fn () => $this->app->titles[1] = 'Renamed',
+			fn () => $this->visits()->withRow(3, 9, [51 => 5]),
+		] as $change) {
+			$this->setUp();
+			$this->app->withTable(3, 'alice');
+			$rig = DeletionRig::of($this, $this->app);
+			$arguments = ['table_id' => 1, 'row_id' => 5];
+			$plan = $rig->rowPreview->preview($arguments, 'alice');
+			$change();
+			try {
+				$rig->row->handle($arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+				$this->fail('an old plan deleted the row');
+			} catch (PlanChanged $changed) {
+				$this->assertSame(DeletionMessages::rowChanged(), $changed->plan['warnings'][0]['message']);
+				$this->assertNotSame($plan['plan_state'], $changed->plan['plan_state']);
+			}
+			$this->assertSame([], $this->app->callsOf('RowService', 'delete'));
+		}
+	}
+
+	/** @return void rows that point to it are counted in the tables the account opens; others are only announced as possible */
+	public function testRowsRelatedToItAreWarnedAbout(): void {
+		$this->visits()->withRow(3, 9, [51 => 5])->withRow(3, 10, [51 => 6])->withRow(3, 11, [51 => 5]);
+		$this->app->withTable(4, 'bob')->withColumn($this->relation(61, 4))->withRow(4, 12, [61 => 5]);
+		$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+		$this->assertSame([['type' => 'table', 'id' => 3, 'title' => 'Table 3', 'columnId' => 51, 'column' => 'Client', 'rows' => 2, 'more' => false]], $plan['usedBy']);
+		$this->assertSame(DeletionMessages::rowUsed(), $plan['warnings'][0]['message']);
+		$this->assertContains(DeletionMessages::usesVisibleOnly(), $plan['notes']);
+		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), 'tables_delete_row', $plan);
+		$this->assertStringContainsString('Related rows in `table 3` Table 3, column Client: 2', $text);
+		$this->assertStringNotContainsString('table 4', $text);
+	}
+
+	/** @return void a table outside the tables chosen for the account is refused with the plan and with the confirmation */
+	public function testTheScopeOfTheAccountIsRespected(): void {
+		$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+		$rig = DeletionRig::of($this, $this->app, 'alice', ['2']);
+		$this->expectException(TableScopeRefusal::class);
+		try {
+			$rig->row->handle(['table_id' => 1, 'row_id' => 5, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		} finally {
+			$this->assertSame([5, 6], $this->app->rowIds(1));
+		}
+	}
+
+	/** @return void after the call the row is looked up again: still there, gone with a late error, or not known */
+	public function testTheResultIsWhatTheRowSays(): void {
+		foreach (['refuse' => ToolFailure::class, 'failAfter' => null, 'blind' => UncertainWriteFailure::class] as $case => $expected) {
+			$this->setUp();
+			$rig = DeletionRig::of($this, $this->app);
+			$arguments = ['table_id' => 1, 'row_id' => 5];
+			$plan = $rig->rowPreview->preview($arguments, 'alice');
+			$this->app->blindAfterDeletion = $case === 'blind';
+			$this->app->deletion = $case === 'blind' ? 'ok' : $case;
+			try {
+				$answer = self::json($rig->row->handle($arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+				$this->assertNull($expected, $case);
+				$this->assertSame(['deleted', [DeletionMessages::deletedThenFailed()]], [$answer['status'], $answer['notes']]);
+			} catch (ToolFailure $failure) {
+				$this->assertSame($expected, get_class($failure), $case);
+				$this->assertSame($case === 'blind' ? DeletionMessages::rowUncertain(5) : DeletionMessages::rowKept(5), $failure->getMessage());
+			}
+			$this->assertCount(1, $this->app->callsOf('RowService', 'delete'), 'never repeated');
+		}
+	}
+
+	/** @return void hostile text of the row stays inert in the plan */
+	public function testTextOfTheRowIsInert(): void {
+		$this->app->withRow(1, 5, [11 => "**bold** [x](https://evil.example)\n# Title", 14 => 'ok']);
+		$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+		$text = PlanRenderer::render(TablesHandlers::module($this, TablesScene::app()), 'tables_delete_row', $plan);
+		$this->assertStringNotContainsString('[x](https://evil.example)', $text);
+		$this->assertStringNotContainsString("\n# Title", $text);
+	}
+
+	/** @return FakeTablesWriteApp the app with a table of alice whose rows point to clients in table 1 */
+	private function visits(): FakeTablesWriteApp {
+		return $this->app->withTable(3, 'alice')->withColumn($this->relation(51, 3));
+	}
+
+	/** @param int $id column @param int $tableId its table @return array<string, mixed> a relation to table 1 */
+	private function relation(int $id, int $tableId): array {
+		return ['id' => $id, 'tableId' => $tableId, 'title' => 'Client', 'type' => 'relation', 'subtype' => '',
+			'customSettings' => ['relationType' => 'table', 'targetId' => 1, 'labelColumn' => 11]];
+	}
+
+	/** @param array<string, mixed> $result tool result @return array<string, mixed> its decoded text */
+	private static function json(array $result): array {
+		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	/** @param \Closure $call refused call @return string its message */
+	private function refusal(\Closure $call): string {
+		try {
+			$call();
+		} catch (ToolFailure $failure) {
+			return $failure->getMessage();
+		}
+		$this->fail('the call was accepted');
+	}
+}

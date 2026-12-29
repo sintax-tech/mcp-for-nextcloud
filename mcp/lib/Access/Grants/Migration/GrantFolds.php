@@ -43,6 +43,7 @@ final class GrantFolds {
 			FormsShareGrantFold::fold(),
 			DeckBoardsGrantFold::fold(),
 			FormsLinkGrantFold::fold(),
+			TablesDeleteGrantFold::fold(),
 		];
 	}
 

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
+use OCA\Mcp\Modules\Tables\Integration\DeletionApiShape;
 use OCA\Mcp\Modules\Tables\Integration\SchemaApiShape;
 use OCA\Mcp\Modules\Tables\Integration\SchemaVersionFamily;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
@@ -58,6 +59,32 @@ final class Tables250EvidenceTest extends TestCase {
 		}
 	}
 
+	/** @return void The deletion calls, their files and their signatures are the ones read in the 2.4.0 and 2.5.0 releases. */
+	public function testPinnedSourceHasTheDeletionCalls(): void {
+		$reference = self::fixture('tables-2.4.0');
+		$release = self::fixture('tables-2.5.0');
+		foreach (DeletionApiShape::MEMBERS as [$class, $method, $parameters]) {
+			$names = array_map(static fn (array $parameter): string => $parameter['name'] . ($parameter['optional'] ? '?' : ''), $parameters);
+			foreach ([$reference['surfaces'][$class], array_replace($reference['surfaces'][$class], $release['surfaceChanges'][$class] ?? [])] as $surface) {
+				self::assertSame($names, $surface['methods'][$method], $class . '::' . $method);
+				self::assertSame(array_column($parameters, 'type'), $surface['types'][$method], $class . '::' . $method);
+			}
+			self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $release['files']['lib/' . str_replace('\\', '/', substr($class, strlen('OCA\\Tables\\'))) . '.php'] ?? '', $class);
+		}
+	}
+
+	/** @return void The calls are the same in 2.2.2; the row deletion of 1.0.10 takes no table, so the probe keeps the tools closed there. */
+	public function testOlderReleasesHaveTheSameCallsOrStayClosed(): void {
+		$server = static fn (string $major): array => (require __DIR__ . '/../../../fixtures/nextcloud-api/' . $major . '.php')['classes'];
+		$surfaces = $server('35') + self::fixture('schema-api-surfaces')['pins']['2.2.2']['surfaces'];
+		foreach (DeletionApiShape::MEMBERS as [$class, $method, $parameters]) {
+			self::assertSame(array_map(static fn (array $parameter): string => $parameter['name'] . ($parameter['optional'] ? '?' : ''), $parameters), $surfaces[$class]['methods'][$method], $class . '::' . $method);
+			self::assertSame(array_column($parameters, 'type'), $surfaces[$class]['types'][$method], $class . '::' . $method);
+		}
+		self::assertSame(['id', 'viewId', 'userId'], $server('34')['OCA\\Tables\\Service\\RowService']['methods']['delete']);
+		self::assertNull(SchemaVersionFamily::of('1.0.10', 34));
+	}
+
 	/** @return void Layout and card members must be present for both schema and sharing on 2.5.0. */
 	public function testLayoutAndCardMembersRemainRequired(): void {
 		$apps = $this->createStub(IAppManager::class);
@@ -73,7 +100,7 @@ final class Tables250EvidenceTest extends TestCase {
 		}
 	}
 
-	/** @return void A failed sharing surface check leaves the proven schema capability available. */
+	/** @return void A failed sharing surface check leaves the proven schema capability available; a view deletion reads shares too. */
 	public function testProbeExceptionNamesOnlyTheUnconfirmedOperation(): void {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('2.5.0');
@@ -82,14 +109,14 @@ final class Tables250EvidenceTest extends TestCase {
 		$error = new \RuntimeException('Native sharing API unavailable');
 		$logger->expects(self::once())->method('warning')->with(
 			'The Tables app compatibility could not be confirmed.',
-			['operations' => ['share'], 'exception' => $error],
+			['operations' => ['share', 'delete'], 'exception' => $error],
 		);
 		$probe = new TablesWriteCapabilities($apps, $logger, 35, static function (array $member) use ($error): bool {
 			if (str_contains($member[0], 'Share')) throw $error;
 			return true;
 		});
 		self::assertTrue($probe->supports('tables.native_schema_api'));
-		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share']], $probe->capabilityReason());
+		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share', 'delete']], $probe->capabilityReason());
 	}
 
 	/**

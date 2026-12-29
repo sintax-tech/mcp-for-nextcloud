@@ -18,7 +18,10 @@ use Throwable;
 /** Evidence-bounded version families plus complete consumed API introspection. */
 class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** @var array<string,string> Map each probed API to its grant operation. */
-	private const OPERATIONS = ['tables.native_schema_api' => 'schema', 'tables.native_sharing_api' => 'share'];
+	private const OPERATIONS = ['tables.native_schema_api' => 'schema', 'tables.native_sharing_api' => 'share', self::DELETION => 'delete'];
+
+	/** Capability of tables_delete_row and tables_delete_view. */
+	public const DELETION = 'tables.native_deletion_api';
 
 	/** Capability of tables_create_rows: the native count and the validators a list needs before its first write. */
 	public const ROW_BATCH = 'tables.row_batch_api';
@@ -62,7 +65,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 		return $reason === null ? self::ROW_BATCH_MISSING : $reason + ['also' => array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true])];
 	}
 
-	/** @return array<string, mixed>|null Why schema or sharing tools are unavailable, or null. */
+	/** @return array<string, mixed>|null Why schema, sharing or deletion tools are unavailable, or null. */
 	private function operationsReason(): ?array {
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'tables')) return null;
@@ -128,6 +131,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 * @return bool Whether the native surface matches this operation.
 	 */
 	private function matchesProfile(string $key, string $profile): bool {
+		if ($key === self::DELETION) return $this->hasAll(DeletionApiShape::MEMBERS);
 		$members = SchemaApiShape::members($profile);
 		if ($members === []) return false;
 		foreach ($members as $entry) {

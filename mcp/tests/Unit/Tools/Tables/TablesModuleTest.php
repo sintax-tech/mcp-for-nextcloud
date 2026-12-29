@@ -58,7 +58,7 @@ final class TablesModuleTest extends TestCase {
 	 */
 	public function testTheModulePublishesFourReadToolsOfTheTablesApp(): void {
 		$all = TablesHandlers::module($this, TablesScene::app())->definitions();
-		$this->assertSame([...self::TOOLS, ...array_keys(self::WRITES), 'tables_create_table', 'tables_update_table', 'tables_create_column', 'tables_update_column', 'tables_create_view', 'tables_update_view', 'tables_share_node', 'tables_unshare_node', 'tables_create_rows'], array_column($all, 'name'));
+		$this->assertSame([...self::TOOLS, ...array_keys(self::WRITES), 'tables_create_table', 'tables_update_table', 'tables_create_column', 'tables_update_column', 'tables_create_view', 'tables_update_view', 'tables_share_node', 'tables_unshare_node', 'tables_create_rows', 'tables_delete_row', 'tables_delete_view'], array_column($all, 'name'));
 		$definitions = array_slice($all, 0, 4);
 		foreach ($definitions as $definition) {
 			$this->assertSame(['tables', 'read', 'tables'], [$definition['module'], $definition['operation'], $definition['app']]);
@@ -72,7 +72,7 @@ final class TablesModuleTest extends TestCase {
 			$this->assertSame([1, 200, 50], [$definitions[$listing]['inputSchema']['properties']['limit']['minimum'], $definitions[$listing]['inputSchema']['properties']['limit']['maximum'], $definitions[$listing]['inputSchema']['properties']['limit']['default']]);
 		}
 		$this->assertSame(['table_id', 'view_id'], array_keys($definitions[2]['inputSchema']['properties']));
-		$this->assertSame(['table_id', 'view_id', 'filter', 'search', 'sort', 'limit', 'cursor'], array_keys($definitions[3]['inputSchema']['properties']));
+		$this->assertSame(['table_id', 'view_id', 'filter', 'search', 'sort', 'limit', 'cursor', 'include_total'], array_keys($definitions[3]['inputSchema']['properties']));
 		foreach (array_slice($all, 4, 2) as $definition) {
 			$this->assertSame(['tables', self::WRITES[$definition['name']], 'tables'], [$definition['module'], $definition['operation'], $definition['app']]);
 			$this->assertTrue(WriteGate::isWrite($definition), $definition['name']);
@@ -94,11 +94,12 @@ final class TablesModuleTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheCatalogOffersReadingTables(): void {
-		$this->assertSame(['read', 'create', 'edit', 'schema', 'share'], GrantCatalog::CATALOG['tables']);
+		$this->assertSame(['read', 'create', 'edit', 'schema', 'share', 'delete'], GrantCatalog::CATALOG['tables']);
 		$this->assertNotContains('tables', GrantPolicy::DENIED_READS);
 		$this->assertTrue($this->policy->granted('alice', 'tables', 'read'));
 		$this->assertFalse($this->policy->granted('alice', 'tables', 'create'));
 		$this->assertFalse($this->policy->granted('alice', 'tables', 'edit'));
+		$this->assertFalse($this->policy->granted('alice', 'tables', 'delete'));
 		// A policy stored before the row writes existed holds `read` only: after the upgrade the writes stay denied.
 		$this->policy->setGrant('bob', 'tables', 'read', true);
 		$this->assertSame([true, false, false], [$this->policy->granted('bob', 'tables', 'read'), $this->policy->granted('bob', 'tables', 'create'),

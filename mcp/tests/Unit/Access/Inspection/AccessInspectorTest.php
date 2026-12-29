@@ -107,14 +107,14 @@ final class AccessInspectorTest extends TestCase {
 		self::assertSame(NewsAvailability::VERSION, $rows['news.read']['blockingGate']);
 	}
 
-	/** An unknown Tables version blocks schema/sharing in the inspector while rows remain available. */
+	/** An unknown Tables version blocks schema, sharing and deletion in the inspector while rows remain available. */
 	public function testTablesVersionHasAnOperationScopedReason(): void {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('2.5.1');
 		$apps->method('isEnabledForAnyone')->willReturn(true);
 		$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		$this->inspector = $this->inspector(tables: $probe);
-		foreach (['read', 'create', 'edit', 'schema', 'share'] as $operation) {
+		foreach (['read', 'create', 'edit', 'schema', 'share', 'delete'] as $operation) {
 			$this->fx->config->user['alice']['mcp']['grant_tables_' . $operation] = '1';
 		}
 		$data = $this->inspector->effective('alice');
@@ -122,10 +122,10 @@ final class AccessInspectorTest extends TestCase {
 			'code' => 'tables_version',
 			'version' => '2.5.1',
 			'supportedVersions' => ['2.2.2', '2.3.1', '2.3.2', '2.4.0', '2.5.0'],
-			'operations' => ['schema', 'share'],
+			'operations' => ['schema', 'share', 'delete'],
 		], $data['capabilityReasons']['tables']);
 		$rows = $this->effective();
-		foreach (['schema', 'share'] as $operation) {
+		foreach (['schema', 'share', 'delete'] as $operation) {
 			self::assertFalse($rows['tables.' . $operation]['allowed']);
 			self::assertSame('tables_version', $rows['tables.' . $operation]['blockingGate']);
 		}

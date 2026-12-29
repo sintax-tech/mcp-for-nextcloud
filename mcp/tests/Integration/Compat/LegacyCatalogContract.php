@@ -34,6 +34,12 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> LT-4 adds creating a list of rows in one table or view under the existing Tables create operation; no new grant cell. */
 	public const TABLES_TOOLS_1_8_0 = ['tables_create_rows' => 'create'];
 
+	/** @var array<string,string> TB-49b (#49) adds deleting one row and one view under the new, denied delete operation. */
+	public const TABLES_DELETE_TOOLS_1_8_0 = ['tables_delete_row' => 'delete', 'tables_delete_view' => 'delete'];
+
+	/** @var list<string> TB-49b (#49) adds this optional argument to tables_list_rows. */
+	public const TABLES_LIST_ROWS_1_8_0 = ['include_total'];
+
 	/** @var array<string,string> CT-82 (#82) adds moving a contact under the existing edit operation, which also requires create. */
 	public const CONTACTS_TOOLS_1_8_0 = ['contacts_move_contact' => 'edit'];
 
@@ -86,7 +92,7 @@ final class LegacyCatalogContract {
 		$expected['files'][] = 'delete';
 		$expected += [
 			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
-			'tables' => ['read', 'create', 'edit', 'schema', 'share'],
+			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete'],
 			'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
@@ -115,7 +121,7 @@ final class LegacyCatalogContract {
 				unset($row['grants']['files']['delete']);
 				foreach ([
 					'mail' => ['read' => false, 'read_attachments' => false, 'save_attachments' => false, 'flags' => false, 'move' => false, 'draft' => false, 'send' => false],
-					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false],
+					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false, 'delete' => false],
 					'forms' => ['read' => true, 'results' => false, 'create' => false, 'edit' => false, 'settings' => false, 'share' => false, 'link' => false],
 					'polls' => ['read' => true, 'results' => false, 'links' => false, 'create' => false, 'configure' => false, 'options' => false, 'options.remove' => false, 'share' => false, 'invite' => false],
 					'collectives' => ['read' => true, 'create' => false, 'edit' => false, 'move' => false, 'collective.create' => false, 'members' => false],

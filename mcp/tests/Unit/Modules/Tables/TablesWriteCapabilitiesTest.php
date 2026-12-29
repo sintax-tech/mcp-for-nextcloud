@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{TablesWriteCapabilities, SchemaApiShape};
+use OCA\Mcp\Modules\Tables\Integration\{DeletionApiShape, TablesWriteCapabilities, SchemaApiShape};
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +24,7 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			$probe = $this->probe($version, $major);
 			$this->assertSame($allowed, $probe->supports('tables.native_schema_api'), $version . '/' . $major);
 			$this->assertSame($allowed, $probe->supports('tables.native_sharing_api'), $version . '/' . $major);
+			$this->assertSame($allowed, $probe->supports('tables.native_deletion_api'), $version . '/' . $major);
 		}
 		$this->assertFalse($this->probe('2.3.2',35,false)->supports('tables.native_schema_api'));
 	}
@@ -37,6 +38,17 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 				$this->assertFalse($probe->supports($key), $missing[0] . '::' . $missing[1]);
 			}
 		}
+	}
+	/** @return void The deletions need each member they call, with its exact signature; a missing one is told by operation. */
+	public function testEachMemberOfTheDeletionsIsRequired(): void {
+		foreach (DeletionApiShape::MEMBERS as $missing) {
+			$probe = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry !== $missing);
+			$this->assertFalse($probe->supports('tables.native_deletion_api'), $missing[0] . '::' . $missing[1]);
+			$this->assertContains('delete', $probe->capabilityReason()['operations'], $missing[1]);
+		}
+		$probe = $this->probe('2.5.0', 35, true, static fn (array $entry): bool => $entry[0] !== 'OCA\\Tables\\Service\\RowService' || $entry[1] !== 'delete');
+		$this->assertSame([true, true, true], array_map($probe->supports(...), ['tables.native_schema_api', 'tables.native_sharing_api', 'tables.row_batch_api']));
+		$this->assertSame(['delete'], $probe->capabilityReason()['operations']);
 	}
 	/** @return void A list of rows needs its own native members on any Tables version; without them only that tool goes, with its reason. */
 	public function testTheListOfRowsClosesAloneAndSaysWhy(): void {

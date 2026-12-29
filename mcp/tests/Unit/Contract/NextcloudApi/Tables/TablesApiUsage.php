@@ -93,6 +93,16 @@ final class TablesApiUsage {
 		'OCA\\Tables\\Service\\ColumnTypes\\IColumnTypeBusiness::validateValue' => ['value', 'column', 'userId', 'tableId', 'rowId'],
 		'OCA\\Tables\\Service\\RowService::create' => ['tableId', 'viewId', 'data'],
 		'OCA\\Tables\\Service\\RowService::updateSet' => ['id', 'viewId', 'data', 'userId', 'tableId'],
+		// Deleting one row or one view (RowRemover, ViewRemover), what depends on the view (ViewDependents) and the total of
+		// tables_list_rows (RowTotal).
+		'OCA\\Tables\\Service\\RowService::getViewRowsCount' => ['view', 'userId'],
+		'OCA\\Tables\\Service\\PermissionsService::canDeleteRowsByViewId' => ['viewId', 'userId'],
+		'OCA\\Tables\\Service\\PermissionsService::canDeleteRowsByTableId' => ['tableId', 'userId'],
+		'OCA\\Tables\\Service\\PermissionsService::canManageTableById' => ['tableId', 'userId'],
+		'OCA\\Tables\\Service\\ViewService::delete' => ['id', 'userId'],
+		'OCA\\Tables\\Db\\View::jsonSerialize' => [],
+		'OCA\\Tables\\Db\\Context::getId' => [],
+		'OCA\\Tables\\Db\\Context::getName' => [],
 	];
 
 	/**
@@ -132,6 +142,7 @@ final class TablesApiUsage {
 			'fallback' => 'OCA\\Tables\\Db\\Row2Mapper::findAll',
 			'by' => \OCA\Mcp\Modules\Tables\Reading\RowReader::class,
 			'elsewhere' => [
+				'Modules/Tables/Deletion/ViewDeletionPlan.php' => 'OCA\\Tables\\Db\\View::getSort',
 				'Modules/Tables/Writing/RelationWriteGate.php' => 'OCA\\Tables\\Db\\View::getSort',
 				'Modules/Tables/Writing/RowWriteState.php' => 'OCA\\Tables\\Db\\View::getSort',
 				'Modules/Tables/Writing/ViewDefaultsGate.php' => 'OCA\\Tables\\Db\\View::getSort',

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesTestModule;
 use OCA\Mcp\Tests\Unit\Tools\AssertsReadablePlans;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\CreateRowsRig;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\DeletionRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\FakeTablesWriteApp;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesHandlers;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesScene;
@@ -20,7 +21,7 @@ use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The readability contract of the Tables module's writes: tables_create_row, tables_update_row and tables_create_rows each have a plan the
+ * The readability contract of the Tables module's writes: each write of a row, a list of rows, a row deletion and a view deletion have a plan the
  * module turns into text, from plans the module really produces, every text of them inert when hostile, and a hostile
  * column title or value typed by somebody else shown escaped in the plan built for it.
  */
@@ -38,7 +39,7 @@ final class TablesPlanRendererTest extends TestCase {
 	public function testEveryTablesWriteHasAReadablePlan(): void {
 		$module = $this->module(WriteScene::app());
 		$writes = array_values(array_column(array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::isWrite($definition)), 'name'));
-		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_keys(\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this)), 'tables_create_rows'], $writes);
+		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_keys(\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this)), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view'], $writes);
 		$this->assertEveryWriteToolHasAReadablePlan($module, self::plans($module) + \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this));
 	}
 
@@ -50,6 +51,7 @@ final class TablesPlanRendererTest extends TestCase {
 	public function testAHostileTitleAndValueStayInert(): void {
 		$app = WriteScene::app();
 		$app->withColumn(['id' => 11, 'tableId' => 1, 'title' => self::HOSTILE, 'mandatory' => true]);
+		$app->titles[1] = self::HOSTILE;
 		$module = $this->module($app);
 		foreach (self::plans($module, self::HOSTILE) as $tool => $plan) {
 			$this->assertHostileNameStaysInert($module, $tool, $plan, self::HOSTILE);
@@ -66,7 +68,7 @@ final class TablesPlanRendererTest extends TestCase {
 		$base = TablesHandlers::module($this, TablesScene::app());
 		$rows = CreateRowsRig::of($this, $app);
 		$property = static fn (string $name): object => TablesTestModule::handler($base, $name);
-		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'), ...TablesWriteWiring::handlers($this, $app, 'alice'), ...[$rows->handler, $rows->preview]);
+		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'), ...TablesWriteWiring::handlers($this, $app, 'alice'), ...[$rows->handler, $rows->preview], ...DeletionRig::of($this, $app)->services());
 	}
 
 	/**
@@ -80,6 +82,8 @@ final class TablesPlanRendererTest extends TestCase {
 		return [
 			'tables_create_row' => $module->preview('tables_create_row', ['view_id' => 41, 'cells' => [['column_id' => 11, 'value' => $value], ['column_id' => 15, 'value' => [10, 1]]]], 'alice'),
 			'tables_update_row' => $module->preview('tables_update_row', ['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 11, 'value' => $value]]], 'alice'),
+			'tables_delete_row' => $module->preview('tables_delete_row', ['table_id' => 1, 'row_id' => 5], 'alice'),
+			'tables_delete_view' => $module->preview('tables_delete_view', ['view_id' => 41], 'alice'),
 			'tables_create_rows' => $module->preview('tables_create_rows', ['table_id' => 1, 'rows' => [['cells' => [['column_id' => 11, 'value' => $value]]], ['cells' => [['column_id' => 11, 'value' => 'Delta']]]]], 'alice'),
 		];
 	}

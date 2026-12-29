@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Tables\Reading\ColumnLookup;
 use OCA\Mcp\Modules\Tables\Reading\ListRowsHandler;
 use OCA\Mcp\Modules\Tables\Reading\RowReader;
+use OCA\Mcp\Modules\Tables\Reading\RowTotal;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCP\IConfig;
 use OCP\IUser;
@@ -86,6 +87,8 @@ final class TablesRowsWiring {
 	 * @return ListRowsHandler the handler
 	 */
 	public static function handler(TestCase $test, FakeTablesApp $app, ?string $sessionUser): ListRowsHandler {
-		return new ListRowsHandler(self::reader($app, $sessionUser), TablesScene::links($test));
+		$reader = self::reader($app, $sessionUser);
+		$part = static fn (string $name): object => (fn () => $this->$name)->call($reader);
+		return new ListRowsHandler($reader, TablesScene::links($test), new RowTotal($app, $part('session'), $part('columns'), $reader));
 	}
 }

@@ -38,6 +38,14 @@ final class TablesSharedGuard {
 		if ($prepared->target->ownedByCaller || $prepared->request->confirmShared) {
 			return null;
 		}
+		return self::request($target);
+	}
+
+	/**
+	 * @param array<string, mixed> $target the target as the plan shows it
+	 * @return array{content: list<array{type:string, text:string}>} the answer that asks for the shared confirmation
+	 */
+	public static function request(array $target): array {
 		return ToolResult::json([
 			'requiresConfirmation' => true,
 			'scope' => 'shared',

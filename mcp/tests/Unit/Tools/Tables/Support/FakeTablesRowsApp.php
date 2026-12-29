@@ -123,6 +123,13 @@ final class FakeTablesRowsApp extends FakeTablesApp {
 			'OCA\\Tables\\Service\\ViewService' => $this->fakeViews(parent::resolve($class, $userId)),
 			'OCA\\Tables\\Service\\TableService' => $this->tablesWithSort(),
 			'OCA\\Tables\\Db\\Row2Mapper' => $this->fakeRowMapper(),
+			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', [
+				'find' => fn (int $id): object => parent::resolve('OCA\\Tables\\Service\\ViewService', $userId)->find($id, true, $userId),
+			], $this->journal),
+			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', [
+				'getRowsCount' => fn (int $tableId): int => count($this->rows[$tableId] ?? []),
+				'getViewRowsCount' => fn (object $view): int => count($this->rows[(int)$view->getTableId()] ?? []),
+			], $this->journal),
 			'OCA\\Tables\\Db\\ColumnMapper' => $this->columnMapperDouble(),
 			default => parent::resolve($class, $userId),
 		};

@@ -75,10 +75,10 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 			$args = ['title' => 'HTTP schema proof'];
 			$capabilities = Server::get(TablesWriteCapabilities::class);
 			if ($capabilities->profile() === null) {
-				foreach (['schema', 'share'] as $operation) {
+				foreach (['schema', 'share', 'delete'] as $operation) {
 					$policy->setGrant($uid, 'tables', $operation, true);
 				}
-				foreach (['tables.native_schema_api', 'tables.native_sharing_api'] as $key) {
+				foreach (['tables.native_schema_api', 'tables.native_sharing_api', 'tables.native_deletion_api'] as $key) {
 					self::assertFalse($capabilities->supports($key));
 				}
 				$requests = [
@@ -86,6 +86,8 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 					['tables_share_node', ['node_type' => 'table', 'node_id' => WriteCellScene::ids()['tables']['plans'],
 						'recipient' => ['type' => 'user', 'id' => WriteCellScene::READER],
 						'permissions' => ['read' => true, 'create' => false, 'update' => false, 'delete' => false, 'manage' => false]]],
+					['tables_delete_row', ['table_id' => WriteCellScene::ids()['tables']['plans'], 'row_id' => 1]],
+					['tables_delete_view', ['view_id' => 1]],
 				];
 				foreach ($requests as [$tool, $request]) {
 					$before = TablesSchemaScene::snapshot();

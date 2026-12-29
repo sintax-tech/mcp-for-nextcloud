@@ -19,7 +19,8 @@ final class TablesGuideNotes {
 	public static function notes(): array {
 		return [...TablesMessages::GUIDE_NOTES, RowsMessages::GUIDE_NOTE, RowWriteMessages::GUIDE_NOTE,
 			new ToolGuideNote(['tables_create_rows'], RowBatchMessages::GUIDE_NOTE),
-			'Tables 2.5.0 supports schema and sharing tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.',
+			new ToolGuideNote(['tables_delete_row', 'tables_delete_view'], DeletionMessages::GUIDE_NOTE),
+			'Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.',
 		];
 	}
 }

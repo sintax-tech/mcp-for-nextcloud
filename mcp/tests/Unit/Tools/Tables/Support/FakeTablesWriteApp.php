@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 
 use OCA\Mcp\Modules\Tables\Integration\TablesServices;
-use OCA\Tables\Errors\BadRequestError;
+use OCA\Tables\Errors\{BadRequestError, PermissionError};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUserManager;
@@ -28,6 +28,8 @@ require_once __DIR__ . '/../Stubs/tables_write_errors.php';
  * writing, as a listener can.
  */
 final class FakeTablesWriteApp extends TablesServices {
+	use FakeTablesDeletions;
+
 	/** The installed Tables version. */
 	public string $tablesVersion = '2.3.2';
 
@@ -51,6 +53,9 @@ final class FakeTablesWriteApp extends TablesServices {
 
 	/** @var bool RowService::getRowsCount() fails: Tables logs it and answers 0 */
 	public bool $countFails = false;
+
+	/** @var bool the counts of RowService refuse the user */
+	public bool $countDenied = false;
 
 	/** @var \Throwable|null what Row2Mapper::findAll() throws once set */
 	public ?\Throwable $rowsFail = null;
@@ -164,7 +169,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @param string $userId the user
 	 * @param string $type 'table' or 'view'
 	 * @param int $id the node
-	 * @param string ...$permissions read, create and/or update
+	 * @param string ...$permissions read, create, update, delete and/or manage
 	 * @return self this app
 	 */
 	public function grant(string $userId, string $type, int $id, string ...$permissions): self {
@@ -244,7 +249,8 @@ final class FakeTablesWriteApp extends TablesServices {
 		}
 		return match ($class) {
 			'OCA\\Tables\\Service\\PermissionsService' => $this->permissions(),
-			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', ['find' => fn (int $id): TablesDouble => $this->view($id)], $this->journal),
+			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', ['find' => fn (int $id): TablesDouble => $this->view($id),
+				'findAll' => fn (?int $tableId = null): array => array_map($this->view(...), array_keys(array_filter($this->views, static fn (array $v): bool => $v['tableId'] === $tableId)))], $this->journal),
 			'OCA\\Tables\\Db\\TableMapper' => new TablesDouble('TableMapper', ['find' => fn (int $id): TablesDouble => $this->table($id)], $this->journal),
 			'OCA\\Tables\\Db\\ColumnMapper' => new TablesDouble('ColumnMapper', [
 				'find' => fn (int $id): TablesDouble => isset($this->columns[$id]) ? $this->column($this->columns[$id]) : throw new DoesNotExistException('no column'),
@@ -255,8 +261,10 @@ final class FakeTablesWriteApp extends TablesServices {
 			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u),
 				'getColumnBusinessObject' => fn (): TablesDouble => new TablesDouble('ColumnBusiness', ['validateValue' => $this->validate(...)], $this->journal)], $this->journal),
 			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...),
-				'getRowsCount' => fn (int $tableId): int => $this->countFails ? 0 : count($this->rows[$tableId] ?? [])], $this->journal),
-			default => throw new \LogicException($class . ' must not be resolved by the row writes'),
+				'getRowsCount' => fn (int $tableId): int => $this->countDenied ? throw new PermissionError('no read access') : ($this->countFails ? 0 : count($this->rows[$tableId] ?? [])),
+				'getViewRowsCount' => fn (TablesDouble $view): int => $this->countFails ? 0 : count($this->findRows([], (int)$view->getTableId(), null, null, $view->getFilterArray() ?: null)),
+				'delete' => $this->deleteRow(...)], $this->journal),
+			default => $this->deletionService($class) ?? throw new \LogicException($class . ' must not be resolved by the row writes'),
 		};
 	}
 
@@ -296,7 +304,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @param string $userId the user
 	 * @param string $type 'table' or 'view'
 	 * @param int $id the node
-	 * @param string $permission read, create or update
+	 * @param string $permission read, create, update, delete or manage
 	 * @return bool true when held
 	 */
 	private function allows(string $userId, string $type, int $id, string $permission): bool {
@@ -318,7 +326,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			'canReadRowsByElementId' => fn (int $id, string $type, ?string $userId = null): bool => $this->allows((string)$userId, $type, $id, 'read'),
 			'canUpdateRowsByViewId' => fn (int $id, ?string $userId = null): bool => $this->allows((string)$userId, 'view', $id, 'update'),
 			'canUpdateRowsByTableId' => fn (int $id, ?string $userId = null): bool => $this->allows((string)$userId, 'table', $id, 'update'),
-		], $this->journal);
+		] + $this->deletionPermissions(), $this->journal);
 	}
 
 	/**
@@ -343,6 +351,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			'getFilterArray' => static fn (): array => $filterArray,
 			'getSortArray' => static fn (): array => $view['sort'] === null ? [] : (array)json_decode($view['sort'], true),
 			'isFederated' => static fn (): bool => $view['federated'],
+			'jsonSerialize' => static fn (): array => ['id' => $id, 'title' => 'View ' . $id, 'columns' => $view['columns'], 'filter' => $filterArray],
 		], $this->journal);
 	}
 
@@ -359,6 +368,8 @@ final class FakeTablesWriteApp extends TablesServices {
 			'getOwnership' => static fn (): string => $table['owner'],
 			'getTitle' => fn (): string => $this->titles[$id] ?? 'Table ' . $id,
 			'isFederated' => static fn (): bool => $table['federated'],
+			'getSort' => static fn (): ?string => null,
+			'getSortArray' => static fn (): array => [],
 		], $this->journal);
 	}
 

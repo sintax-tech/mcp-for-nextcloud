@@ -32,6 +32,7 @@ final class RowWriteRequest {
 	 * @param int|null $rowId the row of an update, null for a creation
 	 * @param array<int, mixed> $cells value by column id, in the order given
 	 * @param bool $confirmShared whether the user agreed to write in a table owned by somebody else
+	 * @param bool $deletes whether the row is deleted; there are no cells then
 	 * @return void
 	 */
 	public function __construct(
@@ -40,7 +41,20 @@ final class RowWriteRequest {
 		public readonly ?int $rowId,
 		public readonly array $cells,
 		public readonly bool $confirmShared,
+		public readonly bool $deletes = false,
 	) {
+	}
+
+	/**
+	 * Reads the arguments of tables_delete_row.
+	 *
+	 * @param array<string, mixed> $arguments validated arguments
+	 * @return self the row to delete, without cells
+	 * @throws ArgumentValidationException for both or neither target
+	 */
+	public static function deletion(array $arguments): self {
+		[$type, $id] = self::targetOf($arguments);
+		return new self($type, $id, (int)$arguments['row_id'], [], ($arguments['confirm_shared'] ?? false) === true, true);
 	}
 
 	/**
@@ -52,11 +66,7 @@ final class RowWriteRequest {
 	 * @throws ArgumentValidationException for both or neither target, or a malformed cell list
 	 */
 	public static function of(array $arguments, bool $update): self {
-		$tableId = isset($arguments['table_id']) ? (int)$arguments['table_id'] : null;
-		$viewId = isset($arguments['view_id']) ? (int)$arguments['view_id'] : null;
-		if (($tableId === null) === ($viewId === null)) {
-			throw new ArgumentValidationException('Invalid arguments', '', TablesMessages::oneOfTableOrView());
-		}
+		[$type, $id] = self::targetOf($arguments);
 		$items = $arguments['cells'] ?? null;
 		if (!is_array($items) || !array_is_list($items) || $items === [] || count($items) > self::MAX_CELLS) {
 			throw self::invalid('cells');
@@ -74,8 +84,20 @@ final class RowWriteRequest {
 			}
 			$cells[$columnId] = $item['value'];
 		}
-		return new self($viewId !== null ? 'view' : 'table', (int)($viewId ?? $tableId), $update ? (int)$arguments['row_id'] : null, $cells,
+		return new self($type, $id, $update ? (int)$arguments['row_id'] : null, $cells,
 			($arguments['confirm_shared'] ?? false) === true);
+	}
+
+	/**
+	 * @param array<string, mixed> $arguments validated arguments
+	 * @return array{string, int} 'table' or 'view', and its id
+	 * @throws ArgumentValidationException for both or neither
+	 */
+	private static function targetOf(array $arguments): array {
+		if (isset($arguments['table_id']) === isset($arguments['view_id'])) {
+			throw new ArgumentValidationException('Invalid arguments', '', TablesMessages::oneOfTableOrView());
+		}
+		return isset($arguments['view_id']) ? ['view', (int)$arguments['view_id']] : ['table', (int)$arguments['table_id']];
 	}
 
 	/**

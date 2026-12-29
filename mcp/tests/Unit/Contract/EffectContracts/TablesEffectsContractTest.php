@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\CreateRowsRig;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\DeletionRig;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesTestModule;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
@@ -55,7 +56,7 @@ final class TablesEffectsContractTest extends TestCase {
 		$this->app = WriteScene::app();
 		$this->gate = new EffectsGate($this);
 		$probe = $this->createStub(CapabilityProbe::class);
-		$probe->method('keys')->willReturn(['tables.row_batch_api']);
+		$probe->method('keys')->willReturn(['tables.row_batch_api', 'tables.native_deletion_api']);
 		$probe->method('supports')->willReturn(true);
 		$this->gate->serve(fn (): array => [$this->module()], static fn (): CapabilityRegistry => new CapabilityRegistry([$probe], new NullLogger()));
 	}
@@ -71,8 +72,9 @@ final class TablesEffectsContractTest extends TestCase {
 		$property = static fn (string $name): object => TablesTestModule::handler($base, $name);
 		$flow = $this->flow();
 		$rows = new CreateRowsRig($this, $flow, $this->app, new PlanState($this->gate->config()));
+		$deletions = new DeletionRig($this, $flow, $this->app, new PlanState($this->gate->config()), EffectsGate::USER);
 		return TablesTestModule::make($property('tables'), $property('views'), $property('columns'), $property('rows'),
-			new CreateRowHandler($flow), new UpdateRowHandler($flow), $rows->handler, $rows->preview);
+			new CreateRowHandler($flow), new UpdateRowHandler($flow), $rows->handler, $rows->preview, ...$deletions->services());
 	}
 
 	/**
@@ -144,6 +146,31 @@ final class TablesEffectsContractTest extends TestCase {
 			$this->assertGreaterThan(0, $batch[$group]);
 			$this->assertSame($before['creates'] + 1 + $batch['uncertain'], $this->state()['creates'], 'nothing is retried');
 		}
+	}
+
+	/** @return void tables_delete_row in an owned table: the row and nothing else goes, once, and only as the plan showed it */
+	public function testDeletingARow(): void {
+		// Once row 5 is gone, the refusal steps ask for row 6.
+		$flow = (new CriticalFlow('delete-row', 'tables_delete_row', 'tables', 'delete', fn (): array => ['table_id' => WriteScene::TABLE, 'row_id' => $this->app->rowIds(WriteScene::TABLE)[0]],
+			fn (): array => $this->state() + ['deletes' => count($this->app->callsOf('RowService', 'delete'))]))
+			->changing(function (): void {
+				$this->app->withRow(WriteScene::TABLE, 5, [11 => 'Changed by somebody else', 14 => 'ok'], '2026-10-03 10:00:00');
+			})
+			->withoutVisibility('Tables rows live in the Tables database, not in Files: no system tag or excluded folder can hide a table from MCP');
+		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
+	}
+
+	/** @return void tables_delete_view of an owned table: the view goes and its rows stay */
+	public function testDeletingAView(): void {
+		require_once __DIR__ . '/../../Tools/Tables/Stubs/tables_application.php';
+		$this->app->withView(42, WriteScene::TABLE, [11])->sharing('view', WriteScene::VIEW, 'user', 'bob', 'read');
+		$flow = (new CriticalFlow('delete-view', 'tables_delete_view', 'tables', 'delete', fn (): array => ['view_id' => $this->app->hasView(WriteScene::VIEW) ? WriteScene::VIEW : 42],
+			fn (): array => $this->state() + ['views' => array_values(array_filter([WriteScene::VIEW, 42], $this->app->hasView(...))), 'deletes' => count($this->app->callsOf('ViewService', 'delete'))]))
+			->changing(function (): void {
+				$this->app->sharing('view', WriteScene::VIEW, 'user', 'frank', 'read');
+			})
+			->withoutVisibility('Tables views live in the Tables database, not in Files: no system tag or excluded folder can hide a view from MCP');
+		(new FlowRunner($this, $this->gate, 'tables'))->run($flow);
 	}
 
 	/** @return array{rows: array<int, array<int, mixed>>, creates: int} the stored rows of the table and the RowService creations */

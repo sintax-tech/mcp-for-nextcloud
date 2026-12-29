@@ -452,7 +452,7 @@ final class FakeTablesWriteApp extends TablesServices {
 		$memory = $this->rows[$tableId][$id];
 		foreach ($data as $cell) {
 			$column = $this->columns[(int)$cell['columnId']];
-			$memory['data'][(int)$cell['columnId']] = $this->parse($column, $cell['value']);
+			$memory['data'][(int)$cell['columnId']] = $this->sink === 'alter' ? 'altered' : $this->parse($column, $cell['value']);
 			$this->rows[$tableId][$id]['data'][(int)$cell['columnId']] = $this->store($column, $memory['data'][(int)$cell['columnId']]);
 		}
 		$this->rows[$tableId][$id]['lastEditAt'] = $memory['lastEditAt'] = '2026-10-26 12:00:00';

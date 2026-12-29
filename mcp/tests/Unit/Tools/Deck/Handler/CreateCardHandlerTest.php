@@ -76,6 +76,7 @@ final class CreateCardHandlerTest extends TestCase {
 			['The card was created, but one or more assignees could not be assigned. Read the card before retrying assignment in Deck.'],
 			$payload['warnings'],
 		);
+		self::assertTrue($payload['partial']);
 		self::assertArrayNotHasKey('isError', $result);
 		self::assertStringNotContainsString('secret', json_encode($result));
 	}
@@ -91,6 +92,7 @@ final class CreateCardHandlerTest extends TestCase {
 		$payload = $this->payload($handler->handle(['stackId' => 10, 'title' => 'New', 'assignees' => ['pedro']], 'alice'));
 		self::assertSame('pedro', $payload['assignedUsers'][0]['uid']);
 		self::assertArrayNotHasKey('warnings', $payload);
+		self::assertArrayNotHasKey('partial', $payload);
 	}
 
 	/** Only the accounts the validator returned are assigned, whatever the client asked for. */

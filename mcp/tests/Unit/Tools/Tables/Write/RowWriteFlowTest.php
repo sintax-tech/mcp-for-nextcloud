@@ -312,6 +312,17 @@ final class RowWriteFlowTest extends TestCase {
 		}
 	}
 
+	/** @return void a value Tables kept differently is said in a field, not only in a note */
+	public function testAValueStoredDifferentlyIsNotACompleteWrite(): void {
+		$app = WriteScene::app();
+		$update = ['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 11, 'value' => 'Some text']]];
+		$plan = $this->preview($app, 'alice', self::UPDATE, $update);
+		$app->sink = 'alter';
+		$answer = $this->confirm($app, 'alice', self::UPDATE, $update, $plan);
+		$this->assertSame(['stored_differs', 'altered'], [$answer['outcome'], $answer['cells'][0]['returned']]);
+		$this->assertContains(RowWriteMessages::differs(), $answer['notes']);
+	}
+
 	/**
 	 * The fake stores what the pinned mappers store and answers what RowService held in memory: a null number reaching the
 	 * sink before 2.3.2 would come back as null while 0 is stored, which is why it is refused before.

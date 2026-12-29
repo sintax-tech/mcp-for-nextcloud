@@ -47,7 +47,7 @@ final class FileJoinAnswers {
 	 * @param FileTarget $file the file
 	 * @param string $token the room, read back with the actor in it
 	 * @param bool $closed whether the session the join opened was closed
-	 * @return array<string, mixed> the joined outcome, with the token
+	 * @return array<string, mixed> the joined outcome, with the token; partial while the session stays open
 	 */
 	public static function joined(FileTarget $file, string $token, bool $closed): array {
 		$result = [
@@ -56,7 +56,7 @@ final class FileJoinAnswers {
 			'conversation' => ['token' => $token, 'participant' => true],
 			'session' => $closed ? 'closed' : 'open',
 		];
-		return $closed ? $result : $result + ['message' => FileJoinMessages::sessionOpen()];
+		return $closed ? $result : $result + ['partial' => true, 'message' => FileJoinMessages::sessionOpen()];
 	}
 
 	/**

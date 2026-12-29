@@ -153,6 +153,7 @@ final class JoinFileConversationTest extends TestCase {
 
 		$this->assertSame('joined', $content['status']);
 		$this->assertSame('open', $content['session']);
+		$this->assertTrue($content['partial']);
 		$this->assertStringContainsString('session', $content['message']);
 		$this->assertSame([...self::CHECKS, ...self::EFFECT], $this->world->talkCalls());
 		$this->assertCount(1, $this->world->warnings);

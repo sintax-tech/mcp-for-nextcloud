@@ -195,6 +195,7 @@ final class CreateBoardHandlerTest extends TestCase {
 		self::assertArrayNotHasKey('isError', $result);
 		$payload = $this->payload($result);
 		self::assertTrue($payload['complete']);
+		self::assertTrue($payload['partial']);
 		self::assertSame([50], array_column($payload['created']['stacks'][0]['cards'], 'id'));
 		self::assertCount(1, $payload['warnings']);
 		self::assertStringContainsString('Briefing', $payload['warnings'][0]);

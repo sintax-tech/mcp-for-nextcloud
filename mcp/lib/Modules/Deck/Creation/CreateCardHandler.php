@@ -136,13 +136,15 @@ final class CreateCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			if ($assignmentFailed) {
 				$warnings[] = Translator::t('The card was created, but one or more assignees could not be assigned. Read the card before retrying assignment in Deck.');
 			}
+			$partial = $assignmentFailed;
 			$labels = [];
 			if ($labelPlan !== null) {
 				$written = (new CardLabelWriter($this->gateway, $this->logger, $this->mayCreateLabels))->apply($userId, $stackId, (int)$card->getId(), $labelPlan);
+				$partial = $partial || !$written['complete'];
 				$labels = ['labels' => $written['labels']] + ($written['created'] === [] ? [] : ['labelsCreated' => $written['created']]);
 				$warnings = [...$warnings, ...$written['warnings']];
 			}
-			return $this->formatter->card($card) + $labels + ($warnings === [] ? [] : ['warnings' => $warnings]);
+			return $this->formatter->card($card) + $labels + ($partial ? ['partial' => true] : []) + ($warnings === [] ? [] : ['warnings' => $warnings]);
 		});
 	}
 

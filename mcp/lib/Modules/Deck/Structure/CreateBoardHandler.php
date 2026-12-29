@@ -213,8 +213,10 @@ final class CreateBoardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			$stacks[] = ['id' => (int)$stack->getId(), 'title' => $wanted['title']] + ($probableStack ? ['confirmed' => 'probable'] : []) + ['cards' => $cards];
 		}
 		// All cards first: a retried assignment must never come before another card's direct one (issue #26).
+		$unassigned = false;
 		foreach (\OCA\Mcp\Modules\Deck\AssigneePasses::run($writes) as $index => $outcome) {
 			if ($outcome instanceof \Throwable) {
+				$unassigned = true;
 				// The card exists: never turn this into something that invites a second attempt.
 				$this->logger->warning('MCP Deck assignment failed after creation ({exception})', ['exception' => $outcome::class]);
 				$warnings[] = Translator::t('The card \'%s\' was created, but an assignee could not be assigned. Read the card before retrying in Deck.', [$writeTitles[$index]]);
@@ -230,7 +232,7 @@ final class CreateBoardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			'complete' => $failed === [] && $unconfirmed === 0 && $probables === 0,
 			'summary' => ($unconfirmed === 0 && $probables === 0) || $probableBoard ? $summary
 				: Translator::t('%s Some items could not be confirmed; see \'warnings\' before retrying.', [$summary]),
-		];
+		] + ($unassigned ? ['partial' => true] : []);
 	}
 
 	/**

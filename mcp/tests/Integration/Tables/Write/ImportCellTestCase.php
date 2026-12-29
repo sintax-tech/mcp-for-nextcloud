@@ -146,4 +146,12 @@ abstract class ImportCellTestCase extends ExclusionTestCase {
 		$this->assertSame(200, $response['status'], "$method $path: {$response['body']}");
 		return json_decode($response['body'], true, 512, JSON_THROW_ON_ERROR);
 	}
+
+	/** @param string $method HTTP method @param string $path path within the second API of Tables @param array<string, mixed> $body JSON body @return array<string|int, mixed> its data */
+	protected function ocs(string $method, string $path, array $body = []): array {
+		$response = Http::request($method, Http::BASE . '/ocs/v2.php/apps/tables/api/2' . $path, ['Authorization: ' . $this->login(self::OWNER)->authorization(),
+			'Content-Type: application/json', 'Accept: application/json', 'OCS-APIRequest: true'], json_encode($body, JSON_THROW_ON_ERROR));
+		$this->assertSame(200, $response['status'], "$method $path: {$response['body']}");
+		return json_decode($response['body'], true, 512, JSON_THROW_ON_ERROR)['ocs']['data'];
+	}
 }

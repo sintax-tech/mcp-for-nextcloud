@@ -32,6 +32,15 @@ final class SheetReader {
 	private const READERS = ['csv' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv', 'xlsx' => 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx'];
 	/** Bytes the code of the library itself needs. */
 	private const LIBRARY = 16 * 1024 * 1024;
+	/**
+	 * How much more than its own text a CSV weighs while the library reads it. In UTF-16 it holds the file, the text it makes of
+	 * it, which is up to half as long again, the stream it reads that from, and a line and its cells, which can be all of it.
+	 */
+	private const CSV_COPIES = 4;
+	/** Bytes the library needs for each byte of a line while it looks for the delimiter: it makes a list of its characters. */
+	private const CSV_LINE = 48;
+	/** Bytes the library may read again for line breaks within quotes, which takes it about a second. */
+	private const CSV_AGAIN = 1_000_000_000;
 	/** Columns of a sheet, and what may separate the ones of a CSV. */
 	private const MAX_COLUMNS = 16_384;
 	private const DELIMITERS = [',', ';', "\t", '|'];
@@ -48,6 +57,19 @@ final class SheetReader {
 	}
 
 	/**
+	 * What is known before a byte is read: whether the memory is enough to find out what the file is. Call it before the file is
+	 * loaded, since a process without room for that ends without an answer.
+	 *
+	 * @param string $name file name, with its extension
+	 * @param int $bytes size of the file
+	 * @return void
+	 * @throws ToolFailure when it is not
+	 */
+	public function assertRoom(string $name, int $bytes): void {
+		$this->memory->assertRoom(0, 0, $bytes * (self::extension($name) === 'csv' ? self::CSV_COPIES : 1), self::LIBRARY);
+	}
+
+	/**
 	 * @param string $name file name, with its extension
 	 * @param string $content bytes of the file
 	 * @return SheetData the sheet that was open when the file was saved, which is the one Tables imports
@@ -61,8 +83,14 @@ final class SheetReader {
 		if (strlen($content) > self::MAX_BYTES) {
 			throw new ToolFailure(ImportRefusals::tooLarge());
 		}
+		$this->assertRoom($name, strlen($content));
 		if ($extension === 'csv') {
 			self::assertText($content);
+			[$line, $again] = CsvText::effort($content);
+			$this->memory->assertRoom(0, 0, strlen($content) * self::CSV_COPIES, self::LIBRARY + $line * self::CSV_LINE);
+			if ($again > self::CSV_AGAIN) {
+				throw new ToolFailure(ImportRefusals::unreadable());
+			}
 		}
 		$path = $this->temp->getTemporaryFile('.' . $extension);
 		if ($path === false) {
@@ -85,6 +113,9 @@ final class SheetReader {
 	/** @param string $path temporary copy @param string $extension its accepted extension @param string $content its bytes @return SheetData the sheet */
 	private function open(string $path, string $extension, string $content): SheetData {
 		$archive = $extension === 'xlsx' ? SheetArchive::check($path, $this->memory) : null;
+		if ($archive !== null) {
+			$this->memory->assertRoom($archive->cells, $archive->nodes, $archive->bytes, self::LIBRARY);
+		}
 		$reader = (self::FACTORY)::createReaderForFile($path);
 		if (!is_a($reader, self::READERS[$extension])) {
 			throw new ToolFailure(ImportRefusals::unreadable());
@@ -96,7 +127,7 @@ final class SheetReader {
 		if ($cells > SheetArchive::MAX_CELLS) {
 			throw new ToolFailure(ImportRefusals::tooManyCells());
 		}
-		$this->memory->assertRoom(max($cells, $archive->cells ?? 0), $archive->nodes ?? 0, $archive->bytes ?? strlen($content), self::LIBRARY);
+		$this->memory->assertRoom(max($cells, $archive->cells ?? 0), $archive->nodes ?? 0, $archive->bytes ?? self::CSV_COPIES * strlen($content), self::LIBRARY);
 		$book = $reader->load($path);
 		try {
 			$sheet = $book->getActiveSheet();

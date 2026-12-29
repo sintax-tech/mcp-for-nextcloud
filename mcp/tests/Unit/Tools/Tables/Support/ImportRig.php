@@ -53,6 +53,12 @@ final class ImportRig implements AttachmentFiles {
 	public ?string $etag = null;
 	/** @var Closure(): void|null runs whenever the metadata of a file is read */
 	public ?Closure $onInspect = null;
+	/** @var array<string, int> ids of files by path, 70 for the others */
+	public array $fileIds = [];
+	/** @var Closure(): void|null runs once an import was counted in the preferences */
+	public ?Closure $onCount = null;
+	/** Times the bytes of a file were read. */
+	public int $reads = 0;
 	public readonly ImportFileHandler $handler;
 	public readonly ImportFilePreview $preview;
 
@@ -76,6 +82,7 @@ final class ImportRig implements AttachmentFiles {
 			return match ($name) {
 				'import' => $this->serviceMissing ? throw new \RuntimeException('no such service') : $app->importer(),
 				'viewMapper' => $app->native('OCA\\Tables\\Db\\ViewMapper', $uid),
+				'contextMapper' => $app->native('OCA\\Tables\\Db\\ContextMapper', $uid),
 				'shares' => $app->native('OCA\\Tables\\Service\\ShareService', $uid),
 				'contextNodeMapper' => $app->native('OCA\\Tables\\Db\\ContextNodeRelationMapper', $uid),
 			};
@@ -98,7 +105,15 @@ final class ImportRig implements AttachmentFiles {
 		});
 		$reader = new RowBatchReader($app);
 		$columns = new RowWriteColumns($app);
-		$runs = new ImportRuns($this->config);
+		$preferences = $stub(IConfig::class);
+		$preferences->method('getUserValue')->willReturnCallback($this->config->getUserValue(...));
+		$preferences->method('setUserValue')->willReturnCallback(function (string $uid, string $appId, string $key, string $value): void {
+			$this->config->setUserValue($uid, $appId, $key, $value);
+			if ($this->onCount !== null) {
+				($this->onCount)();
+			}
+		});
+		$runs = new ImportRuns($preferences);
 		$plans = new ImportPlan($this, new SheetReader(new TemporaryFiles(), new SheetMemory(1 << 31, fn (): int => (1 << 31) - $this->memory)), new ImportTargets($session, $columns, $reader, new NodeAudience($services), $runs, $services),
 			new RelationWriteGate($app), new ImportValues($app), TablesScene::links($test), $states);
 		$factory = $stub(IAppDataFactory::class);
@@ -161,12 +176,13 @@ final class ImportRig implements AttachmentFiles {
 		}
 		return array_map(function (string $path): array {
 			$content = $this->files[$path] ?? throw new ToolFailure(CommonMessages::notFound());
-			return ['path' => $path, 'name' => basename($path), 'fileId' => 70, 'etag' => $this->etag ?? md5($content), 'size' => strlen($content), 'mime' => 'text/csv'];
+			return ['path' => $path, 'name' => basename($path), 'fileId' => $this->fileIds[$path] ?? 70, 'etag' => $this->etag ?? md5($content), 'size' => strlen($content), 'mime' => 'text/csv'];
 		}, $paths);
 	}
 
 	/** {@inheritDoc} */
 	public function contents(string $userId, array $snapshots, int $limit): array {
+		$this->reads++;
 		return array_map(fn (array $snapshot): string => $this->files[$snapshot['path']], $snapshots);
 	}
 }

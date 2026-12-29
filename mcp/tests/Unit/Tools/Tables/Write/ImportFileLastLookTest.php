@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
 use OCA\Mcp\Mcp\Batch\BatchMessages;
-use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals};
+use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals, RowBatchMessages};
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\{FakeTablesWriteApp, ImportCalls, ImportRig, WriteScene};
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -50,6 +50,47 @@ final class ImportFileLastLookTest extends TestCase {
 		$this->assertSame([5, 6], $this->app->rowIds(1));
 	}
 
+	/** @return void storing that the approval is used can take time too, and everything is looked at after it */
+	public function testNothingIsLeftToWaitForAfterTheLastLook(): void {
+		foreach ([
+			BatchMessages::nothingInTime() => static fn (ImportRig $rig) => $rig->now += 60.0,
+			CommonMessages::notFound() => static fn (ImportRig $rig) => $rig->files = [],
+			RowBatchMessages::accessChanged() => static fn (ImportRig $rig) => $rig->admits = false,
+		] as $message => $change) {
+			$rig = $this->rig(self::CSV);
+			$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
+			$rig->onCount = static function () use ($rig, $change): void {
+				$rig->onCount = null;
+				$change($rig);
+			};
+			$this->assertSame($message, $this->refusal(fn () => $rig->handler->handle(self::confirmed($plan), 'alice')));
+			$this->assertSame([[], [], []], [$this->app->callsOf('ImportService', 'importV2'), $rig->data->files, $rig->held]);
+			$rig->files = [self::FILE => self::CSV];
+			$this->assertSame($plan['plan_state'], $rig->preview->preview(self::ARGUMENTS, 'alice')['plan_state'], 'the approval is still good');
+		}
+		$this->assertSame([5, 6], $this->app->rowIds(1));
+	}
+
+	/** @return iterable<string, array{\Closure(ImportRig): mixed}> what is under the path once the copy was made */
+	public static function substitutes(): iterable {
+		yield 'another file with the same bytes' => [static fn (ImportRig $rig) => $rig->fileIds = [self::FILE => 71]];
+		yield 'another file' => [static fn (ImportRig $rig) => [$rig->fileIds, $rig->files] = [[self::FILE => 71], [self::FILE => "Title,Amount\nOther,1\n"]]];
+		yield 'the same file with other bytes of the same size' => [static fn (ImportRig $rig) => $rig->files = [self::FILE => strtr(self::CSV, ['25' => '26'])]];
+	}
+
+	/** @param \Closure(ImportRig): mixed $change exchange @return void the right to read one file says nothing about another one in its place */
+	#[DataProvider('substitutes')]
+	public function testAnotherFileUnderThePathPlansAgain(\Closure $change): void {
+		$rig = $this->rig(self::CSV);
+		$rig->etag = 'same';
+		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
+		$rig->beforeImport = static fn () => $change($rig);
+		$new = $this->assertChanged(fn () => $rig->handler->handle(self::confirmed($plan), 'alice'), 'the file was exchanged');
+		$this->assertSame(ImportMessages::changed(), $new['warnings'][0]['message']);
+		$this->assertSame($new['plan_state'], $rig->preview->preview(self::ARGUMENTS, 'alice')['plan_state'], 'the new plan can be confirmed');
+		$this->assertSame([[], [], [5, 6]], [$this->app->callsOf('ImportService', 'importV2'), $rig->data->files, $this->app->rowIds(1)]);
+	}
+
 	/** @return iterable<string, array{bool, \Closure(FakeTablesWriteApp): mixed}> whether the table is shared before, and what changes while Tables adds the rows */
 	public static function audiences(): iterable {
 		yield 'the first share' => [false, static fn (FakeTablesWriteApp $app) => $app->sharing('table', 1, 'group', 'staff', 'read')];
@@ -71,6 +112,26 @@ final class ImportFileLastLookTest extends TestCase {
 		$this->assertSame([self::ALL_UNCERTAIN, 2, ImportMessages::audienceChanged()], [$receipt['batch'], $receipt['rowsCounted'], $receipt['notes'][0]]);
 		$this->assertNotContains(ImportMessages::linesUnknown(), $receipt['notes']);
 		$this->assertStringEndsWith(ImportMessages::recovery(), $receipt['message']);
+	}
+
+	/** @return void one more member of an application that already had the table is another audience, in a table of somebody else too */
+	public function testANewMemberOfAnApplicationIsAnotherAudience(): void {
+		foreach (['alice', 'carol'] as $user) {
+			$this->app = WriteScene::app('2.5.0')->withApplication(3, 'Desk', ['bob'], [], [1]);
+			$rig = ImportRig::of($this, $this->app, $user);
+			$rig->files = [self::FILE => self::CSV];
+			$confirm = static fn (array $plan): array => self::json($rig->handler->handle(self::confirmed($plan) + ['confirm_shared' => true], $user));
+			$this->app->beforeLine = fn (int $line) => $line === 3 ? $this->app->withApplication(3, 'Desk', ['bob', 'dave'], [], [1]) : null;
+			$receipt = $confirm($rig->preview->preview(self::ARGUMENTS, $user));
+			$this->assertSame([self::ALL_UNCERTAIN, ImportMessages::audienceChanged()], [$receipt['batch'], $receipt['notes'][0]], $user);
+
+			$plan = $rig->preview->preview(self::ARGUMENTS, $user);
+			$this->app->beforeLine = null;
+			$rig->beforeImport = fn () => $this->app->withApplication(3, 'Desk', ['bob'], [], [1]);
+			$this->assertChanged(static fn () => $confirm($plan), 'a member left');
+			$rig->beforeImport = null;
+			$this->assertSame(2, $confirm($rig->preview->preview(self::ARGUMENTS, $user))['batch']['applied'], 'nobody came or left');
+		}
 	}
 
 	/** @return void one more person with a share between the plan and the call is another plan, although the table was shared before */
@@ -99,6 +160,36 @@ final class ImportFileLastLookTest extends TestCase {
 		$this->assertSame(['OCA\\Tables\\Event\\RowAddedEvent' => []], $rig->listeners, 'nothing listens afterwards');
 	}
 
+	/** @return void a row another app adds in the same process, while Tables tells it about the first one, does not stand for a line Tables refused */
+	public function testARowOfAnotherActionInTheSameProcessIsNotApplied(): void {
+		$rig = $this->rig(self::CSV);
+		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
+		$told = $this->app->rowAdded;
+		$this->app->rowAdded = function (int $tableId, int $id) use ($told): void {
+			$told($tableId, $id);
+			$this->app->withRow(1, 5000, [11 => 'Delta', 12 => 30.0], createdBy: 'alice');
+			$told(1, 5000);
+			$this->app->sink = 'refuse';
+		};
+		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
+		$this->assertSame([self::ALL_UNCERTAIN, 1], [$receipt['batch'], $receipt['rowsCounted']]);
+		$this->assertContains(ImportMessages::linesUnknown(), $receipt['notes']);
+	}
+
+	/** @return void rows announced for another table, of somebody else or from before the plan are left aside, and the lines are still known */
+	public function testAnnouncedRowsThatCannotBeOfTheImportAreLeftAside(): void {
+		$rig = $this->rig(self::CSV);
+		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
+		$told = $this->app->rowAdded;
+		$this->app->beforeLine = function (int $line) use ($told): void {
+			$this->app->withRow(1, 1000 * $line, [11 => 'Gamma', 12 => 25.0], createdBy: 'carol');
+			$told(1, 1000 * $line);
+			$told(2, 9000 + $line);
+			$told(1, 6);
+		};
+		$this->assertSame(['total' => 2, 'applied' => 2, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 0], self::json($rig->handler->handle(self::confirmed($plan), 'alice'))['batch']);
+	}
+
 	/** @return void more rows than lines cannot be told apart, so none is called applied */
 	public function testMoreRowsThanLinesAreUncertain(): void {
 		$rig = $this->rig(self::CSV);
@@ -110,7 +201,7 @@ final class ImportFileLastLookTest extends TestCase {
 		};
 		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
 		$this->assertSame(self::ALL_UNCERTAIN, $receipt['batch']);
-		$this->assertContains(ImportMessages::notReadBack(), $receipt['notes']);
+		$this->assertContains(ImportMessages::linesUnknown(), $receipt['notes']);
 	}
 
 	/** @return void a line with a value in an ignored column counts toward the limit, and a line without any does not */
@@ -134,9 +225,10 @@ final class ImportFileLastLookTest extends TestCase {
 	public function testASheetTheMemoryIsTooSmallForIsRefused(): void {
 		$rig = $this->rig(self::CSV);
 		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
-		$rig->memory = 4_096;
+		$rig->memory = 3 * 1024 * 1024;
+		$rig->reads = 0;
 		$this->assertSame(ImportRefusals::memory(), $this->refusal(fn () => $rig->preview->preview(self::ARGUMENTS, 'alice')));
 		$this->assertSame(ImportRefusals::memory(), $this->refusal(fn () => $rig->handler->handle(self::confirmed($plan), 'alice')));
-		$this->assertSame([[], [5, 6]], [$this->app->callsOf('ImportService', 'importV2'), $this->app->rowIds(1)]);
+		$this->assertSame([0, [], [5, 6]], [$rig->reads, $this->app->callsOf('ImportService', 'importV2'), $this->app->rowIds(1)], 'not even the bytes were read');
 	}
 }

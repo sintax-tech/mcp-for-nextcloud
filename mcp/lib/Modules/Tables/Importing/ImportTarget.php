@@ -18,13 +18,13 @@ final readonly class ImportTarget {
 	 * @param int $newest id of its newest row, 0 without rows
 	 * @param int $run imports of this user into the table so far
 	 * @param array{shared:bool, complete:bool} $audience whether others may have it
-	 * @param string $recipients digest of who has an own table, empty for the table of somebody else, whose shares the user may not read
+	 * @param string $recipients digest of who has it, empty when that could not be read
 	 * @param string $version installed version of Tables
 	 */
 	public function __construct(public RowWriteTarget $table, public string $title, public int $total, public int $newest, public int $run, public array $audience, public string $recipients, public string $version) {
 	}
 
-	/** @param self $before the table at an earlier moment @return bool whether the same people have it, as far as the user may know */
+	/** @param self $before the table at an earlier moment @return bool whether the same people have it */
 	public function sameAudience(self $before): bool {
 		return [$this->table->ownedByCaller, $this->audience, $this->recipients] === [$before->table->ownedByCaller, $before->audience, $before->recipients];
 	}

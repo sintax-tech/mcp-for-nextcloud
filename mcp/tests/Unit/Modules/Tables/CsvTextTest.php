@@ -29,4 +29,12 @@ final class CsvTextTest extends TestCase {
 	public function testLines(string $content, string $delimiter, array $lines): void {
 		$this->assertSame($lines, CsvText::lines($content, $delimiter));
 	}
+
+	/** @return void The library drops what is in quotes and joins the lines of an open quote, which it reads again with each line. */
+	public function testTheEffortOfTheLibraryIsKnown(): void {
+		foreach (['' => [0, 0], "ab\nabcd\nabc" => [5, 0], "a\r\nb" => [3, 0], "ab\"long text\"cd\nx" => [6, 0], "ab\"\"cd" => [6, 0], "aaa\"\n\"bbb\"\n\"ccc\nx" => [12, 14], "a\\\"b\nccccc" => [6, 0], "abc\"d\n" => [4, 6],
+			"\xFF\xFEa\0\n\0b\0" => [8, 0], "\xFE\xFF\x4E\x2D" => [4, 0], "\0\0\xFE\xFF\0\0\0a" => [8, 0]] as $content => $effort) {
+			self::assertSame($effort, CsvText::effort((string)$content), json_encode((string)$content, JSON_INVALID_UTF8_SUBSTITUTE));
+		}
+	}
 }

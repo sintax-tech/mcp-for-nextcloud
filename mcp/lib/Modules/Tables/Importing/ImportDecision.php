@@ -12,12 +12,13 @@ final readonly class ImportDecision {
 	/**
 	 * @param int $tableId table that gets the rows
 	 * @param string $extension extension of the file
+	 * @param array<string, mixed> $source what Files said about the file, its id included
 	 * @param string $content bytes the plan was made from, the only ones Tables may get
 	 * @param ImportTarget $target the table as the plan found it
 	 * @param array<int, array<string, mixed>> $config where each column of the file goes
 	 * @param ImportRows $rows what Tables is expected to make of each line
 	 * @param array<string, mixed> $plan the signed plan
 	 */
-	public function __construct(public int $tableId, public string $extension, public string $content, public ImportTarget $target, public array $config, public ImportRows $rows, public array $plan) {
+	public function __construct(public int $tableId, public string $extension, public array $source, public string $content, public ImportTarget $target, public array $config, public ImportRows $rows, public array $plan) {
 	}
 }

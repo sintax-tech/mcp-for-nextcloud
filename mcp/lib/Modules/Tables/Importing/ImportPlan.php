@@ -56,6 +56,7 @@ final class ImportPlan {
 		if ($source['size'] > SheetReader::MAX_BYTES) {
 			throw new ToolFailure(ImportRefusals::tooLarge());
 		}
+		$this->sheets->assertRoom($source['name'], $source['size']);
 		[$content] = $this->files->contents($userId, [$source], SheetReader::MAX_BYTES);
 		$sheet = $this->sheets->read($source['name'], $content);
 		$columns = ImportColumns::of($sheet, $table, $this->relations, $userId);
@@ -64,7 +65,7 @@ final class ImportPlan {
 		$state = $this->states->of(self::TOOL, $userId, ['source' => $source, 'sha256' => $hash, 'sheet' => $sheet->title, 'table' => $target->state(),
 			'config' => $columns->config, 'added' => $rows->added, 'skipped' => $rows->skipped, 'changed' => $rows->changed, 'emptied' => $rows->emptied, 'blank' => $rows->blank]);
 		$warnings = self::warnings($rows);
-		return new ImportDecision($tableId, SheetReader::extension($source['name']), $content, $target, $columns->config, $rows, [
+		return new ImportDecision($tableId, SheetReader::extension($source['name']), $source, $content, $target, $columns->config, $rows, [
 			'action' => self::TOOL,
 			'target' => ['tableId' => $tableId, 'url' => $this->links->table($tableId), 'title' => TablesText::display($target->title)],
 			'file' => ['path' => $path, 'size' => $source['size'], 'etag' => $source['etag'], 'sha256' => $hash] + ($sheet->title === '' ? [] : ['sheet' => TablesText::display($sheet->title)]),
@@ -84,26 +85,29 @@ final class ImportPlan {
 	}
 
 	/**
-	 * The last look at the table, right before the rows enter.
+	 * The last look at the table, right before the rows enter and once this import was counted.
 	 *
 	 * @param ImportDecision $decision approved import
 	 * @param string $userId authenticated user UID
 	 * @return bool whether the table, its columns, its rows and who else has it are still the ones of the plan
 	 */
-	public function isCurrent(ImportDecision $decision, string $userId): bool {
-		return $this->targets->read($decision->tableId, $userId)->state() === $decision->target->state();
+	public function isCurrentTable(ImportDecision $decision, string $userId): bool {
+		return $this->targets->read($decision->tableId, $userId)->state() === array_replace($decision->target->state(), ['run' => $decision->target->run + 1]);
 	}
 
 	/**
-	 * Whether the user may still read the file, under every gate of files_read. Its bytes were read before, so only the right
-	 * counts: another file under the path changes nothing about the approved one.
+	 * The last look at the file, under every gate of files_read. The right to read the approved one says nothing about another
+	 * one that took its place, so it has to be the same file with the same bytes.
 	 *
 	 * @param ImportDecision $decision approved import
 	 * @param string $userId authenticated user UID
+	 * @return bool whether it is still the file of the plan
 	 * @throws ToolFailure when it is gone or out of reach
 	 */
-	public function assertFileReadable(ImportDecision $decision, string $userId): void {
-		$this->files->inspect($userId, [$decision->plan['file']['path']]);
+	public function isCurrentFile(ImportDecision $decision, string $userId): bool {
+		[$source] = $this->files->inspect($userId, [$decision->source['path']]);
+		return $source['fileId'] === $decision->source['fileId'] && $source['size'] === $decision->source['size']
+			&& $this->files->contents($userId, [$source], SheetReader::MAX_BYTES) === [$decision->content];
 	}
 
 	/** @param ImportDecision $decision import that just ran @param string $userId authenticated user UID @return bool whether the people who had the table when it was approved are the ones who have it now; false when that cannot be read */

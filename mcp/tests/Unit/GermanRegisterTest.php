@@ -137,6 +137,22 @@ final class GermanRegisterTest extends TestCase {
 		'It is not in the same account and folder as the first message of the list.' => [
 			'Sie ist nicht im selben Konto und Ordner',
 		],
+		// The rows of the file may already be in the table.
+		'The file, the table or its rows changed since the plan, so nothing was imported and this is the new plan. If this file was already sent, check the table first: its rows may be there.' => [
+			'Ihre Zeilen sind vielleicht schon da.',
+		],
+		// The value belongs to the line of the file.
+		'Its only value is a zero or a no, and Tables takes such a line for an empty one.' => [
+			'Ihr einziger Wert ist eine Null',
+		],
+		// The line only has values in ignored columns.
+		'It only has values in columns that are ignored.' => [
+			'Sie enthält nur Werte in Spalten',
+		],
+		// The line or lines do not enter.
+		'_%d line only has values in ignored columns, so it does not enter but counts toward the limit of rows._::_%d lines only have values in ignored columns, so they do not enter but count toward the limit of rows._' => [
+			'Sie wird nicht übernommen', 'Sie werden nicht übernommen',
+		],
 	];
 
 	/** @return void Both delivery surfaces use the same translations and both plural forms follow the informal register. */

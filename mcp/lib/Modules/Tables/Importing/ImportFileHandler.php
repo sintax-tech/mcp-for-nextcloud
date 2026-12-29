@@ -17,8 +17,8 @@ use OCA\Mcp\Modules\Tables\Writing\TablesSharedGuard;
 
 /**
  * Imports an approved file. The file and the table are read again first, and any change answers with a new plan. Tables gets
- * the very bytes that were checked, in a copy of this app, and the grants, the table, the right to read the file and the time
- * left are looked at once more right before that. Tables has no hook before a row is stored, so who has the table is compared
+ * the very bytes that were checked, in a copy of this app, and the grants, the table, the file and the time left are looked at
+ * once more right before that, after everything that writes or waits. Tables has no hook before a row is stored, so who has the table is compared
  * again afterwards, and a change meanwhile is told. The table is held against other lists of this app. Tables gets one call
  * and is never asked twice: once it started, an error leaves the result uncertain.
  */
@@ -73,35 +73,54 @@ final class ImportFileHandler {
 	 */
 	private function import(string $copy, ImportDecision $decision, array $arguments, string $userId, float $end): array {
 		try {
-			return $this->importer->import($decision->tableId, $copy, $decision->config, $userId, fn () => $this->start($decision, $arguments, $userId, $end));
+			return $this->importer->import($decision->tableId, $decision->target->newest, $copy, $decision->config, $userId, fn () => $this->start($decision, $arguments, $userId, $end));
 		} catch (UncertainWriteFailure $failure) {
 			throw $this->receipts->brokenOff($failure, $decision, $userId);
 		}
 	}
 
 	/**
-	 * The last look, after everything that takes time and right before Tables starts.
+	 * Uses the approval up and takes the last look, in this order: storing that the approval is used can take time as well. When
+	 * the look says no, Tables was not asked and the approval is good again.
 	 *
 	 * @param ImportDecision $decision approved import
 	 * @param array<string, mixed> $arguments validated arguments
 	 * @param string $userId authenticated user UID
 	 * @param float $end moment the call has to be over
-	 * @return void the approval is used up from here on
-	 * @throws PlanChanged when the table changed
+	 * @return void nothing but Tables may come after it
+	 * @throws PlanChanged when the table or the file changed
 	 * @throws ToolFailure when a grant, the right to read the file or the time is gone
 	 */
 	private function start(ImportDecision $decision, array $arguments, string $userId, float $end): void {
+		$this->runs->start($userId, $decision->tableId);
+		$current = false;
+		try {
+			$current = $this->isCurrent($decision, $userId, $end);
+		} finally {
+			if (!$current) {
+				$this->runs->cancel($userId, $decision->tableId);
+			}
+		}
+		if (!$current) {
+			throw self::changed($this->plans->read($arguments, $userId));
+		}
+	}
+
+	/**
+	 * @param ImportDecision $decision approved import
+	 * @param string $userId authenticated user UID
+	 * @param float $end moment the call has to be over
+	 * @return bool whether the table and the file are still the ones of the plan
+	 * @throws ToolFailure when a grant, the right to read the file or the time is gone; the time is looked at last, since every look takes some
+	 */
+	private function isCurrent(ImportDecision $decision, string $userId, float $end): bool {
 		if (!$this->admission->admits($userId, 'tables', 'import_file', [(string)$decision->tableId])) {
 			throw new ToolFailure(RowBatchMessages::accessChanged());
 		}
-		if (!$this->plans->isCurrent($decision, $userId)) {
-			throw self::changed($this->plans->read($arguments, $userId));
+		if (!$this->plans->isCurrentTable($decision, $userId) || !$this->plans->isCurrentFile($decision, $userId)) {
+			return false;
 		}
-		$this->plans->assertFileReadable($decision, $userId);
-		if (!$this->clock->allowsAnother($end)) {
-			throw new ToolFailure(BatchMessages::nothingInTime());
-		}
-		$this->runs->start($userId, $decision->tableId);
+		return $this->clock->allowsAnother($end) ?: throw new ToolFailure(BatchMessages::nothingInTime());
 	}
 
 	/** @param ImportDecision $now the import as it would be now @return PlanChanged its plan, for a new approval */

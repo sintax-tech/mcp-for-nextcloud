@@ -70,6 +70,38 @@ final class McpTablesImportLastLookTest extends ImportCellTestCase {
 		$this->assertSame(['First', 'Second'], array_column($this->stored($this->table), $this->columns['Title']));
 	}
 
+	/** @return void one more member of an application that already had the table is told as well, and one that comes before Tables starts is planned again */
+	public function testANewMemberOfAnApplicationIsAnotherAudience(): void {
+		if (!$this->offered()) {
+			return;
+		}
+		$context = (int)$this->ocs('POST', '/contexts', ['name' => 'TB-49e members', 'iconName' => 'star', 'description' => '', 'nodes' => [['id' => $this->table, 'type' => 0, 'permissions' => 1, 'order' => 0]]])['id'];
+		$this->later(fn () => $this->ocs('DELETE', "/contexts/$context"));
+		$member = static fn (string $user): array => ['POST', '/index.php/apps/tables/api/1/shares', ['nodeId' => $context, 'nodeType' => 'context', 'receiver' => $user, 'receiverType' => 'user']];
+		$path = $this->put('members.csv', SheetFile::csv([['Title'], ['First'], ['Second']]));
+		$plan = $this->interrupted($path, $this->plan($path), ['requests' => [$member(WriteCellScene::READER)]]);
+		$this->assertTrue($plan['requiresConfirmation'] ?? false, json_encode($plan));
+		$this->assertSame([], $this->stored($this->table));
+
+		$answer = $this->meanwhile($member(WriteCellScene::VIEWER));
+		$this->assertSame([0, 2, 2], [$answer['batch']['applied'], $answer['batch']['uncertain'], $answer['rowsCounted']], json_encode($answer));
+		$this->assertSame(ImportMessages::audienceChanged(), $answer['notes'][0]);
+	}
+
+	/** @return void a row another app adds in the same process, while Tables tells it about the first one, leaves no line called applied */
+	public function testARowOfAnotherAppInTheSameProcessIsNotCounted(): void {
+		if (!$this->offered()) {
+			return;
+		}
+		$path = $this->put('listener.csv', SheetFile::csv([['Title'], ['First'], ['Second']]));
+		$answer = WriteActor::run(self::OWNER, 'call', ['tool' => self::TOOL,
+			'during' => ['row' => 1, 'authorization' => '', 'requests' => [], 'adds' => ['table' => $this->table, 'data' => [['columnId' => $this->columns['Title'], 'value' => 'Second']]]],
+			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'plan_state' => $this->plan($path)['plan_state']]])['structured'];
+		$this->assertSame(['total' => 2, 'applied' => 0, 'failed' => 0, 'uncertain' => 2, 'not_attempted' => 0], $answer['batch'], json_encode($answer));
+		$this->assertSame([2, 3], [$answer['rowsCounted'], $answer['rowsInTable']]);
+		$this->assertContains(ImportMessages::linesUnknown(), $answer['notes']);
+	}
+
 	/** @return void an equal row the same person adds meanwhile is told apart from the rows of the import */
 	public function testAnEqualRowOfTheSamePersonIsNotCounted(): void {
 		if (!$this->offered()) {
@@ -108,6 +140,20 @@ final class McpTablesImportLastLookTest extends ImportCellTestCase {
 		}
 	}
 
+	/** @return void a file the process has no memory for gets an answer, not even its kind being looked at, and the library reads the ones that pass */
+	public function testNoFileEndsTheProcess(): void {
+		if (!$this->offered()) {
+			return;
+		}
+		$utf16 = static fn (string $text): string => "\xFF\xFE" . mb_convert_encoding($text, 'UTF-16LE', 'UTF-8');
+		foreach (['UTF-16 rows' => $utf16("Title,Amount\n" . str_repeat(str_repeat('b', 4_700) . ",1\n", 199)), 'one line' => "Title\n" . str_repeat('b', 2_000_000)] as $case => $content) {
+			foreach ([3 => ImportRefusals::memory(), 66 => ImportRefusals::memory(), 320 => null] as $megabytes => $refusal) {
+				$read = WriteActor::run(self::OWNER, 'read-sheet', ['name' => 'a.csv', 'content' => base64_encode($content), 'room' => $megabytes * 1024 * 1024]);
+				$this->assertSame($refusal, $read['refused'], "$case with $megabytes MB");
+			}
+		}
+	}
+
 	/** @return void a formula in a sheet that would not be imported is refused */
 	public function testAFormulaInAnotherSheetIsRefused(): void {
 		if (!$this->offered()) {
@@ -135,7 +181,7 @@ final class McpTablesImportLastLookTest extends ImportCellTestCase {
 	private function meanwhile(array $request): array {
 		$path = $this->put('meanwhile.csv', SheetFile::csv([['Title', 'Amount'], ['First', 1], ['Second', 2]]));
 		$answer = WriteActor::run(self::OWNER, 'call', ['tool' => self::TOOL, 'during' => ['row' => 1, 'authorization' => $this->login(self::OWNER)->authorization(), 'requests' => [$request]],
-			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'plan_state' => $this->plan($path)['plan_state']]]);
+			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $this->plan($path)['plan_state']]]);
 		$this->assertFalse($answer['isError'], $answer['text']);
 		return $answer['structured'];
 	}

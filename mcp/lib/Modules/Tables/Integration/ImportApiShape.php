@@ -52,6 +52,10 @@ final class ImportApiShape {
 		['OCA\\Tables\\Service\\ShareService', 'findAll', [['name' => 'nodeType', 'type' => 'string', 'optional' => false],
 			['name' => 'nodeId', 'type' => 'int', 'optional' => false], self::USER, ['name' => 'enhanceShares', 'type' => 'bool', 'optional' => true]], 'array'],
 		['OCA\\Tables\\Db\\ContextNodeRelationMapper', 'getRelIdsForNode', [['name' => 'nodeId', 'type' => 'int', 'optional' => false], ['name' => 'nodeType', 'type' => 'int', 'optional' => false]], 'array'],
+		['OCA\\Tables\\Db\\ContextNodeRelationMapper', 'findById', [['name' => 'nodeRelId', 'type' => 'int', 'optional' => false]], 'OCA\\Tables\\Db\\ContextNodeRelation'],
+		['OCA\\Tables\\Db\\ContextNodeRelation', 'jsonSerialize', [], 'array'],
+		['OCA\\Tables\\Db\\ContextMapper', 'findById', [['name' => 'contextId', 'type' => 'int', 'optional' => false], self::USER], 'OCA\\Tables\\Db\\Context'],
+		['OCA\\Tables\\Db\\Context', 'jsonSerialize', [], 'array'],
 		['OCA\\Tables\\Db\\ViewMapper', 'findAll', [['name' => 'tableId', 'type' => '?int', 'optional' => true]], 'array'],
 		// The spreadsheet library Tables carries, so the plan reads the sheet the importer reads.
 		['OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\IOFactory', 'createReaderForFile', [self::FILE, ['name' => 'readers', 'type' => '?array', 'optional' => true], ['name' => 'mergeArray', 'type' => 'array', 'optional' => true]], 'OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\IReader2'],

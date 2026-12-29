@@ -11,7 +11,6 @@ use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Modules\Tables\Integration\SheetArchive;
 use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, ImportRefusals};
-use OCA\Mcp\Tests\Integration\Support\Http;
 use OCP\Server;
 use OCP\Share\IManager;
 use PHPUnit\Framework\Attributes\Group;
@@ -24,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 final class McpTablesImportGuardsTest extends ImportCellTestCase {
 	private const MEGABYTE = 1024 * 1024;
 
-	/** @return void a file exchanged after the last check, or while Tables adds the rows, does not reach the table */
+	/** @return void a file exchanged after the last check, while Tables adds the rows, does not reach the table, and one exchanged before that check is planned again */
 	public function testOnlyTheApprovedBytesEnter(): void {
 		if (!$this->offered()) {
 			return;
@@ -32,7 +31,15 @@ final class McpTablesImportGuardsTest extends ImportCellTestCase {
 		$approved = SheetFile::csv([['Title', 'Amount'], ['First', 1], ['Second', 2]]);
 		$other = SheetFile::csv([['Title', 'Amount'], ['Wrong', 8], ['Wronger', 9]]);
 		$path = $this->put('exchanged.csv', $approved);
-		$answer = $this->interrupted($path, $this->plan($path), ['path' => $path, 'content' => $other]);
+		$plan = $this->plan($path);
+		$answer = $this->interrupted($path, $plan, ['path' => $path, 'content' => $other]);
+		$this->assertTrue($answer['requiresConfirmation'] ?? false, json_encode($answer));
+		$this->assertSame('Wrong', $answer['sample'][0]['cells'][0]['value']);
+		$this->assertSame([[], []], [$this->stored($this->table), $this->copies()]);
+
+		$this->put('exchanged.csv', $approved);
+		$answer = WriteActor::run(self::OWNER, 'call', ['tool' => self::TOOL, 'during' => ['row' => 1, 'authorization' => '', 'requests' => [], 'exchange' => ['path' => $path, 'content' => $other]],
+			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'plan_state' => $this->plan($path)['plan_state']]])['structured'];
 		$this->assertSame($other, $this->node(self::OWNER, $path)->getContent(), 'the file was exchanged');
 		$this->assertSame([2, 0], [$answer['batch']['applied'], $answer['batch']['uncertain']], json_encode($answer));
 		$this->assertSame(hash('sha256', $approved), $answer['file']['sha256']);
@@ -144,7 +151,7 @@ final class McpTablesImportGuardsTest extends ImportCellTestCase {
 		$path = $this->put('listener.csv', SheetFile::csv([['Title', 'Amount'], ['First', 1], ['Too much', 5000], ['Third', 3]]));
 		$answer = WriteActor::run(self::OWNER, 'call', ['tool' => self::TOOL, 'failAfterInsert' => true,
 			'arguments' => ['table_id' => $this->table, 'path' => $path, 'confirm' => true, 'plan_state' => $this->plan($path)['plan_state']]])['structured'];
-		$this->assertSame(['total' => 3, 'applied' => 2, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 0], $answer['batch'], json_encode($answer));
+		$this->assertSame(['total' => 3, 'applied' => 0, 'failed' => 0, 'uncertain' => 3, 'not_attempted' => 0], $answer['batch'], json_encode($answer));
 		$this->assertArrayNotHasKey('failed', $answer);
 		$this->assertContains(ImportMessages::linesUnknown(), $answer['notes']);
 		$this->assertSame(['First', 'Third'], array_column($this->stored($this->table), $this->columns['Title']));
@@ -210,13 +217,5 @@ final class McpTablesImportGuardsTest extends ImportCellTestCase {
 		$reply = $this->call($path, $more);
 		$this->assertSame(200, $reply->status, $path . ' ' . $reply->describe());
 		$this->assertFalse($reply->ok(), $path . ' ' . $reply->describe());
-	}
-
-	/** @param string $method HTTP method @param string $path path within the second API of Tables @param array<string, mixed> $body JSON body @return array<string|int, mixed> its data */
-	private function ocs(string $method, string $path, array $body = []): array {
-		$response = Http::request($method, Http::BASE . '/ocs/v2.php/apps/tables/api/2' . $path, ['Authorization: ' . $this->login(self::OWNER)->authorization(),
-			'Content-Type: application/json', 'Accept: application/json', 'OCS-APIRequest: true'], json_encode($body, JSON_THROW_ON_ERROR));
-		$this->assertSame(200, $response['status'], "$method $path: {$response['body']}");
-		return json_decode($response['body'], true, 512, JSON_THROW_ON_ERROR)['ocs']['data'];
 	}
 }

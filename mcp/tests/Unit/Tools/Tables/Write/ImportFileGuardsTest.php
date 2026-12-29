@@ -43,23 +43,15 @@ final class ImportFileGuardsTest extends TestCase {
 		$this->assertSame([[], []], [$rig->data->made, $this->app->callsOf('ImportService', 'importV2')]);
 	}
 
-	/** @return iterable<string, array{bool}> whether the file is exchanged before Tables starts or while it adds rows */
-	public static function moments(): iterable {
-		yield 'before Tables starts' => [true];
-		yield 'while Tables adds rows' => [false];
-	}
-
-	/** @param bool $before moment of the exchange @return void a file exchanged after its last check never reaches Tables */
-	#[DataProvider('moments')]
-	public function testTablesOnlyGetsTheApprovedBytes(bool $before): void {
+	/** @return void a file exchanged after its last check never reaches Tables */
+	public function testTablesOnlyGetsTheApprovedBytes(): void {
 		$rig = $this->rig(self::CSV);
 		$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
 		$given = null;
-		$exchange = function () use ($rig, &$given): void {
+		$this->app->beforeLine = function () use ($rig, &$given): void {
 			$rig->files[self::FILE] = self::OTHER;
 			$given = array_column($rig->data->files, 'content');
 		};
-		$before ? $rig->beforeImport = $exchange : $this->app->beforeLine = $exchange;
 		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
 		$this->assertSame([self::CSV], $given);
 		$this->assertSame(['total' => 2, 'applied' => 2, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 0], $receipt['batch']);
@@ -134,7 +126,7 @@ final class ImportFileGuardsTest extends TestCase {
 		$this->app->sink = 'failAfter';
 		$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
 		$this->assertSame([0, 4], [$receipt['rowsCounted'], $receipt['rowsInTable']]);
-		$this->assertSame(['total' => 3, 'applied' => 2, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 0], $receipt['batch'], 'two rows were read back, the third line is not explained');
+		$this->assertSame(['total' => 3, 'applied' => 0, 'failed' => 0, 'uncertain' => 3, 'not_attempted' => 0], $receipt['batch'], 'Tables counted none of the two rows, so they could be of another app');
 		$this->assertArrayNotHasKey('failed', $receipt);
 		$this->assertContains(ImportMessages::linesUnknown(), $receipt['notes']);
 		$this->assertContains(ImportMessages::totalDiffers(), $receipt['notes']);
@@ -190,7 +182,7 @@ final class ImportFileGuardsTest extends TestCase {
 			$plan = $rig->preview->preview(self::ARGUMENTS, 'alice');
 			$this->app->miscount = $miscount;
 			$receipt = self::json($rig->handler->handle(self::confirmed($plan), 'alice'));
-			$this->assertSame([2, 0, 1], [$receipt['batch']['applied'], $receipt['batch']['failed'], $receipt['batch']['uncertain']]);
+			$this->assertSame(isset($miscount['insertedRowsCount']) ? [0, 0, 3] : [2, 0, 1], [$receipt['batch']['applied'], $receipt['batch']['failed'], $receipt['batch']['uncertain']]);
 			$this->assertArrayNotHasKey('failed', $receipt);
 			$this->assertSame(!isset($miscount['insertedRowsCount']), in_array(ImportMessages::unexpected(), $receipt['notes'], true));
 		}

@@ -97,7 +97,9 @@ trait FakeTablesDeletions {
 				fn (array $share): TablesDouble => new TablesDouble('Share', ['jsonSerialize' => static fn (): array => $share], $this->journal), $this->shares[$type . ':' . $id] ?? [])],
 			'OCA\\Tables\\Service\\ContextService' => ['findAll' => fn (?string $uid): array => array_values(array_map($this->application(...),
 				array_keys(array_filter($this->applications, static fn (array $a): bool => in_array($uid, $a['users'], true)))))],
-			'OCA\\Tables\\Db\\ContextNodeRelationMapper' => ['getRelIdsForNode' => fn (int $id, int $type): array => $this->unknownAudience === 'applications'
+			'OCA\\Tables\\Db\\ContextMapper' => ['findById' => fn (int $id): TablesDouble => $this->application($id)],
+			'OCA\\Tables\\Db\\ContextNodeRelationMapper' => ['findById' => fn (int $id): TablesDouble => new TablesDouble('ContextNodeRelation', ['jsonSerialize' => static fn (): array => ['id' => $id, 'contextId' => $id, 'permissions' => 1]], $this->journal),
+				'getRelIdsForNode' => fn (int $id, int $type): array => $this->unknownAudience === 'applications'
 				? throw new \RuntimeException('applications unreadable')
 				: array_keys(array_filter($this->applications, static fn (array $a): bool => in_array($id, $a[$type === 1 ? 'views' : 'tables'], true)))],
 			default => null,
@@ -109,6 +111,7 @@ trait FakeTablesDeletions {
 	private function application(int $id): TablesDouble {
 		$application = $this->applications[$id];
 		return new TablesDouble('Context', ['getId' => static fn (): int => $id, 'getName' => static fn (): string => $application['name'],
+			'jsonSerialize' => static fn (): array => ['id' => $id, 'owner' => 'alice', 'ownerType' => 0, 'sharing' => array_map(static fn (string $user): array => ['receiver' => $user, 'receiver_type' => 'user'], $application['users'])],
 			'getNodes' => static fn (): array => [...array_map(static fn (int $view): array => ['node_type' => 1, 'node_id' => $view], $application['views']),
 				...array_map(static fn (int $table): array => ['node_type' => 0, 'node_id' => $table], $application['tables'])]], $this->journal);
 	}

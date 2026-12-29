@@ -64,6 +64,7 @@ final class ActivityTargetReceipts {
 		['tables.create-rows.json', 'confirmed', 'table', 1, null],
 		['activity.tables-create-table.json', null, 'table', 3, null],
 		['activity.tables-create-view.json', null, 'view', 3, null],
+		['tables.import-file.json', 'confirmed', 'table', 1, null],
 		['tables.set-application-items.json', 'confirmed', 'application', 5, null],
 		['tables.update-application.json', 'confirmed', 'application', 5, null],
 		['activity.tables-update-column.json', null, 'table', 1, null],

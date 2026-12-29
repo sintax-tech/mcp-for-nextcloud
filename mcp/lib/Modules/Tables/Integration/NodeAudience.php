@@ -50,11 +50,11 @@ final class NodeAudience {
 
 	/**
 	 * Tells one audience from another while {@see self::of()} only says that there is one. Never shown: it covers shares and
-	 * applications the scope hides.
+	 * applications the scope hides, and the ones of a table of somebody else.
 	 *
-	 * @param int $tableId table the user owns
+	 * @param int $tableId table the user may add rows to
 	 * @param string $userId authenticated user UID
-	 * @return string digest of every share of the table and its views and of the applications they are in, empty when that could not be read
+	 * @return string digest of every share of the table and its views and of the applications they are in, with the owner and the members of each, empty when that could not be read
 	 */
 	public function recipients(int $tableId, string $userId): string {
 		try {
@@ -66,7 +66,7 @@ final class NodeAudience {
 				}
 				$nodeType = SchemaNativeCalls::run(fn (): int => $this->services->nodeType($type, $userId));
 				foreach (SchemaNativeCalls::run(fn (): array => $this->services->get('contextNodeMapper', $userId)->getRelIdsForNode($id, $nodeType)) as $place) {
-					$found[] = [$type, $id, 'application', (int)$place];
+					$found[] = [$type, $id, 'application', (int)$place, ...$this->members((int)$place, $userId)];
 				}
 			}
 			sort($found);
@@ -74,6 +74,18 @@ final class NodeAudience {
 		} catch (ToolFailure) {
 			return '';
 		}
+	}
+
+	/** @param int $place a node of an application @param string $userId authenticated user UID @return list<mixed> what the application lets people do with it, its owner, and the people and groups that have it */
+	private function members(int $place, string $userId): array {
+		return SchemaNativeCalls::run(function () use ($place, $userId): array {
+			$relation = $this->services->get('contextNodeMapper', $userId)->findById($place)->jsonSerialize();
+			// Without a user the mapper does not narrow the application to what one person sees.
+			$context = $this->services->get('contextMapper', $userId)->findById((int)$relation['contextId'])->jsonSerialize();
+			$members = array_map(static fn (array $share): array => [(string)$share['receiver_type'], (string)$share['receiver']], array_values((array)$context['sharing']));
+			sort($members);
+			return [(int)$relation['contextId'], (int)$relation['permissions'], (int)$context['ownerType'], (string)$context['owner'], $members];
+		});
 	}
 
 	/** @param int $tableId table @param list<int> $views views of it @param string $userId authenticated user UID @return bool whether one of them has a share of any kind */

@@ -17,7 +17,8 @@ use OCP\EventDispatcher\{Event, IEventDispatcher};
  * ImportService::import() is marked as deprecated, and scheduleImport() would leave the result to a later job that this
  * conversation cannot see. The service adds up its counters over every import it runs, so each import gets its own. It would
  * open a file of the user by its path once more; a file it was sent is the approved one. Tables only answers with numbers, but
- * it tells the other apps about each row right after it stored it, in the same process: those are the rows of this call.
+ * it tells the other apps about each row right after it stored it, in the same process. Another app may add a row of its own
+ * while it is told, and that row is announced the same way: {@see \OCA\Mcp\Modules\Tables\Importing\ImportReceipt} compares both.
  */
 final class SheetImporter {
 	/** ImportService::IMPORT_TYPE_APP_FILE: a file sent to Tables, in its own app data. */
@@ -31,15 +32,23 @@ final class SheetImporter {
 
 	/**
 	 * @param int $tableId table that gets the rows
+	 * @param int $newest id of its newest row before
 	 * @param string $copy file made by {@see ImportCopy}, by its name
 	 * @param array<int, array<string, mixed>> $config where each column of the file goes
 	 * @param string $userId authenticated user UID
 	 * @param \Closure(): void $starting last checks, right before the call and once Tables is there to take it; a refusal or a new plan of theirs is the answer
-	 * @return array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} what Tables counted, and the ids of the rows it stored
+	 * @return array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} what Tables counted, and the ids of the new rows the table was told to have meanwhile
 	 * @throws ToolFailure|PlanChanged when Tables is not available or the last checks say no; nothing was imported
 	 * @throws UncertainWriteFailure when the import started and broke off
 	 */
-	public function import(int $tableId, string $copy, array $config, string $userId, \Closure $starting): array {
+	public function import(int $tableId, int $newest, string $copy, array $config, string $userId, \Closure $starting): array {
+		$rows = [];
+		$stored = static function (Event $event) use (&$rows, $tableId, $newest): void {
+			$row = $event->getRow();
+			if ($row->tableId === $tableId && $row->rowId > $newest) {
+				$rows[] = $row->rowId;
+			}
+		};
 		try {
 			$service = $this->services->get('import', $userId);
 			$starting();
@@ -48,13 +57,6 @@ final class SheetImporter {
 		} catch (\Throwable $failure) {
 			throw new ToolFailure(ImportMessages::notStarted(), 0, $failure);
 		}
-		$rows = [];
-		$stored = static function (Event $event) use (&$rows, $tableId): void {
-			$row = $event->getRow();
-			if ($row->tableId === $tableId) {
-				$rows[] = $row->rowId;
-			}
-		};
 		// First of all listeners: one that fails must not hide a row that is there.
 		$this->events->addListener(self::ROW_ADDED, $stored, PHP_INT_MAX);
 		try {

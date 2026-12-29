@@ -14,10 +14,11 @@ use OCA\Mcp\Modules\Tables\Presentation\{ImportMessages, TablesMessages};
 
 /**
  * The receipt of an import, with the counts every batch receipt has. Tables only gives numbers, and it counts a row as an
- * error even when it broke after the row was there. So the rows this very import stored are read back: a line entered when its
- * values are in one of them, never because an equal row came from elsewhere at the same time. A line is left out for sure only
- * when everything went as the plan said, and any other line is uncertain. All of them are when other people got the table
- * meanwhile, since nobody agreed to that.
+ * error even when it broke after the row was there. So the rows stored while it ran are read back: a line entered when its
+ * values are in one of them, never because an equal row came from elsewhere at the same time. Another app can add rows in the
+ * very same process, which look the same: when there are more rows than Tables counted, no line is called applied. A line is
+ * left out for sure only when everything went as the plan said, and any other line is uncertain. All of them are when other
+ * people got the table meanwhile, since nobody agreed to that.
  */
 final class ImportReceipt {
 	/** Rows somebody else may have added meanwhile and that are looked at too. */
@@ -29,7 +30,7 @@ final class ImportReceipt {
 
 	/**
 	 * @param ImportDecision $decision the approved import
-	 * @param array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} $counts what Tables counted and the rows it stored
+	 * @param array{inserted:int, updated:int, createdColumns:int, matchedColumns:int, unread:int, errors:int, rows:list<int>} $counts what Tables counted and the rows announced meanwhile
 	 * @param bool $sameAudience the people who had the table when it was approved still are the ones who have it
 	 * @param string $userId authenticated user UID
 	 * @return array<string, mixed> counts, one sentence, and the lines that did not enter
@@ -37,7 +38,7 @@ final class ImportReceipt {
 	public function of(ImportDecision $decision, array $counts, bool $sameAudience, string $userId): array {
 		$rows = $decision->rows;
 		$total = $rows->total();
-		$found = $this->found($decision, $counts['rows'], $userId);
+		$found = $this->found($decision, $counts['rows'], $counts['inserted'], $userId);
 		$expected = $sameAudience && $found === count($rows->added) && $counts['updated'] === 0 && $counts['createdColumns'] === 0 && $counts['matchedColumns'] === count($decision->plan['columns'])
 			&& $counts['inserted'] === count($rows->added) && $counts['errors'] === count($rows->skipped) - $rows->uncounted + $rows->blankErrors;
 		$batch = ['total' => $total, BatchReceipt::APPLIED => $sameAudience ? $found ?? 0 : 0, BatchReceipt::FAILED => $expected ? count($rows->skipped) : 0];
@@ -73,17 +74,24 @@ final class ImportReceipt {
 			ImportPlan::skipped($rows, ImportRows::MAX));
 	}
 
-	/** @param ImportDecision $decision the approved import @param list<int> $stored ids of the rows this import stored @param string $userId authenticated user UID @return int|null lines whose values are in those rows, in the order of the file; null when the rows cannot be read or are more than the lines */
-	private function found(ImportDecision $decision, array $stored, string $userId): ?int {
-		if (count($stored) > count($decision->rows->added)) {
-			return null;
-		}
+	/**
+	 * @param ImportDecision $decision the approved import
+	 * @param list<int> $stored ids of the rows announced while it ran
+	 * @param int $inserted rows Tables counted
+	 * @param string $userId authenticated user UID
+	 * @return int|null lines whose values are in those rows, in the order of the file; none when Tables did not count every row the user added meanwhile, since the others cannot be told apart; null when the rows cannot be read
+	 */
+	private function found(ImportDecision $decision, array $stored, int $inserted, string $userId): ?int {
 		$columns = $decision->target->table->columns;
 		try {
 			$this->reader->assertReadable($decision->tableId, $userId);
 			$new = $this->reader->addedAfter($decision->tableId, array_keys($columns), $decision->target->newest, $decision->rows->total() + self::OTHERS, $userId);
 		} catch (\Throwable) {
 			return null;
+		}
+		$foreign = array_filter($new, static fn (array $row): bool => !$row['own'] && in_array($row['id'], $stored, true));
+		if (count($stored) - count($foreign) !== $inserted) {
+			return 0;
 		}
 		$found = $next = 0;
 		foreach ($decision->rows->added as $values) {

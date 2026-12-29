@@ -76,6 +76,7 @@ final class TablesToolCatalog {
 		'tables_create_application' => [['kind' => 'application', 'id' => 'application.id']],
 		'tables_update_application' => [['kind' => 'application', 'id' => 'application.id']],
 		'tables_set_application_items' => [['kind' => 'application', 'id' => 'application.id']],
+		'tables_import_file' => [['kind' => 'table', 'id' => 'target.tableId']],
 	];
 
 	/** Prevents construction of this ordered catalog. */

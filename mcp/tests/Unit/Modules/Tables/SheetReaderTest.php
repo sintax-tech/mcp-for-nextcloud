@@ -82,6 +82,7 @@ final class SheetReaderTest extends TestCase {
 			'one byte too many' => ['a.csv', str_repeat('a', SheetReader::MAX_BYTES + 1), ImportRefusals::tooLarge(), 0],
 			'letters that are not UTF-8' => ['a.csv', "Nome\nJo\xE3o\n", ImportRefusals::encoding(), 0],
 			'an XLSX named CSV' => ['a.csv', self::xlsx($ok), ImportRefusals::encoding(), 0],
+			'a quote open over many lines' => ['a.csv', "A\n\"" . str_repeat("b\n", 100_000) . '"', ImportRefusals::unreadable(), 0],
 			'text named XLSX' => ['a.xlsx', "A\nb\n", ImportRefusals::unreadable(), 1],
 			'a broken sheet' => ['a.xlsx', self::xlsx([], 'nothing'), ImportRefusals::unreadable(), 1],
 			'an archive that expands too much' => ['a.xlsx', self::xlsx($ok, null, SheetArchive::MAX_EXPANDED), ImportRefusals::tooLarge(), 1],
@@ -120,6 +121,24 @@ final class SheetReaderTest extends TestCase {
 				self::assertSame(ImportRefusals::memory(), $refusal->getMessage(), $name);
 			}
 		}
+	}
+
+	/** @return void Without the memory to find out what a file is, neither a copy is made nor the library asked; text in UTF-16 grows while it is read. */
+	public function testAFileIsWeighedBeforeTheLibrarySeesIt(): void {
+		$utf16 = "\xFF\xFE" . str_repeat("a\0,\0b\0\n\0", 240_000);
+		$xlsx = self::xlsx(['title' => 'S', 'rows' => [['A'], ['b']]]);
+		$line = "A\n" . str_repeat('b', 1_000_000);
+		self::assertCount(1, $this->read('a.csv', $line, new SheetMemory(160 * 1024 * 1024, static fn (): int => 0))->rows);
+		$this->temporary->given = [];
+		foreach ([['a.csv', $line, 100], ['a.csv', $utf16, 100], ['a.csv', $utf16, 3], ['a.csv', $utf16, 60], ['a.csv', "A\nb\n", 30], ['a.xlsx', $xlsx, 3], ['a.xlsx', $xlsx, 30]] as [$name, $content, $megabytes]) {
+			try {
+				$this->read($name, $content, new SheetMemory($megabytes * 1024 * 1024, static fn (): int => 0));
+				self::fail($name . ' with ' . $megabytes);
+			} catch (ToolFailure $refusal) {
+				self::assertSame(ImportRefusals::memory(), $refusal->getMessage());
+			}
+		}
+		self::assertSame([], $this->temporary->given);
 	}
 
 	/** @return void The limits themselves are accepted. */

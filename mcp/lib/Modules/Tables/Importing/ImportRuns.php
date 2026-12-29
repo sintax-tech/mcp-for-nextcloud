@@ -30,4 +30,9 @@ final class ImportRuns {
 	public function start(string $userId, int $tableId): void {
 		$this->config->setUserValue($userId, 'mcp', self::KEY . $tableId, (string)($this->of($userId, $tableId) + 1));
 	}
+
+	/** @param string $userId authenticated user UID @param int $tableId table @return void takes the last count back, when Tables was not asked after all */
+	public function cancel(string $userId, int $tableId): void {
+		$this->config->setUserValue($userId, 'mcp', self::KEY . $tableId, (string)max(0, $this->of($userId, $tableId) - 1));
+	}
 }

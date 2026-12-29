@@ -3373,7 +3373,7 @@
     "Attach **%s** to page **%s** (%d bytes)." : "Anexar **%s** à página **%s** (%d bytes).",
     "The attachment may be incomplete. Check the page attachments before trying again." : "O anexo pode estar incompleto. Confira os anexos da página antes de tentar novamente.",
     "Write confirmation policies" : "Políticas de confirmação de escrita",
-    "Writes require confirmation by default. A policy allows the selected operation to run immediately for the listed users or groups, subject to their existing permissions. Prompt injection can trigger an eligible write. Each use is audited." : "Por padrão, escritas exigem confirmação. Uma política permite que a operação selecionada seja executada imediatamente para os usuários ou grupos listados, conforme suas permissões atuais. Uma injeção de prompt pode acionar uma escrita coberta. Cada uso é auditado.",
+    "Writes require confirmation by default. A policy allows the selected operation to run immediately for the listed users or groups, subject to their existing permissions. Prompt injection can trigger an eligible write. Each use sends a warning to the server log. It also sends an entry to the audit log, kept only when the Auditing / Logging app is enabled and the server log accepts the Info level for it." : "Por padrão, escritas exigem confirmação. Uma política permite que a operação selecionada seja executada imediatamente para os usuários ou grupos listados, conforme suas permissões atuais. Uma injeção de prompt pode acionar uma escrita coberta. Cada uso envia um aviso ao log do servidor. Também envia uma entrada ao log de auditoria, guardada só quando o app Auditoria / Registro está ativo e o log do servidor aceita o nível Informação para ele.",
     "User IDs (comma-separated)" : "IDs de usuários (separados por vírgulas)",
     "Group IDs (comma-separated)" : "IDs de grupos (separados por vírgulas)",
     "Use a folder path inside each user’s private local Files. The immediate parent of the new item must already exist." : "Use um caminho na área local e privada de Arquivos de cada usuário. A pasta que receberá o novo item precisa existir.",
@@ -3527,6 +3527,7 @@
     "Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled." : "Nada está sendo registrado: o app Auditoria / Registro, que vem com o Nextcloud, está desativado.",
     "Open Apps" : "Abrir Aplicativos",
     "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Nada está sendo registrado: o nível de log do servidor descarta essas entradas. Mude para Informação em Registro. O log do servidor também vai crescer mais rápido.",
+    "Custom log conditions are set on this server. Check in the server configuration and in Logging whether they accept the Info level for the admin_audit app; otherwise nothing is recorded." : "Há condições de log personalizadas neste servidor. Confira na configuração do servidor e em Registro se elas aceitam o nível Informação para o app admin_audit; caso contrário, nada é registrado.",
     "Open Logging" : "Abrir Registro"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

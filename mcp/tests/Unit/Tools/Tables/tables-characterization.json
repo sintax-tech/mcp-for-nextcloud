@@ -77,7 +77,7 @@
         },
         {
             "name": "tables_list_rows",
-            "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+            "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
             "module": "tables",
             "operation": "read",
             "app": "tables",
@@ -192,6 +192,11 @@
                         "minLength": 1,
                         "maxLength": 512,
                         "description": "nextCursor of the previous page, with the same other arguments."
+                    },
+                    "include_total": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                     }
                 },
                 "additionalProperties": false
@@ -900,6 +905,86 @@
             "requires": [
                 "tables.row_batch_api"
             ]
+        },
+        {
+            "name": "tables_delete_row",
+            "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+            "module": "tables",
+            "operation": "delete",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "table_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                    },
+                    "view_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                    },
+                    "row_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the row, as tables_list_rows returns it."
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "row_id"
+                ]
+            },
+            "destructiveHint": true,
+            "requires": [
+                "tables.native_deletion_api"
+            ]
+        },
+        {
+            "name": "tables_delete_view",
+            "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+            "module": "tables",
+            "operation": "delete",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "view_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the view, as tables_list_views returns it."
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "view_id"
+                ]
+            },
+            "destructiveHint": true,
+            "requires": [
+                "tables.native_deletion_api"
+            ]
         }
     ],
     "notes": [
@@ -907,7 +992,8 @@
         "tables_list_rows reads rows of a table or a view; take column ids and selection option ids from tables_list_columns. Filter and sort only on columns the view shows. The placeholders accepted are @me on user and group columns, @checked and @unchecked on yes/no columns, and on date columns @datetime-date-today, @datetime-date-start-of-year, @datetime-date-start-of-month, @datetime-date-start-of-week, @datetime-time-now and @datetime-now, plus @datetime-exact-date:YYYY-MM-DD, @datetime-days-ahead:N and @datetime-days-ago:N from Tables 1.0.10 on: any other value starting with @ is refused. To reopen an authorized row by ID without paging, call tables_list_rows with `{\"table_id\":7,\"filter\":[[{\"column_id\":-1,\"operator\":\"is-equal\",\"value\":42}]]}`; use view_id instead of table_id for a view, whose saved filter still applies. Pages are offsets: rows edited in between can move between pages.",
         "tables_create_row and tables_update_row write one row each, through the Tables app, with a plan first: column ids, option ids and the type of each column come from tables_list_columns. A relation can be written only when the related table or view is readable for the user. Creating through a view is refused when the hidden values that view would fill in cannot be checked. When a confirmed write fails, Tables may or may not have saved it: check before repeating, since repeating a creation can make a second row.",
         "For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or spreadsheet file, use the import of the Tables app instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.",
-        "Tables 2.5.0 supports schema and sharing tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server."
+        "tables_delete_row deletes one row and tables_delete_view one view per call, for good: Tables has no trash. Read the plan to the user, with the values of the row or who loses access to the view. The relations and applications in it are the ones the user can see; there may be others. There is no tool to delete a table or a column, nor several rows in one call.",
+        "Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server."
     ],
     "registry": {
         "all-on": {
@@ -1014,7 +1100,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -1126,6 +1212,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -1942,6 +2033,102 @@
                     "module": "tables",
                     "operation": "create",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -2038,7 +2225,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -2150,6 +2337,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -2927,6 +3119,96 @@
                         "title": "Create table rows",
                         "readOnlyHint": false,
                         "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -3045,7 +3327,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -3157,6 +3439,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -3973,6 +4260,102 @@
                     "module": "tables",
                     "operation": "create",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -4069,7 +4452,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -4181,6 +4564,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -4958,6 +5346,96 @@
                         "title": "Create table rows",
                         "readOnlyHint": false,
                         "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -5072,7 +5550,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -5184,6 +5662,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -6000,6 +6483,102 @@
                     "module": "tables",
                     "operation": "create",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -6096,7 +6675,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -6208,6 +6787,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -6985,6 +7569,96 @@
                         "title": "Create table rows",
                         "readOnlyHint": false,
                         "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -7095,7 +7769,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -7207,6 +7881,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -8023,6 +8702,102 @@
                     "module": "tables",
                     "operation": "create",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -8119,7 +8894,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -8231,6 +9006,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -9008,6 +9788,96 @@
                         "title": "Create table rows",
                         "readOnlyHint": false,
                         "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -9118,7 +9988,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -9230,6 +10100,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -10046,6 +10921,102 @@
                     "module": "tables",
                     "operation": "create",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "delete",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -10142,7 +11113,7 @@
                 {
                     "name": "tables_list_rows",
                     "title": "List table rows",
-                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. Read only.",
+                    "description": "Lists the rows of one table (table_id) or one view (view_id) the authenticated user can read, as the Tables app reads them: only the columns the view shows (or all columns of the table), and through a view only the rows its saved filter keeps, which you can never widen. Optional filter (groups OR-ed, conditions inside a group AND-ed, on column ids from tables_list_columns or the meta columns -1 id, -2 created by, -3 edited by, -4 created at, -5 edited at), search (text columns and selection labels the user can see), sort and limit; pass nextCursor back as cursor for the next page; offsetLimitReached means more rows exist past the deepest page a cursor reaches (narrow the filter). Cells come as {columnId, value} with the native value: a selection gives its option id(s), a relation the id of the related row. Text is cleaned of control characters other than tab and line breaks and of direction marks, and is returned whole up to 20000 characters per cell and 100000 per page; a cut cell carries truncated and totalChars, and truncatedCells counts them. include_total adds how many rows the table or view has. Read only.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -10254,6 +11225,11 @@
                                 "minLength": 1,
                                 "maxLength": 512,
                                 "description": "nextCursor of the previous page, with the same other arguments."
+                            },
+                            "include_total": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero."
                             }
                         },
                         "additionalProperties": false
@@ -11031,6 +12007,96 @@
                         "title": "Create table rows",
                         "readOnlyHint": false,
                         "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_row",
+                    "title": "Delete table row",
+                    "description": "Deletes one row (row_id) for good, through one table (table_id) or one view (view_id) that shows it, with the native delete permission of that table or view. Tables has no trash: the row cannot be restored, and the columns the view does not show go too. Without confirm the answer is the plan with every value of the row the user can see and the rows of other tables that relate to it, as far as the user can see them; show it, ask, and repeat with confirm: true and its plan_state. A row that changed since the plan is not deleted. A table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "row_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the row, as tables_list_rows returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "row_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table row",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_delete_view",
+                    "title": "Delete table view",
+                    "description": "Deletes one view (view_id) for good, for a user who manages it. The rows stay in the table; the saved columns, filter and sort of the view, its shares and its place in applications are lost and cannot be restored. Without confirm the answer is the plan with who loses access and the applications the user can see that show the view; show it, ask, and repeat with confirm: true and its plan_state. A view that changed since the plan is not deleted. A view of a table owned by somebody else also needs confirm_shared: true.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it."
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to delete from a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "view_id"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Delete table view",
+                        "readOnlyHint": false,
+                        "destructiveHint": true,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }

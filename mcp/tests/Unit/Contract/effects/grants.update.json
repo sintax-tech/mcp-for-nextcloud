@@ -171,7 +171,8 @@
                             "create": false,
                             "edit": false,
                             "schema": false,
-                            "share": false
+                            "share": false,
+                            "delete": false
                         },
                         "forms": {
                             "read": true,
@@ -514,6 +515,10 @@
                                     "groupIds": []
                                 },
                                 "share": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "delete": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -917,7 +922,8 @@
                             "create": false,
                             "edit": false,
                             "schema": false,
-                            "share": false
+                            "share": false,
+                            "delete": false
                         },
                         "forms": {
                             "read": true,
@@ -1260,6 +1266,10 @@
                                     "groupIds": []
                                 },
                                 "share": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "delete": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2366,7 +2376,8 @@
                                         "create": false,
                                         "edit": false,
                                         "schema": false,
-                                        "share": false
+                                        "share": false,
+                                        "delete": false
                                     },
                                     "forms": {
                                         "read": true,
@@ -2709,6 +2720,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3414,7 +3429,8 @@
                             "create": false,
                             "edit": false,
                             "schema": false,
-                            "share": false
+                            "share": false,
+                            "delete": false
                         },
                         "forms": {
                             "read": true,
@@ -3757,6 +3773,10 @@
                                     "groupIds": []
                                 },
                                 "share": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "delete": {
                                     "source": "default",
                                     "groupIds": []
                                 }

@@ -86,7 +86,8 @@
             "create",
             "edit",
             "schema",
-            "share"
+            "share",
+            "delete"
         ],
         "forms": [
             "read",

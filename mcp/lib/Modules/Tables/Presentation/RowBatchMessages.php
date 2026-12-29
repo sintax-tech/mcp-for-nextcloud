@@ -91,6 +91,11 @@ final class RowBatchMessages {
 		return Translator::t('Another row already has this value in a column that takes each value only once.');
 	}
 
+	/** @return string a unique value a view fills in by itself; it names neither the column nor the value */
+	public static function hiddenValueTaken(): string {
+		return Translator::t('This view fills in a value that may exist only once, and it is already taken or would repeat in this list. Add the rows to the table instead of the view.');
+	}
+
 	/** @param int $index zero-based position of the earlier row @return string a unique value given twice */
 	public static function valueRepeated(int $index): string {
 		return Translator::t('Row %d of the list has the same value in a column that takes each value only once.', [$index + 1]);

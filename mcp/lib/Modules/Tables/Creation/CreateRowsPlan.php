@@ -101,8 +101,9 @@ final class CreateRowsPlan {
 	}
 
 	/**
-	 * Refuses the same value twice in a unique column. Exact text only: two values the database holds as equal, such as
-	 * "a" and "A", are found right before the later one is written.
+	 * Refuses the same value twice in a unique column, whether it comes from a cell, from the hidden values a view fills in
+	 * or from the default Tables reads for a cell left out of an earlier row. Letter case and trailing spaces are ignored,
+	 * since a database may hold such values as equal: the list is refused whole rather than written in part.
 	 *
 	 * @param list<array{prepared:RowWritePrepared, ...}> $rows checked rows
 	 */
@@ -113,13 +114,30 @@ final class CreateRowsPlan {
 				if (!($prepared->target->columns[$cell['columnId']]['textUnique'] ?? false) || !is_string($cell['effect'])) {
 					continue;
 				}
-				$key = $cell['columnId'] . ':' . $cell['effect'];
+				$key = self::uniqueKey($cell['columnId'], $cell['effect']);
 				if (isset($seen[$key])) {
 					throw self::refused($index, RowBatchMessages::valueRepeated($seen[$key]));
 				}
 				$seen[$key] = $index;
 			}
+			foreach ($prepared->uniqueDefaults() as $columnId => $value) {
+				$key = self::uniqueKey($columnId, $value);
+				if (isset($seen[$key])) {
+					throw self::refused($index, RowBatchMessages::hiddenValueTaken());
+				}
+				$seen[$key] = $index;
+			}
+			foreach (array_diff_key($prepared->target->columns, array_column($prepared->cells, 'columnId', 'columnId')) as $columnId => $column) {
+				if (($column['textUnique'] ?? false) && (string)($column['textDefault'] ?? '') !== '') {
+					$seen[self::uniqueKey($columnId, $column['textDefault'])] ??= $index;
+				}
+			}
 		}
+	}
+
+	/** @param int $columnId unique column @param string $value its text @return string the same for values a database may hold as equal */
+	private static function uniqueKey(int $columnId, string $value): string {
+		return $columnId . ':' . mb_convert_case(rtrim($value, ' '), MB_CASE_FOLD, 'UTF-8');
 	}
 
 	/** @param list<array{prepared:RowWritePrepared, ...}> $rows checked rows @return list<list<int>> positions of the rows with the same cells */

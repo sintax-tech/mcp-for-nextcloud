@@ -277,14 +277,14 @@ final class FakeTablesWriteApp extends TablesServices {
 		return $this;
 	}
 
-	/** The validators of Tables: a unique text another row has, case aside as most databases compare, and a related row that is gone. */
+	/** The validators of Tables: a unique text another row has, letter for letter as the server's own collation compares, and a related row that is gone. */
 	private function validate(mixed $value, TablesDouble $column, string $userId, int $tableId, ?int $rowId): void {
 		$fields = $column->jsonSerialize();
 		if ($fields['type'] === 'relation' && $value !== null && !isset($this->rows[$fields['customSettings']['targetId']][(int)$value])) {
 			throw new BadRequestError('Relation value does not exist');
 		}
 		foreach (($fields['textUnique'] ?? false) && is_string($value) ? $this->rows[$tableId] ?? [] : [] as $id => $row) {
-			if ($id !== $rowId && strcasecmp((string)($row['data'][$fields['id']] ?? ''), $value) === 0) {
+			if ($id !== $rowId && (string)($row['data'][$fields['id']] ?? $fields['textDefault'] ?? '') === $value) {
 				throw new BadRequestError('non-unique');
 			}
 		}

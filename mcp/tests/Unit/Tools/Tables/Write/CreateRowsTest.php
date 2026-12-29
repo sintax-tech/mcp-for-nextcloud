@@ -212,14 +212,49 @@ final class CreateRowsTest extends TestCase {
 			$this->refusal(fn () => $this->rig->preview->preview($list('B-1', 'A-1'), 'alice')));
 		$this->assertSame('Item 3 (rows[2]): ' . RowBatchMessages::valueRepeated(0) . ' Nothing was changed.',
 			$this->refusal(fn () => $this->rig->preview->preview($list('B-1', 'C-1', 'B-1'), 'alice')));
+		// A database may hold these as equal, so the list never gets as far as writing the first of them.
+		foreach (['b-1', 'B-1  ', "\u{C9}T\u{C9}"] as $equal) {
+			$this->assertSame('Item 2 (rows[1]): ' . RowBatchMessages::valueRepeated(0) . ' Nothing was changed.',
+				$this->refusal(fn () => $this->rig->preview->preview($list($equal === "\u{C9}T\u{C9}" ? "\u{E9}t\u{E9}" : 'B-1', $equal), 'alice')));
+		}
 		$this->assertSame([], $this->app->callsOf('RowService', 'create'));
 
-		// The database may hold "b-1" and "B-1" as equal: only that row is left out, the others go in.
-		$arguments = $list('B-1', 'b-1', 'C-1');
-		$receipt = $this->confirm($arguments, $this->rig->preview->preview($arguments, 'alice'));
+		// What equals a value the table has is for Tables to say, as in a single creation; a value taken meanwhile leaves out its row only.
+		$arguments = $list('B-1', 'a-1', 'C-1');
+		$plan = $this->rig->preview->preview($arguments, 'alice');
+		$this->app->afterCreate = function (): void {
+			$this->app->withRow(1, 8, [23 => 'a-1']);
+		};
+		$receipt = $this->confirm($arguments, $plan);
 		$this->assertSame([2, 1, 0, 0], array_values(array_slice($receipt['batch'], 1)));
-		$this->assertSame([['index' => 1, 'label' => 'New, b-1', 'reason' => RowBatchMessages::valueTaken()]], $receipt['failed']);
+		$this->assertSame([['index' => 1, 'label' => 'New, a-1', 'reason' => RowBatchMessages::valueTaken()]], $receipt['failed']);
 		$this->assertArrayNotHasKey('stopped', $receipt);
+	}
+
+	/** @return void a unique value a view fills in by itself is checked too, and neither it nor its column is named */
+	public function testAHiddenUniqueValueOfAViewIsKnownBeforeAnythingIsWritten(): void {
+		$this->app->withView(42, 1, [11], [], '[[{"columnId":23,"operator":"is-equal","value":"HID-9"}]]');
+		$list = static fn (int $count): array => ['view_id' => 42, 'rows' => array_fill(0, $count, ['cells' => [['column_id' => 11, 'value' => 'New']]])];
+		$this->assertSame('Item 2 (rows[1]): ' . RowBatchMessages::hiddenValueTaken() . ' Nothing was changed.',
+			$this->refusal(fn () => $this->rig->preview->preview($list(2), 'alice')));
+		$plan = $this->rig->preview->preview($list(1), 'alice');
+		$this->assertStringNotContainsString('HID-9', (string)json_encode($plan));
+		$this->assertSame(1, $this->confirm($list(1), $plan)['batch']['applied']);
+		$taken = 'Item 1 (rows[0]): ' . RowBatchMessages::hiddenValueTaken() . ' Nothing was changed.';
+		$this->assertSame($taken, $this->refusal(fn () => $this->rig->preview->preview($list(1), 'alice')));
+		$this->assertSame($taken, $this->refusal(fn () => $this->confirm($list(1), $plan)));
+		$this->assertCount(1, $this->app->callsOf('RowService', 'create'));
+	}
+
+	/** @return void a row without its unique cell holds the default of the column for the rows after it, as Tables reads it */
+	public function testADefaultOfAUniqueColumnCountsForTheRowsAfterIt(): void {
+		$this->app->withColumn(['id' => 23, 'tableId' => 1, 'title' => 'Code', 'textUnique' => true, 'textDefault' => 'none']);
+		$without = ['cells' => [['column_id' => 11, 'value' => 'New']]];
+		$with = ['cells' => [['column_id' => 11, 'value' => 'New'], ['column_id' => 23, 'value' => 'none']]];
+		$this->app->withoutRow(1, 5)->withoutRow(1, 6);
+		$this->assertSame('Item 2 (rows[1]): ' . RowBatchMessages::valueRepeated(0) . ' Nothing was changed.',
+			$this->refusal(fn () => $this->rig->preview->preview(['table_id' => 1, 'rows' => [$without, $with]], 'alice')));
+		$this->assertSame(2, $this->rig->preview->preview(['table_id' => 1, 'rows' => [$without, $without]], 'alice')['count']);
 	}
 
 	/** @return void equal rows are allowed, and the plan says which ones they are whatever the order of their cells */

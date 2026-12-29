@@ -36,6 +36,17 @@ final class RowWritePrepared {
 	}
 
 	/**
+	 * The hidden values the view fills into columns that take each value only once. Tables adds them after its validators
+	 * ran, so it never notices that one is taken.
+	 *
+	 * @return array<int, string> values by column id
+	 */
+	public function uniqueDefaults(): array {
+		$unique = array_column(array_filter($this->referenced, static fn (array $column): bool => (bool)($column['textUnique'] ?? false)), 'id', 'id');
+		return array_intersect_key(array_column($this->defaults, 1, 0), $unique);
+	}
+
+	/**
 	 * Whether the write updates a row.
 	 *
 	 * @return bool true for an update

@@ -73,7 +73,8 @@ class RowBatchReader {
 	}
 
 	/**
-	 * Runs the validators RowService::create() runs before it writes, with the same values, so a unique value already taken
+	 * Runs the validators RowService::create() runs before it writes, with the same values, and over the unique values a
+	 * view fills in, which Tables does not check. Tables itself decides what equals a value it has, so a unique value already taken
 	 * and a related row that is gone are known before anything is written. Call {@see self::assertReadable()} first: the
 	 * answer tells whether the table has a value.
 	 *
@@ -83,7 +84,8 @@ class RowBatchReader {
 	 */
 	public function assertAccepted(RowWritePrepared $prepared, string $userId): void {
 		$target = $prepared->target;
-		$values = array_column($prepared->cells, 'argument', 'columnId');
+		$hidden = $prepared->uniqueDefaults();
+		$values = array_column($prepared->cells, 'argument', 'columnId') + $hidden;
 		$mapper = $this->services->columnMapper($userId);
 		$helper = $this->services->columnsHelper($userId);
 		foreach (TablesCalls::run(static fn (): array => (array)$mapper->findAll(array_keys($values))) as $column) {
@@ -94,8 +96,11 @@ class RowBatchReader {
 				if (!is_a($failure, self::REFUSED)) {
 					TablesCalls::run(static fn () => throw $failure);
 				}
-				throw new RowValueConflict((bool)($target->columns[$columnId]['textUnique'] ?? false)
-					? RowBatchMessages::valueTaken() : RowWriteMessages::valueRefused(), 0, $failure);
+				throw new RowValueConflict(match (true) {
+					isset($hidden[$columnId]) => RowBatchMessages::hiddenValueTaken(),
+					(bool)($target->columns[$columnId]['textUnique'] ?? false) => RowBatchMessages::valueTaken(),
+					default => RowWriteMessages::valueRefused(),
+				}, 0, $failure);
 			}
 		}
 	}

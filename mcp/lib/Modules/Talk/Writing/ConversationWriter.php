@@ -95,9 +95,9 @@ class ConversationWriter {
 	 * @param Conversation $conversation Conversation already validated for writing
 	 * @param string $userId Authenticated user, the author of the messages
 	 * @param list<array{message:string, replyTo?:int|null}> $items Messages to send, in order
-	 * @return array{conversation_token:string, sent:list<array{index:int, messageId:int}>, failed:list<array{index:int, error:string}>}
+	 * @return array{conversation_token:string, sent:list<array{index:int, messageId:int}>, failed:list<array{index:int, error:string, uncertain:bool}>, outcome?:string} `uncertain` marks a message that may exist; the outcome is only given when nothing was sent
 	 * @throws InvalidArgumentException When an item is blank or too long, or a quoted id is not a positive integer
-	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws TalkUnavailableException When spreed is unavailable and nothing was sent
 	 */
 	public function replyMany(Conversation $conversation, string $userId, array $items): array {
 		$sent = [];
@@ -109,11 +109,19 @@ class ConversationWriter {
 				$result = $this->reply($conversation, $userId, $item['message'], $replyTo);
 				$sent[] = ['index' => $index, 'messageId' => $result['messageId']];
 			} catch (ConversationAccessException|InvalidArgumentException $e) {
-				$failed[] = ['index' => $index, 'error' => $e->getMessage()];
+				$uncertain = $e instanceof ConversationAccessException && $e->attempted;
+				$failed[] = ['index' => $index, 'error' => $e->getMessage(), 'uncertain' => $uncertain];
+			} catch (TalkUnavailableException $e) {
+				if ($sent === [] && !in_array(true, array_column($failed, 'uncertain'), true)) {
+					throw $e;
+				}
+				// What already went out must be told, whatever happens to the rest.
+				$failed[] = ['index' => $index, 'error' => Messages::talkUnavailable(), 'uncertain' => false];
 			}
 		}
 
-		return [
+		$refused = $sent === [] && $failed !== [] && !in_array(true, array_column($failed, 'uncertain'), true);
+		return ($refused ? ['outcome' => 'refused'] : []) + [
 			'conversation_token' => $conversation->token(),
 			'sent' => $sent,
 			'failed' => $failed,

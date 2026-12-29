@@ -13,11 +13,18 @@ use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\MovePlanner;
 use OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
+use OCA\Mcp\Platform\FileAccess\FileNameTaken;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
+use OCP\Files\ForbiddenException;
 use OCP\Files\Node;
+use OCP\Files\NotEnoughSpaceException;
+use OCP\Files\NotPermittedException;
+use OCP\Lock\LockedException;
 
 /** Dedicated ordered batch move planning and execution, with complete type preflight before effects. */
 final class MoveBatchHandler {
@@ -76,10 +83,13 @@ final class MoveBatchHandler {
 		$moved = [];
 		foreach ($result->planned as $index => $item) {
 			$check = null;
+			$uncertain = false;
 			try {
 				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to'], userId: $userId);
 				FolderExposureGate::assertMove($root, $check->source, $check->to, $this->context->visibilityGuard);
-				$movedNode = NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $this->context->moveTo($root, $check->source, $check->to)), $check->source, $userId));
+				$movedNode = $this->move($root, $userId, $check, $uncertain);
+				// Until it is listed, a failure would leave a moved item without a record.
+				$uncertain = true;
 				$moved[] = ['from' => $item['from'], 'to' => $check->to, 'toId' => (int)$movedNode->getId()]
 					+ ($check->crossStorage ? ['crossStorage' => true, 'undoSupported' => false] : []);
 				$this->context->visibilityGuard?->assertVisible($movedNode);
@@ -87,11 +97,11 @@ final class MoveBatchHandler {
 				$failure = $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
 				$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
 				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null)));
-				return [
+				return ($moved === [] && $created === [] && !$uncertain ? ['outcome' => 'refused'] : []) + [
 					'batch_id' => $batchId,
 					'moved' => $moved,
 					'created_dirs' => $created,
-					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure]
+					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure, 'uncertain' => $uncertain]
 						+ ($check?->crossStorage ? CrossStorageOutcome::failed($root, $item['from'], $item['to'], $this->context->reorganization) : []),
 					'not_attempted' => array_slice($result->planned, $index + 1),
 				];
@@ -105,6 +115,38 @@ final class MoveBatchHandler {
 			'created_dirs' => $created,
 			'undos' => ($result->plan['undoSupported'] ?? true) ? count($moved) : 0,
 		];
+	}
+
+	/**
+	 * Runs one move and tells a refusal, which comes before the effect, from a failure that may have followed it.
+	 *
+	 * @param Folder $root the user's folder
+	 * @param string $userId authenticated user
+	 * @param Inspection $check the item, checked right before
+	 * @param bool $uncertain set when the item may have been moved, whole or in part
+	 * @return Node the moved node
+	 * @throws ToolFailure when the locks, the policy, the destination or the storage refuse it
+	 */
+	private function move(Folder $root, string $userId, Inspection $check, bool &$uncertain): Node {
+		return NodeAccess::run(function () use ($root, $userId, $check, &$uncertain): Node {
+			$asked = false;
+			try {
+				// Not an arrow function around it: that would keep its own copy of the mark.
+				$move = function () use ($root, $check, &$asked): Node {
+					$asked = true;
+					return $this->context->moveTo($root, $check->source, $check->to);
+				};
+				return $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, $move), $check->source, $userId);
+			} catch (ToolFailure|PolicyUnavailable $e) {
+				// Between storages a move is a copy and a removal, so only a taken name proves that nothing changed.
+				$uncertain = $e instanceof PartialWriteFailure || ($asked && $check->crossStorage && !$e instanceof FileNameTaken);
+				throw $e;
+			} catch (\Throwable $e) {
+				$uncertain = $check->crossStorage || !($e instanceof LockedException || $e instanceof NotPermittedException
+					|| $e instanceof ForbiddenException || $e instanceof NotEnoughSpaceException);
+				throw $e;
+			}
+		});
 	}
 
 	/**

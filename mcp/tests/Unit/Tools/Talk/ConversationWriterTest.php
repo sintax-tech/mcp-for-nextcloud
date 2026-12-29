@@ -10,6 +10,9 @@ namespace OCA\Mcp\Tests\Unit\Tools\Talk;
 use DateTime;
 use DateTimeZone;
 use InvalidArgumentException;
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Talk\Attachments\AttachmentAccess;
 use OCA\Mcp\Modules\Talk\Attachments\AttachmentMessage;
 use OCA\Mcp\Modules\Talk\Locating\Conversation;
@@ -320,7 +323,7 @@ class ConversationWriterTest extends TestCase {
 
 		$this->assertSame(['primeiro', 'segundo', 'terceiro'], $bodies);
 		$this->assertSame([['index' => 0, 'messageId' => 51], ['index' => 2, 'messageId' => 53]], $result['sent']);
-		$this->assertSame([['index' => 1, 'error' => Messages::messageNotSent()]], $result['failed']);
+		$this->assertSame([['index' => 1, 'error' => Messages::messageNotSent(), 'uncertain' => true]], $result['failed']);
 	}
 
 	public function testABatchWhereEveryItemFailsStillAnswersWithTheList(): void {
@@ -335,11 +338,35 @@ class ConversationWriterTest extends TestCase {
 		$this->assertSame([], $result['sent']);
 		$this->assertSame(
 			[
-				['index' => 0, 'error' => Messages::messageNotSent()],
-				['index' => 1, 'error' => Messages::messageNotSent()],
+				['index' => 0, 'error' => Messages::messageNotSent(), 'uncertain' => true],
+				['index' => 1, 'error' => Messages::messageNotSent(), 'uncertain' => true],
 			],
 			$result['failed'],
 		);
+		$this->assertArrayNotHasKey('outcome', $result, 'Talk was asked, so a message may exist');
+		$this->assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->result(ToolResult::json($result)));
+	}
+
+	/** @return void items refused before Talk is asked leave nothing behind, and the receipt says so */
+	public function testABatchRefusedBeforeTalkIsAskedSaysNothingWasSent(): void {
+		$this->givenChatManager()->expects($this->never())->method('sendMessage');
+
+		$result = $this->writer->replyMany($this->givenConversation(), 'alice', [['message' => ' '], ['message' => 'oi', 'replyTo' => 0]]);
+
+		$this->assertSame(['refused', [], [false, false]], [$result['outcome'], $result['sent'], array_column($result['failed'], 'uncertain')]);
+		$this->assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->result(ToolResult::json($result)));
+	}
+
+	/** @return void Talk going away in the middle never hides what was already sent */
+	public function testTalkGoneHalfwayKeepsWhatWasSent(): void {
+		$this->givenChatManager()->method('sendMessage')->willReturnCallback(fn (object $room, object $participant, string $type, string $id, string $message): object => $message === 'primeiro'
+			? $this->givenSentComment('51') : throw new TalkUnavailableException(Messages::talkUnavailable()));
+
+		$result = $this->writer->replyMany($this->givenConversation(), 'alice', [['message' => 'primeiro'], ['message' => 'segundo']]);
+
+		$this->assertSame([['index' => 0, 'messageId' => 51]], $result['sent']);
+		$this->assertSame([['index' => 1, 'error' => Messages::talkUnavailable(), 'uncertain' => false]], $result['failed']);
+		$this->assertArrayNotHasKey('outcome', $result);
 	}
 
 	private function givenConversation(): Conversation {

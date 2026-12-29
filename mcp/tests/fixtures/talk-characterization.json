@@ -1078,7 +1078,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"message cannot be empty\"\n        }\n    ]\n}"
+                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"message cannot be empty\",\n            \"uncertain\": false\n        }\n    ]\n}"
                         }
                     ]
                 },
@@ -2894,7 +2894,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"message não pode ser vazia\"\n        }\n    ]\n}"
+                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"message não pode ser vazia\",\n            \"uncertain\": false\n        }\n    ]\n}"
                         }
                     ]
                 },
@@ -4710,7 +4710,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"message no puede estar vacía\"\n        }\n    ]\n}"
+                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"message no puede estar vacía\",\n            \"uncertain\": false\n        }\n    ]\n}"
                         }
                     ]
                 },
@@ -6526,7 +6526,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"Nachricht darf nicht leer sein.\"\n        }\n    ]\n}"
+                            "text": "{\n    \"conversation_token\": \"abcd1234\",\n    \"sent\": [\n        {\n            \"index\": 0,\n            \"messageId\": 55\n        }\n    ],\n    \"failed\": [\n        {\n            \"index\": 1,\n            \"error\": \"Nachricht darf nicht leer sein.\",\n            \"uncertain\": false\n        }\n    ]\n}"
                         }
                     ]
                 },

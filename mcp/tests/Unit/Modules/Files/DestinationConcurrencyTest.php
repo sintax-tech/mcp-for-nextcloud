@@ -62,6 +62,7 @@ final class DestinationConcurrencyTest extends FilesToolsTestCase {
 		$failed = $this->json('files_move_batch', $args);
 		self::assertSame([], $failed['moved']);
 		self::assertStringContainsString('already exists', $failed['failed']['reason']);
+		self::assertSame(['refused', false], [$failed['outcome'], $failed['failed']['uncertain']]);
 		self::assertSame('peer bytes', $this->tree->nodes['/alice/files/peer.txt']['content']);
 		unset($this->tree->nodes['/alice/files/peer.txt']);
 		$this->tree->beforeDestination = null;

@@ -7,7 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
-use OCA\Mcp\Modules\Tables\Presentation\NodeShareText;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Tables\Presentation\{NodeShareText, SchemaMessages};
 use OCA\Mcp\Modules\Tables\Writing\SchemaRequest;
 
 /** Binds an explicit patch to an existing user/group share and verifies the untouched permission bits too. */
@@ -21,7 +22,7 @@ final class UpdateShareAction implements SchemaAction {
 	/** {@inheritDoc} */
 	public function operation(): string { return 'share'; }
 	/** {@inheritDoc} */
-	public function notes(): array { return [NodeShareText::manageNotice(), NodeShareText::directNotice()]; }
+	public function notes(): array { return [NodeShareText::manageNotice()]; }
 
 	/** {@inheritDoc} */
 	public function prepare(array $args, string $uid, string $profile): array {
@@ -30,12 +31,21 @@ final class UpdateShareAction implements SchemaAction {
 		$before = $state['share'];
 		$after = $before;
 		$after['permissions'] = array_replace($before['permissions'], $args['patch']);
-		$increase = array_diff_assoc($after['permissions'], $before['permissions']);
-		$shared = in_array(true, $increase, true);
-		if ($shared) $this->policy->check($before['recipient'], $uid);
+		$after['effectivePermissions'] = NodeShareText::effective($after['permissions']);
+		$changed = array_diff_assoc($after['permissions'], $before['permissions']);
+		if (array_diff_assoc($changed, ['manage' => false]) !== [] && $this->policy->disabled($uid)) {
+			throw new ToolFailure(NodeShareText::sharingDisabled());
+		}
+		$increase = in_array(true, $changed, true);
+		if ($increase) $this->policy->check($before['recipient'], $uid);
+		$owned = $state['owner'] === $uid;
+		$selfReduction = !$owned && ($changed['manage'] ?? null) === false
+			&& $this->policy->includesActor($before['recipient'], $uid);
+		$name = $this->policy->recipientName($before['recipient']);
 		return ['arguments' => $args, 'target' => $state['target'], 'before' => $before, 'after' => $after,
-			'preserved' => ['revision' => $state['revision']], 'version' => $this->services->version(), 'profile' => $profile,
-			'shared' => $shared, 'noop' => $after === $before];
+			'preserved' => ['revision' => $state['revision'], 'owner' => $state['owner']], 'version' => $this->services->version(), 'profile' => $profile,
+			'shared' => $increase || !$owned, 'sharedMessage' => $owned ? NodeShareText::increaseNotice() : SchemaMessages::shared(),
+			'noop' => $changed === [], 'selfReduction' => $selfReduction, 'recipientName' => $name];
 	}
 
 	/** {@inheritDoc} */
@@ -47,6 +57,8 @@ final class UpdateShareAction implements SchemaAction {
 
 	/** {@inheritDoc} */
 	public function observe(array $prepared, ?int $returned, string $uid): array {
-		return $this->access->managed($prepared['arguments'], $uid)['share'];
+		return $prepared['selfReduction']
+			? $this->access->afterSelfReduction($prepared['arguments'], $uid)
+			: $this->access->managed($prepared['arguments'], $uid)['share'];
 	}
 }

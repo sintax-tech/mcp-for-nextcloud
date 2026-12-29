@@ -20,7 +20,29 @@ final class NodeShareText {
 	}
 	/** @return string An explanation of the manage bit. */
 	public static function manageNotice(): string {
-		return Translator::t('Granting manage permission lets this recipient share the table or view with others.');
+		return Translator::t('Manage allows reading, creating, editing and deleting rows, managing the structure and sharing with others. Edit and delete also allow reading.');
+	}
+	/** @return string Approval prompt for an increase on the owner's own table. */
+	public static function increaseNotice(): string {
+		return Translator::t('This change increases the recipient\'s permissions. Repeat with confirm_shared: true only after agreement.');
+	}
+	/** @return string Conditional notice about reducing the actor's own manage permission. */
+	public static function selfReduction(): string {
+		return Translator::t('You may lose management access. Applications you already created can still use the data.');
+	}
+	/** @return string Receipt when a share permission change cannot be verified. */
+	public static function uncertain(): string {
+		return Translator::t('The resulting share permissions could not be verified. Check the share before trying again.');
+	}
+	/** @return string Native restriction when sharing is disabled. */
+	public static function sharingDisabled(): string {
+		return Translator::t('Sharing is disabled for your account. You can only remove manage permission from an existing share.');
+	}
+	/** @param array<string,bool> $bits Stored flags for one share. @return array<string,bool> Access implied by that share alone. */
+	public static function effective(array $bits): array {
+		if ($bits['manage']) return array_fill_keys(self::PERMISSIONS, true);
+		$bits['read'] = $bits['read'] || $bits['update'] || $bits['delete'];
+		return $bits;
 	}
 	/** @param array<string,mixed> $value Display data. @return array<string,mixed> Marked third-party labels with exact technical IDs. */
 	public static function display(array $value): array {

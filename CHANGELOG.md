@@ -11,7 +11,7 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ### Added
 
-- List visible direct shares on Tables tables and views, and update selected permissions of an existing local user or group share without replacing it.
+- List visible direct shares on Tables tables and views, and update selected permissions of an existing local user or group share without replacing it. Requires Tables 2.5.0 (#49).
 
 - Compare labels across Deck boards and align up to 30 exact names and colors after confirmation. Similar names stay for review and existing card assignments are preserved.
 - Duplicate a Deck board with its lists, labels and access. Optionally include active and archived cards and their labels, assignments and due dates. The plan shows inherited access and expected notices before confirmation. Requires both Deck create and share permissions.

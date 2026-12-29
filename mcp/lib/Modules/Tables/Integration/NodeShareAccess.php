@@ -20,7 +20,7 @@ final class NodeShareAccess {
 		private TableReferences $references, private NodeAudience $audience) {}
 
 	/** @param string $type Table or view. @param int $id Node ID. @param string $uid Authenticated actor.
-	 * @return array<string,mixed> Visible direct shares and accessible applications, with a boolean for a public link. */
+	 * @return array<string,mixed> Visible direct shares and accessible applications, with link status available to managers. */
 	public function list(string $type, int $id, string $uid): array {
 		SchemaScopeCalls::check(fn () => $this->references->require($uid, $type, $id));
 		$node = SchemaNativeCalls::run(fn (): object => $this->services->get($type . 'Mapper', $uid)->find($id));
@@ -29,12 +29,12 @@ final class NodeShareAccess {
 			: $policy->canReadColumnsByTableId($id, $uid));
 		if (!$read) throw new ToolFailure(CommonMessages::notFound());
 		$shares = [];
-		$public = false;
+		$public = SchemaNativeCalls::run(fn (): bool => $policy->canManageElementById($id, $type, $uid)) ? false : null;
 		foreach ($this->audience->directShares($type, $id, $uid) as $share) {
 			if (!$this->belongs($share, $type, $id) || !SchemaNativeCalls::run(fn (): bool => $policy->canReadShare($share, $uid))) continue;
 			$kind = (string)$share->getReceiverType();
 			if ($kind === 'link') {
-				$public = true;
+				if ($public !== null) $public = true;
 			} elseif (in_array($kind, ['user', 'group', 'circle', 'remote'], true)) {
 				$shares[] = NodeShareText::display(self::snapshot($share) + ['recipientName' => (string)$share->getReceiverDisplayName()]);
 			}
@@ -46,18 +46,34 @@ final class NodeShareAccess {
 	}
 
 	/** @param array<string,mixed> $args Exact target and share ID. @param string $uid Authenticated manager.
-	 * @return array{target:array<string,mixed>,share:array<string,mixed>,revision:string} Bound direct share, with no secret fields. */
+	 * @return array{target:array<string,mixed>,share:array<string,mixed>,owner:string,revision:string} Bound direct share, with no secret fields. */
 	public function managed(array $args, string $uid): array {
 		$type = $args['node_type'];
 		$id = $args['node_id'];
 		$node = $this->managed->target($type, $id, $uid);
+		$share = $this->boundShare($args, $uid);
+		$target = $this->target($node, $type);
+		$table = $type === 'table' ? $node : SchemaNativeCalls::run(fn (): object =>
+			$this->services->get('tableMapper', $uid)->find($target['tableId']));
+		return ['target' => $target, 'share' => self::snapshot($share), 'owner' => (string)$table->getOwnership(),
+			'revision' => (string)$share->getLastEditAt()];
+	}
+
+	/** @param array<string,mixed> $args Bound target and share. @param string $uid Actor.
+	 * @return array<string,mixed> Native readback after reducing the actor's own share; native canReadShare still applies. */
+	public function afterSelfReduction(array $args, string $uid): array {
+		SchemaScopeCalls::check(fn () => $this->references->require($uid, $args['node_type'], $args['node_id']));
+		return self::snapshot($this->boundShare($args, $uid));
+	}
+
+	/** @param array<string,mixed> $args Authorized target and requested share. @param string $uid Actor. @return object Bound native share. */
+	private function boundShare(array $args, string $uid): object {
 		$share = SchemaNativeCalls::run(fn (): object => $this->services->get('shares', $uid)->find($args['share_id']));
-		if (!$this->belongs($share, $type, $id) || (int)$share->getId() !== $args['share_id']
+		if (!$this->belongs($share, $args['node_type'], $args['node_id']) || (int)$share->getId() !== $args['share_id']
 			|| !in_array($share->getReceiverType(), ['user', 'group'], true)) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
-		return ['target' => $this->target($node, $type), 'share' => self::snapshot($share),
-			'revision' => (string)$share->getLastEditAt()];
+		return $share;
 	}
 
 	/** @param object $share Native record. @param string $type Authorized type. @param int $id Authorized node ID.
@@ -82,6 +98,6 @@ final class NodeShareAccess {
 			'manage' => (bool)$share->getPermissionManage(),
 		];
 		return ['id' => (int)$share->getId(), 'recipient' => ['type' => (string)$share->getReceiverType(),
-			'id' => (string)$share->getReceiver()], 'permissions' => $permissions];
+			'id' => (string)$share->getReceiver()], 'permissions' => $permissions, 'effectivePermissions' => NodeShareText::effective($permissions)];
 	}
 }

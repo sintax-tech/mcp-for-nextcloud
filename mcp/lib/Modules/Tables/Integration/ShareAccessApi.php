@@ -43,6 +43,8 @@ final class ShareAccessApi {
 			[self::SHARES, 'findAll', [['name' => 'nodeType', 'type' => 'string', 'optional' => false],
 				['name' => 'nodeId', 'type' => 'int', 'optional' => false], self::USER, ['name' => 'enhanceShares', 'type' => 'bool', 'optional' => true]], 'array'],
 			[self::PERMISSIONS, 'canReadShare', [['name' => 'share', 'type' => self::SHARE, 'optional' => false], self::USER], 'bool'],
+			[self::PERMISSIONS, 'canManageElementById', [['name' => 'elementId', 'type' => 'int', 'optional' => false],
+				['name' => 'nodeType', 'type' => 'string', 'optional' => true], self::USER], 'bool'],
 			[self::CONTEXTS, 'findAll', [['name' => 'userId', 'type' => '?string', 'optional' => false]], 'array'],
 		];
 	}

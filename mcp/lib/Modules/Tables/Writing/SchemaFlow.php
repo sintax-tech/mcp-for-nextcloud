@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Writing;
 
-use OCA\Mcp\Modules\Tables\Presentation\SchemaSnapshot;
+use OCA\Mcp\Modules\Tables\Presentation\{NodeShareText, SchemaSnapshot};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
@@ -53,7 +53,7 @@ class SchemaFlow {
 		$p = $this->prepare($action, $args, $uid);
 		$plan = $this->plan($action, $p, $uid);
 		if (!PlanState::matches($plan['plan_state'], $args)) throw new PlanChanged($plan);
-		if ($p['shared'] && ($args['confirm_shared'] ?? false) !== true) return ToolResult::json($plan + ['message' => SchemaMessages::shared()]);
+		if ($p['shared'] && ($args['confirm_shared'] ?? false) !== true) return ToolResult::json($plan + ['message' => $p['sharedMessage'] ?? SchemaMessages::shared()]);
 		$returned = null;
 		$failed = false;
 		if (!$p['noop']) {
@@ -69,7 +69,7 @@ class SchemaFlow {
 			$this->admit($action, $uid);
 			$observed = $this->gateway->observe($action, $p, $returned, $uid);
 		} catch (\Throwable) {
-			return ToolResult::json(['status' => 'unverified', 'message' => SchemaMessages::uncertain()]);
+			return ToolResult::json(['status' => 'unverified', 'message' => $action->name() === 'update_share' ? NodeShareText::uncertain() : SchemaMessages::uncertain()]);
 		}
 		$different = SchemaReceiptComparison::differences($p['after'], $observed);
 		$matches = $different === [];
@@ -110,10 +110,17 @@ class SchemaFlow {
 		$shown = ['intent' => $intent, 'version' => $p['version'], 'profile' => $p['profile'], 'shared' => $p['shared'],
 			'before' => $p['before'], 'after' => $p['after'], 'preserved' => $p['preserved'] ?? [], 'views' => $p['views'] ?? [], 'rewrittenFields' => $p['rewrittenFields'] ?? []];
 		if (isset($p['target'])) $shown['target'] = $p['target'];
+		if ($action->name() === 'update_share') $shown['selfReduction'] = $p['selfReduction'] ?? false;
 		if (strlen(json_encode($shown, JSON_THROW_ON_ERROR)) > 60000) SchemaRequest::invalid('patch');
-		$notes = [SchemaMessages::notice(), ...$action->notes()];
+		$shareUpdate = $action->name() === 'update_share';
+		$notes = $shareUpdate ? $action->notes() : [SchemaMessages::notice(), ...$action->notes()];
+		if ($p['selfReduction'] ?? false) $notes[] = NodeShareText::selfReduction();
+		$display = static function (array $snapshot) use ($p, $shareUpdate): array {
+			if ($shareUpdate && isset($p['recipientName'])) return NodeShareText::display($snapshot + ['recipientName' => $p['recipientName']]);
+			return SchemaSnapshot::display($snapshot);
+		};
 		return ['requiresConfirmation' => true, 'action' => 'tables_' . $action->name(), 'target' => isset($p['target']) ? SchemaSnapshot::display($p['target']) : $intent,
-			'before' => SchemaSnapshot::display($p['before']), 'after' => SchemaSnapshot::display($p['after']),
+			'before' => $display($p['before']), 'after' => $display($p['after']),
 			'views' => array_map(SchemaSnapshot::display(...), $p['views'] ?? []), 'rewrittenFields' => $p['rewrittenFields'] ?? [], 'shared' => $p['shared'], 'recoveryGuaranteed' => false, 'backupCreated' => false, 'noop' => $p['noop'], 'notes' => $notes,
 			'notice' => TablesMessages::UNTRUSTED_NOTICE,
 			'plan_state' => $this->states->of('tables_' . $action->name(), $uid, $shown)];

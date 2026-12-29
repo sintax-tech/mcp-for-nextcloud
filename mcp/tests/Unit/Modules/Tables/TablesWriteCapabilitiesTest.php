@@ -91,6 +91,35 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 		}
 	}
 
+	/** @return void Older supported installations name just the two missing tools in the inspector. */
+	public function testInspectorNamesShareVersionWithoutBlockingExistingOperations(): void {
+		foreach (['2.2.2', '2.3.1', '2.3.2', '2.4.0'] as $version) {
+			$reasons = new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons(
+				$this->createStub(\OCA\Mcp\Access\Grants\NewsAvailability::class),
+				$this->createStub(\OCA\Mcp\Access\Grants\ActivityAvailability::class),
+				$this->probe($version, 35),
+				$this->createStub(\OCA\Mcp\Access\Grants\FormsAvailability::class),
+			);
+			self::assertSame([
+				'code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share'], 'operations' => [],
+			], $reasons->all()['tables'], $version);
+		}
+	}
+
+	/** @return void Matching native class names alone do not prove the source. */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testAlteredNativeSourceIsRefusedEvenWithKnownClassNames(): void {
+		$source = tempnam(sys_get_temp_dir(), 'mcp-tables-share');
+		try {
+			file_put_contents($source, '<?php namespace OCA\Tables\Service { class ShareService {} class PermissionsService {} class ContextService {} } namespace OCA\Tables\Db { class Share {} }');
+			require $source;
+			self::assertFalse(ShareAccessApi::pinned(ShareAccessApi::LIST));
+			self::assertFalse(ShareAccessApi::pinned(ShareAccessApi::UPDATE));
+		} finally {
+			unlink($source);
+		}
+	}
+
 	/** @return void Discovery contains probe exceptions and logs once per request. */
 	public function testExceptionAndMissingProbe(): void {
 		$logger = $this->createMock(LoggerInterface::class); $logger->expects($this->once())->method('warning');

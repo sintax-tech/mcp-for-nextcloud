@@ -51,7 +51,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\RowCounter::class => ['count'],
 		Native\RowFingerprint::class => ['of'],
 		Native\NodeAudience::class => ['directShares', 'of', 'table', 'visibleApplications'],
-		Native\NodeShareAccess::class => ['list', 'managed'],
+		Native\NodeShareAccess::class => ['afterSelfReduction', 'list', 'managed'],
 		Native\SavedViewFilter::class => ['of'],
 		Native\ViewDefinition::class => ['read'],
 		Native\ViewDependents::class => ['access', 'applications'],

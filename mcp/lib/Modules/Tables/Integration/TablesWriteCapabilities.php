@@ -66,13 +66,14 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	public function capabilityReason(): ?array {
 		$reason = $this->operationsReason();
 		try {
-			if (AppEnablement::forAnyone($this->apps, 'tables') && $this->apps->getAppVersion('tables') === ShareAccessApi::VERSION) {
+			$version = (string)$this->apps->getAppVersion('tables');
+			if (AppEnablement::forAnyone($this->apps, 'tables') && $this->profile() !== null) {
 				$tools = [];
 				foreach ([ShareAccessApi::LIST => 'tables_list_shares', ShareAccessApi::UPDATE => 'tables_update_share'] as $key => $tool) {
 					if (!$this->supports($key)) $tools[] = $tool;
 				}
 				if ($tools !== []) {
-					$access = ['code' => 'tables_share_access_api', 'tools' => $tools];
+					$access = ['code' => $version === ShareAccessApi::VERSION ? 'tables_share_access_api' : 'tables_share_access_version', 'tools' => $tools];
 					$reason = $reason === null ? $access + ['operations' => []] : $reason + ['also' => $access];
 				}
 			}
@@ -85,7 +86,10 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 		} catch (Throwable) {
 			// An installation that cannot be inspected hides the tool too, so it is named like a missing member.
 		}
-		return $reason === null ? self::ROW_BATCH_MISSING : $reason + ['also' => array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true])];
+		if ($reason === null) return self::ROW_BATCH_MISSING;
+		$batch = array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true]);
+		if (isset($reason['also'])) return $reason + ['tools' => $batch['tools'], 'toolReason' => $batch['code']];
+		return $reason + ['also' => $batch];
 	}
 
 	/** @return array<string, mixed>|null Why schema, sharing or deletion tools are unavailable, or null. */

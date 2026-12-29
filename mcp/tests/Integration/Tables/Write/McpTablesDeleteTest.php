@@ -366,7 +366,9 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 			$plan = $this->plan('tables_update_share', $args);
 			self::assertSame('TB-49b view', $plan['target']['title']);
 			self::assertTrue($plan['shared']);
-			self::assertTrue($this->confirmed('tables_update_share', $args, $plan)['requiresConfirmation']);
+			$asked = $this->confirmed('tables_update_share', $args, $plan);
+			self::assertTrue($asked['requiresConfirmation']);
+			self::assertStringContainsString('increases the recipient', $asked['message']);
 			self::assertSame($before, array_column($this->api('GET', "/views/$view/shares"), null, 'id'));
 			$done = $this->confirmed('tables_update_share', $args + ['confirm_shared' => true], $plan);
 			self::assertSame('observed', $done['status'], json_encode($done));
@@ -381,8 +383,44 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 			self::assertTrue($rows->ok(), $rows->describe());
 			self::assertEqualsCanonicalizing(array_slice($this->rows, 1), array_column($rows->json()['rows'], 'id'));
 			self::assertTrue($editor->tool('tables_list_rows', ['table_id' => $this->table])->isError());
+			$readOff = $node + ['share_id' => $editable, 'patch' => ['read' => false]];
+			$implied = $this->plan('tables_update_share', $readOff);
+			self::assertFalse($implied['after']['permissions']['read']);
+			self::assertTrue($implied['after']['effectivePermissions']['read']);
+			$receipt = $this->confirmed('tables_update_share', $readOff, $implied);
+			self::assertSame('observed', $receipt['status']);
+			self::assertTrue($receipt['observed']['effectivePermissions']['read']);
+			self::assertTrue($editor->tool('tables_list_rows', ['view_id' => $view])->ok());
+
+			$manage = $node + ['share_id' => $editable, 'patch' => ['manage' => true]];
+			$implied = $this->plan('tables_update_share', $manage);
+			self::assertSame(['read' => true, 'create' => true, 'update' => true, 'delete' => true, 'manage' => true], $implied['after']['effectivePermissions']);
 		} finally {
 			foreach ($grants as $uid => $grant) $policy->setGrant($uid, 'tables', 'share', $grant);
+		}
+	}
+
+	/** @return void A manager of a table owned by someone else must also approve access reductions. */
+	public function testTb49cDelegatedManagerConfirmsADecrease(): void {
+		$policy = Server::get(GrantPolicy::class);
+		$uid = WriteCellScene::EDITOR;
+		$grant = $policy->granted($uid, 'tables', 'share');
+		$policy->setGrant($uid, 'tables', 'share', true);
+		try {
+			$this->share('table', $this->table, $uid, ['permissionManage' => true]);
+			$share = $this->share('table', $this->table, WriteCellScene::READER);
+			$args = ['node_type' => 'table', 'node_id' => $this->table, 'share_id' => $share, 'patch' => ['read' => false]];
+			$plan = $this->plan('tables_update_share', $args, $uid);
+			self::assertTrue($plan['shared']);
+			$asked = $this->confirmed('tables_update_share', $args, $plan, $uid);
+			self::assertTrue($asked['requiresConfirmation']);
+			$before = array_column($this->api('GET', "/tables/$this->table/shares"), null, 'id');
+			self::assertTrue((bool)$before[$share]['permissionRead']);
+			$receipt = $this->confirmed('tables_update_share', $args + ['confirm_shared' => true], $plan, $uid);
+			self::assertSame('observed', $receipt['status'], json_encode($receipt));
+			self::assertFalse($receipt['observed']['effectivePermissions']['read']);
+		} finally {
+			$policy->setGrant($uid, 'tables', 'share', $grant);
 		}
 	}
 

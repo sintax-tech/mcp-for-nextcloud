@@ -27,6 +27,7 @@ final class CloneFlowTest extends TestCase {
 		$args = ['form_id' => 1];
 		$plan = $flow->preview(CloneFlow::FORM, $args, 'alice');
 		self::assertSame('Survey�', $plan['title']);
+		self::assertStringContainsString('Confirming again can create another copy.', ClonePlan::render($plan));
 		self::assertContains(['kind' => 'affected', 'text' => 'The source form belongs to bob.'],
 			iterator_to_array(PlanCardRows::body(ClonePlan::render($plan), CloneFlow::FORM)));
 		self::assertTrue($plan['confirmationEmail']['enabled']);
@@ -119,6 +120,69 @@ final class CloneFlowTest extends TestCase {
 		$reply = $flow->handle(CloneFlow::QUESTION, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
 		self::assertTrue(json_decode($reply['content'][0]['text'], true)['requiresConfirmation']);
 		self::assertSame([], $rig->calls);
+	}
+
+	public function testRequestedPositionAfterTheLastQuestionAppendsAndExpiresThePlan(): void {
+		$rig = new CloneHarness();
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'question_id' => 4, 'position' => 25];
+		$plan = $flow->preview(CloneFlow::QUESTION, $args, 'alice');
+		self::assertSame(3, $plan['position']);
+		$text = ClonePlan::render($plan);
+		self::assertStringContainsString('Duplicating the question changes the source form. This plan expires after the copy is made.', $text);
+		self::assertStringNotContainsString('Confirming again can create another copy.', $text);
+		$confirmed = $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']];
+		$flow->handle(CloneFlow::QUESTION, $confirmed, 'alice');
+		self::assertSame([['question', 1, 4, 3]], $rig->calls);
+		try {
+			$flow->handle(CloneFlow::QUESTION, $confirmed, 'alice');
+			self::fail('Expected the copy to invalidate the confirmed plan');
+		} catch (PlanChanged $error) {
+			self::assertSame(4, $error->plan['position']);
+		}
+		self::assertCount(1, $rig->calls);
+	}
+
+	public function testOwnFormOpenToAllUsersStillRequiresSeparateConfirmation(): void {
+		$rig = new CloneHarness();
+		$rig->forms[1]['ownerId'] = 'alice';
+		$rig->forms[1]['access'] = ['permitAllUsers' => true, 'showToAllUsers' => false];
+		$rig->shares = [];
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1, 'question_id' => 4];
+		$plan = $flow->preview(CloneFlow::QUESTION, $args, 'alice');
+		self::assertTrue($plan['shared']);
+		$reply = $flow->handle(CloneFlow::QUESTION, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertTrue(json_decode($reply['content'][0]['text'], true)['requiresConfirmation']);
+		self::assertSame([], $rig->calls);
+	}
+
+	public function testClosedSharedFormPlanDistinguishesEditorsFromRespondents(): void {
+		$rig = new CloneHarness();
+		$rig->forms[1]['state'] = 1;
+		$plan = $this->flow($rig)->preview(CloneFlow::QUESTION, ['form_id' => 1, 'question_id' => 4], 'alice');
+		$text = ClonePlan::render($plan);
+		self::assertContains(['kind' => 'affected',
+			'text' => 'People with edit access will see the new question immediately. Respondents will see it when they can respond again.'],
+			iterator_to_array(PlanCardRows::body($text, CloneFlow::QUESTION)));
+		self::assertStringNotContainsString('People with edit access and people who can respond will see the new question immediately.', $text);
+	}
+
+	public function testFormCopyIsUncertainWhenTheOriginalChangesAfterTheAttempt(): void {
+		$rig = new CloneHarness();
+		$rig->changeSourceOnFormCopy = true;
+		$flow = $this->flow($rig);
+		$args = ['form_id' => 1];
+		$plan = $flow->preview(CloneFlow::FORM, $args, 'alice');
+		try {
+			$flow->handle(CloneFlow::FORM, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+			self::fail('Expected the receipt to identify the unverified copy');
+		} catch (UncertainWriteFailure $error) {
+			self::assertStringContainsString('Forms could not verify form copy #2.', $error->getMessage());
+		}
+		self::assertSame([['form', 1]], $rig->calls);
+		self::assertSame('About', $rig->forms[2]['description']);
+		self::assertSame('Source changed after the attempt', $rig->forms[1]['description']);
 	}
 
 	public function testFinalWritePolicyCanRefuseAnOtherwiseCurrentPlan(): void {

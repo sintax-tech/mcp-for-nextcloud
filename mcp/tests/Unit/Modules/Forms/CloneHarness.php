@@ -36,6 +36,7 @@ final class CloneHarness {
 	public array $copyShares = [];
 	public int $copySubmissions = 0;
 	public bool $breakCopy = false;
+	public bool $changeSourceOnFormCopy = false;
 	public array $calls = [];
 
 	public function __construct() {
@@ -100,6 +101,9 @@ final class CloneHarness {
 		$this->questions[$id] = array_map(fn (array $question): array => $this->copyQuestion($question, $id, 100 * $id + $question['id']), $this->questions[$fromId]);
 		if ($this->breakCopy) {
 			array_pop($this->questions[$id]);
+		}
+		if ($this->changeSourceOnFormCopy) {
+			$this->forms[$fromId]['description'] = 'Source changed after the attempt';
 		}
 		return new DataResponse(['id' => $id], 201);
 	}

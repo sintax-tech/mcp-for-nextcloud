@@ -11,6 +11,9 @@ use OCA\Mcp\L10n\Translator;
 
 /** Translated display titles for Forms tools. */
 final class FormsToolTitles {
+	private function __construct() {
+	}
+
 	/**
 	 * @param string $name Technical tool name.
 	 * @return string|null Localized Forms tool title, when known.

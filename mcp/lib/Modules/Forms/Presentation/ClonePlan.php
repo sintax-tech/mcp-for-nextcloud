@@ -45,7 +45,9 @@ final class ClonePlan {
 		if ($plan['shared']) {
 			$lines[] = CloneMessages::confirmShared();
 		}
-		$lines[] = Translator::t('Confirming again can create another copy.');
+		$lines[] = isset($plan['questionId'])
+			? Translator::t('Duplicating the question changes the source form. This plan expires after the copy is made.')
+			: Translator::t('Confirming again can create another copy.');
 		return implode("\n", [...$lines, ...array_map(PlanText::inline(...), $plan['notes'])]);
 	}
 }

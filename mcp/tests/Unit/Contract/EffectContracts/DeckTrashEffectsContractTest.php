@@ -22,6 +22,7 @@ use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
 use OCA\Mcp\Modules\Deck\Tools\{ListArchived, ListDeleted, RestoreItem};
 use OCA\Mcp\Modules\Deck\Trash\{ListTrashHandler, RestoreItemHandler, RestoreItemPreview};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUserManager;
@@ -33,6 +34,8 @@ use Psr\Log\NullLogger;
 require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
 
 final class DeckTrashEffectsContractTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private const DELETED = 1800000000;
 	private EffectsGate $gate;
 	private int $seconds = 10800;
@@ -43,6 +46,7 @@ final class DeckTrashEffectsContractTest extends TestCase {
 	private bool $canEdit = true;
 	private bool $protected = false;
 	private int $parentDeleted = 0;
+	private bool $listenerFails = false;
 	private array $cards = [70 => self::DELETED, 72 => self::DELETED];
 
 	protected function setUp(): void {
@@ -84,6 +88,17 @@ final class DeckTrashEffectsContractTest extends TestCase {
 		$done = $this->gate->call('deck_restore_item', $approval + ['confirm_shared' => true])['body']->result->structuredContent;
 		self::assertTrue($done->confirmed);
 		self::assertSame(gmdate(DATE_ATOM, self::DELETED + $this->seconds), $done->restore_until);
+	}
+
+	/** @return void A listener that fails after Deck stored the restore leaves an unconfirmed receipt. */
+	public function testARestoreWhoseListenerFailsIsUnconfirmed(): void {
+		$args = ['type' => 'card', 'id' => 70];
+		$plan = $this->gate->call('deck_restore_item', $args)['body']->result->structuredContent;
+		$this->listenerFails = true;
+		$answer = self::incompleteAnswer(fn (): array => json_decode((string)json_encode($this->gate->call('deck_restore_item',
+			$args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result), true));
+		self::assertFalse($answer['structuredContent']['confirmed']);
+		self::assertSame(0, $this->cards[70]);
 	}
 
 	public function testArchivePaginationAndExpiredRestore(): void {
@@ -202,6 +217,9 @@ final class DeckTrashEffectsContractTest extends TestCase {
 				[$description, $stackId, $order, $due, $start, $archived, $deletedAt]);
 			self::assertSame('2030-01-11T12:00:00+00:00', $done->getValue());
 			$this->cards[$id] = $deletedAt;
+			if ($this->listenerFails) {
+				throw new \RuntimeException('Card listener failed');
+			}
 			return $this->card($id);
 		});
 		$stacks = $this->createStub(StackService::class);

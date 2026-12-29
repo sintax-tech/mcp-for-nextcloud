@@ -7,9 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Calendar;
 
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use RuntimeException;
 
 final class MoveEventTest extends CalendarTestCase {
+	use ReadsWriteOutcome;
+
 	private const SPRINT = '/remote.php/dav/calendars/alice/sprint_shared_by_bob/';
 
 	protected function setUp(): void {
@@ -100,5 +103,11 @@ final class MoveEventTest extends CalendarTestCase {
 		$this->move([]);
 		$this->expectException(RuntimeException::class);
 		$this->move([]);
+	}
+
+	/** @return void a move the server failed to answer may be done: it is never told as a refusal */
+	public function testAFailureOfTheServerIsUncertain(): void {
+		$this->dav->failureFor['move'] = new RuntimeException('private native detail');
+		self::assertInstanceOf(RuntimeException::class, self::incompleteAnswer(fn (): array => $this->move([])));
 	}
 }

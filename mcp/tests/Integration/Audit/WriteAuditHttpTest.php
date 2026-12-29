@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Audit;
 
+use OC\Installer;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Activity\WriteActivitySetting;
 use OCA\Mcp\Mcp\Audit\{AuditLogState, WriteAuditSetting};
@@ -74,7 +75,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 		$this->write($alices, 'disabled');
 		self::assertSame([], $this->entries(), 'a write works with the app disabled');
 
-		Server::get(IAppManager::class)->enableApp(AuditLogState::APP);
+		$this->enableAuditing();
 		$this->logLevel(2);
 		self::assertStringContainsString('/settings/admin/logging"', $this->warning('settings/admin/logging'));
 		$this->write($alices, 'discarded');
@@ -106,7 +107,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 	/** With a custom rule the server decides line by line, so the panel only asks to check, whether or not a line is kept. */
 	public function testTheWarningOfACustomRulePromisesNeitherResult(): void {
 		[$alice, $client] = $this->actor();
-		Server::get(IAppManager::class)->enableApp(AuditLogState::APP);
+		$this->enableAuditing();
 		$this->turn(true);
 		$kept = [];
 		// The plain level says the opposite of what each rule does.
@@ -129,7 +130,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 		$policies = Server::get(ConfirmationPolicies::class);
 		$policy = $policies->add(ConfirmationPolicy::fromArray(['operation' => 'files_mkdir', 'users' => [$alice], 'folder' => '/audit']));
 		try {
-			Server::get(IAppManager::class)->enableApp(AuditLogState::APP);
+			$this->enableAuditing();
 			$this->logLevel(2);
 			$this->warning('settings/admin/logging');
 			$this->waived($client, 'discarded');
@@ -188,6 +189,12 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 	/** Uses the switch of the admin page, over its own route. */
 	private function turn(bool $enabled): void {
 		self::assertSame(['enabled' => $enabled], json_decode($this->put('/apps/mcp/api/write-audit', ['enabled' => $enabled]), true));
+	}
+
+	/** Enables the bundled app as the Apps page does: a new server has never installed it. */
+	private function enableAuditing(): void {
+		Server::get(Installer::class)->installApp(AuditLogState::APP);
+		Server::get(IAppManager::class)->enableApp(AuditLogState::APP);
 	}
 
 	/** Uses the native Logging page, so nothing here needs a terminal. */

@@ -25,8 +25,8 @@ final class WriteOutcomeReader {
 
 	/** Values of `status` or `outcome` that say the call changed nothing. */
 	private const NOTHING_STATES = [
-		'not_attempted', 'not_applied', 'not_sent', 'not_changed', 'nothing_to_do', 'notCreated', 'refused', 'rejected',
-		'preserved', 'absent',
+		'not_attempted', 'not_applied', 'not_sent', 'notSent', 'not_changed', 'nothing_to_do', 'notCreated', 'refused',
+		'rejected', 'preserved', 'absent',
 	];
 
 	/** Fields holding a one-time link: the file only changes when the link is used, outside this call. */

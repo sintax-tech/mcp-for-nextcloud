@@ -24,6 +24,7 @@ use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -132,7 +133,7 @@ final class VersionRestore {
 				'version' => $revision,
 			] + ($holds ? [] : ['outcome' => 'uncertain', 'verified' => false, 'message' => EditingMessages::writeUnconfirmed($copy, (new KeptCopy($root, $copy, $expected))->holds())]);
 		} catch (PolicyUnavailable $e) {
-			throw $e;
+			return $written ? UncertainWriteFailure::after(static fn (): array => throw $e) : throw $e;
 		} catch (\Throwable $e) {
 			// The copy exists: nothing is rolled back or deleted, and the answer says where the original is kept.
 			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibilityGuard, $written);

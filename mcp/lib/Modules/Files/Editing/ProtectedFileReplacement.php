@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Editing;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Files\Backups\AfterCopyFailure;
 use OCA\Mcp\Modules\Files\Backups\KeptCopy;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
@@ -213,7 +214,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 			throw AfterCopyFailure::explain($e, new KeptCopy($root, $copy, $expected), $file, $this->visibility);
 		}
 		$uncertain = $this->write($root, $file, $userId, $path, $content, $expected, $copy);
-		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $expected, $uncertain);
+		return UncertainWriteFailure::after(fn (): array => $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $expected, $uncertain));
 	}
 
 	/**

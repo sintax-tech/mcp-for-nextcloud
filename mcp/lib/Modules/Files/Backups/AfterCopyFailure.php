@@ -45,8 +45,12 @@ final class AfterCopyFailure {
 	 */
 	public static function explain(\Throwable $error, KeptCopy $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
 		$written = $written || $error instanceof UncheckedWrite;
-		if (!self::stillVisible($file, $guard)) {
-			return self::failure(CommonMessages::notFound(), $written);
+		// Anything that is not a refusal may have come in the middle of the write.
+		$refused = $error instanceof LockedException || $error instanceof NotFoundException
+			|| ($error instanceof ToolFailure && !$error instanceof PartialWriteFailure);
+		$visible = static fn (): bool => self::stillVisible($file, $guard);
+		if (!($written || !$refused ? UncertainWriteFailure::after($visible) : $visible())) {
+			return self::failure(CommonMessages::notFound(), $written || !$refused);
 		}
 		if ($error instanceof UnverifiedCopy) {
 			return $error;

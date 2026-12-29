@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files;
 
 use OCA\Files_Versions\Versions\FakeVersion;
 use OCA\Files_Versions\Versions\FakeVersionManager;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
@@ -96,6 +97,23 @@ final class FileWriteReceiptTest extends TestCase {
 		self::assertSame(EditingMessages::writeUnconfirmed(self::COPY), $this->failure($run)->getMessage());
 		self::assertSame('after', $this->bytes);
 		self::assertSame('before', $this->copied);
+		self::assertSame(1, $this->writes);
+	}
+
+	/**
+	 * An unreadable policy keeps its 503 and is marked as coming after the write.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testAnUnreadablePolicyAfterTheWriteIsMarked(string $operation): void {
+		[$run] = $this->operation($operation, 'getOwner', new PolicyUnavailable('Policy'));
+		try {
+			$run();
+			self::fail('the policy failure was lost');
+		} catch (PolicyUnavailable $failure) {
+			self::assertSame(['Policy', true], [$failure->getMessage(), $failure->uncertain]);
+		}
 		self::assertSame(1, $this->writes);
 	}
 

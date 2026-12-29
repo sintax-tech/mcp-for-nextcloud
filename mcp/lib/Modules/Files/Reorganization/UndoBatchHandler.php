@@ -97,26 +97,29 @@ final class UndoBatchHandler {
 		// All moves have returned; a later privacy refusal must not leave them
 		// pending in the record and make every retry report absent destinations.
 		$store->keepRemaining($batchId, $userId, []);
-		UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
-		$removed = [];
-		$kept = [];
-		// Deepest first: a folder cannot go while something the undo just emptied is still inside it.
-		foreach ($this->context->reorganization->byDepth($batch->dirs) as $dir) {
-			$this->context->reorganization->assertPathsVisible($root, [$dir]);
-			$relative = ltrim($dir, '/');
-			if (!$root->nodeExists($relative)) {
-				continue;
+		[$removed, $kept] = UncertainWriteFailure::after(function () use ($root, $batch): array {
+			$this->context->reorganization->assertUndoVisible($root, $batch);
+			$removed = [];
+			$kept = [];
+			// Deepest first: a folder cannot go while something the undo just emptied is still inside it.
+			foreach ($this->context->reorganization->byDepth($batch->dirs) as $dir) {
+				$this->context->reorganization->assertPathsVisible($root, [$dir]);
+				$relative = ltrim($dir, '/');
+				if (!$root->nodeExists($relative)) {
+					continue;
+				}
+				$folder = $root->get($relative);
+				if (!$folder instanceof Folder || !$folder->isDeletable() || $folder->getDirectoryListing() !== []) {
+					$kept[] = $dir;
+					continue;
+				}
+				NodeAccess::run(fn () => NodeAccess::mutate(fn () => $folder->delete(), $this->context->visibilityGuard));
+				$this->context->reorganization->assertPathsVisible($root, [$dir]);
+				$removed[] = $dir;
 			}
-			$folder = $root->get($relative);
-			if (!$folder instanceof Folder || !$folder->isDeletable() || $folder->getDirectoryListing() !== []) {
-				$kept[] = $dir;
-				continue;
-			}
-			NodeAccess::run(fn () => NodeAccess::mutate(fn () => $folder->delete(), $this->context->visibilityGuard));
-			$this->context->reorganization->assertPathsVisible($root, [$dir]);
-			$removed[] = $dir;
-		}
-		UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
+			$this->context->reorganization->assertUndoVisible($root, $batch);
+			return [$removed, $kept];
+		});
 		$store->markUndone($batchId, $userId, $now);
 		return [
 			'batch_id' => $batchId,

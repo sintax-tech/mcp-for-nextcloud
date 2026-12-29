@@ -11,7 +11,7 @@ use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchMessages};
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
-use OCA\Mcp\Mcp\Tools\Results\{PartialWriteFailure, ToolFailure};
+use OCA\Mcp\Mcp\Tools\Results\{PartialWriteFailure, ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Integration\{AttachmentFolderUnconfirmed, AttachmentTargetChanged, PageAttachments};
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
@@ -157,7 +157,7 @@ final class AttachFilesHandler {
 				$outcome->receipt->failed($index, $reason);
 				return $outcome->stop($failure, $reason);
 			}
-			$outcome->receipt->uncertain($index, $failure instanceof PartialWriteFailure ? $reason : AttachmentMessages::uncertain());
+			$outcome->receipt->uncertain($index, $failure instanceof PartialWriteFailure && !$failure instanceof UncertainWriteFailure ? $reason : AttachmentMessages::uncertain());
 			return $outcome->stop($failure, AttachmentMessages::stoppedUncertain());
 		}
 		if ($copy['status'] === 'applied') {

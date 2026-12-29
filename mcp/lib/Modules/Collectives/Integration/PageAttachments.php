@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Collectives\Integration;
 
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
 use OCA\Mcp\Platform\FileAccess\{ActorRoot, CommonMessages, ExclusiveLocking, FileNameTaken, LockAwareWrite, NewFileDestination};
@@ -115,14 +115,17 @@ final class PageAttachments {
 	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag, \Closure $admit): array {
 		return $this->underPage($page, function () use ($uid, $page, $target, $bytes, $pageEtag, $admit): array {
 			$current = $this->unchanged($uid, $page, $target, $pageEtag);
-			$folder = $current['folder'];
-			if ($folder === null) {
+			if ($current['folder'] === null) {
 				$admit();
-				$folder = AttachmentFolder::make($current, $this->visibility);
 			}
-			$this->assertCreatable($folder);
-			$admit();
-			return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
+			$folder = $current['folder'] ?? AttachmentFolder::make($current, $this->visibility);
+			$copy = function () use ($uid, $folder, $current, $bytes, $admit): array {
+				$this->assertCreatable($folder);
+				$admit();
+				return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
+			};
+			// A folder made just now stays, whatever refuses the file.
+			return $current['folder'] === null ? UncertainWriteFailure::after($copy) : $copy();
 		});
 	}
 
@@ -238,10 +241,7 @@ final class PageAttachments {
 		}
 	}
 
-	/**
-	 * @param array{parent:Folder,folder:?Folder,path:string} $target admitted destination
-	 * @return array{int,?int,string} its native parent, attachment folder when present, and actor-relative location
-	 */
+	/** @param array{parent:Folder,folder:?Folder,path:string} $target admitted destination @return array{int,?int,string} its native parent, attachment folder when present, and actor-relative location */
 	public static function identity(array $target): array {
 		return [$target['parent']->getId(), $target['folder']?->getId(), $target['path']];
 	}
@@ -276,8 +276,7 @@ final class PageAttachments {
 		} catch (NotFoundException) {
 			return ['status' => 'uncertain', 'verified' => false, 'message' => AttachmentMessages::uncertain()];
 		}
-		$this->visibility->clearCache();
-		$this->visibility->assertVisible($node);
+		AttachmentFolder::assertShown($this->visibility, $node);
 		if (!$node instanceof File || $node->getId() !== $receipt['fileId'] || $node->getEtag() !== $receipt['etag']) {
 			return ['status' => 'uncertain', 'verified' => false, 'message' => AttachmentMessages::uncertain()];
 		}

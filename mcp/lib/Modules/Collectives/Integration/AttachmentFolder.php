@@ -8,10 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Collectives\Integration;
 
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
 use OCA\Mcp\Platform\FileAccess\{DestinationWrite, NodeAccess};
-use OCP\Files\{Folder, NotPermittedException};
+use OCP\Files\{Folder, Node, NotPermittedException};
 use OCP\Lock\LockedException;
 
 /** Makes the attachment folder of a page, and never takes a folder somebody else made for its own. */
@@ -49,8 +49,19 @@ final class AttachmentFolder {
 		if ($id <= 0 || (int)$folder->getId() !== $id) {
 			throw new AttachmentFolderUnconfirmed();
 		}
-		$visibility->clearCache();
-		$visibility->assertVisible($folder);
+		self::assertShown($visibility, $folder);
 		return $folder;
+	}
+
+	/**
+	 * @param FilesAccessGuard $visibility Files scope, Guests and native node exclusions
+	 * @param Node $written folder or file this call has just made
+	 * @throws UncertainWriteFailure when it may not be shown; it stays made
+	 */
+	public static function assertShown(FilesAccessGuard $visibility, Node $written): void {
+		UncertainWriteFailure::after(static function () use ($visibility, $written): void {
+			$visibility->clearCache();
+			$visibility->assertVisible($written);
+		});
 	}
 }

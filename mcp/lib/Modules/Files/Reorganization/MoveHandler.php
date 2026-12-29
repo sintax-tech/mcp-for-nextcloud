@@ -62,11 +62,29 @@ final class MoveHandler {
 			}
 			return CrossStorageOutcome::failed($root, $receipt, $check->to, $this->context->reorganization, CrossStorageOutcome::reason($e));
 		}
-		UncertainWriteFailure::after(fn () => $this->context->visibilityGuard?->assertVisible($moved));
+		return UncertainWriteFailure::after(fn (): array => $this->moved($check, $moved, $userId, $receipt, $crossPlan, $idBefore, $versionsBefore, $sharesBefore));
+	}
+
+	/**
+	 * What the move did, read after it.
+	 *
+	 * @param Inspection $check both ends of the move
+	 * @param Node $moved the node in its new place
+	 * @param string $userId authenticated user
+	 * @param string $from user-relative path before the move
+	 * @param array<string, mixed> $crossPlan metadata read before a move between storages
+	 * @param int $idBefore id before the move
+	 * @param int|null $versionsBefore versions before the move
+	 * @param int|null $sharesBefore shares before the move
+	 * @return array<string, mixed> the report of {@see self::handle()}
+	 * @throws ToolFailure when the item is hidden now
+	 */
+	private function moved(Inspection $check, Node $moved, string $userId, string $from, array $crossPlan, int $idBefore, ?int $versionsBefore, ?int $sharesBefore): array {
+		$this->context->visibilityGuard?->assertVisible($moved);
 		$idAfter = (int)$moved->getId();
 		$metadataAfter = $check->crossStorage ? $this->context->crossSnapshot($moved, $userId) : [];
 		return [
-			'from' => $receipt,
+			'from' => $from,
 			'to' => $check->to,
 			'idBefore' => $idBefore,
 			'idAfter' => $idAfter,

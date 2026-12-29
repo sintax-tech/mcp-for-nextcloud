@@ -198,10 +198,11 @@ class ToolRegistry {
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error($e->getMessage());
 				} catch (LockedException $e) {
-					// A locked file is an expected refusal, never a server error, even from a module that did not map it.
+					// An expected refusal, never a server error; after a write it arrives as an UncertainWriteFailure instead.
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error(NodeAccess::lockFailure($e)->getMessage());
 				} catch (PolicyUnavailable $e) {
+					$publish($e);
 					// A grant re-checked inside the tool (a share type, a linked module) that cannot be resolved now:
 					// the whole request answers 503, never a tool error that reads as a refusal.
 					$audit(RestrictedModule::READ_ERROR);

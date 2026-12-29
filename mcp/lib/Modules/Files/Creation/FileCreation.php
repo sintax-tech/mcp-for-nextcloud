@@ -249,7 +249,8 @@ final class FileCreation {
 	 * @throws ToolFailure Safe native refusal or an unconfirmed receipt after a completed write.
 	 */
 	public function receipt(array $target, File $file, string $userId): array {
-		return (new FileCreationReceipt($this->access, $this->visibilityGuard, $this->logger))->read($target, $file, $userId);
+		return \OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::after(fn (): array =>
+			(new FileCreationReceipt($this->access, $this->visibilityGuard, $this->logger))->read($target, $file, $userId));
 	}
 
 	/**

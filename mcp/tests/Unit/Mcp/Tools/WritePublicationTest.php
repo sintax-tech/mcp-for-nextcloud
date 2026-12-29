@@ -76,6 +76,20 @@ final class WritePublicationTest extends TestCase {
 		self::assertSame(['incomplete', 'incomplete'], $this->published);
 	}
 
+	/** The person still gets the 503 or the lock message; only the Activity knows the write had happened. */
+	public function testAPolicyOrALockThatFailsAfterTheEffectIsPublishedAsIncomplete(): void {
+		$locked = $this->call(static fn () => UncertainWriteFailure::after(static fn () => throw new LockedException('/a')));
+		self::assertSame($this->call(static fn () => throw new LockedException('/a')), $locked);
+		self::assertSame(['incomplete'], $this->published);
+		try {
+			$this->call(static fn () => UncertainWriteFailure::after(static fn () => throw new PolicyUnavailable()));
+			self::fail('the policy failure must reach the controller');
+		} catch (PolicyUnavailable $unavailable) {
+			self::assertSame(503, $unavailable->getCode());
+		}
+		self::assertSame(['incomplete', 'incomplete'], $this->published);
+	}
+
 	/** The receipt is the one the write returned, and the write is never repeated. */
 	public function testAFailedPublicationDoesNotTouchTheReceipt(): void {
 		$receipt = $this->call(static fn (): array => ToolResult::json(['id' => 1]));

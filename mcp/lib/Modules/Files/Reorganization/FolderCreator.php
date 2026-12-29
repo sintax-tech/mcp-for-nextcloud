@@ -89,9 +89,26 @@ final class FolderCreator {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
 		$created = $this->folderLevels->missingLevels($root, $path);
-		$folder = NodeAccess::ensureFolder($root, $path, $this->visibilityGuard);
-		$this->visibilityGuard?->assertVisible($folder);
+		try {
+			$folder = NodeAccess::ensureFolder($root, $path, $this->visibilityGuard);
+			$this->visibilityGuard?->assertVisible($folder);
+		} catch (\Throwable $e) {
+			return self::made($root, $created) ? UncertainWriteFailure::after(static fn (): array => throw $e) : throw $e;
+		}
 		return ['path' => $path, 'created' => true, 'created_paths' => $created];
+	}
+
+	/**
+	 * @param Folder $root the user's folder
+	 * @param list<string> $levels folders that did not exist before the call, shallowest first
+	 * @return bool whether the first of them exists now; one that cannot be read may exist
+	 */
+	private static function made(Folder $root, array $levels): bool {
+		try {
+			return $levels !== [] && $root->nodeExists(ltrim($levels[0], '/'));
+		} catch (\Throwable) {
+			return true;
+		}
 	}
 
 	/**
@@ -162,7 +179,7 @@ final class FolderCreator {
 						fn () => DestinationWrite::run($parent, $segment, $this->visibilityGuard, fn (): Folder => $parent->newFolder($segment)),
 						$this->visibilityGuard,
 					));
-					$this->visibilityGuard?->assertVisible($folder);
+					UncertainWriteFailure::after(fn () => $this->visibilityGuard?->assertVisible($folder));
 					$created[] = '/' . $below;
 				}
 			}

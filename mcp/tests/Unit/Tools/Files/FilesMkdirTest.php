@@ -7,9 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCP\Lock\LockedException;
 
 /**
  * files_mkdir: create folders, never overwrite what is already there.
@@ -105,6 +109,28 @@ final class FilesMkdirTest extends FilesToolsTestCase {
 				$this->failure('files_mkdir', ['path' => '/Equipe/2026', 'confirm_shared' => $confirmed]));
 		}
 		$this->assertSame([], $this->tree->ops);
+	}
+
+	/**
+	 * The first folder is there when the rest fails: the answer stays the same, marked as coming after a write. The same
+	 * failure before any folder exists stays a plain refusal.
+	 */
+	public function testAFailureAfterTheFirstFolderIsAnUncertainWrite(): void {
+		$outcomes = new WriteOutcomeReader();
+		foreach ([new ToolFailure(CommonMessages::notFound()), new LockedException('/a'), new PolicyUnavailable()] as $error) {
+			foreach (['beforeDestination' => WriteOutcome::Nothing, 'afterCreateDirectory' => WriteOutcome::Incomplete] as $hook => $outcome) {
+				$this->setUp();
+				$this->tree->{$hook} = static fn () => throw $error;
+				try {
+					$this->tool('files_mkdir', ['path' => '/2026/Q1']);
+					$this->fail('the failure was lost');
+				} catch (ToolFailure|PolicyUnavailable $failure) {
+					$this->assertSame($outcome, $outcomes->failure($failure), $hook . ' ' . $error::class);
+					$this->assertSame($error instanceof LockedException ? CommonMessages::locked() : $error->getMessage(), $failure->getMessage());
+				}
+				$this->assertSame($hook === 'afterCreateDirectory', isset($this->tree->nodes['/alice/files/2026']));
+			}
+		}
 	}
 
 	/** The root is a folder that already exists, so it is refused like any other. */

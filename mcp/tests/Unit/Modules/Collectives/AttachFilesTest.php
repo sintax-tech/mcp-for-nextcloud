@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Collectives;
 
 use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Confirmation\{ConfirmationPolicy, PlanChanged};
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Attaching\AttachmentBudget;
 use OCA\Mcp\Modules\Collectives\Integration\AttachmentTargetChanged;
@@ -131,6 +131,7 @@ final class AttachFilesTest extends TestCase {
 		return [
 			'unverified copy' => [['verified' => false, 'message' => 'Check the partial attachment.'], 'uncertain'],
 			'hidden after the write' => [new ToolFailure(CommonMessages::notFound()), 'uncertain'],
+			'refused after the write' => [new UncertainWriteFailure('secret-path is gone'), 'uncertain'],
 			'unexpected failure' => [new \RuntimeException('storage detail'), 'uncertain'],
 			'full quota' => [new ToolFailure(CommonMessages::insufficientQuota()), 'failed'],
 			'locked page' => [new LockedException('files/secret-path'), 'failed'],

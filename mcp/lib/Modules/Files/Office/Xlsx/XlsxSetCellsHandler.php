@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
 use OCA\Mcp\Platform\FileAccess\FileReplacement;
 
@@ -67,7 +68,7 @@ final class XlsxSetCellsHandler {
 			return ToolResult::json($written);
 		}
 		$receipt = ['sheet' => $edit['sheet'], 'count' => count($edit['cells'])] + $written;
-		[$rows, $confirmed] = $this->readBack($userId, $file['path'], $written, $edit, array_column($cells, 0));
+		[$rows, $confirmed] = UncertainWriteFailure::after(fn (): array => $this->readBack($userId, $file['path'], $written, $edit, array_column($cells, 0)));
 		return ToolResult::json($receipt + ['cells' => $rows, 'confirmed' => $confirmed,
 			'recalculation' => XlsxEditingMessages::recalculation(),
 			'message' => $confirmed ? XlsxEditingMessages::confirmed(count($rows)) : XlsxEditingMessages::notConfirmed()]);

@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
 use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
@@ -71,6 +72,6 @@ final class ReplacePptxHandler {
 			return $receipt;
 		}
 		unset($built['analysis']['bytes']);
-		return $this->receipts->verify($uid, $built, $receipt);
+		return UncertainWriteFailure::after(fn (): array => $this->receipts->verify($uid, $built, $receipt));
 	}
 }

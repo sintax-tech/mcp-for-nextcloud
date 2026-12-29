@@ -16,7 +16,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people have access through a share: the deletion is seen by everybody it is shared with.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people may have access, through a share or an application: everybody who has it sees the deletion.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -57,7 +57,7 @@
                                 "The rows stay in the table.",
                                 "Only applications you can open are listed. Others may also show this view.",
                                 "Only relations in tables and views you can open were checked. Other tables may also use this view.",
-                                "Other people have access through a share: the deletion is seen by everybody it is shared with."
+                                "Other people may have access, through a share or an application: everybody who has it sees the deletion."
                             ],
                             "message": "Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.",
                             "recoverable": false,
@@ -144,7 +144,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people have access through a share: the deletion is seen by everybody it is shared with.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people may have access, through a share or an application: everybody who has it sees the deletion.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -185,7 +185,7 @@
                                 "The rows stay in the table.",
                                 "Only applications you can open are listed. Others may also show this view.",
                                 "Only relations in tables and views you can open were checked. Other tables may also use this view.",
-                                "Other people have access through a share: the deletion is seen by everybody it is shared with."
+                                "Other people may have access, through a share or an application: everybody who has it sees the deletion."
                             ],
                             "message": "Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.",
                             "recoverable": false,
@@ -233,7 +233,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- Loses access: Frank (`frank`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people have access through a share: the deletion is seen by everybody it is shared with.*\n\n### Warnings\n\n- The view, or who and what uses it, changed since the plan, so nothing was deleted. This is the new plan.\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- Loses access: Frank (`frank`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people may have access, through a share or an application: everybody who has it sees the deletion.*\n\n### Warnings\n\n- The view, or who and what uses it, changed since the plan, so nothing was deleted. This is the new plan.\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -280,7 +280,7 @@
                                 "The rows stay in the table.",
                                 "Only applications you can open are listed. Others may also show this view.",
                                 "Only relations in tables and views you can open were checked. Other tables may also use this view.",
-                                "Other people have access through a share: the deletion is seen by everybody it is shared with."
+                                "Other people may have access, through a share or an application: everybody who has it sees the deletion."
                             ],
                             "message": "Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.",
                             "recoverable": false,
@@ -330,7 +330,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- Loses access: Frank (`frank`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people have access through a share: the deletion is seen by everybody it is shared with.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Delete table view**\n\nTarget: `view 41` View 41\n- Table: Table 1\n- Saved filter, group 1: **Secret** `is-equal` ok\n- Loses access: Bob (`bob`)\n- Loses access: Frank (`frank`)\n- *The rows stay in the table.*\n- *Only applications you can open are listed. Others may also show this view.*\n- *Only relations in tables and views you can open were checked. Other tables may also use this view.*\n- *Other people may have access, through a share or an application: everybody who has it sees the deletion.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -377,7 +377,7 @@
                                 "The rows stay in the table.",
                                 "Only applications you can open are listed. Others may also show this view.",
                                 "Only relations in tables and views you can open were checked. Other tables may also use this view.",
-                                "Other people have access through a share: the deletion is seen by everybody it is shared with."
+                                "Other people may have access, through a share or an application: everybody who has it sees the deletion."
                             ],
                             "message": "Nothing was deleted yet. Tables has no trash: once deleted, this view cannot be restored.",
                             "recoverable": false,

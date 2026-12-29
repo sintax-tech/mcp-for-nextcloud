@@ -10195,7 +10195,7 @@
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
-                                    "description": "Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or its owner shared it or the view. Everybody with access sees the deletion."
+                                    "description": "Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or a share or an application gives others access to it. Everybody with access sees the deletion."
                                 },
                                 "plan_state": {
                                     "type": "string",
@@ -10244,7 +10244,7 @@
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
-                                    "description": "Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or its owner shared it or the view. Everybody with access sees the deletion."
+                                    "description": "Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or a share or an application gives others access to it. Everybody with access sees the deletion."
                                 },
                                 "plan_state": {
                                     "type": "string",

@@ -3473,6 +3473,13 @@ OC.L10N.register(
     "You changed something with MCP for Cloud" : "Du hast mit MCP for Cloud etwas geändert",
     "You tried to change something with MCP for Cloud, but the result is incomplete. Check it." : "Du hast versucht, mit MCP for Cloud etwas zu ändern, aber das Ergebnis ist unvollständig. Prüfe es.",
     "Show actions through MCP in Activity" : "Aktionen über MCP in den Aktivitäten anzeigen",
-    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Alle sehen nur die eigenen Aktionen, mit Werkzeug und App, nie Titel oder Inhalte."
+    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Alle sehen nur die eigenen Aktionen, mit Werkzeug und App, nie Titel oder Inhalte.",
+    "Audit log" : "Audit-Protokoll",
+    "Record actions through MCP in the audit log" : "Aktionen über MCP im Audit-Protokoll aufzeichnen",
+    "Records the actions of all users, with the account, the tool, the app and the result, never titles or content. The Auditing / Logging app decides where the log is and how long it is kept." : "Zeichnet die Aktionen aller Benutzer auf, mit Konto, Werkzeug, App und Ergebnis, niemals mit Titeln oder Inhalten. Die App Auditieren/Protokollieren bestimmt, wo das Protokoll liegt und wie lange es aufbewahrt wird.",
+    "Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled." : "Derzeit wird nichts aufgezeichnet: Die App Auditieren/Protokollieren, die mit Nextcloud geliefert wird, ist deaktiviert.",
+    "Open Apps" : "Apps öffnen",
+    "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Derzeit wird nichts aufgezeichnet: Die Protokollierungsstufe des Servers verwirft diese Einträge. Stellen Sie sie unter Protokollierung auf Information. Das Serverprotokoll wächst dann auch schneller.",
+    "Open Logging" : "Protokollierung öffnen"
 },
 "nplurals=2; plural=(n != 1);");

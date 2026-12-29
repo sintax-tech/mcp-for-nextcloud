@@ -3522,6 +3522,13 @@ OC.L10N.register(
     "You changed something with MCP for Cloud" : "Cambiaste algo con MCP for Cloud",
     "You tried to change something with MCP for Cloud, but the result is incomplete. Check it." : "Intentaste cambiar algo con MCP for Cloud, pero el resultado quedó incompleto. Compruébalo.",
     "Show actions through MCP in Activity" : "Mostrar las acciones con MCP en Actividad",
-    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Cada usuario ve solo sus propias acciones, con la herramienta y la app, nunca títulos ni contenido."
+    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Cada usuario ve solo sus propias acciones, con la herramienta y la app, nunca títulos ni contenido.",
+    "Audit log" : "Registro de auditoría",
+    "Record actions through MCP in the audit log" : "Registrar las acciones con MCP en el registro de auditoría",
+    "Records the actions of all users, with the account, the tool, the app and the result, never titles or content. The Auditing / Logging app decides where the log is and how long it is kept." : "Registra las acciones de todos los usuarios, con la cuenta, la herramienta, la aplicación y el resultado, nunca títulos ni contenido. La aplicación Auditoría / Registro define dónde está el registro y cuánto tiempo se conserva.",
+    "Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled." : "Ahora no se registra nada: la aplicación Auditoría / Registro, incluida en Nextcloud, está desactivada.",
+    "Open Apps" : "Abrir Aplicaciones",
+    "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Ahora no se registra nada: el nivel de registro del servidor descarta estas entradas. Cámbielo a Información en Registros. El registro del servidor también crecerá más rápido.",
+    "Open Logging" : "Abrir Registros"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

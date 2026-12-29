@@ -3520,6 +3520,13 @@
     "You changed something with MCP for Cloud" : "Você alterou algo com o MCP for Cloud",
     "You tried to change something with MCP for Cloud, but the result is incomplete. Check it." : "Você tentou alterar algo com o MCP for Cloud, mas o resultado ficou incompleto. Confira.",
     "Show actions through MCP in Activity" : "Mostrar as ações pelo MCP na Atividade",
-    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Cada usuário vê só as próprias ações, com a ferramenta e o app, nunca títulos ou conteúdo."
+    "Each user sees only their own actions, with the tool and the app, never titles or content." : "Cada usuário vê só as próprias ações, com a ferramenta e o app, nunca títulos ou conteúdo.",
+    "Audit log" : "Log de auditoria",
+    "Record actions through MCP in the audit log" : "Registrar as ações pelo MCP no log de auditoria",
+    "Records the actions of all users, with the account, the tool, the app and the result, never titles or content. The Auditing / Logging app decides where the log is and how long it is kept." : "Registra as ações de todos os usuários, com a conta, a ferramenta, o app e o resultado, nunca títulos ou conteúdo. O app Auditoria / Registro define onde fica o log e por quanto tempo ele é guardado.",
+    "Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled." : "Nada está sendo registrado: o app Auditoria / Registro, que vem com o Nextcloud, está desativado.",
+    "Open Apps" : "Abrir Aplicativos",
+    "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Nada está sendo registrado: o nível de log do servidor descarta essas entradas. Mude para Informação em Registro. O log do servidor também vai crescer mais rápido.",
+    "Open Logging" : "Abrir Registro"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

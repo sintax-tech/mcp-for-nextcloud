@@ -16,7 +16,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Permanently delete an empty form**\n\n- Form #5: Permanently delete an empty form\n- State: Closed\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Trial\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -24,6 +24,10 @@
                             "tool": "forms_delete_form",
                             "title": "Permanently delete an empty form",
                             "formId": 5,
+                            "target": {
+                                "text": "Trial",
+                                "inexact": false
+                            },
                             "state": "closed",
                             "permanent": true,
                             "trash": false,
@@ -31,8 +35,9 @@
                             "questions": [
                                 {
                                     "questionId": 51,
+                                    "alreadyDeleted": true,
                                     "text": "Question�",
-                                    "alreadyDeleted": true
+                                    "inexact": true
                                 }
                             ],
                             "shares": [],
@@ -95,7 +100,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Permanently delete an empty form**\n\n- Form #5: Permanently delete an empty form\n- State: Closed\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Trial\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -103,6 +108,10 @@
                             "tool": "forms_delete_form",
                             "title": "Permanently delete an empty form",
                             "formId": 5,
+                            "target": {
+                                "text": "Trial",
+                                "inexact": false
+                            },
                             "state": "closed",
                             "permanent": true,
                             "trash": false,
@@ -110,8 +119,9 @@
                             "questions": [
                                 {
                                     "questionId": 51,
+                                    "alreadyDeleted": true,
                                     "text": "Question�",
-                                    "alreadyDeleted": true
+                                    "inexact": true
                                 }
                             ],
                             "shares": [],
@@ -150,7 +160,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Permanently delete an empty form**\n\n- Form #5: Permanently delete an empty form\n- State: Closed\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Changed form\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -158,6 +168,10 @@
                             "tool": "forms_delete_form",
                             "title": "Permanently delete an empty form",
                             "formId": 5,
+                            "target": {
+                                "text": "Changed form",
+                                "inexact": false
+                            },
                             "state": "closed",
                             "permanent": true,
                             "trash": false,
@@ -165,8 +179,9 @@
                             "questions": [
                                 {
                                     "questionId": 51,
+                                    "alreadyDeleted": true,
                                     "text": "Question�",
-                                    "alreadyDeleted": true
+                                    "inexact": true
                                 }
                             ],
                             "shares": [],
@@ -202,7 +217,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Permanently delete an empty form**\n\n- Form #5: Permanently delete an empty form\n- State: Closed\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Changed form\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -210,6 +225,10 @@
                             "tool": "forms_delete_form",
                             "title": "Permanently delete an empty form",
                             "formId": 5,
+                            "target": {
+                                "text": "Changed form",
+                                "inexact": false
+                            },
                             "state": "closed",
                             "permanent": true,
                             "trash": false,
@@ -217,8 +236,9 @@
                             "questions": [
                                 {
                                     "questionId": 51,
+                                    "alreadyDeleted": true,
                                     "text": "Question�",
-                                    "alreadyDeleted": true
+                                    "inexact": true
                                 }
                             ],
                             "shares": [],

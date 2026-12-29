@@ -16,7 +16,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form**\n\n- Form #1: Duplicate a form\n- Copy title: Survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Duplicate a form**\n\nForm #1: Survey\n- Copy title: Survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -25,6 +25,9 @@
                             "title": "Duplicate a form",
                             "action": "forms_clone_form",
                             "formId": 1,
+                            "target": {
+                                "title": "Survey"
+                            },
                             "shared": true,
                             "notes": [
                                 "The copy belongs to your account and starts private with a new title and active state.",
@@ -108,7 +111,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form**\n\n- Form #1: Duplicate a form\n- Copy title: Survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Duplicate a form**\n\nForm #1: Survey\n- Copy title: Survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -117,6 +120,9 @@
                             "title": "Duplicate a form",
                             "action": "forms_clone_form",
                             "formId": 1,
+                            "target": {
+                                "title": "Survey"
+                            },
                             "shared": true,
                             "notes": [
                                 "The copy belongs to your account and starts private with a new title and active state.",
@@ -168,7 +174,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form**\n\n- Form #1: Duplicate a form\n- Copy title: Updated survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Duplicate a form**\n\nForm #1: Updated survey\n- Copy title: Updated survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -177,6 +183,9 @@
                             "title": "Duplicate a form",
                             "action": "forms_clone_form",
                             "formId": 1,
+                            "target": {
+                                "title": "Updated survey"
+                            },
                             "shared": true,
                             "notes": [
                                 "The copy belongs to your account and starts private with a new title and active state.",
@@ -225,7 +234,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Duplicate a form**\n\n- Form #1: Duplicate a form\n- Copy title: Updated survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Duplicate a form**\n\nForm #1: Updated survey\n- Copy title: Updated survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -234,6 +243,9 @@
                             "title": "Duplicate a form",
                             "action": "forms_clone_form",
                             "formId": 1,
+                            "target": {
+                                "title": "Updated survey"
+                            },
                             "shared": true,
                             "notes": [
                                 "The copy belongs to your account and starts private with a new title and active state.",

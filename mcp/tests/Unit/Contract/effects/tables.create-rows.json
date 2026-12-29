@@ -42,7 +42,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create table rows**\n\nTarget: `table 1`\n- Rows in the table now: 2\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Create table rows**\n\nTarget: `table 1`\nCreate 2 rows in “Table 1”\n- Rows in the table now: 2\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -50,6 +50,7 @@
                             "tool": "tables_create_rows",
                             "title": "Create table rows",
                             "action": "tables_create_rows",
+                            "tableName": "Table 1",
                             "target": {
                                 "tableId": 1,
                                 "url": "https://cloud.example/index.php/apps/tables/#/table/1"
@@ -216,7 +217,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create table rows**\n\nTarget: `table 1`\n- Rows in the table now: 2\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Create table rows**\n\nTarget: `table 1`\nCreate 2 rows in “Table 1”\n- Rows in the table now: 2\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -224,6 +225,7 @@
                             "tool": "tables_create_rows",
                             "title": "Create table rows",
                             "action": "tables_create_rows",
+                            "tableName": "Table 1",
                             "target": {
                                 "tableId": 1,
                                 "url": "https://cloud.example/index.php/apps/tables/#/table/1"
@@ -329,7 +331,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create table rows**\n\nTarget: `table 1`\n- Rows in the table now: 3\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\n### Warnings\n\n- The table changed since the plan, so nothing was created and this is the new plan. A row added or removed by anyone counts as a change. If this list was already sent, check the table first: some of its rows may be there.\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Create table rows**\n\nTarget: `table 1`\nCreate 2 rows in “Table 1”\n- Rows in the table now: 3\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\n### Warnings\n\n- The table changed since the plan, so nothing was created and this is the new plan. A row added or removed by anyone counts as a change. If this list was already sent, check the table first: some of its rows may be there.\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -342,6 +344,7 @@
                                 }
                             ],
                             "action": "tables_create_rows",
+                            "tableName": "Table 1",
                             "target": {
                                 "tableId": 1,
                                 "url": "https://cloud.example/index.php/apps/tables/#/table/1"
@@ -448,7 +451,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Create table rows**\n\nTarget: `table 1`\n- Rows in the table now: 3\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Create table rows**\n\nTarget: `table 1`\nCreate 2 rows in “Table 1”\n- Rows in the table now: 3\n- 1: **Title** Gamma; **Amount** 25\n- 2: **Title** Delta; **Amount** 30\n- *This is not all or nothing: if an item fails, the ones already done stay.*\n\nNothing was changed. Confirm to execute.\n\n*Nothing was saved yet: these are the rows Tables would create.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -456,6 +459,7 @@
                             "tool": "tables_create_rows",
                             "title": "Create table rows",
                             "action": "tables_create_rows",
+                            "tableName": "Table 1",
                             "target": {
                                 "tableId": 1,
                                 "url": "https://cloud.example/index.php/apps/tables/#/table/1"

@@ -103,6 +103,7 @@ class Application extends App implements IBootstrap {
 		}
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\WriteVisibility::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\WriteVisibility => $c->get(VisibilityGuard::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ActorRoot::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Platform\FileAccess\ActorRoot($c->get(\OCP\Files\IRootFolder::class), $c->get(IUserSession::class)));
+		$context->registerService(\OCA\Mcp\Mcp\Batch\BatchClock::class, static fn (): \OCA\Mcp\Mcp\Batch\BatchClock => new \OCA\Mcp\Mcp\Batch\BatchClock());
 		$context->registerService(CollectionExclusions::class, static fn (ContainerInterface $c): CollectionExclusions => $c->get(CollectionExclusionStore::class));
 		$context->registerService(CollectionResources::class, static fn (ContainerInterface $c): CollectionResources => $c->get(NativeCollectionResources::class));
 		$context->registerService(PersonalMarks::class, static fn (ContainerInterface $c): PersonalMarks => $c->get(PersonalMarksFacade::class));

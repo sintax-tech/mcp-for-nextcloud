@@ -66,6 +66,11 @@ final class BatchMessages {
 		return Translator::t('The time for this call ran out.');
 	}
 
+	/** @return string refusal when the time was over before the first item started */
+	public static function nothingInTime(): string {
+		return self::timeUp() . ' ' . Translator::t('Nothing was changed.');
+	}
+
 	/** @param string $status one of the statuses of {@see BatchReceipt} @return string its label on the card */
 	public static function status(string $status): string {
 		return match ($status) {

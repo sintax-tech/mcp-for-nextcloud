@@ -29,6 +29,8 @@ final class BatchReceipt {
 	/** @var array<string, array<int, array<string, mixed>>> recorded items by status and index */
 	private array $groups = [self::APPLIED => [], self::FAILED => [], self::UNCERTAIN => []];
 	private ?string $stopped = null;
+	/** @var array<int, true> items the receipt names only by position */
+	private array $concealed = [];
 
 	/** @param list<string> $labels name a person recognizes each item by, in request order */
 	public function __construct(private array $labels) {
@@ -54,6 +56,11 @@ final class BatchReceipt {
 		$this->stopped = $reason;
 	}
 
+	/** @param list<int>|null $indexes items that may not be shown any more, null for all: the receipt keeps their group and position, nothing else */
+	public function conceal(?array $indexes): void {
+		$this->concealed = array_fill_keys($indexes ?? array_keys($this->labels), true);
+	}
+
 	/** @return bool whether no item has an outcome yet */
 	public function untouched(): bool {
 		return array_filter($this->groups) === [];
@@ -69,9 +76,11 @@ final class BatchReceipt {
 		$groups[self::NOT_ATTEMPTED] = [];
 		foreach (array_keys($this->labels) as $index) {
 			if (!isset($recorded[$index])) {
-				$groups[self::NOT_ATTEMPTED][] = $this->item($index);
+				$groups[self::NOT_ATTEMPTED][] = $this->item($index) + ($this->stopped === null ? [] : ['reason' => $this->stopped]);
 			}
 		}
+		$groups = array_map(fn (array $items): array => array_map(
+			fn (array $item): array => isset($this->concealed[$item['index']]) ? ['index' => $item['index']] : $item, $items), $groups);
 		$counts = ['total' => count($this->labels)] + array_map('count', $groups);
 		$message = BatchMessages::summary($counts);
 		if ($counts[self::APPLIED] < $counts['total']) {

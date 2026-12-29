@@ -37,11 +37,15 @@ final class BatchReceiptRows {
 		}
 		foreach ([BatchReceipt::FAILED, BatchReceipt::UNCERTAIN, BatchReceipt::NOT_ATTEMPTED] as $status) {
 			foreach ((array)($data[$status] ?? []) as $item) {
-				if (!$item instanceof \stdClass || !is_int($item->index ?? null) || !is_string($item->label ?? null)) {
+				if (!$item instanceof \stdClass || !is_int($item->index ?? null)) {
 					continue;
 				}
-				$text = ($item->index + 1) . ': ' . PlanText::inline($item->label, 300);
-				if (is_string($item->reason ?? null)) {
+				$text = (string)($item->index + 1);
+				if (is_string($item->label ?? null)) {
+					$text .= ': ' . PlanText::inline($item->label, 300);
+				}
+				// The reason nothing else was tried is already the "Stopped" row.
+				if ($status !== BatchReceipt::NOT_ATTEMPTED && is_string($item->reason ?? null)) {
 					$text .= ' — ' . PlanText::inline($item->reason, 400);
 				}
 				yield ['kind' => 'warning', 'label' => BatchMessages::status($status), 'text' => $text];

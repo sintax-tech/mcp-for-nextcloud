@@ -33,6 +33,12 @@ final class BatchFormatTest extends TestCase {
 		self::assertSame([3], array_column($data['not_attempted'], 'index'));
 		self::assertStringNotContainsString("\u{202E}", $data['not_attempted'][0]['label']);
 		self::assertSame('The time ran out.', $data['stopped']);
+		self::assertSame('The time ran out.', $data['not_attempted'][0]['reason']);
+		$receipt->conceal([0]);
+		self::assertSame([[['index' => 0]], 'b.png'], [$receipt->toArray()['applied'], $receipt->toArray()['failed'][0]['label']]);
+		$receipt->conceal(null);
+		self::assertSame([['index' => 1]], $receipt->toArray()['failed']);
+		self::assertSame($data['batch'], $receipt->toArray()['batch'], 'the counts stay');
 		self::assertSame('Report', $data['title']);
 	}
 
@@ -96,6 +102,9 @@ final class BatchFormatTest extends TestCase {
 		], array_values(array_filter($rows, static fn (array $row): bool => $row['kind'] === 'warning')));
 		self::assertTrue($result['structuredContent'][PlanCard::KEY]['incomplete']);
 		self::assertCount(count($rows), array_filter($rows, static fn (array $row): bool => $row['kind'] === 'warning'), 'the outcome is said once');
+		$receipt->conceal(null);
+		$rows = WriteCardResult::receipt(ToolResult::json($receipt->toArray()), 'collectives_attach_files', true, $module)['structuredContent'][PlanCard::KEY]['rows'];
+		self::assertSame(['2', '3'], array_slice(array_column($rows, 'text'), 2), 'a concealed item has only its position');
 		$done = new BatchReceipt(['a.png']);
 		$done->applied(0);
 		$card = WriteCardResult::receipt(ToolResult::json($done->toArray()), 'collectives_attach_files', true, $module)['structuredContent'][PlanCard::KEY];

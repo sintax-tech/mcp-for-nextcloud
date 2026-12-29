@@ -28,6 +28,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> CA-1 adds a page attachment tool under the existing Collectives edit operation. */
 	public const COLLECTIVES_TOOLS_1_7_2 = ['collectives_attach_file' => 'edit'];
 
+	/** @var array<string,string> LT-3 adds attaching a list of files to one page under the existing Collectives edit operation; no new grant cell. */
+	public const COLLECTIVES_TOOLS_1_8_0 = ['collectives_attach_files' => 'edit'];
+
 	/** @var array<string,string> CT-82 (#82) adds moving a contact under the existing edit operation, which also requires create. */
 	public const CONTACTS_TOOLS_1_8_0 = ['contacts_move_contact' => 'edit'];
 

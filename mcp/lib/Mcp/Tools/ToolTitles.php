@@ -227,6 +227,7 @@ final class ToolTitles {
 			'collectives_set_member_level' => Translator::t('Change collective member level'),
 			'collectives_remove_member' => Translator::t('Remove collective member'),
 			'collectives_attach_file' => Translator::t('Attach file to collective page'),
+			'collectives_attach_files' => Translator::t('Attach files to collective page'),
 			// Tables
 			'tables_list_tables' => Translator::t('List tables'),
 			'tables_list_views' => Translator::t('List table views'),

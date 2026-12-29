@@ -275,7 +275,7 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 	public function testThePageServiceWorksFromTheMcpEndpoint(): void {
 		$names = $this->published($this->owner());
 		$this->assertSame(['collectives_list', 'collectives_pages', 'collectives_read', 'collectives_search', 'collectives_create',
-			'collectives_edit', 'collectives_move', 'collectives_attach_file'], $names, 'the probe accepts the pinned release');
+			'collectives_edit', 'collectives_move', 'collectives_attach_file', 'collectives_attach_files'], $names, 'the probe accepts the pinned release');
 		$wiki = $this->wiki();
 		$this->assertTrue($wiki['can_edit']);
 		$cid = $wiki['id'];

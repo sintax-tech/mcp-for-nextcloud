@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Collectives;
 
+use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesCapabilities;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesMarkdownPolicy;
@@ -29,6 +30,7 @@ final class CollectivesRegistration implements ModuleRegistration {
 	 */
 	public function register(IRegistrationContext $context): void {
 		$context->registerService(CollectivesMarkdownPolicy::class, static fn (): CollectivesMarkdownPolicy => new CollectivesMarkdownPolicy());
+		$context->registerService(BatchClock::class, static fn (): BatchClock => new BatchClock());
 	}
 
 	/**

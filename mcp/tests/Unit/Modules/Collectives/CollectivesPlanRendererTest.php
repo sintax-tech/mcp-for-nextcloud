@@ -22,6 +22,7 @@ final class CollectivesPlanRendererTest extends TestCase {
 		$attachment = json_decode((string)file_get_contents(__DIR__ . '/../../Contract/effects/collectives.attach-file.json'),
 			true, 512, JSON_THROW_ON_ERROR)['steps'][0];
 		$this->assertSame('preview', $attachment['step']);
+		$photos = (new AttachmentRig($this, $rig))->photos(2);
 		$this->assertEveryWriteToolHasAReadablePlan($module, [
 			'collectives_create' => $module->preview('collectives_create', ['collective_id' => 7, 'parent_id' => $guide, 'title' => 'Setup'], 'alice'),
 			'collectives_edit' => $module->preview('collectives_edit', ['collective_id' => 7, 'page_id' => $guide, 'append' => 'More'], 'alice'),
@@ -31,6 +32,7 @@ final class CollectivesPlanRendererTest extends TestCase {
 			'collectives_add_member' => $module->preview('collectives_add_member', ['collective_id' => 7, 'type' => 'user', 'id' => 'gina'], 'alice'),
 			'collectives_set_member_level' => $module->preview('collectives_set_member_level', ['collective_id' => 7, 'member_id' => 'm-carol', 'level' => 'moderator'], 'alice'),
 			'collectives_attach_file' => $attachment['response']['body']['result']['structuredContent'],
+			'collectives_attach_files' => $module->preview('collectives_attach_files', ['collective_id' => 7, 'page_id' => $guide, 'files' => $photos], 'alice'),
 			'collectives_remove_member' => $module->preview('collectives_remove_member', ['collective_id' => 7, 'member_id' => 'm-carol'], 'alice'),
 		]);
 	}

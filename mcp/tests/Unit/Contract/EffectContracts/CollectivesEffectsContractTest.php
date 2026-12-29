@@ -19,6 +19,7 @@ use OCA\Mcp\Modules\Collectives\Integration\TeamsCapabilities;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\FlowRunner;
+use OCA\Mcp\Tests\Unit\Modules\Collectives\AttachmentRig;
 use OCA\Mcp\Tests\Unit\Modules\Collectives\CollectivesRig;
 use OCA\Mcp\Tests\Unit\Modules\Collectives\CollectivesScene;
 use OCA\Mcp\Tests\Unit\Modules\Collectives\TeamsScene;
@@ -287,4 +288,23 @@ final class CollectivesEffectsContractTest extends TestCase {
 			'path' => substr($directory, strlen($tree->root)) . '/second.png', 'message' => 'Check the partial attachment.'], $receipt);
 	}
 
+	/** @return void a list of attachments: plan, strict confirm, PlanChanged when a source changed, ordered copies and every refusal */
+	public function testAttachingAListOfFiles(): void {
+		$tree = CollectivesScene::$tree;
+		$ports = new AttachmentRig($this, $this->rig);
+		$files = $ports->photos(2);
+		$guide = CollectivesScene::$ids['Guide.md'];
+		$first = $tree->root . '/Photos/photo-1.png';
+		$flow = (new CriticalFlow('attach-files', 'collectives_attach_files', 'collectives', 'edit',
+			// After the effect the names are taken: later steps ask for other ones.
+			static fn (): array => ['collective_id' => 7, 'page_id' => $guide, 'files' => isset($tree->nodes[CollectivesScene::ROOT . '/.attachments.' . $guide . '/photo-1.png'])
+				? [$files[0] + ['name' => 'again-1.png'], $files[1] + ['name' => 'again-2.png']] : $files],
+			fn (): array => $this->state() + ['source' => $tree->nodes[$first]]))
+			->changing(static function () use ($tree, $first): void {
+				$tree->nodes[$first]['etag'] = 'changed';
+				$tree->nodes[$first]['content'] = 'replacement image';
+			})
+			->hiding(static fn () => $ports->unreadable = ['/Photos/photo-1.png'], static fn () => $ports->unreadable = []);
+		(new FlowRunner($this, $this->gate, 'collectives'))->run($flow);
+	}
 }

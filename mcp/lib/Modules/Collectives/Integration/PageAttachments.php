@@ -91,7 +91,7 @@ final class PageAttachments {
 			try {
 				$this->destination->inspect($uid, $path);
 			} catch (FileNameTaken) {
-				throw new ToolFailure(AttachmentMessages::nameTaken());
+				throw new FileNameTaken(AttachmentMessages::nameTaken());
 			}
 		}
 		return ['parent' => $parent, 'folder' => $folder, 'directory' => $directory, 'path' => $path, 'name' => $name];
@@ -106,29 +106,92 @@ final class PageAttachments {
 	 * @return array<string,mixed> attachment receipt, with Markdown only after verified creation
 	 */
 	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag): array {
+		return $this->underPage($page, function () use ($uid, $page, $target, $bytes, $pageEtag): array {
+			$current = $this->unchanged($uid, $page, $target, $pageEtag);
+			$folder = $current['folder'] ?? $this->makeDirectory($current);
+			return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
+		});
+	}
+
+	/**
+	 * Creates only the attachment folder, for a caller that then writes several files into that exact folder.
+	 *
+	 * @param string $uid authenticated actor
+	 * @param File $page admitted page in the actor's mount
+	 * @param array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} $target approved destination, without a folder
+	 * @param string $pageEtag approved page revision
+	 * @return int id of the folder this call created
+	 * @throws AttachmentTargetChanged when the page changed or somebody else created the folder; nothing was written
+	 * @throws AttachmentFolderUnconfirmed when the folder may exist and could not be confirmed
+	 */
+	public function createFolder(string $uid, File $page, array $target, string $pageEtag): int {
+		return $this->underPage($page, function () use ($uid, $page, $target, $pageEtag): int {
+			$current = $this->unchanged($uid, $page, $target, $pageEtag);
+			if ($current['folder'] !== null) {
+				throw new AttachmentTargetChanged();
+			}
+			try {
+				return (int)$this->makeDirectory($current)->getId();
+			} catch (ToolFailure $failure) {
+				// Nextcloud refused the folder itself; any other failure comes after the request.
+				throw $failure->getMessage() === AttachmentMessages::destinationReadOnly() ? $failure : new AttachmentFolderUnconfirmed();
+			} catch (\Throwable) {
+				throw new AttachmentFolderUnconfirmed();
+			}
+		});
+	}
+
+	/** @param array{parent:Folder,folder:?Folder} $target admitted destination @param int $bytes still to write @return bool whether a known quota has room */
+	public static function hasRoom(array $target, int $bytes): bool {
+		$free = ($target['folder'] ?? $target['parent'])->getFreeSpace();
+		// A negative value means unknown or unlimited; the protected creation checks again under its lock.
+		return $free < 0 || $bytes <= $free;
+	}
+
+	/**
+	 * @template T
+	 * @param File $page page kept unchanged by other writers meanwhile
+	 * @param \Closure(): T $action work under the shared page lock
+	 * @return T
+	 */
+	private function underPage(File $page, \Closure $action): mixed {
 		$page->lock(ILockingProvider::LOCK_SHARED);
 		try {
-			$current = $this->inspect($uid, $page, $target['name']);
-			if ((string)$page->getEtag() !== $pageEtag || self::identity($current) !== self::identity($target)) {
-				throw new ToolFailure(CommonMessages::notFound());
-			}
-			$folder = $current['folder'];
-			if ($folder === null) {
-				try {
-					$folder = NodeAccess::mutate(
-						fn (): Folder => $current['parent']->newFolder($current['directory']),
-						$this->visibility,
-					);
-				} catch (NotPermittedException) {
-					throw new ToolFailure(AttachmentMessages::destinationReadOnly());
-				}
-				$this->visibility->clearCache();
-				$this->visibility->assertVisible($folder);
-			}
-			return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
+			return $action();
 		} finally {
 			$page->unlock(ILockingProvider::LOCK_SHARED);
 		}
+	}
+
+	/**
+	 * @param string $uid authenticated actor
+	 * @param File $page admitted page
+	 * @param array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} $target approved destination
+	 * @param string $pageEtag approved page revision
+	 * @return array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} the same destination, inspected again
+	 * @throws AttachmentTargetChanged when it is no longer the approved one
+	 */
+	private function unchanged(string $uid, File $page, array $target, string $pageEtag): array {
+		$current = $this->inspect($uid, $page, $target['name']);
+		if ((string)$page->getEtag() !== $pageEtag || self::identity($current) !== self::identity($target)) {
+			throw new AttachmentTargetChanged();
+		}
+		return $current;
+	}
+
+	/** @param array{parent:Folder,directory:string} $target inspected destination without a folder @return Folder the created folder, visible */
+	private function makeDirectory(array $target): Folder {
+		try {
+			$folder = NodeAccess::mutate(
+				fn (): Folder => $target['parent']->newFolder($target['directory']),
+				$this->visibility,
+			);
+		} catch (NotPermittedException) {
+			throw new ToolFailure(AttachmentMessages::destinationReadOnly());
+		}
+		$this->visibility->clearCache();
+		$this->visibility->assertVisible($folder);
+		return $folder;
 	}
 
 	/**
@@ -153,7 +216,7 @@ final class PageAttachments {
 		try {
 			$receipt = $this->destination->create($uid, $path, $bytes, true, (int)$folder->getId());
 		} catch (FileNameTaken) {
-			throw new ToolFailure(AttachmentMessages::nameTaken());
+			throw new FileNameTaken(AttachmentMessages::nameTaken());
 		} catch (ToolFailure $failure) {
 			if ($failure->getMessage() === CommonMessages::forbidden()) {
 				throw new ToolFailure(AttachmentMessages::destinationReadOnly());

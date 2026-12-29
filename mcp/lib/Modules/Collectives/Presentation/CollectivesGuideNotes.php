@@ -24,6 +24,9 @@ final class CollectivesGuideNotes {
 			'Reading page content and copying Files attachments respect the source share\'s download setting.',
 			'To insert an image, upload it to your personal Files folder, then use collectives_attach_file with the page and the source path. '
 				. 'Review and confirm the copy, then insert the returned Markdown with collectives_edit. One file is copied per plan. '
+				. 'For several files on the same page, use collectives_attach_files once instead: one plan and one confirmation for up to 30 files. '
+				. 'Its receipt names each file by its zero-based index; insert the returned Markdown with one collectives_edit, and after an '
+				. 'incomplete receipt plan again with only the missing files, never the whole list. '
 				. 'The page’s viewers can see the attachment, so only attach files they should be able to read.',
 			'On Nextcloud 34, Collectives must be at least 4.4.0. On Nextcloud 35, it must be at least 4.5.0. '
 				. 'Both ranges end before Collectives 4.10.0.',

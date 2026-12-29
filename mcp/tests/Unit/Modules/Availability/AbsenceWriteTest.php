@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Availability;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\ToolContext;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\User\Events\OutOfOfficeChangedEvent;
 use OCP\User\Events\OutOfOfficeEndedEvent;
 use OCP\User\Events\OutOfOfficeScheduledEvent;
@@ -18,6 +19,8 @@ use PHPUnit\Framework\TestCase;
 
 /** availability_set_absence over the verbatim DAV service: only A's absence and jobs change, B's jobs still fire. */
 final class AbsenceWriteTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	/** Values of every call unless a test overrides them. */
 	private const VALUES = ['first_day' => '2027-02-01', 'last_day' => '2027-02-03', 'status' => 'Vacation', 'message' => 'Ask Carol'];
 
@@ -180,5 +183,16 @@ final class AbsenceWriteTest extends TestCase {
 		} catch (ToolFailure $e) {
 			self::assertSame($message, $e->getMessage());
 		}
+	}
+
+	/** @return void a listener that fails after the row was stored leaves a receipt that does not claim the absence was saved */
+	public function testAnAbsenceStoredBeforeAFailureIsNotClaimed(): void {
+		$rig = new AbsenceNativeRig($this);
+		$plan = $rig->set->preview(self::VALUES, new ToolContext('alice'));
+		$rig->failAfterStore = true;
+		$answer = self::incompleteAnswer(static fn (): array => $rig->set->execute(self::VALUES + ['confirm' => true, 'plan_state' => $plan['plan_state']], new ToolContext('alice')));
+		$receipt = json_decode($answer['content'][0]['text'], true);
+		self::assertFalse($receipt['saved']);
+		self::assertSame('2027-02-01', $receipt['absence']['first_day']);
 	}
 }

@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Collectives\CollectivesModule;
 use OCA\Mcp\Modules\Collectives\Integration\TeamsGateway;
 use OCA\Mcp\Modules\Collectives\Presentation\MembershipMessages;
 use OCA\Mcp\Modules\Collectives\Removal\RemovalReadback;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -23,6 +24,8 @@ use PHPUnit\Framework\TestCase;
  * level to change, and every receipt is read back from the team, with Teams' own records reported apart.
  */
 final class CollectivesMembersTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	/**
 	 * @param CollectivesModule $module the module
 	 * @param string $tool member tool
@@ -221,6 +224,15 @@ final class CollectivesMembersTest extends TestCase {
 		TeamsScene::$entries['circle-secret'][1]['level'] = 9;
 		TeamsScene::$entries['circle-secret'][0]['level'] = 8;
 		$this->assertStringContainsString('owner', $this->refused(fn () => $module->preview('collectives_set_member_level', ['collective_id' => 7, 'member_id' => 'm-bob', 'level' => 'member'], 'alice')));
+	}
+
+	/** @return void a level Teams stored before failing is told with its failure, never as not applied */
+	public function testALevelStoredBeforeAFailureLeavesAReservation(): void {
+		$module = (new CollectivesRig($this))->module();
+		TeamsScene::$failMember = 'after';
+		$receipt = self::incompleteAnswer(fn (): array => $this->confirm($module, 'collectives_set_member_level', ['collective_id' => 7, 'member_id' => 'm-carol', 'level' => 'admin']));
+		$this->assertSame(['status' => 'member', 'level' => 'admin'], $receipt['observed']);
+		$this->assertArrayHasKey('native_error', $receipt);
 	}
 
 	/** @return void removing: the owner and oneself never; a pending member cancels; the receipt reads the team again */

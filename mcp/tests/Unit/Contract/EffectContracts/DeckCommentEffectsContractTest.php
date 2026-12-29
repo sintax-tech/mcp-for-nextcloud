@@ -27,6 +27,7 @@ use OCA\Mcp\Modules\Deck\Writing\{CommentChange, CommentChangePreparation};
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -42,6 +43,8 @@ require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_comments.php';
 
 /** Exercises Deck comment tools through the real registry and scoped card door, with a native storage ledger. */
 final class DeckCommentEffectsContractTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private const ACTOR = EffectsGate::USER;
 	private const ARGS = ['card_id' => 70, 'message' => 'Hello @bob', 'reply_to' => 11];
 
@@ -231,6 +234,16 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		self::assertArrayNotHasKey('changed', $uncertain);
 		self::assertStringContainsString('Could not confirm', $uncertain['message']);
 		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void An edit that cannot be read back is unconfirmed and does not claim that nothing changed. */
+	public function testAnEditThatCannotBeReadBackIsUnconfirmed(): void {
+		$args = ['card_id' => 70, 'comment_id' => 11, 'message' => 'Edited'];
+		$plan = $this->gate->call('deck_edit_comment', $args)['body']->result->structuredContent;
+		$this->failReadback = true;
+		$receipt = self::incompleteAnswer(fn (): array => $this->payload('deck_edit_comment', $args + ['confirm' => true, 'plan_state' => $plan->plan_state]));
+		self::assertFalse($receipt['confirmed']);
+		self::assertArrayNotHasKey('changed', $receipt);
 	}
 
 	/** @return void A nominally successful delete still needs the comment to disappear. */

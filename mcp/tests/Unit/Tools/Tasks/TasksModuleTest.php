@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Tasks;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub;
 use OCA\Mcp\Modules\Calendar\Writing\CalendarDav;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
@@ -26,6 +27,8 @@ use PHPUnit\Framework\TestCase;
 
 /** Verifies task plans, temporal dependencies, shared visibility and calendar trash. */
 final class TasksModuleTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private const PATH = '/remote.php/dav/calendars/alice/tasks/';
 	private string $data = "BEGIN:VCALENDAR\r\n"
 		. "VERSION:2.0\r\n"
@@ -173,6 +176,17 @@ final class TasksModuleTest extends TestCase {
 		$this->dav->method('delete')->willReturn(new DavResult(204));
 		$this->expectException(\RuntimeException::class);
 		$this->module->call('tasks_delete_task', $args + ['confirm' => true], 'alice');
+	}
+
+	/** @return void a change the server failed to answer may be saved: it is never told as a refusal */
+	public function testAChangeTheServerFailedToAnswerIsUncertain(): void {
+		$this->dav->expects(self::exactly(2))->method('update')->willReturnCallback(function (string $user, string $calendar, string $uri, string $etag, string $data): never {
+			$this->data = $data;
+			throw new \RuntimeException('listener failed');
+		});
+		$task = ['calendar' => self::PATH, 'uid' => 't1', 'confirm' => true];
+		self::incompleteAnswer(fn (): array => $this->module->call('tasks_edit_task', $task + ['summary' => 'New'], 'alice'));
+		self::incompleteAnswer(fn (): array => $this->module->call('tasks_complete_task', $task, 'alice'));
 	}
 
 	public function testPrivateSharedTaskIsHidden(): void {

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files\Transfer;
 use OCA\Mcp\Modules\Files\Presentation\{CreationMessages, FilesPlanRenderer, TransferMessages};
 use OCA\Mcp\Modules\Files\Transfer\{UploadBase64Handler, UploadBase64Preview};
 use OCA\Mcp\Platform\FileAccess\{InlineTransferLimit, UploadSizeLimit};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 
 /**
  * files_upload_base64: the plan has no effect and never the content; the confirmed call creates the file with a verified
@@ -17,6 +18,8 @@ use OCA\Mcp\Platform\FileAccess\{InlineTransferLimit, UploadSizeLimit};
  * or reserved folder and an unconfirmed shared folder write nothing.
  */
 final class UploadBase64FlowTest extends TransferFlowTestCase {
+	use ReadsWriteOutcome;
+
 	private const PATH = '/Documentos/New.pdf';
 	private const NODE = '/alice/files/Documentos/New.pdf';
 
@@ -104,6 +107,17 @@ final class UploadBase64FlowTest extends TransferFlowTestCase {
 		self::assertTrue($this->upload()['requiresConfirmation']);
 		self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
 		self::assertSame('saved', $this->upload(['confirm_shared' => true])['outcome']);
+	}
+
+	/** @return void bytes that are not the ones sent are uncertain, never saved */
+	public function testContentChangedAfterTheWriteIsUncertain(): void {
+		$this->tree->afterWrite = $this->tree->afterCreate = function (string $path): void {
+			if ($path === self::NODE) {
+				$this->tree->nodes[self::NODE]['content'] = strrev(self::BYTES);
+			}
+		};
+		$receipt = self::incompleteAnswer(fn (): array => $this->upload());
+		self::assertSame(['uncertain', false], [$receipt['outcome'], $receipt['verified']]);
 	}
 
 	/**

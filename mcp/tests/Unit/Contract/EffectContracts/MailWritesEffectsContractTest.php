@@ -11,6 +11,7 @@ use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\FlowRunner;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Tools\Mail\FakeMailLinks;
 use OCA\Mcp\Tests\Unit\Tools\Mail\FakeMailMessageApp;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftTools;
@@ -38,6 +39,8 @@ require_once __DIR__ . '/../../../stubs/OCA/Mail/Events/MessageDeletedEvent.php'
  * name the Sent and Drafts folders. The refusals each tool owns are frozen in `effects/mail.writes-refusals.json`.
  */
 final class MailWritesEffectsContractTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	/** Mail account of alice. */
 	private const ACCOUNT = 1;
 	/** Second account of alice, configured without Sent and Drafts folders. */
@@ -157,6 +160,16 @@ final class MailWritesEffectsContractTest extends TestCase {
 		$this->assertFalse($this->app->messages[60]['onServer']);
 		$this->assertSame('Revised draft', $this->app->outbox[0]['subject']);
 		$this->assertNull($this->app->outbox[0]['sendAt']);
+	}
+
+	/** @return void A saved draft whose send ends without a known status is uncertain and is not sent again. */
+	public function testASavedDraftWithoutAKnownStatusIsUncertain(): void {
+		$plan = $this->gate->call('mail_send_draft', ['draft_id' => 60])['body']->result->structuredContent;
+		$this->app->sendOutcome = ['status' => null, 'built' => false];
+		$answer = self::incompleteAnswer(fn (): array => json_decode((string)json_encode($this->gate->call('mail_send_draft',
+			['draft_id' => 60, 'confirm' => true, 'plan_state' => $plan->plan_state])['body']->result), true));
+		self::assertSame('uncertain', json_decode($answer['content'][0]['text'], true)['outcome']);
+		self::assertCount(1, array_keys($this->writes(), 'outbox:send', true));
 	}
 
 	/** @return void mail_create_draft with Bcc: plan, strict confirm, PlanChanged, the draft appended, every refusal */

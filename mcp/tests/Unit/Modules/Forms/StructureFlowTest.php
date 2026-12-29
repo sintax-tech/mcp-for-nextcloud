@@ -13,10 +13,13 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Forms\Presentation\StructureMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use PHPUnit\Framework\TestCase;
 
 /** Common flow of the seven structure tools: inert preview, no leak, lock/archive, strict confirmation and receipts. */
 final class StructureFlowTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	/** Every preview is inert: no native mutator, no lock taken, lastUpdated untouched. @return void */
 	public function testEveryPreviewIsInert(): void {
 		foreach (StructureHarness::operations() as $name => $op) {
@@ -240,5 +243,22 @@ final class StructureFlowTest extends TestCase {
 		$f->permissions = ['submit'];
 		$this->expectException(ToolFailure::class);
 		$flow->preview($op, $args, 'alice');
+	}
+
+	/** @return void Every structure write whose result may no longer be read is uncertain and is not repeated. */
+	public function testEveryOperationWithoutAReadbackIsUncertain(): void {
+		foreach (StructureHarness::operations() as $name => $op) {
+			$args = StructureHarness::arguments()[$name];
+			$f = new StructureFixture();
+			$plan = StructureHarness::flow($this, $f)->preview($op, $args, 'alice');
+			$checks = 0;
+			$flow = StructureHarness::flow($this, $f, static function () use (&$checks): void {
+				if (++$checks === 2) {
+					throw new ToolFailure('revoked');
+				}
+			});
+			self::incompleteAnswer(static fn (): array => $flow->handle($op, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+			self::assertCount(1, $f->calls, $name);
+		}
 	}
 }

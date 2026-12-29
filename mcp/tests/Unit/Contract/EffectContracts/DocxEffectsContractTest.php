@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\FlowRunner;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
 use OCA\Mcp\Tests\Unit\Tools\FakeTree;
 use OCA\Mcp\Tests\Unit\Tools\Files\Sharing\FakeShares;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 /** Complete endpoint flow of the DOCX edit, including stale plans, hidden targets and strict confirmation. */
 final class DocxEffectsContractTest extends TestCase {
 	use OfficeZipTimezone;
+	use ReadsWriteOutcome;
 
 	/** @return void */
 	public function testDocxEditFlow(): void {
@@ -30,6 +32,26 @@ final class DocxEffectsContractTest extends TestCase {
 			->changing(function () use ($tree, $path): void { $tree->nodes[$path]['etag'] = 'changed'; })
 			->hiding(function () use ($wiring, $tree, $path): void { $wiring->hidden = [$tree->nodes[$path]['id']]; }, function () use ($wiring): void { $wiring->hidden = []; });
 		(new FlowRunner($this, $gate, 'files'))->run($flow);
+	}
+
+	/** @return void A stored file that is not the approved one is unverified, never a finished edit. */
+	public function testAStoredFileThatIsNotTheApprovedOneIsUnverified(): void {
+		$tree = new FakeTree($this);
+		$path = '/alice/files/document.docx';
+		$tree->addFile($path, OoxmlFixture::zip(OoxmlFixture::docxParts()), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+		$gate = new EffectsGate($this);
+		$wiring = new FilesContractWiring($this, $gate, $tree, new FakeShares($this));
+		$gate->serve(fn (): array => [$wiring->module()]);
+		$args = ['path' => '/document.docx', 'find' => 'Olá', 'replace' => 'Olá!'];
+		$plan = $gate->call('files_office_docx_replace', $args)['body']->result->structuredContent;
+		$tree->afterWrite = static function (string $written) use ($tree, $path): void {
+			if ($written === $path) {
+				$tree->nodes[$path]['content'] = 'cut';
+			}
+		};
+		$answer = self::incompleteAnswer(static fn (): array => json_decode((string)json_encode($gate->call('files_office_docx_replace',
+			$args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result), true));
+		self::assertFalse(json_decode($answer['content'][0]['text'], true)['docx_verified']);
 	}
 
 	/** @return void Either missing grant blocks preview and confirmation before any read, regardless of the path. */

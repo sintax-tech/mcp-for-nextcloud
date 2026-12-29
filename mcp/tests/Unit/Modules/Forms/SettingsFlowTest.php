@@ -15,12 +15,15 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Forms\Presentation\SettingsMessages;
 use OCA\Mcp\Modules\Forms\Settings\SettingsInput;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\Share\IShare;
 use PHPUnit\Framework\TestCase;
 
 /** Tests settings input, stale plans, privacy, native access and confirmation effects. */
 final class SettingsFlowTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	public function testDatesNeedAnExplicitTimezoneAndRejectRollover(): void {
 		foreach (['2032-01-01T12:00:00', '2032-02-30T12:00:00Z', '2032-01-01T25:00:00+01:00'] as $date) {
 			try {
@@ -158,6 +161,19 @@ final class SettingsFlowTest extends TestCase {
 		}
 		$native->applyBeforeError = true;
 		self::assertSame('uncertain', self::receipt($flow->handle(SettingsInput::CONFIGURE, $args, 'alice'))['status']);
+	}
+
+	/** @return void Every settings write that fails after Forms stored it is uncertain, not a refusal. */
+	public function testEverySettingStoredBeforeAFailureIsUncertain(): void {
+		foreach (SettingsHarness::arguments() as $tool => $args) {
+			$native = new SettingsHarness();
+			$flow = $native->flow($this, $this->tokens());
+			$plan = $flow->preview($tool, $args, 'alice');
+			$native->updateError = new OCSForbiddenException('private upstream reason');
+			$native->applyBeforeError = true;
+			$answer = self::incompleteAnswer(static fn (): array => $flow->handle($tool, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+			self::assertSame('uncertain', self::receipt($answer)['status'], $tool);
+		}
 	}
 
 	private static function receipt(array $result): array {

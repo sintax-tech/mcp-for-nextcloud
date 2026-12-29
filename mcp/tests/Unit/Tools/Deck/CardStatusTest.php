@@ -12,6 +12,7 @@ use OCA\Mcp\Modules\Deck\Integration\{CardStatusGatewayInterface, DeckGatewayInt
 use OCA\Mcp\Modules\Deck\Presentation\DeckPlans\CardStatusText;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +22,7 @@ require_once __DIR__ . '/Stubs/deck_stubs.php';
 
 /** Status confirmation, safe replay and the two-stage native completion outcome. */
 final class CardStatusTest extends TestCase {
+	use ReadsWriteOutcome;
 	use DeckTestHelpers;
 
 	/** @return PlanState Test-specific immutable secret, no production service lookup. */
@@ -187,4 +189,18 @@ final class CardStatusTest extends TestCase {
 		self::assertSame(124, $data['done']); self::assertStringNotContainsString('Private listener details', $result['content'][0]['text']);
 	}
 
+
+	/** @return void Archiving a card that cannot be read afterwards is unconfirmed, as completing it is. */
+	public function testArchivingThatCannotBeReadBackIsUnconfirmed(): void {
+		$state = CardStatusFixture::state(); $signer = $this->signer(); $args = ['cardId' => 7, 'archived' => true];
+		$plan = CardStatusPlan::of(SetCardArchivedHandler::TOOL, 'actor', 'archived', $args, $state, $signer);
+		$written = false; $port = $this->createMock(CardStatusGatewayInterface::class);
+		$port->method('state')->willReturnCallback(static function () use (&$written, $state): array {
+			return $written ? throw new \OCA\Deck\NoPermissionException('Private permission details') : $state;
+		});
+		$port->expects(self::once())->method('setArchived')->willReturnCallback(static function () use (&$written): void { $written = true; });
+		$handler = new SetCardArchivedHandler($this->createMock(DeckGatewayInterface::class), new NullLogger(), static fn () => $port, $this->cardFormatter(), static fn () => $signer);
+		$result = self::incompleteAnswer(static fn (): array => $handler->handle($args + ['plan_state' => $plan['plan_state'], 'confirm_shared' => true], 'actor'));
+		self::assertStringNotContainsString('Private permission details', $result['content'][0]['text']);
+	}
 }

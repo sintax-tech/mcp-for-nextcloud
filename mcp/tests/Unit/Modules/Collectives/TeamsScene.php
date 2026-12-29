@@ -179,6 +179,9 @@ final class TeamsScene {
 						throw new \RuntimeException('FederatedItemBadRequestException');
 					}
 					$e['level'] = $level;
+					if (self::$failMember === 'after') {
+						throw new \RuntimeException('memberLevel listener failed');
+					}
 					return self::member($e, $level, 'Member');
 				}
 			}

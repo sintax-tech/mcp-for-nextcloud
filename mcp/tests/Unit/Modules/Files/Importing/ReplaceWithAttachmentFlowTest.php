@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files\Importing;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Importing\{ReplaceWithAttachmentHandler, ReplaceWithAttachmentPreview};
 use OCA\Mcp\Modules\Files\Presentation\{FilesPlanRenderer, ImportMessages};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 
 /**
  * files_replace_with_attachment, through the protected replacement of Files: the plan has no effect and no link; the
@@ -18,6 +19,8 @@ use OCA\Mcp\Modules\Files\Presentation\{FilesPlanRenderer, ImportMessages};
  * stale etag argument refuses before any download.
  */
 final class ReplaceWithAttachmentFlowTest extends AttachmentFlowTestCase {
+	use ReadsWriteOutcome;
+
 	/** File replaced by the tests. */
 	private const PATH = '/Documentos/Contract.pdf';
 	/** Its absolute path in the fake tree. */
@@ -59,6 +62,17 @@ final class ReplaceWithAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertCount(1, $this->copies());
 		self::assertSame('old content', $this->tree->nodes[$this->copies()[0]]['content']);
 		$this->assertNoLink($receipt);
+	}
+
+	/** @return void bytes that are not the downloaded ones are uncertain, never replaced */
+	public function testContentChangedAfterTheWriteIsUncertain(): void {
+		$this->tree->afterWrite = function (string $path): void {
+			if ($path === self::NODE) {
+				$this->tree->nodes[self::NODE]['content'] = strrev(self::BYTES);
+			}
+		};
+		$receipt = self::incompleteAnswer(fn (): array => $this->replace());
+		self::assertSame(['uncertain', false], [$receipt['outcome'], $receipt['verified']]);
 	}
 
 	/** @return void a failed download leaves the file as it was, with no copy made */

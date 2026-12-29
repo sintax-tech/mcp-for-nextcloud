@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Deck\Sharing\{ListMembersHandler, MemberPlan, MemberWrite};
 use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
 use OCA\Mcp\Modules\Deck\Tools\{AddMember, ListMembers, RemoveMember, SetMemberPermissions};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Share\IManager;
@@ -33,6 +34,8 @@ require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
 
 /** Records complete MCP calls and persistent ACL, notification and assignment effects. */
 final class DeckMemberEffectsContractTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private EffectsGate $gate;
 	private string $title = "Road\u{202E}map";
 	private bool $inScope = true;
@@ -40,6 +43,7 @@ final class DeckMemberEffectsContractTest extends TestCase {
 	private bool $missingStack = false;
 	private bool $stackReadError = false;
 	private bool $orphan = false;
+	private bool $listenerFails = false;
 	private bool $membershipOnly = false;
 	private bool $groupSharing = true;
 	private int $groupSize = 1;
@@ -233,6 +237,20 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		])['body']->result->isError);
 	}
 
+	/** @return void A listener that fails after Deck stored the member change leaves an unconfirmed receipt. */
+	public function testAChangeWhoseListenerFailsIsUnconfirmed(): void {
+		$this->listenerFails = true;
+		$target = ['board_id' => 7, 'acl_id' => 11];
+		foreach (['deck_set_member_permissions' => ['edit' => true, 'share' => false, 'manage' => false], 'deck_remove_member' => []] as $tool => $change) {
+			$args = $target + $change;
+			$plan = $this->gate->call($tool, $args)['body']->result->structuredContent;
+			$answer = self::incompleteAnswer(fn (): array => json_decode((string)json_encode($this->gate->call($tool,
+				$args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan->plan_state])['body']->result), true));
+			self::assertFalse(json_decode($answer['content'][0]['text'], true)['confirmed'], $tool);
+		}
+		self::assertArrayNotHasKey(11, $this->rows);
+	}
+
 	/** @param IAppManager $apps Enabled native Deck.
 	 * @param NullLogger $logger Test logger.
 	 * @return DeckModule Module with fresh request-local service context. */
@@ -272,6 +290,13 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		return new DeckModule($tools, new DeckGuideNotes(new DeckCapabilities($apps, 35, static fn (): bool => true)));
 	}
 
+	/** @return void Runs what Deck runs after storing a member change. */
+	private function listener(): void {
+		if ($this->listenerFails) {
+			throw new \RuntimeException('Member listener failed');
+		}
+	}
+
 	/** @return list<array{class-string,object}> Native fakes with a persistent per-test ledger. */
 	private function native(): array {
 		$service = $this->createStub(BoardService::class);
@@ -284,11 +309,13 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		});
 		$service->method('updateAcl')->willReturnCallback(function (int $id, bool $edit, bool $share, bool $manage): Acl {
 			$this->rows[$id] = array_replace($this->rows[$id], ['permissionEdit' => $edit, 'permissionShare' => $share, 'permissionManage' => $manage]);
+			$this->listener();
 			return new Acl($this->rows[$id]);
 		});
 		$service->method('deleteAcl')->willReturnCallback(function (int $id): Acl {
 			$row = $this->rows[$id];
 			unset($this->rows[$id], $this->assignments[$row['participant']]);
+			$this->listener();
 			return new Acl($row);
 		});
 		$board = $this->createStub(BoardMapper::class);

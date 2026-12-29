@@ -319,7 +319,7 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
-		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+		] + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 
 	/**
@@ -459,7 +459,27 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_create_comment' => self::commentPlan(),
 			'deck_edit_comment' => self::commentChangePlan(),
 			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
-		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+		] + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+	}
+
+	/** @return array<string,array<string,mixed>> Plan fixtures with hostile board and recipient names. */
+	private static function memberPlans(): array {
+		$plan = [
+			'board' => ['id' => 7, 'title' => '**Project** [x](javascript:alert(1))', 'owner' => 'alice',
+				'owner_name' => '<img src=x>', 'shared' => true],
+			'member' => ['type' => 'user', 'participant_id' => 'bob', 'display_name' => '[Bob](javascript:alert(1))',
+				'permissions' => ['edit' => false, 'share' => false, 'manage' => false]],
+			'requested' => ['edit' => true, 'share' => false, 'manage' => false],
+			'expected' => ['edit' => true, 'share' => false, 'manage' => false],
+			'assignments_removed' => [], 'remaining_access' => [],
+			'audience_count' => 1, 'loses_board_access' => false, 'requiresSharedConfirmation' => true,
+		];
+		return [
+			'deck_add_member' => $plan + ['sends_notification' => true],
+			'deck_set_member_permissions' => $plan + ['sends_notification' => false],
+			'deck_remove_member' => ['requested' => null, 'sends_notification' => false,
+				'assignments_removed' => [['id' => 70, 'title' => 'Sensitive card']]] + $plan,
+		];
 	}
 
 	public function testMarkdownInTitleBoardAndListStaysLiteral(): void {

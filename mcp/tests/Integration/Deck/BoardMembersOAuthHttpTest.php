@@ -52,6 +52,8 @@ final class BoardMembersOAuthHttpTest extends OAuthDeckTestCase {
 			$this->write($client, 'deck_add_member', $board + ['type' => 'group', 'participant_id' => $group->getGID()] + $flags);
 			$assigned = DeckFixture::run($this->uid, 'oauth-owned-members-assign', $observation);
 			self::assertContains($recipient, $assigned['assigned']);
+			$orphan = DeckFixture::run($this->uid, 'oauth-owned-members-orphan', ['cardId' => $own['peerId']] + $observation);
+			self::assertContains($recipient, $orphan['assigned'], 'The native mapper left a real orphan assignment');
 			$remove = $board + ['acl_id' => $id];
 			$plan = $client->tool('deck_remove_member', $remove);
 			self::assertSame([$own['cardId']], array_column($plan->structured()['assignments_removed'], 'id'));

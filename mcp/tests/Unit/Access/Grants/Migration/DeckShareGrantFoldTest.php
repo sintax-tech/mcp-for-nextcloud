@@ -53,6 +53,20 @@ final class DeckShareGrantFoldTest extends TestCase {
 		self::assertSame([], $rig->runner->resume($gate->folds()));
 	}
 
+	/** @return void A direct upgrade from 1.6 applies the sharing safeguard to the old Full level. */
+	public function testUpgradeFromBeforeCommentsDeniesSharing(): void {
+		$rig = new GrantFoldRig($this);
+		$folds = [\OCA\Mcp\Access\Grants\Migration\DeckCommentsGrantFold::fold(), DeckShareGrantFold::fold()];
+		foreach (array_slice(self::PREVIOUS, 0, 6) as $operation) {
+			$rig->data->user['owner']['mcp']['grant_deck_' . $operation] = '1';
+		}
+		self::assertCount(2, $rig->runner->run($folds));
+		self::assertSame('0', $rig->values('owner')['grant_deck_share']);
+		self::assertSame(['items' => [
+			['scope' => 'user', 'subject' => 'owner', 'operations' => ['share']],
+		], 'total' => 1], $rig->notices->get(DeckShareGrantFold::NOTICE));
+	}
+
 	/** @return void Native install records the fold without writing reviews or user overrides. */
 	public function testFreshInstallationRecordsFoldOnly(): void {
 		$rig = new GrantFoldRig($this);

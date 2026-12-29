@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Deck;
 
-use OCA\Deck\Db\{Acl, AclMapper, AssignmentMapper, BoardMapper};
+use OCA\Deck\Db\{Acl, AclMapper, AssignmentMapper, BoardMapper, CardMapper};
 use OCA\Deck\Service\{AssignmentService, BoardService, PermissionService};
 use OCP\IDBConnection;
 use OCP\Server;
@@ -24,7 +24,7 @@ final class BoardMembershipFixture {
 		$uid = $in['recipient'];
 		$permissions = Server::get(PermissionService::class);
 		$boards = Server::get(BoardMapper::class);
-		if (in_array($action, ['oauth-owned-members-share', 'oauth-owned-members-assign'], true)) {
+		if (in_array($action, ['oauth-owned-members-share', 'oauth-owned-members-assign', 'oauth-owned-members-orphan'], true)) {
 			if ($boards->find($board)->getOwner() !== $actor) {
 				throw new \RuntimeException('Membership fixture requires its own board');
 			}
@@ -32,6 +32,13 @@ final class BoardMembershipFixture {
 				return ['aclId' => Server::get(BoardService::class)->addAcl($board, Acl::PERMISSION_TYPE_USER, $uid, false, true, false)->getId()];
 			}
 			Server::get(AssignmentService::class)->assignUser($card, $uid);
+			if ($action === 'oauth-owned-members-orphan') {
+				$cards = Server::get(CardMapper::class);
+				if ($cards->findBoardId($card) !== $board) {
+					throw new \RuntimeException('The orphan fixture requires a card on its own board');
+				}
+				$cards->delete($cards->find($card, false));
+			}
 		}
 		return [
 			'ids' => array_map(static fn (Acl $acl): int => (int)$acl->getId(), Server::get(AclMapper::class)->findAll($board)),

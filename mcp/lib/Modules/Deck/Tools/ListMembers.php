@@ -25,6 +25,6 @@ final class ListMembers implements Tool {
 	 * @param ToolContext $context Authenticated caller.
 	 * @return array<string,mixed> Authorized membership listing. */
 	public function execute(array $arguments, ToolContext $context): array {
-		return $this->handler->handle($arguments['board_id'], $context->userId);
+		return $this->handler->handle($arguments, $context->userId);
 	}
 }

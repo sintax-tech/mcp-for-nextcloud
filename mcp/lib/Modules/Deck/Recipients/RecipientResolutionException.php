@@ -17,9 +17,9 @@ final class RecipientResolutionException extends RuntimeException {
 	 * Keep the caller-safe category immutable and inaccessible to arbitrary exception text.
 	 *
 	 * @param string $safeMessage Translated text from RecipientMessages only.
-	 * @return void
+	 * @param string $reason Stable recipient failure category.
 	 */
-	private function __construct(private readonly string $safeMessage) {
+	private function __construct(private readonly string $safeMessage, public readonly string $reason) {
 		parent::__construct();
 	}
 
@@ -29,7 +29,7 @@ final class RecipientResolutionException extends RuntimeException {
 	 * @return self Known failure without participant details.
 	 */
 	public static function incomplete(): self {
-		return new self(\OCA\Mcp\Modules\Deck\Recipients\RecipientMessages::incomplete());
+		return new self(\OCA\Mcp\Modules\Deck\Recipients\RecipientMessages::incomplete(), 'incomplete');
 	}
 
 	/**
@@ -38,7 +38,7 @@ final class RecipientResolutionException extends RuntimeException {
 	 * @return self Known failure without participant details.
 	 */
 	public static function unsupported(): self {
-		return new self(\OCA\Mcp\Modules\Deck\Recipients\RecipientMessages::unsupported());
+		return new self(\OCA\Mcp\Modules\Deck\Recipients\RecipientMessages::unsupported(), 'unsupported');
 	}
 
 	/**
@@ -47,7 +47,7 @@ final class RecipientResolutionException extends RuntimeException {
 	 * @return self Known failure without partial counts.
 	 */
 	public static function limit(): self {
-		return new self(\OCA\Mcp\Modules\Deck\Recipients\RecipientMessages::limit());
+		return new self(\OCA\Mcp\Modules\Deck\Recipients\RecipientMessages::limit(), 'limit');
 	}
 
 	/**

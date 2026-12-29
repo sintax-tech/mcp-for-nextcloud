@@ -34,20 +34,38 @@ final class DeckMemberText {
 		return VisibleText::fields($board, ['title', 'owner_name']) + ['untrusted_content' => true];
 	}
 
+	/** @param array<string,mixed> $member Native participant.
+	 * @return array<string,mixed> Safe display name with exact technical identity. */
+	public static function member(array $member): array {
+		return VisibleText::fields($member, ['display_name']);
+	}
+
 	/** @param array<string,mixed> $plan Raw signed plan.
 	 * @return array<string,mixed> Safe projection with unchanged signature. */
 	public static function plan(array $plan): array {
 		$plan['assignments_removed'] = self::cards($plan['assignments_removed']);
-		return VisibleText::fields($plan, ['title', 'owner_name']);
+		$plan['board'] = VisibleText::fields($plan['board'], ['title', 'owner_name']);
+		$plan['member'] = self::member($plan['member']);
+		return $plan;
 	}
 
 	/** @param array<string,mixed> $plan Safe signed plan.
 	 * @return string Readable confirmation details. */
 	public static function render(array $plan): string {
 		$member = $plan['member'];
-		$lines = [Translator::t('Deck board %s. Access for %s (%s).', [
-			PlanText::em($plan['title']), PlanText::inline($member['participant_id']), $member['type'],
-		])];
+		$board = $plan['board'];
+		$lines = [Translator::t('Deck board %1$s (#%2$s).', [PlanText::em($board['title']), (string)$board['id']])];
+		if ($board['shared']) {
+			$lines[] = Translator::t('Board owner: %1$s (%2$s).', [
+				PlanText::inline($board['owner_name']), PlanText::inline($board['owner']),
+			]);
+		}
+		$lines[] = Translator::t('Access for %1$s (%2$s, %3$s).', [
+			PlanText::inline($member['display_name']), PlanText::inline(self::label($member['type'])), PlanText::inline($member['participant_id']),
+		]);
+		if ($plan['loses_board_access']) {
+			$lines[] = Translator::t('You will lose access to this board.');
+		}
 		if ($plan['sends_notification']) {
 			$lines[] = Translator::t('Deck sends a notification for the new access.');
 		}
@@ -80,6 +98,20 @@ final class DeckMemberText {
 	/** @param array<string,bool>|null $permissions Flags in canonical order.
 	 * @return string Enabled permission keys for the plan. */
 	private static function permissions(?array $permissions): string {
-		return $permissions === null ? '—' : implode(', ', ['read', ...array_keys(array_filter($permissions))]);
+		return $permissions === null ? '—' : implode(', ', array_map(self::label(...), ['read', ...array_keys(array_filter($permissions))]));
+	}
+	/** @param string $key Native permission or recipient type.
+	 * @return string Localized plan label. */
+	private static function label(string $key): string {
+		return match ($key) {
+			'user' => Translator::t('user'),
+			'group' => Translator::t('group'),
+			'team' => Translator::t('team'),
+			'read' => Translator::t('read'),
+			'edit' => Translator::t('edit'),
+			'share' => Translator::t('share'),
+			'manage' => Translator::t('manage'),
+			default => $key,
+		};
 	}
 }

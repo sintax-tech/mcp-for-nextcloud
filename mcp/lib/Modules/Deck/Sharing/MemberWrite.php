@@ -54,7 +54,12 @@ final class MemberWrite {
 	 * @param array<string,mixed> $plan Approved mutation.
 	 * @return array<string,mixed> Observed ACL and assignment result. */
 	private function verify(string $actor, int $id, array $plan): array {
-		$board = $this->boards->read($actor, $plan['board_id']);
+		if ($plan['loses_board_access']) {
+			$this->effects->requireRemoved($actor, $plan['board']['id'], $id);
+			return ['confirmed' => true, 'board_id' => $plan['board']['id'], 'removed_acl_id' => $id,
+				'assignments_removed' => [], 'remaining_access' => [], 'lost_board_access' => true];
+		}
+		$board = $this->boards->read($actor, $plan['board']['id']);
 		$member = array_column($board['members'], null, 'acl_id')[$id] ?? null;
 		$target = $plan['member'];
 		if ($plan['requested'] !== null) {
@@ -62,7 +67,7 @@ final class MemberWrite {
 				|| ($target['acl_id'] !== null && $target['acl_id'] !== $id)) {
 				DeckMemberBoard::refuse();
 			}
-			return ['confirmed' => true, 'board_id' => $plan['board_id'], 'member' => $member,
+			return ['confirmed' => true, 'board_id' => $plan['board']['id'], 'member' => DeckMemberText::member($member + ['display_name' => $this->effects->displayName($member)]),
 				'permissions_adjusted' => $member['permissions'] !== $plan['requested']];
 		}
 		if ($member !== null) {
@@ -70,12 +75,12 @@ final class MemberWrite {
 		}
 		$remaining = [];
 		if ($target['type'] === 'user') {
-			if ($this->effects->assignments($actor, $plan['board_id'], $target['participant_id']) !== []) {
+			if ($this->effects->assignments($actor, $plan['board']['id'], $target['participant_id']) !== []) {
 				DeckMemberBoard::refuse();
 			}
 			$remaining = $this->plans->indirect($board, $target['participant_id']);
 		}
-		return ['confirmed' => true, 'board_id' => $plan['board_id'], 'removed_acl_id' => $id,
+		return ['confirmed' => true, 'board_id' => $plan['board']['id'], 'removed_acl_id' => $id,
 			'assignments_removed' => DeckMemberText::cards($plan['assignments_removed']), 'remaining_access' => $remaining];
 	}
 }

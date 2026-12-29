@@ -16,10 +16,13 @@ use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Deck\DeckModule;
 use OCA\Mcp\Modules\Deck\Integration\{DeckCapabilities, DeckMemberBoard, DeckMemberEffects, DeckServiceContext};
 use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
-use OCA\Mcp\Modules\Deck\Sharing\{MemberPlan, MemberWrite};
-use OCA\Mcp\Modules\Deck\Tools\{AddMember, RemoveMember, SetMemberPermissions};
+use OCA\Mcp\Modules\Deck\Sharing\{ListMembersHandler, MemberPlan, MemberWrite};
+use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
+use OCA\Mcp\Modules\Deck\Tools\{AddMember, ListMembers, RemoveMember, SetMemberPermissions};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
 use OCP\App\IAppManager;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\Share\IManager;
 use OCP\{IAppConfig, IGroup, IGroupManager, ISession, IUser, IUserManager};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +38,11 @@ final class DeckMemberEffectsContractTest extends TestCase {
 	private bool $inScope = true;
 	private bool $delegated = false;
 	private ?int $cardBoard = 7;
+	private bool $orphan = false;
+	private bool $membershipOnly = false;
+	private bool $groupSharing = true;
+	private int $groupSize = 1;
+	private bool $groupIsOnlyAccess = false;
 	private array $rows = [
 		11 => ['id' => 11, 'type' => 0, 'participant' => 'bob'],
 		12 => ['id' => 12, 'type' => 0, 'participant' => 'carol'],
@@ -72,6 +80,8 @@ final class DeckMemberEffectsContractTest extends TestCase {
 			'remove_member' => ['acl_id' => isset($this->rows[11]) ? 11 : 12],
 			default => [],
 		};
+		$preview = $this->gate->call('deck_' . $name, $arguments())['body']->result;
+		self::assertStringContainsString('Road�map* (#7)', $preview->content[0]->text);
 		$flow = (new CriticalFlow(str_replace('_', '-', $name), 'deck_' . $name, 'deck', 'share', $arguments,
 			fn (): array => ['acl' => $this->rows, 'assignments' => $this->assignments, 'notifications' => $this->notifications]))
 			->changing(function (): void { $this->title = 'Changed board'; })
@@ -90,7 +100,11 @@ final class DeckMemberEffectsContractTest extends TestCase {
 	public function testDelegateCannotGrantManage(): void {
 		$this->delegated = true;
 		$args = ['board_id' => 7, 'type' => 'user', 'participant_id' => 'dana', 'edit' => true, 'share' => false, 'manage' => true];
-		$plan = $this->gate->call('deck_add_member', $args)['body']->result->structuredContent;
+		$reply = $this->gate->call('deck_add_member', $args)['body']->result;
+		$plan = $reply->structuredContent;
+		self::assertSame('Road�map', $plan->board->title);
+		self::assertStringContainsString('Road�map* (#7)', $reply->content[0]->text);
+		self::assertStringContainsString('Carol (carol)', $reply->content[0]->text);
 		self::assertFalse($plan->expected->manage);
 		self::assertSame(1, $plan->audience_count);
 		$confirm = $args + ['confirm' => true, 'plan_state' => $plan->plan_state];
@@ -110,6 +124,68 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		self::assertTrue($reply->result->isError);
 		self::assertSame(['bob' => [70]], $this->assignments);
 		self::assertArrayHasKey(11, $this->rows);
+	}
+
+	/** @return void An orphan contributes no removal effect, including with a large alternate group access. */
+	public function testOrphanAndLargeGroupAllowRemoval(): void {
+		$this->cardBoard = null;
+		$this->orphan = true;
+		$this->groupSize = 1001;
+		$args = ['board_id' => 7, 'acl_id' => 11];
+		$plan = $this->gate->call('deck_remove_member', $args)['body']->result->structuredContent;
+		self::assertSame([], $plan->assignments_removed);
+		self::assertSame('staff', $plan->remaining_access[0]->id);
+		$result = $this->gate->call('deck_remove_member', $args + ['confirm' => true,
+			'plan_state' => $plan->plan_state])['body']->result->structuredContent;
+		self::assertTrue($result->confirmed);
+		self::assertArrayNotHasKey(11, $this->rows);
+	}
+
+	/** @return void Refusal is specific without exposing unresolved directory data. */
+	public function testRecipientAndPolicyRefusals(): void {
+		$this->groupSize = 1001;
+		$args = ['board_id' => 7, 'edit' => false, 'share' => false, 'manage' => false];
+		foreach ([
+			['user', 'missing', 'could not be resolved'], ['group', 'missing', 'could not be resolved'],
+			['group', 'big', 'too many members'], ['user', 'disabled', 'account is disabled'],
+		] as [$type, $id, $message]) {
+			$reply = $this->gate->call('deck_add_member', $args + ['type' => $type, 'participant_id' => $id])['body']->result;
+			self::assertTrue($reply->isError);
+			self::assertStringContainsString($message, $reply->content[0]->text);
+		}
+		$this->membershipOnly = true;
+		$outside = $this->gate->call('deck_add_member', $args + ['type' => 'user', 'participant_id' => 'dana'])['body']->result;
+		self::assertStringContainsString('one of your groups', $outside->content[0]->text);
+		$allowed = $this->gate->call('deck_add_member', $args + ['type' => 'user', 'participant_id' => 'eve'])['body']->result;
+		self::assertTrue($allowed->structuredContent->requiresConfirmation);
+		$this->groupSharing = false;
+		$group = $this->gate->call('deck_add_member', $args + ['type' => 'group', 'participant_id' => 'big'])['body']->result;
+		self::assertStringContainsString('Sharing with groups is turned off', $group->content[0]->text);
+	}
+
+	/** @return void The group manager can remove their last ACL and receive the receipt. */
+	public function testRemovingOwnAccessStillReturnsReceipt(): void {
+		$this->delegated = true;
+		$this->groupIsOnlyAccess = true;
+		$args = ['board_id' => 7, 'acl_id' => 13];
+		$plan = $this->gate->call('deck_remove_member', $args)['body']->result->structuredContent;
+		self::assertTrue($plan->loses_board_access);
+		$receipt = $this->gate->call('deck_remove_member', $args + ['confirm' => true, 'confirm_shared' => true,
+			'plan_state' => $plan->plan_state])['body']->result->structuredContent;
+		self::assertTrue($receipt->confirmed);
+		self::assertTrue($receipt->lost_board_access);
+		self::assertArrayNotHasKey(13, $this->rows);
+	}
+
+	/** @return void ACL names are visible text and both lists share an offset. */
+	public function testMemberListPaginates(): void {
+		$first = $this->gate->call('deck_list_members', ['board_id' => 7, 'limit' => 2])['body']->result->structuredContent;
+		self::assertSame([11, 12], array_column($first->members, 'acl_id'));
+		self::assertSame('Bob', $first->members[0]->display_name);
+		$second = $this->gate->call('deck_list_members', ['board_id' => 7, 'limit' => 2,
+			'offset' => $first->next_offset])['body']->result->structuredContent;
+		self::assertSame([13], array_column($second->members, 'acl_id'));
+		self::assertNull($second->next_offset);
 	}
 
 	/** @return void The owner cannot be added, updated or removed through an ACL. */
@@ -133,21 +209,30 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		$users->method('get')->willReturnCallback($this->user(...));
 		$groups = $this->createStub(IGroupManager::class);
 		$group = $this->createStub(IGroup::class);
-		$group->method('count')->willReturn(1);
+		$group->method('count')->willReturn($this->groupSize);
 		$group->method('getUsers')->willReturn(['bob' => $this->user('bob')]);
-		$groups->method('get')->willReturnMap([['staff', $group]]);
+		$groups->method('get')->willReturnMap([['staff', $group], ['big', $group]]);
+		$groups->method('isInGroup')->willReturnCallback(fn (string $uid, string $group): bool =>
+			$group === 'staff' && ($uid === 'bob' || ($uid === 'alice' && $this->groupIsOnlyAccess)));
+		$groups->method('getUserGroupIds')->willReturnCallback(static fn (IUser $user): array =>
+			in_array($user->getUID(), ['alice', 'eve'], true) ? ['staff'] : []);
+		$policy = $this->createStub(IManager::class);
+		$policy->method('shareApiEnabled')->willReturn(true);
+		$policy->method('allowGroupSharing')->willReturn($this->groupSharing);
+		$policy->method('shareWithGroupMembersOnly')->willReturn($this->membershipOnly);
 		$native->method('get')->willReturnMap([...$this->native(), [IUserManager::class, $users]]);
 		$scope = $this->createStub(DeckObjectScope::class);
 		$scope->method('allows')->willReturnCallback(fn (): bool => $this->inScope);
 		$services = new DeckServiceContext($native, $session);
 		$boards = new DeckMemberBoard($services, $scope);
-		$effects = new DeckMemberEffects($services, $users, $groups, $apps);
+		$effects = new DeckMemberEffects($services, $users, $groups, $apps, new ShareAudienceRules($policy, $users, $groups));
 		$plans = new MemberPlan($boards, $effects, new PlanState($this->gate->config()));
 		$write = new MemberWrite($plans, $boards, $effects, $logger);
 		$tools = $this->createStub(ContainerInterface::class);
 		$tools->method('get')->willReturnMap([
 			[AddMember::class, new AddMember($write, $plans)], [SetMemberPermissions::class, new SetMemberPermissions($write, $plans)],
 			[RemoveMember::class, new RemoveMember($write, $plans)],
+			[ListMembers::class, new ListMembers(new ListMembersHandler($boards, $effects))],
 		]);
 		return new DeckModule($tools, new DeckGuideNotes(new DeckCapabilities($apps, 35, static fn (): bool => true)));
 	}
@@ -177,14 +262,20 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		$acl = $this->createStub(AclMapper::class);
 		$acl->method('findAll')->willReturnCallback(fn (): array => array_map(static fn (array $row): Acl => new Acl($row), array_values($this->rows)));
 		$permission = $this->createStub(PermissionService::class);
-		$permission->method('checkPermission')->willReturn(true);
+		$permission->method('checkPermission')->willReturnCallback(function (): bool {
+			if ($this->groupIsOnlyAccess && !isset($this->rows[13])) {
+				throw new \OCA\Deck\NoPermissionException();
+			}
+			return true;
+		});
 		$permission->method('userCan')->willReturnCallback(static fn (array $rows, int $level): bool => $level !== Acl::PERMISSION_MANAGE);
 		$assignments = $this->createStub(AssignmentMapper::class);
 		$assignments->method('findByParticipant')->willReturnCallback(fn (string $uid): array => array_map(
 			static fn (int $id): Assignment => new Assignment(['cardId' => $id]), $this->assignments[$uid] ?? []));
 		$card = $this->createStub(CardMapper::class);
 		$card->method('findBoardId')->willReturnCallback(fn (): ?int => $this->cardBoard);
-		$card->method('find')->willReturn(new Card(['id' => 70, 'title' => "Card\u{202E} title"]));
+		$card->method('find')->willReturnCallback(fn (): Card => $this->orphan ? throw new DoesNotExistException('Removed card')
+			: new Card(['id' => 70, 'title' => "Card\u{202E} title"]));
 		$cardRules = $this->createStub(CardProtections::class);
 		$cardRules->method('snapshot')->willReturn(CardProtectionSnapshot::fromConfig(new CardRuleConfig($this->createStub(IAppConfig::class))));
 		return [[BoardService::class, $service], [BoardMapper::class, $board], [AclMapper::class, $acl],
@@ -193,10 +284,14 @@ final class DeckMemberEffectsContractTest extends TestCase {
 	}
 
 	/** @param string $uid Exact fake account identity.
-	 * @return IUser A named local account. */
-	private function user(string $uid): IUser {
+	 * @return IUser|null A named local account, when present. */
+	private function user(string $uid): ?IUser {
+		if ($uid === 'missing') {
+			return null;
+		}
 		$user = $this->createStub(IUser::class);
 		$user->method('getUID')->willReturn($uid);
+		$user->method('isEnabled')->willReturn($uid !== 'disabled');
 		$user->method('getDisplayName')->willReturn(ucfirst($uid));
 		return $user;
 	}

@@ -482,3 +482,16 @@ for (const { module, label, fullLevel, version, supported, unaffected, affected 
 		})
 	}
 }
+
+test('Deck membership compatibility names the unavailable read tool without blocking other Deck reads', async () => {
+	const operations = [row('deck', 'read', true, null, 'default'), row('deck', 'share', false, 'deck_members_api', 'default')]
+	const capabilityReasons = { deck: { code: 'deck_members_api', operations: ['share'],
+		tools: ['deck_list_members', 'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'] } }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	assert.match(access.textContent, /Unavailable tools: deck_list_members/)
+	assert.match(access.textContent, /required board membership API/)
+	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
+})

@@ -37,8 +37,9 @@
 		}
 
 		/** Operation labels.
+		 * @param {string} [module] module whose operation labels are shown
 		 * @return {Object<string, string>} operation labels */
-		function operationLabels() {
+		function operationLabels(module) {
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
@@ -58,11 +59,10 @@
 				'file.initialize': t('mcp', 'file conversations'),
 				'comments.read': t('mcp', 'read card comments'),
 				'comments.write': t('mcp', 'post, edit and delete your own card comments'),
-				share: t('mcp', 'manage Deck board access'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
-				share: t('mcp', 'share'),
+				share: module === 'deck' ? t('mcp', 'manage Deck board access') : t('mcp', 'share'),
 				link: t('mcp', 'link'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
@@ -77,6 +77,9 @@
 		 * @return {string} description
 		 */
 		function operationHint(module, operation) {
+			if (module === 'deck' && operation === 'share') {
+				return t('mcp', 'Add members, change permissions or remove access from Deck boards after confirmation; starts off')
+			}
 			const routineHint = window.OCA.Mcp.Admin.routineGrants?.operationHint(module, operation)
 			if (routineHint) return routineHint
 			if (module === 'talk' && operation === 'create') {

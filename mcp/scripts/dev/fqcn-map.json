@@ -20,6 +20,7 @@
 		{"path":"lib/Modules/Forms/Tools/ConfigureForm.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Tools\\ConfigureForm","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Modules/Forms/Tools/SetConfirmationEmail.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Tools\\SetConfirmationEmail","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Modules/Forms/Tools/SetFormState.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Tools\\SetFormState","target":"stays","owner":"Modules\\Forms","ticket":null},
+		{"path":"lib/Platform/FileAccess/ShareAudienceRules.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\ShareAudienceRules","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Access/Grants/DeckMembershipAvailability.php","fqcn":"OCA\\Mcp\\Access\\Grants\\DeckMembershipAvailability","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Grants/Migration/DeckShareGrantFold.php","fqcn":"OCA\\Mcp\\Access\\Grants\\Migration\\DeckShareGrantFold","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Deck/Integration/DeckMemberApi.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\DeckMemberApi","target":"stays","owner":"Deck","ticket":null},

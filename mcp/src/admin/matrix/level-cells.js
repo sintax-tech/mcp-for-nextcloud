@@ -62,7 +62,7 @@
 				if (unknown) cell.append(context.el('button', { type: 'button', textContent: t('mcp', 'Retry'), onclick: context.reloadLocked }))
 			} else {
 				const { origin, mark: kind } = context.originMark(user, module, operations)
-				const labels = context.operationLabels()
+				const labels = context.operationLabels(module)
 				const allowed = operations.filter((operation) => user.grants[module][operation] === true)
 				const levelName = context.levelLabels()[level] || level
 				const summary = allowed.length === 0

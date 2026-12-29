@@ -53,16 +53,27 @@ final class MemberPlan {
 			}
 		}
 		$expands = $add || (!$remove && array_diff_assoc(array_filter($expected), $before) !== []);
-		$audience = $expands ? $this->effects->audience($member) : [];
+		$audience = $expands ? $this->effects->audience($actor, $member) : [];
+		if (!$remove) {
+			$this->effects->requireEnabled($member);
+		}
 		$accountRemoval = $remove && $member['type'] === 'user';
 		$cards = $accountRemoval ? $this->effects->assignments($actor, $board['board_id'], $member['participant_id']) : [];
 		$remaining = $accountRemoval ? $this->indirect($board, $member['participant_id']) : [];
+		$losesAccess = $remove && $board['owner'] !== $actor
+			&& $this->effects->includes($member, $actor)
+			&& !$this->hasOtherAccess($board, $member['acl_id'], $actor);
+		$member['display_name'] = $this->effects->displayName($member);
 		$plan = [
-			'action' => $tool, 'board_id' => $board['board_id'], 'title' => $board['title'],
-			'owner' => $board['owner'], 'owner_name' => $board['owner_name'], 'member' => $member,
+			'action' => $tool,
+			'board' => ['id' => $board['board_id'], 'title' => $board['title'], 'owner' => $board['owner'],
+				'owner_name' => $board['owner_name'], 'shared' => $board['owner'] !== $actor],
+			'member' => $member,
 			'requested' => $requested, 'expected' => $expected, 'audience_count' => count($audience),
 			'assignments_removed' => $cards, 'remaining_access' => $remaining,
-			'sends_notification' => $add,
+			'sends_notification' => $add && ($member['type'] === 'group'
+				|| ($member['type'] === 'user' && $member['participant_id'] !== $actor)),
+			'loses_board_access' => $losesAccess,
 			'requiresSharedConfirmation' => $expands || $board['owner'] !== $actor,
 			'untrusted_content' => true,
 		];
@@ -92,6 +103,19 @@ final class MemberPlan {
 		return $member;
 	}
 
+	/** @param array<string,mixed> $board Board with its current ACLs.
+	 * @param int $removed Exact ACL that would be removed.
+	 * @param string $actor Caller account.
+	 * @return bool Whether another ACL still lets the caller read the board. */
+	private function hasOtherAccess(array $board, int $removed, string $actor): bool {
+		foreach ($board['members'] as $entry) {
+			if ($entry['acl_id'] !== $removed && $this->effects->includes($entry, $actor)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** @param array<string,mixed> $board Current board snapshot.
 	 * @param string $uid Account losing its direct entry.
 	 * @return list<array{type:string,id:string}> Indirect ACLs that still grant access. */
@@ -99,7 +123,7 @@ final class MemberPlan {
 		$access = [];
 		foreach ($board['members'] as $entry) {
 			if (in_array($entry['type'], ['group', 'team'], true)
-				&& in_array($uid, $this->effects->audience($entry), true)) {
+				&& $this->effects->includes($entry, $uid)) {
 				$access[] = ['type' => $entry['type'], 'id' => $entry['participant_id']];
 			}
 		}

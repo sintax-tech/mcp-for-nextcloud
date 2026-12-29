@@ -57,7 +57,7 @@ class AccessInspector {
 	 * blocks. A restriction by resource narrows resources only and never blocks an operation here.
 	 *
 	 * @param string $uid the inspected user
-	 * @return array{revision:string, capabilityReasons?:array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>}>, operations:list<array{module:string, operation:string, allowed:?bool, reasonCode:string, blockingGate:?string, grant:array{allowed:?bool, source:string, groupIds:list<string>}, scope:array{mode:string, count:?int}, activationRequired:list<string>}>}
+	 * @return array{revision:string, capabilityReasons?:array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>}>, operations:list<array{module:string, operation:string, allowed:?bool, reasonCode:string, blockingGate:?string, grant:array{allowed:?bool, source:string, groupIds:list<string>}, scope:array{mode:string, count:?int}, activationRequired:list<string>}>}
 	 * @throws PolicyUnavailable when the policy cannot be read
 	 */
 	public function effective(string $uid): array {

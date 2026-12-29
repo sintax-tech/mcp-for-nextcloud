@@ -7,9 +7,16 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Deck\Db\AclMapper;
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\AssignmentMapper;
 use OCA\Deck\Db\CardMapper;
+use OCA\Deck\Service\CirclesService;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Deck\Recipients\RecipientResolutionException;
+use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCA\Mcp\Modules\Deck\Recipients\RecipientExpansion;
 use OCP\App\IAppManager;
 use OCP\IGroupManager;
@@ -22,27 +29,88 @@ final class DeckMemberEffects {
 	/** @param DeckServiceContext $services Native request and actor.
 	 * @param IUserManager $users Account lookup.
 	 * @param IGroupManager $groups Group lookup.
-	 * @param IAppManager $apps Optional Teams app. */
-	public function __construct(private DeckServiceContext $services, IUserManager $users,
-		IGroupManager $groups, IAppManager $apps) {
+	 * @param IAppManager $apps Optional Teams app.
+	 * @param ShareAudienceRules $rules Administrator sharing constraints. */
+	public function __construct(private DeckServiceContext $services, private IUserManager $users,
+		private IGroupManager $groups, IAppManager $apps, private ShareAudienceRules $rules) {
 		$this->recipients = new DeckRecipientDirectory($services, $users, $groups, $apps);
 	}
 
-	/** @param array<string,mixed> $member One local ACL target.
+	/** @param string $actor Caller UID.
+	 * @param array<string,mixed> $member One local ACL target.
 	 * @return list<string> Sorted current local account IDs reached by that ACL. */
-	public function audience(array $member): array {
-		$budget = new RecipientExpansion(static fn (): int => hrtime(true));
+	public function audience(string $actor, array $member): array {
+		$type = $member['type'];
 		$id = $member['participant_id'];
-		$users = match ($member['type']) {
-			'user' => [$this->recipients->user($id)],
-			'group' => $this->recipients->group($id, $budget),
-			'team' => $this->recipients->circle($id, $budget),
-			default => DeckMemberBoard::refuse(),
-		};
-		foreach ($users as $user) {
-			$budget->add($user);
+		$this->requirePolicy($this->rules->serverDenial($actor, $type));
+		$budget = new RecipientExpansion(static fn (): int => hrtime(true));
+		try {
+			$users = match ($type) {
+				'user' => [$this->recipients->user($id)],
+				'group' => $this->recipients->group($id, $budget),
+				'team' => $this->recipients->circle($id, $budget),
+				default => DeckMemberBoard::refuse(),
+			};
+			foreach ($users as $user) {
+				$budget->add($user);
+			}
+		} catch (RecipientResolutionException $error) {
+			throw new ToolFailure(match ($error->reason) {
+				'limit' => Translator::t('This Deck board recipient has too many members to verify.'),
+				'unsupported' => Translator::t('This Deck board recipient includes unsupported accounts.'),
+				default => Translator::t('The Deck board recipient could not be resolved.'),
+			});
 		}
-		return array_column($budget->members(), 'uid');
+		$audience = array_column($budget->members(), 'uid');
+		$this->requirePolicy($this->rules->groupDenial($actor, $type, $id, $audience));
+		return $audience;
+	}
+
+	/** @param string|null $reason Reusable sharing policy result.
+	 * @return void Report the administrator rule that stopped the change. */
+	private function requirePolicy(?string $reason): void {
+		if ($reason !== null) {
+			throw new ToolFailure(match ($reason) {
+				'disabled' => Translator::t('Sharing is turned off on this server.'),
+				'account' => Translator::t('Your administrator turned sharing off for your account.'),
+				'groups' => Translator::t('Sharing with groups is turned off on this server.'),
+				'own_groups' => Translator::t('On this server you can only share with groups you are a member of.'),
+				default => Translator::t('On this server you can only share with people who are in one of your groups.'),
+			});
+		}
+	}
+
+	/** @param array<string,mixed> $member A local ACL.
+	 * @return void Refuse granting or updating access for a disabled account. */
+	public function requireEnabled(array $member): void {
+		if ($member['type'] === 'user' && $this->users->get($member['participant_id'])?->isEnabled() === false) {
+			throw new ToolFailure(Translator::t('This Deck board recipient account is disabled.'));
+		}
+	}
+
+	/** @param array<string,mixed> $member Visible ACL or proposed local recipient.
+	 * @return string Native display name or exact ID when no name exists. */
+	public function displayName(array $member): string {
+		$id = $member['participant_id'];
+		return match ($member['type']) {
+			'user' => $this->users->get($id)?->getDisplayName() ?: $id,
+			'group' => $this->groups->get($id)?->getDisplayName() ?: $id,
+			'team' => $this->services->get(CirclesService::class)->getCircle($id)?->getDisplayName() ?: $id,
+			default => $id,
+		};
+	}
+
+	/** @param array<string,mixed> $member Visible ACL entry.
+	 * @param string $uid Exact account to check.
+	 * @return bool Whether the ACL grants this account read access. */
+	public function includes(array $member, string $uid): bool {
+		$id = $member['participant_id'];
+		return match ($member['type']) {
+			'user' => $id === $uid,
+			'group' => $this->groups->isInGroup($uid, $id),
+			'team' => $this->services->get(CirclesService::class)->isUserInCircle($id, $uid),
+			default => false,
+		};
 	}
 
 	/** @param string $actor Caller UID.
@@ -60,12 +128,19 @@ final class DeckMemberEffects {
 		foreach ($assignments->findByParticipant($uid, Assignment::TYPE_USER) as $assignment) {
 			$id = (int)$assignment->getCardId();
 			$parent = $cards->findBoardId($id);
-			if ($parent === null || ($parent === $board && !CardProtectionRead::allows($actor, $id, $protection))) {
+			if ($parent !== null && $parent !== $board) {
+				continue;
+			}
+			try {
+				$card = $cards->find($id, false);
+			} catch (DoesNotExistException) {
+				// The native deletion joins assignments to existing cards, so an orphan has no effect here.
+				continue;
+			}
+			if ($parent === null || !CardProtectionRead::allows($actor, $id, $protection)) {
 				DeckMemberBoard::refuse();
 			}
-			if ($parent === $board) {
-				$result[$id] = ['id' => $id, 'title' => $cards->find($id, false)->getTitle()];
-			}
+			$result[$id] = ['id' => $id, 'title' => $card->getTitle()];
 		}
 		ksort($result, SORT_NUMERIC);
 		return array_values($result);
@@ -79,13 +154,29 @@ final class DeckMemberEffects {
 		$after = $plan['requested'];
 		$member = $plan['member'];
 		if ($after === null) {
-			$service->deleteAcl($member['acl_id']);
+			$deleted = $service->deleteAcl($member['acl_id']);
+			if ($deleted === null || (int)$deleted->getId() !== $member['acl_id']) {
+				DeckMemberBoard::refuse();
+			}
 			return $member['acl_id'];
 		}
 		$acl = $member['acl_id'] === null
-			? $service->addAcl($plan['board_id'], DeckMemberBoard::types()[$member['type']], $member['participant_id'],
+			? $service->addAcl($plan['board']['id'], DeckMemberBoard::types()[$member['type']], $member['participant_id'],
 				$after['edit'], $after['share'], $after['manage'])
 			: $service->updateAcl($member['acl_id'], $after['edit'], $after['share'], $after['manage']);
 		return (int)$acl->getId();
+	}
+
+	/** @param string $actor Caller after removing their last access path.
+	 * @param int $board Previously authorized board.
+	 * @param int $id Exact removed ACL ID.
+	 * @return void Verify only absence of that ACL, without returning other board data. */
+	public function requireRemoved(string $actor, int $board, int $id): void {
+		$this->services->assertUser($actor);
+		foreach ($this->services->get(AclMapper::class)->findAll($board) as $acl) {
+			if ((int)$acl->getId() === $id) {
+				DeckMemberBoard::refuse();
+			}
+		}
 	}
 }

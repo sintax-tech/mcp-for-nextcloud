@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\TablesAvailability;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Access\Grants\FormsAvailability;
+use OCA\Mcp\Access\Grants\DeckMembershipAvailability;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -52,10 +53,10 @@ final class AccessInspectorTest extends TestCase {
 	}
 
 	/** Builds the inspector with the requested installation capabilities. */
-	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null, ?FormsAvailability $forms = null): I {
+	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null, ?FormsAvailability $forms = null, ?DeckMembershipAvailability $deck = null): I {
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->fx->tree->rootFolder() : throw new NotFoundException());
-		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables, $forms);
+		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables, $forms, $deck);
 		return new I($resolver, $root, $this->fx->guard,
 			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()),
 			new \OCA\Mcp\Access\ResourceScope\FilesScope($this->fx->policy($this->writer), $this->fx->guard, $this->fx->tree->filesystemRoot()));
@@ -131,6 +132,19 @@ final class AccessInspectorTest extends TestCase {
 		foreach (['read', 'create', 'edit'] as $operation) {
 			self::assertTrue($rows['tables.' . $operation]['allowed']);
 		}
+	}
+
+	/** A missing Deck membership API blocks its tools while other Deck reads stay available. */
+	public function testDeckMembershipReasonIncludesReadAndWriteToolNames(): void {
+		$deck = $this->createStub(DeckMembershipAvailability::class);
+		$reason = ['code' => 'deck_members_api', 'operations' => ['share'],
+			'tools' => ['deck_list_members', 'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member']];
+		$deck->method('capabilityReason')->willReturn($reason);
+		$this->inspector = $this->inspector(deck: $deck);
+		self::assertSame($reason, $this->inspector->effective('alice')['capabilityReasons']['deck']);
+		$rows = $this->effective();
+		self::assertTrue($rows['deck.read']['allowed']);
+		self::assertSame('deck_members_api', $rows['deck.share']['blockingGate']);
 	}
 
 	/** Reports unproven Forms writes independently of authorized reads and results. */

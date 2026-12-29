@@ -67,7 +67,6 @@
 			context.renderGroups()
 			context.renderApps()
 			const modules = context.moduleLabels()
-			const operations = context.operationLabels()
 			const levelsView = context.isLevelsView()
 			for (const [view, button] of Object.entries(context.viewButtons)) {
 				button?.setAttribute('aria-pressed', String(view === (levelsView ? 'levels' : 'operations')))
@@ -99,6 +98,7 @@
 				if (levelsView) {
 					return
 				}
+				const operations = context.operationLabels(module)
 				ops.forEach((operation, i) => {
 					const cell = context.el('th', {
 						scope: 'col',

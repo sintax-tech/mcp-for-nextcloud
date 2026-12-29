@@ -87,7 +87,8 @@ final class DeckCapabilities implements CapabilityProbe, \OCA\Mcp\Access\Grants\
 			$read = $write = false;
 		}
 		return $write ? null : ['code' => 'deck_members_api', 'operations' => ['share'],
-			'tools' => $read ? [] : ['deck_list_members']];
+			'tools' => [...($read ? [] : ['deck_list_members']),
+				'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member']];
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

@@ -11,7 +11,7 @@ use OCA\Mcp\Mcp\Tools\{WriteTool, ToolContext, ToolDefinition};
 use OCA\Mcp\Modules\Deck\Presentation\DeckMemberSchema;
 use OCA\Mcp\Modules\Deck\Sharing\{MemberPlan, MemberWrite};
 
-/** Add a user, group or team to a Deck board. Deck sends a notification. */
+/** Add a user, group or team to a Deck board. Deck notifies local users and groups. */
 final class AddMember implements WriteTool {
 	private const TOOL = 'deck_add_member';
 
@@ -21,7 +21,7 @@ final class AddMember implements WriteTool {
 
 	/** @return ToolDefinition Explicitly confirmed write definition. */
 	public static function definition(): ToolDefinition {
-		return DeckMemberSchema::write(self::TOOL, 'Add a user, group or team to a Deck board. Deck sends a notification.', 'add');
+		return DeckMemberSchema::write(self::TOOL, 'Add a user, group or team to a Deck board. Deck notifies local users and groups.', 'add');
 	}
 
 	/** @param array<string,mixed> $arguments Validated change arguments.

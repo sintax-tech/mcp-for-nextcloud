@@ -42,4 +42,14 @@ final class GrantFolds {
 			DeckShareGrantFold::fold(),
 		];
 	}
+
+	/** @param list<GrantFold> $pending All folds pending at the start of the upgrade.
+	 * @return list<GrantFold> Folds that recognize the preset of the installed release. */
+	public static function forPendingUpgrade(array $pending): array {
+		if (!in_array(DeckCommentsGrantFold::ID, array_column($pending, 'id'), true)) {
+			return $pending;
+		}
+		return array_map(static fn (GrantFold $fold): GrantFold => $fold->id === DeckShareGrantFold::ID
+			? DeckShareGrantFold::fold(fromBeforeComments: true) : $fold, $pending);
+	}
 }

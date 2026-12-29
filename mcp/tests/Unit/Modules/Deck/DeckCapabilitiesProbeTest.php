@@ -106,7 +106,6 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		$cap->supports('deck.dependencies');
 	}
 
-	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
 	/** @return void Membership reads and writes close independently, with an inspected reason for the affected tools. */
 	public function testMembershipRequiresTheNativeAclAndAssignmentSurfaces(): void {
 		$apps = $this->apps('1.19.4');
@@ -120,10 +119,11 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			self::assertSame($readRemains, $probe->supports('deck.members'));
 			self::assertSame('deck_members_api', $probe->capabilityReason()['code']);
 			self::assertSame(['share'], $probe->capabilityReason()['operations']);
-			self::assertSame($readRemains ? [] : ['deck_list_members'], $probe->capabilityReason()['tools']);
+			self::assertSame([...($readRemains ? [] : ['deck_list_members']), 'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'], $probe->capabilityReason()['tools']);
 		}
 	}
 
+	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
 	public static function capabilityKeys(): iterable {
 		yield 'dependencies' => ['deck.dependencies'];
 		yield 'comments' => ['deck.comments'];

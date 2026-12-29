@@ -9,14 +9,19 @@ namespace OCA\Mcp\Modules\Deck\Presentation;
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
+use OCA\Mcp\Modules\Deck\Sharing\ListMembersHandler;
 
 /** Shared board membership argument shapes. */
 final class DeckMemberSchema {
 	/** @return ToolDefinition Read-only membership inventory. */
 	public static function read(): ToolDefinition {
 		return new ToolDefinition('deck_list_members', 'deck', 'read',
-			'List a Deck board owner, access entries, and eligible assignees.',
-			DeckSchema::schema(['board_id' => DeckSchema::integer('Deck board ID.', 1)], ['board_id']),
+			'List a Deck board owner, access entries, and eligible assignees. Use next_offset to page both lists.',
+			DeckSchema::schema([
+				'board_id' => DeckSchema::integer('Deck board ID.', 1),
+				'limit' => DeckSchema::integer('Maximum entries in each list.', 1, ListMembersHandler::MAX_LIMIT, ListMembersHandler::DEFAULT_LIMIT),
+				'offset' => DeckSchema::integer('Entries to skip in each list.', 0, ListMembersHandler::MAX_OFFSET, 0),
+			], ['board_id']),
 			'deck', requires: ['deck.members']);
 	}
 

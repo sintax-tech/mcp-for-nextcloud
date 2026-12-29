@@ -22,9 +22,11 @@ final class DeckShareGrantFold {
 	/** Prevents instantiation of the immutable definition. */
 	private function __construct() {}
 
-	/** @return GrantFold Deck Full upgrade with no new permissions. */
-	public static function fold(): GrantFold {
-		$preset = new PresetGrantFold(self::NOTICE, self::PREVIOUS_FULL, self::ADDED);
+	/** @param bool $fromBeforeComments Whether the same upgrade also adds the comment operations.
+	 * @return GrantFold Deck Full upgrade with no new permissions. */
+	public static function fold(bool $fromBeforeComments = false): GrantFold {
+		$previous = $fromBeforeComments ? DeckCommentsGrantFold::PREVIOUS_FULL : self::PREVIOUS_FULL;
+		$preset = new PresetGrantFold(self::NOTICE, $previous, self::ADDED);
 		$defaults = array_replace(array_fill_keys($preset->sources(), false), ['read' => true]);
 		return new GrantFold(self::ID, 'deck', [], $defaults, preset: $preset);
 	}

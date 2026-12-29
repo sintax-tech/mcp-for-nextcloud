@@ -83,17 +83,19 @@ final class DeckMemberBoard {
 
 	/** @param string $actor Caller UID.
 	 * @param int $id Previously admitted board.
-	 * @return list<array{id:string,display_name:string}> Native eligible assignees. */
-	public function assignees(string $actor, int $id): array {
+	 * @param int $limit Page size.
+	 * @param int $offset Starting position.
+	 * @return array{total:int,items:list<array{id:string,display_name:string}>} Native eligible assignee page. */
+	public function assignees(string $actor, int $id, int $limit, int $offset): array {
 		$this->services->assertUser($actor);
 		/** @var PermissionService $permissions */
 		$permissions = $this->services->get(PermissionService::class);
 		$users = $permissions->findUsers($id, true);
 		ksort($users, SORT_STRING);
 		$result = [];
-		foreach ($users as $uid => $user) {
+		foreach (array_slice($users, $offset, $limit, true) as $uid => $user) {
 			$result[] = ['id' => (string)$uid, 'display_name' => ($user->getObjectSerialization()['displayname'] ?? '') ?: (string)$uid];
 		}
-		return $result;
+		return ['total' => count($users), 'items' => $result];
 	}
 }

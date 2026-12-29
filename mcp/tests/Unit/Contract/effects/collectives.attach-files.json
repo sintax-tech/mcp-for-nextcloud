@@ -25,7 +25,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (14 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (7 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (14 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (7 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -212,7 +212,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (14 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (7 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (14 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (7 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -327,7 +327,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (24 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (17 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (24 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (17 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -440,7 +440,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (24 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (17 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (24 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (17 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {

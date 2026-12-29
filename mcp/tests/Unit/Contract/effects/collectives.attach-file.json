@@ -19,7 +19,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (5 bytes).\n\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (5 bytes).\n\n- From: /sample.png\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -180,7 +180,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (5 bytes).\n\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (5 bytes).\n\n- From: /sample.png\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -275,7 +275,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (17 bytes).\n\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (17 bytes).\n\n- From: /sample.png\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -368,7 +368,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (17 bytes).\n\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Attach file to collective page**\n\nAttach **sample.png** to page **Guide** (17 bytes).\n\n- From: /sample.png\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {

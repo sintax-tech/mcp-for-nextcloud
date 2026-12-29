@@ -3442,6 +3442,7 @@ OC.L10N.register(
     "The attachment folder could not be confirmed. Check the page attachments before trying again." : "No se pudo confirmar la carpeta de adjuntos. Comprueba los adjuntos de la página antes de volver a intentarlo.",
     "Attach %1$d files to page **%2$s** (%3$d bytes)." : "Adjuntar %1$d archivos a la página **%2$s** (%3$d bytes).",
     "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** de %2$s (%3$d bytes)",
-    "Incomplete" : "Incompleto"
+    "Incomplete" : "Incompleto",
+    "The page has no attachment folder yet. It will be created." : "La página todavía no tiene carpeta de adjuntos. Se creará."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

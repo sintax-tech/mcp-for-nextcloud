@@ -41,6 +41,7 @@
         "registerService": [
             "OCA\\Mcp\\Platform\\FileAccess\\WriteVisibility",
             "OCA\\Mcp\\Platform\\FileAccess\\ActorRoot",
+            "OCA\\Mcp\\Mcp\\Batch\\BatchClock",
             "OCA\\Mcp\\Access\\Excluding\\CollectionExclusions",
             "OCA\\Mcp\\Access\\Excluding\\CollectionResources",
             "OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalMarks",
@@ -163,7 +164,6 @@
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteReader",
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteNative",
             "OCA\\Mcp\\Modules\\Collectives\\Integration\\CollectivesMarkdownPolicy",
-            "OCA\\Mcp\\Mcp\\Batch\\BatchClock",
             "OCA\\Mcp\\Access\\Grants\\ActivityAvailability",
             "OCA\\Mcp\\Access\\Grants\\NewsAvailability",
             "OCA\\Mcp\\Mcp\\Tools\\Discovery\\CapabilityRegistry",

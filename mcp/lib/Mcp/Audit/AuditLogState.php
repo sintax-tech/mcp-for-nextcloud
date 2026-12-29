@@ -11,7 +11,11 @@ use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCP\App\IAppManager;
 use OCP\IConfig;
 
-/** Whether the native Auditing app would keep a line now. MCP only tells; it changes neither the app nor the log. */
+/**
+ * Whether the native Auditing app would keep a line now. MCP only tells; it changes neither the app nor the log.
+ *
+ * The server has no public API for the level it applies to a line, so only a plain log level gets an answer.
+ */
 enum AuditLogState: string {
 	/** The app is on and the server keeps its lines. */
 	case Ready = 'ready';
@@ -21,6 +25,9 @@ enum AuditLogState: string {
 
 	/** The app writes at the Info level, which the log level of the server discards; the default level does. */
 	case LevelDiscards = 'level';
+
+	/** Rules by app, account, secret or text decide line by line: only the administrator can tell what they keep. */
+	case Conditional = 'conditional';
 
 	/** Native ID of the Auditing app. */
 	public const APP = 'admin_audit';
@@ -38,29 +45,10 @@ enum AuditLogState: string {
 		if (!AppEnablement::forAnyone($apps, self::APP)) {
 			return self::AppDisabled;
 		}
-		return self::level($config) <= self::INFO ? self::Ready : self::LevelDiscards;
-	}
-
-	/**
-	 * The lowest level the server keeps for every line of the app. A condition limited to an account, a secret or a
-	 * text does not cover all of them, so it is not counted.
-	 *
-	 * @param IConfig $config native system configuration
-	 * @return int level, from 0 for debug
-	 */
-	private static function level(IConfig $config): int {
-		$condition = $config->getSystemValue('log.condition', []);
-		$condition = is_array($condition) ? $condition : [];
-		if (in_array(self::APP, (array)($condition['apps'] ?? []), true)) {
-			return 0;
-		}
-		foreach ((array)($condition['matches'] ?? []) as $match) {
-			if (is_array($match) && in_array(self::APP, (array)($match['apps'] ?? []), true)
-				&& array_diff(array_keys($match), ['apps', 'loglevel']) === []) {
-				return (int)($match['loglevel'] ?? 0);
-			}
+		if (!in_array($config->getSystemValue('log.condition', []), [[], null, ''], true)) {
+			return self::Conditional;
 		}
 		$level = $config->getSystemValue('loglevel', self::WARNING);
-		return is_numeric($level) ? (int)$level : self::WARNING;
+		return is_numeric($level) && (int)$level <= self::INFO ? self::Ready : self::LevelDiscards;
 	}
 }

@@ -55,7 +55,7 @@ final class AdminPanelRenderingTest extends TestCase {
 					 ['name' => 'Tables <&> "rows"', 'installed' => '0.1<&>', 'required' => '1.0"new"']]] as $unsupportedApps) {
 					$expected = [
 						'endpoint' => 'https://cloud.test/?a=<tag>&b="quoted"', 'version' => '<release & "version">',
-						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'writeActivityEnabled' => (bool)($flags & 2), 'writeAuditEnabled' => (bool)($flags & 4), 'auditLogState' => ['ready', 'app', 'level'][$flags % 3],
+						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'writeActivityEnabled' => (bool)($flags & 2), 'writeAuditEnabled' => (bool)($flags & 4), 'auditLogState' => ['ready', 'app', 'level', 'conditional'][$flags % 4],
 						'auditAppUrl' => 'https://cloud.test/apps?a&b', 'logLevelUrl' => 'https://cloud.test/logging?a&b', 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
 						'ocrUrl' => 'https://apps.test/?a="ocr"&b=<tag>', 'logType' => '<syslog & "remote">',
 						'eligibleUsers' => $count, 'connectedUsers' => $count, 'activeConnections' => 4, 'unsupportedApps' => $unsupportedApps,
@@ -138,6 +138,7 @@ final class AdminPanelRenderingTest extends TestCase {
 						'ready' => '',
 						'app' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled. <a href="https://cloud.test/apps?a&amp;b">Open Apps</a></span>' . "\n",
 						'level' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster. <a href="https://cloud.test/logging?a&amp;b">Open Logging</a></span>' . "\n",
+						'conditional' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Custom log conditions are set on this server. Check in the server configuration and in Logging whether they accept the Info level for the admin_audit app; otherwise nothing is recorded. <a href="https://cloud.test/logging?a&amp;b">Open Logging</a></span>' . "\n",
 					][$expected['auditLogState']];
 					$auditCard = <<<HTML
 					            <div class="mcp-card">

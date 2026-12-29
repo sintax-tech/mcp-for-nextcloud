@@ -33,6 +33,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 	private ?NativeAppConfigSnapshot $settings = null;
 	private bool $audited = false;
 	private int $level = 2;
+	private mixed $condition = null;
 	private int $start = 0;
 
 	protected function setUp(): void {
@@ -40,6 +41,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 		$this->settings = new NativeAppConfigSnapshot(Server::get(IAppConfig::class), Server::get(IConfig::class), 'mcp');
 		$this->audited = Server::get(IAppManager::class)->isEnabledForAnyone(AuditLogState::APP);
 		$this->level = Server::get(IConfig::class)->getSystemValueInt('loglevel', 2);
+		$this->condition = Server::get(IConfig::class)->getSystemValue('log.condition', null);
 		$this->start = is_file($this->log()) ? (int)filesize($this->log()) : 0;
 		Server::get(IAppConfig::class)->deleteKey('mcp', WriteAuditSetting::CONFIG_KEY);
 		Server::get(IAppConfig::class)->deleteKey('mcp', WriteActivitySetting::CONFIG_KEY);
@@ -47,6 +49,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 
 	protected function tearDown(): void {
 		try {
+			$this->rules($this->condition);
 			$this->logLevel($this->level);
 			$apps = Server::get(IAppManager::class);
 			$this->audited ? $apps->enableApp(AuditLogState::APP) : $apps->disableApp(AuditLogState::APP);
@@ -98,6 +101,25 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 		$this->write($alices, 'off');
 		self::assertSame($expected, $this->entries(), 'off again');
 		self::assertStringNotContainsStringIgnoringCase(self::PRIVATE, implode("\n", $this->entries()));
+	}
+
+	/** With a custom rule the server decides line by line, so the panel only asks to check, whether or not a line is kept. */
+	public function testTheWarningOfACustomRulePromisesNeitherResult(): void {
+		[$alice, $client] = $this->actor();
+		Server::get(IAppManager::class)->enableApp(AuditLogState::APP);
+		$this->turn(true);
+		$kept = [];
+		// The plain level says the opposite of what each rule does.
+		foreach ([[2, 1, 'kept'], [1, 2, 'dropped']] as [$plain, $rule, $name]) {
+			$this->rules(null);
+			$this->logLevel($plain);
+			$this->rules(['matches' => [['apps' => [AuditLogState::APP], 'message' => self::WRITE, 'loglevel' => $rule]]]);
+			self::assertStringContainsString('admin_audit', $this->warning('settings/admin/logging', 'admin_audit'));
+			$this->write($client, $name);
+			$kept[$name] = count($this->entries());
+		}
+		self::assertSame(['kept' => 1, 'dropped' => 1], $kept);
+		self::assertSame([self::WRITE . $alice . ': tool=files_create module=files result=written'], $this->entries());
 	}
 
 	/** The entry of a waived confirmation needs the same app and level, but not the switch, and never reads like a write. */
@@ -173,6 +195,12 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 		$this->put('/apps/logreader/api/settings', ['settingsKey' => 'logLevel', 'settingsValue' => $level]);
 	}
 
+	/** @param mixed $condition custom log rules; they have no page, so an administrator edits the configuration file */
+	private function rules(mixed $condition): void {
+		$config = Server::get(IConfig::class);
+		$condition === null ? $config->deleteSystemValue('log.condition') : $config->setSystemValue('log.condition', $condition);
+	}
+
 	/**
 	 * @param array<string, mixed> $body JSON body
 	 * @return string answer of a route of the administrator
@@ -188,9 +216,10 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 	 * What the panel says is missing. The web server may keep its app configuration for a few seconds.
 	 *
 	 * @param string|null $link part of the expected link, which must open; null when nothing is missing
+	 * @param string $text text the warning must have
 	 * @return string|null the warning with its link
 	 */
-	private function warning(?string $link): ?string {
+	private function warning(?string $link, string $text = ''): ?string {
 		$headers = [...$this->adminSession(), 'Accept: text/html'];
 		$found = false;
 		for ($i = 0; $i < 60; $i++) {
@@ -198,7 +227,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 			self::assertSame(200, $page['status']);
 			self::assertStringContainsString('id="mcp-write-audit"', $page['body']);
 			$found = preg_match('~id="mcp-write-audit-missing">.*?<a href="([^"]+)"~s', $page['body'], $match) === 1;
-			if ($link === null ? !$found : $found && str_contains($match[1], $link)) {
+			if ($link === null ? !$found : $found && str_contains($match[1], $link) && str_contains($match[0], $text)) {
 				break;
 			}
 			usleep(250000);

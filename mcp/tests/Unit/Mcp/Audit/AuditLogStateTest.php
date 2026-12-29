@@ -13,7 +13,7 @@ use OCP\IConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** The panel says what is missing for the native Auditing app to keep a line, by the rules of the server's logger. */
+/** The panel says what is missing for the native Auditing app to keep a line, and never promises what a custom rule decides. */
 final class AuditLogStateTest extends TestCase {
 	/** @param array<string, mixed> $system values of the server configuration */
 	#[DataProvider('installations')]
@@ -35,11 +35,17 @@ final class AuditLogStateTest extends TestCase {
 		yield 'invalid level' => [true, ['loglevel' => 'info'], AuditLogState::LevelDiscards];
 		yield 'info' => [true, ['loglevel' => 1], AuditLogState::Ready];
 		yield 'debug as text' => [true, ['loglevel' => '0'], AuditLogState::Ready];
-		yield 'condition for the app' => [true, ['log.condition' => ['apps' => $app]], AuditLogState::Ready];
-		yield 'condition for another app' => [true, ['log.condition' => ['apps' => ['files']]], AuditLogState::LevelDiscards];
-		yield 'match for the app' => [true, ['log.condition' => ['matches' => [['apps' => $app]]]], AuditLogState::Ready];
-		yield 'match that raises the level' => [true, ['loglevel' => 0, 'log.condition' => ['matches' => [['apps' => $app, 'loglevel' => 2]]]], AuditLogState::LevelDiscards];
-		yield 'match for one account only' => [true, ['log.condition' => ['matches' => [['apps' => $app, 'users' => ['alice']]]]], AuditLogState::LevelDiscards];
-		yield 'broken condition' => [true, ['log.condition' => 'admin_audit'], AuditLogState::LevelDiscards];
+		yield 'info as text, at the limit' => [true, ['loglevel' => '1', 'log.condition' => []], AuditLogState::Ready];
+		// Any rule may keep or drop a line that the plain level does not: neither answer is safe.
+		foreach ([0, 2] as $level) {
+			yield "rule for the app at level $level" => [true, ['loglevel' => $level, 'log.condition' => ['apps' => $app]], AuditLogState::Conditional];
+			yield "rule for another app at level $level" => [true, ['loglevel' => $level, 'log.condition' => ['apps' => ['files']]], AuditLogState::Conditional];
+			yield "rule by text at level $level" => [true, ['loglevel' => $level, 'log.condition' => ['matches' => [['message' => 'MCP write', 'loglevel' => 2]]]], AuditLogState::Conditional];
+			yield "rule by account at level $level" => [true, ['loglevel' => $level, 'log.condition' => ['users' => ['alice']]], AuditLogState::Conditional];
+			yield "rule by secret at level $level" => [true, ['loglevel' => $level, 'log.condition' => ['shared_secret' => 'x']], AuditLogState::Conditional];
+			yield "rule that sets the level of the app at level $level" => [true, ['loglevel' => $level, 'log.condition' => ['matches' => [['apps' => $app, 'loglevel' => 3]]]], AuditLogState::Conditional];
+			yield "unknown shape at level $level" => [true, ['loglevel' => $level, 'log.condition' => 'admin_audit'], AuditLogState::Conditional];
+		}
+		yield 'rule with the app disabled' => [false, ['log.condition' => ['apps' => $app]], AuditLogState::AppDisabled];
 	}
 }

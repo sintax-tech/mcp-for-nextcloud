@@ -24,13 +24,15 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * on one IMAP client of the Mail app, within one selection of the folder, logged out at the end:
  * 1. the UIDVALIDITY of the folder on the server (STATUS) must equal the one of the folder's cache
  *    ({@see MailCacheGeneration}); otherwise nothing is selected;
- * 2. the folder is selected read-write (SELECT), as any flag change needs, and the UIDVALIDITY of that selection must
- *    still equal the cache's;
+ * 2. the folder is selected read-write (SELECT), as any flag change needs; the UIDVALIDITY of that selection must still
+ *    equal the cache's, and the server must have granted the write: one it opened READ-ONLY would be selected again by
+ *    Horde's store(), after these checks, so it is refused here and again right before each STORE;
  * 3. one FETCH reads the envelope and the flags of the UID: the message must exist and keep the cached Message-ID
  *    (complementary, as for a body); its flags give the current state;
  * 4. only the asked flags that differ are stored, with the Mail app's own IMAP MessageMapper::addFlag()/removeFlag()
  *    (STORE +FLAGS / -FLAGS), on that same selection ({@see MailFlagSession}): Horde reopens a folder only for another folder or mode.
- * Within one selection a UID keeps its message (RFC 3501 §2.3.1.1). The SELECT itself, like any write the Mail app does,
+ * The client is built without the Horde cache of the Mail app, so an envelope or a flag always comes from the server now,
+ * never from an earlier session. Within one selection a UID keeps its message (RFC 3501 §2.3.1.1). The SELECT itself, like any write the Mail app does,
  * takes \Recent away from the messages for later sessions; no message flag changes but the asked ones.
  */
 class MailFlagStore {
@@ -91,7 +93,7 @@ class MailFlagStore {
 		}
 		$client = null;
 		try {
-			$client = $factory->getClient($account);
+			$client = $factory->getClient($account, false);
 			$name = (string)$mailbox->getName();
 			if ($this->uidValidity($client, $name) !== $cached) {
 				throw MailFlagRefusal::folder();
@@ -100,7 +102,9 @@ class MailFlagStore {
 			if ($this->uidValidity($client, $name) !== $cached) {
 				throw MailFlagRefusal::folder();
 			}
-			return new MailFlagSession($client, $mapper, $mailbox);
+			$session = new MailFlagSession($client, $mapper, $mailbox);
+			$session->requireWritable();
+			return $session;
 		} catch (\Throwable $e) {
 			MailFlagSession::logout($client);
 			throw $e instanceof MailFlagRefusal ? $e : MailFlagRefusal::server($e);

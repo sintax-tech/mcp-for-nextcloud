@@ -29,7 +29,8 @@ final class MailFlagBatchMessages {
 	/** Guide note of the batch. */
 	public const GUIDE_NOTE = 'To mark several messages of one folder, use mail_set_flags_batch once instead of repeating mail_set_flags: one plan and one '
 		. 'confirmation for up to 30 messages. It needs the same Mail flags permission. Messages of different folders need one call per '
-		. 'folder. After an incomplete receipt, read the uncertain messages and plan again with only the missing ones, never the whole list.';
+		. 'folder. A message is uncertain only once its change was sent: when the connection is lost before that, nothing was asked for it '
+		. 'and it is not_attempted. After an incomplete receipt, read the uncertain messages and plan again with only the missing ones, never the whole list.';
 
 	/** Static helper only; never instantiated. */
 	private function __construct() {
@@ -61,7 +62,7 @@ final class MailFlagBatchMessages {
 
 	/** @return string warning of a plan that replaces the approved one */
 	public static function planChanged(): string {
-		return Translator::t('The list, the folder or the flags are not the ones of the plan the user approved; nothing was changed. Show this new plan and ask again.');
+		return Translator::t('The list, the folder, the flags or the current state of a message is not the one of the plan the user approved; nothing was changed. Show this new plan and ask again.');
 	}
 
 	/** @return string a message outside the folder of the list; it does not say where it is */
@@ -87,6 +88,13 @@ final class MailFlagBatchMessages {
 	/** @return string a message whose change cannot be told */
 	public static function uncertain(): string {
 		return Translator::t('The mail server did not confirm the change of this message. Read it in Mail to see its state.');
+	}
+
+	/** @param array<string, bool> $held flags of this call the server holds @param array<string, bool> $missing asked flags it does not hold @return string what is confirmed and what differs */
+	public static function diverged(array $held, array $missing): string {
+		$states = static fn (array $flags): string => implode(', ', array_map(MailFlagMessages::state(...), array_keys($flags), $flags));
+		return ($held === [] ? '' : Translator::t('Confirmed on the mail server: %s.', [$states($held)]) . ' ')
+			. Translator::t('Not as asked: this message is now %s there. Another mail app may have changed it.', [$states(array_map(static fn (bool $set): bool => !$set, $missing))]);
 	}
 
 	/** @return string no further message after one that was not confirmed */

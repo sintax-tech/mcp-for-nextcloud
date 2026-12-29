@@ -19,7 +19,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Marks an approved list of messages of one folder, one after the other, on one IMAP client. A message that is gone, was
  * replaced or that the server left as it was fails alone; anything about the folder, the server, the access or an
- * unconfirmed change ends the call, and the receipt says what was done. Repeating is safe: the state is explicit.
+ * unconfirmed change ends the call, and the receipt says what was done. Repeating is safe: the state is explicit, and a
+ * list whose messages changed since the plan gets a new plan.
  */
 final class SetFlagsBatchHandler {
 	/**
@@ -43,12 +44,12 @@ final class SetFlagsBatchHandler {
 		$request = MailFlagBatchRequest::of($arguments);
 		PlanState::require($arguments);
 		$plans = $this->context->plansOf($userId);
-		$folder = $plans->approved($userId, $request);
+		$folder = $plans->approved($userId, $request, (string)$arguments[PlanState::ARGUMENT]);
 		if (!PlanState::matches($folder->state, $arguments)) {
 			throw new PlanChanged($plans->plan($userId, $request, true));
 		}
 		[$locator, , $store, $events, $services] = $this->context->forUser($userId);
-		$outcome = new SetFlagsBatchOutcome($folder);
+		$outcome = new SetFlagsBatchOutcome($folder, $request->ids);
 		$run = new SetFlagsBatchRun($this->admission, $locator, $store, $events, $services->flagEventClass($userId), $userId, $folder, $request, $outcome);
 		$cause = null;
 		try {
@@ -68,17 +69,8 @@ final class SetFlagsBatchHandler {
 			}
 			$outcome->receipt->stop($reason);
 		}
-		$receipt = $outcome->toArray($cause instanceof MailAccessRevoked || !self::mayRead($plans, $userId));
+		$receipt = $outcome->toArray(!$run->mayName());
 		return ToolResult::structured(ToolResult::encode($receipt), $receipt);
-	}
-
-	/** @param MailFlagBatchPlan $plans plans of the call @param string $userId authenticated user UID @return bool whether the subjects may still be shown; no when the policy cannot tell */
-	private static function mayRead(MailFlagBatchPlan $plans, string $userId): bool {
-		try {
-			return $plans->mayRead($userId);
-		} catch (PolicyUnavailable) {
-			return false;
-		}
 	}
 
 	/** @param \Throwable $cause what ended the call @return string client-safe reason; an unexpected failure is logged without its message */
@@ -90,7 +82,11 @@ final class SetFlagsBatchHandler {
 			return MailFlagBatchMessages::policyUnavailable();
 		}
 		if ($cause instanceof MailFlagRefusal) {
-			return $cause->about === MailFlagRefusal::FOLDER ? MailFlagBatchMessages::folderChanged() : MailFlagBatchMessages::serverFailed();
+			return match ($cause->about) {
+				MailFlagRefusal::FOLDER => MailFlagBatchMessages::folderChanged(),
+				MailFlagRefusal::READ_ONLY => $cause->getMessage(),
+				default => MailFlagBatchMessages::serverFailed(),
+			};
 		}
 		if ($cause instanceof ToolFailure) {
 			return $cause->getMessage() === BatchMessages::nothingInTime() ? BatchMessages::timeUp() : $cause->getMessage();

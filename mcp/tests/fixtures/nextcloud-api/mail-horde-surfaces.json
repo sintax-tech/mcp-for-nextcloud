@@ -11,7 +11,9 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
-                    "OPEN_READWRITE"
+                    "OPEN_READWRITE",
+                    "FETCH_ENVELOPE",
+                    "FETCH_FLAGS"
                 ],
                 "properties": []
             },
@@ -22,6 +24,7 @@
                         "mailbox",
                         "mode?"
                     ],
+                    "currentMailbox": [],
                     "status": [
                         "mailbox",
                         "flags?",
@@ -70,7 +73,10 @@
             },
             "Horde_Imap_Client_Fetch_Results": {
                 "methods": {
-                    "first": []
+                    "first": [],
+                    "offsetGet": [
+                        "offset"
+                    ]
                 },
                 "constants": [],
                 "properties": []
@@ -80,7 +86,10 @@
                     "getStructure": [],
                     "getEnvelope": [],
                     "getFlags": [],
-                    "getSize": []
+                    "getSize": [],
+                    "exists": [
+                        "type"
+                    ]
                 },
                 "constants": [],
                 "properties": []
@@ -161,7 +170,9 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
-                    "OPEN_READWRITE"
+                    "OPEN_READWRITE",
+                    "FETCH_ENVELOPE",
+                    "FETCH_FLAGS"
                 ],
                 "properties": []
             },
@@ -172,6 +183,7 @@
                         "mailbox",
                         "mode?"
                     ],
+                    "currentMailbox": [],
                     "status": [
                         "mailbox",
                         "flags?",
@@ -220,7 +232,10 @@
             },
             "Horde_Imap_Client_Fetch_Results": {
                 "methods": {
-                    "first": []
+                    "first": [],
+                    "offsetGet": [
+                        "offset"
+                    ]
                 },
                 "constants": [],
                 "properties": []
@@ -230,7 +245,10 @@
                     "getStructure": [],
                     "getEnvelope": [],
                     "getFlags": [],
-                    "getSize": []
+                    "getSize": [],
+                    "exists": [
+                        "type"
+                    ]
                 },
                 "constants": [],
                 "properties": []

@@ -195,6 +195,21 @@ final class MailFlagToolsTest extends TestCase {
 	}
 
 	/**
+	 * A folder the server opens only for reading is refused before any STORE, with its reason; the client has no cache of
+	 * its own, whose empty entry would make a message that is gone look unread.
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlyFolderIsRefusedBeforeTheChange(): void {
+		$this->app->openMode = 1;
+		$this->assertSame(MailFlagMessages::readOnly(), $this->failure(['message_id' => 7, 'seen' => true]));
+		$this->assertSame(['imap:status', 'imap:select', 'imap:status(selected)', 'imap:logout'], $this->app->imapCommands());
+		$this->assertSame([], $this->app->messages[7]['serverFlags']);
+		$this->assertSame([], $this->events);
+		$this->assertSame([false], $this->app->cachedClients);
+	}
+
+	/**
 	 * Another user's message and a missing one answer the same, without any IMAP command, in plan and confirm alike.
 	 *
 	 * @return void

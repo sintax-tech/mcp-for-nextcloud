@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Integration\Mail;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport;
-use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchMessages, MailMessages};
+use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchMessages, MailFlagMessages, MailMessages};
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, LoginFactory, McpClient};
 use OCP\App\IAppManager;
@@ -172,6 +172,67 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		$this->assertSame($before, $this->imap->state());
 	}
 
+	/** @return void alice has two accounts: a message of the other one never enters the list, in the plan and in the confirmation, and nothing is stored */
+	public function testAMessageOfAnotherAccountOfTheSamePersonIsRefused(): void {
+		$second = $this->account(MailActor::BOB);
+		$other = $this->messageIds($this->mailbox($second, 'INBOX'))[0];
+		$inbox = new ImapProbe((string)getenv('MCP_IT_IMAP_HOST'), (int)getenv('MCP_IT_IMAP_PORT'), 'bob', (string)getenv('MCP_IT_IMAP_PASSWORD'));
+		$before = [$this->imap->state(), $inbox->state()];
+		$approved = $this->plan($this->list([1, 2]));
+		$proxy = new ImapProxy($this->own);
+		$this->ownerOf($second, MailActor::ALICE);
+		try {
+			$alone = ['message_ids' => [$other], 'seen' => true];
+			$this->assertSame($second, $this->plan($alone)['target']['accountId'], 'the second account is alice\'s own');
+			foreach ([[$this->ids[1], $this->ids[2], $other], [$this->ids[1], $other]] as $ids) {
+				foreach ([[], ['confirm' => true, 'plan_state' => $approved['plan_state']]] as $confirmation) {
+					$reply = $this->call(['message_ids' => $ids, 'seen' => true] + $confirmation);
+					$this->assertTrue($reply->isError(), $reply->describe());
+					$this->assertStringContainsString('message_ids[' . (count($ids) - 1) . ']', $reply->text());
+					$this->assertStringContainsString(MailFlagBatchMessages::otherFolder(), $reply->text());
+				}
+			}
+			$this->assertReplanned($alone, $approved);
+			$this->assertSame([0, 0], [$proxy->count('connect'), $proxy->count('store')]);
+			$this->assertSame($before, [$this->imap->state(), $inbox->state()], 'neither account changed');
+		} finally {
+			$this->ownerOf($second, MailActor::BOB);
+			$proxy->close();
+			$inbox->close();
+		}
+	}
+
+	/** @return void a message marked by another client after the plan needs a new plan, which shows it, and nothing is stored */
+	public function testAMessageMarkedAfterThePlanNeedsANewPlan(): void {
+		$list = $this->list([1, 2]);
+		$plan = $this->plan($list);
+		$this->imap->store(self::FOLDER, $this->uids([2]), '+FLAGS.SILENT (\\Seen)');
+		$this->sync();
+		$proxy = new ImapProxy($this->own);
+		try {
+			$this->assertReplanned($list, $plan);
+			$this->assertSame(0, $proxy->count('connect'));
+		} finally {
+			$proxy->close();
+		}
+		$this->assertMarked([2]);
+	}
+
+	/** @return void a folder the server opens only for reading gets no STORE */
+	public function testAReadOnlyFolderIsRefused(): void {
+		$list = $this->list([1, 2]);
+		$plan = $this->plan($list);
+		$proxy = new ImapProxy($this->own, 0, true);
+		try {
+			$reply = $this->call($list + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
+			$this->assertTrue($reply->isError(), $reply->describe());
+			$this->assertStringContainsString(MailFlagMessages::readOnly(), $reply->text());
+			$this->assertSame([1, 0], [$proxy->count('connect'), $proxy->count('store')]);
+		} finally {
+			$proxy->close();
+		}
+	}
+
 	/** @return void without the right to read mail no subject, sender or address leaves, in the plan and in the receipt */
 	public function testWithoutTheRightToReadOnlyIdsAreShown(): void {
 		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'read', false);
@@ -239,6 +300,22 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		$this->assertTrue($reply->ok(), $reply->describe());
 		$this->assertArrayHasKey('batch', $reply->structured(), $reply->describe());
 		return $reply->structured();
+	}
+
+	/** @param array<string, mixed> $list arguments @param array<string, mixed> $plan an approved plan @return void it is answered with a new plan, and nothing runs */
+	private function assertReplanned(array $list, array $plan): void {
+		$reply = $this->call($list + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
+		$this->assertArrayNotHasKey('batch', $reply->structured(), $reply->describe());
+		$this->assertTrue($reply->structured()['requiresConfirmation'] ?? false, $reply->describe());
+		$this->assertSame(MailFlagBatchMessages::planChanged(), $reply->structured()['warnings'][0]['message'] ?? '', $reply->describe());
+		$this->assertNotSame($plan['plan_state'], $reply->structured()['plan_state']);
+	}
+
+	/** @param int $account Mail account @param string $uid fixture user it belongs to from now on @return void bob's synchronized account serves as alice's second one */
+	private function ownerOf(int $account, string $uid): void {
+		$query = $this->official()->getQueryBuilder();
+		$query->update('mail_accounts')->set('user_id', $query->createNamedParameter($uid))
+			->where($query->expr()->eq('id', $query->createNamedParameter($account, IQueryBuilder::PARAM_INT)))->executeStatement();
 	}
 
 	/** @param array<string, mixed> $arguments call @return \OCA\Mcp\Tests\Integration\Support\ToolReply its answer */

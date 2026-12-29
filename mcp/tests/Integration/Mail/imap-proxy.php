@@ -8,10 +8,11 @@ declare(strict_types=1);
 /*
  * A loopback TCP proxy to the throwaway IMAP server of a Mail cell, started by ImapProxy: it logs each connection and
  * each UID STORE, and can lose the connection at one of them, after the server answered and before the client hears it.
+ * It can also turn the READ-WRITE of an opened folder into READ-ONLY, as a server does for a folder shared without write access.
  *
- * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none>
+ * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <1 for read-only folders>
  */
-[, $port, $host, $imapPort, $log, $cutAt] = $argv;
+[, $port, $host, $imapPort, $log, $cutAt, $readOnly] = $argv;
 $write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
 $server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
 $write('ready');
@@ -50,6 +51,9 @@ while (true) {
 		if ($data === '' || $data === false) {
 			$drop($id);
 			continue;
+		}
+		if ($readOnly === '1' && !isset($fromClient[$id])) {
+			$data = str_replace('[READ-WRITE]', '[READ-ONLY]', $data);
 		}
 		fwrite($sockets[$peers[$id]], $data);
 		if (isset($fromClient[$id]) && preg_match('/^\S+ UID STORE /m', $data) === 1) {

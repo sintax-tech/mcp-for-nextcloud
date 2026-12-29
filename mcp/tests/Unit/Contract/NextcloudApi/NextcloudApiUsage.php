@@ -524,9 +524,9 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{methods?:array<string, list<string>>, trailing?:array<string, string>, constants?:list<string>, properties?:list<string>}>
 	 */
 	public const HORDE = [
-		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READWRITE']],
+		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS']],
 		'Horde_Imap_Client_Socket' => [
-			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode']],
+			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => []],
 			// The capabilities of the connection, which OCA\Mcp\Modules\Mail\Moving\MailMoveCapability reads before a move.
 			'properties' => ['capability'],
 			'trailing' => ['opts' => 'status(): no option; UIDVALIDITY alone, or with UIDNEXT for the draft receipt'],
@@ -540,8 +540,8 @@ final class NextcloudApiUsage {
 			'methods' => ['__construct' => ['ids']],
 			'trailing' => ['sequence' => 'false: the ids are UIDs, as the cache stores them, never sequence numbers'],
 		],
-		'Horde_Imap_Client_Fetch_Results' => ['methods' => ['first' => []]],
-		'Horde_Imap_Client_Data_Fetch' => ['methods' => ['getSize' => [], 'getEnvelope' => [], 'getStructure' => [], 'getFlags' => []]],
+		'Horde_Imap_Client_Fetch_Results' => ['methods' => ['first' => [], 'offsetGet' => ['offset']]],
+		'Horde_Imap_Client_Data_Fetch' => ['methods' => ['getSize' => [], 'getEnvelope' => [], 'getStructure' => [], 'getFlags' => [], 'exists' => ['type']]],
 		'Horde_Imap_Client_Data_Envelope' => ['properties' => ['message_id']],
 		'Horde_Mime_Part' => [
 			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => [],

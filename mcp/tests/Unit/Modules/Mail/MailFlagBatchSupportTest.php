@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
-use OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport;
+use OCA\Mcp\Modules\Mail\Integration\{MailFlagBatchSupport, MailFlagEvent};
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 
@@ -26,7 +26,9 @@ final class MailFlagBatchSupportTest extends TestCase {
 		$this->assertTrue($all->supports(MailFlagBatchSupport::KEY));
 		$this->assertFalse($all->supports('mail.other'));
 		$this->assertContains('OCA\\Mail\\IMAP\\MessageMapper::removeFlag', $asked);
-		$this->assertCount(9, $asked);
+		$this->assertContains('Horde_Imap_Client_Fetch_Query::flags', $asked);
+		$this->assertContains('OCA\\Mail\\Events\\MessageFlaggedEvent::__construct', $asked);
+		$this->assertCount(15, $asked);
 		foreach ($asked as $missing) {
 			$support = new MailFlagBatchSupport($this->apps(true), static fn (string $class, ?string $method): bool => $class . '::' . $method !== $missing);
 			$this->assertFalse($support->supports(MailFlagBatchSupport::KEY), $missing);
@@ -60,6 +62,30 @@ final class MailFlagBatchSupportTest extends TestCase {
 		$this->assertFalse($has->invoke(null, $sample::class, 'fits', ['id', 'uid']));
 	}
 
+	/**
+	 * The event's constructor is compared whole, by its code and never by the version of Mail: both recorded shapes keep the tool, any other closes it.
+	 *
+	 * @return void
+	 */
+	public function testOnlyTheRecordedEventConstructorsFit(): void {
+		$build = static function (string $name, string $parameters): string {
+			eval('namespace OCA\Mcp\Tests\Unit\Modules\Mail\Shapes; final class ' . $name . ' { public function __construct(' . $parameters . ') {} }');
+			return 'OCA\\Mcp\\Tests\\Unit\\Modules\\Mail\\Shapes\\' . $name;
+		};
+		$has = (new \ReflectionClass(MailFlagBatchSupport::class))->getMethod('has');
+		$head = '\OCA\Mail\Account $account, \OCA\Mail\Db\Mailbox $mailbox, ';
+		foreach (['Uid' => 'int $uid', 'Message' => '\OCA\Mail\Db\Message $message'] as $name => $third) {
+			$this->assertTrue($has->invoke(null, $build($name, $head . $third . ', string $flag, bool $set'), '__construct', []), $name);
+		}
+		$others = ['Text' => $head . 'string $uid, string $flag, bool $set', 'More' => $head . 'int $uid, string $flag, bool $set, int $actor',
+			'Renamed' => $head . 'int $id, string $flag, bool $set', 'Swapped' => $head . 'int $uid, bool $set, string $flag', 'None' => ''];
+		foreach ($others as $name => $parameters) {
+			$this->assertFalse($has->invoke(null, $build($name, $parameters), '__construct', []), $name);
+		}
+		$this->assertFalse(MailFlagEvent::fits('OCA\\Mail\\Nowhere'));
+	}
+
+	/** @param bool $enabled whether Mail is enabled @return IAppManager the installed apps */
 	private function apps(bool $enabled): IAppManager {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->willReturn($enabled);

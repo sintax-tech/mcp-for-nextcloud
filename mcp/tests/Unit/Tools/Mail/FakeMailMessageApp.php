@@ -71,6 +71,15 @@ final class FakeMailMessageApp extends FakeMailApp {
 	/** Whether a read-write SELECT throws a server error. */
 	public bool $selectFails = false;
 
+	/** Mode Horde reports of the selection: OPEN_READWRITE, or OPEN_READONLY (1) when the server answered READ-ONLY. */
+	public int $openMode = 2;
+
+	/** @var list<bool> whether each IMAP client was asked with the Horde cache of the Mail app */
+	public array $cachedClients = [];
+
+	/** @var list<int> FETCH items the server leaves out of its answer */
+	public array $omittedItems = [];
+
 	/** Whether the next MOVE throws a server error. */
 	public bool $moveFails = false;
 
@@ -281,7 +290,10 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function clientFactory(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('IMAPClientFactory', [
-			'getClient' => fn (object $account): object => $this->lastClient = $this->client(),
+			'getClient' => function (object $account, bool $useCache = true): object {
+				$this->cachedClients[] = $useCache;
+				return $this->lastClient = $this->client();
+			},
 		], $this->journal);
 	}
 
@@ -777,7 +789,11 @@ final class FakeMailMessageApp extends FakeMailApp {
 						$found = $row;
 					}
 				}
-				return new RecordingDouble('FetchResults', ['first' => fn (): ?object => $found === null ? null : $this->fetchData($found)], $this->journal);
+				$entry = fn (): ?object => $found === null ? null : $this->fetchData($found);
+				return new RecordingDouble('FetchResults', ['first' => $entry, 'offsetGet' => static fn (int $asked): ?object => $asked === $uid ? $entry() : null], $this->journal);
+			},
+			'currentMailbox' => function () use (&$selected): ?array {
+				return $selected === [] ? null : ['mailbox' => array_key_last($selected), 'mode' => $this->openMode];
 			},
 			'openMailbox' => function (string $mailbox, int $mode) use (&$selected, &$double): void {
 				$this->journal[] = 'imap:select';
@@ -814,7 +830,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getSize' => static fn (): mixed => $row['size'],
 			'getEnvelope' => static fn (): object => (object)['message_id' => $row['serverMessageId'] ?? (string)$row['messageId']],
 			'getStructure' => static fn (): ?object => $row['structure'],
-			'getFlags' => static fn (): array => $row['serverFlags'],
+			'getFlags' => fn (): array => in_array(\Horde_Imap_Client::FETCH_FLAGS, $this->omittedItems, true) ? [] : $row['serverFlags'],
+			'exists' => fn (int $item): bool => !in_array($item, $this->omittedItems, true),
 		], $this->journal);
 	}
 }

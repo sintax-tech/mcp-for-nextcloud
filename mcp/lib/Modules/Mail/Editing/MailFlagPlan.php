@@ -88,6 +88,11 @@ class MailFlagPlan {
 			+ ($warnings === [] ? [] : ['warnings' => $warnings]);
 	}
 
+	/** @param object $message OCA\Mail\Db\Message @return array<string, bool|null> its cached state by flag name; null when unknown */
+	public static function cached(object $message): array {
+		return ['seen' => $message->getFlagSeen(), 'flagged' => $message->getFlagFlagged()];
+	}
+
 	/**
 	 * What the call would do to a message, from its cached flags.
 	 *
@@ -96,7 +101,7 @@ class MailFlagPlan {
 	 * @return array{changes:list<array{flag:string, from:string|null, to:string}>, unchanged:list<array{flag:string, state:string}>} the flags that change and those already as asked
 	 */
 	public static function effect(object $message, MailFlagRequest $request): array {
-		$current = ['seen' => $message->getFlagSeen(), 'flagged' => $message->getFlagFlagged()];
+		$current = self::cached($message);
 		$changes = $request->changes($current);
 		return [
 			'changes' => array_map(static fn (string $flag, bool $set): array => [

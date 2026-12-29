@@ -54,7 +54,7 @@ final class SetFlagsBatchRun {
 	 */
 	public function mark(int $index): ?\Throwable {
 		try {
-			if (!$this->admitted()) {
+			if (!$this->admitted(MailFlagTools::OPERATION)) {
 				return new MailAccessRevoked(MailFlagBatchMessages::accessChanged());
 			}
 			$found = $this->located($this->request->ids[$index]);
@@ -85,10 +85,19 @@ final class SetFlagsBatchRun {
 		$this->session?->close();
 	}
 
-	/** @return bool whether the grant and the scope still admit the folder */
-	private function admitted(): bool {
+	/** @return bool whether the receipt may name the messages: the right to read and the scope as stored now; no when the policy cannot tell */
+	public function mayName(): bool {
+		try {
+			return $this->folder->named && $this->admitted('read');
+		} catch (\Throwable) {
+			return false;
+		}
+	}
+
+	/** @param string $operation Mail grant @return bool whether the grant and the scope still admit the folder */
+	private function admitted(string $operation): bool {
 		$account = (string)$this->folder->accountId;
-		return $this->admission->admits($this->userId, MailModule::MODULE, MailFlagTools::OPERATION,
+		return $this->admission->admits($this->userId, MailModule::MODULE, $operation,
 			[CompositeIdentity::account($account), CompositeIdentity::mailbox($account, (string)$this->folder->mailboxId)]);
 	}
 
@@ -111,7 +120,7 @@ final class SetFlagsBatchRun {
 	 * @param int $index position of the message
 	 * @param array{message:object, mailbox:object, account:object} $found the message
 	 * @param array<string, bool> $changed flags asked to change
-	 * @param array<string, bool> $missing those of them the server does not hold
+	 * @param array<string, bool> $missing every asked flag the server does not hold after it
 	 * @return \Throwable|null why no further message may start
 	 */
 	private function record(int $index, array $found, array $changed, array $missing): ?\Throwable {
@@ -128,11 +137,12 @@ final class SetFlagsBatchRun {
 			$this->outcome->applied($index, $changed);
 			return null;
 		}
-		if ($held === []) {
+		if (array_keys($missing) === array_keys($changed)) {
 			$this->outcome->receipt->failed($index, MailFlagBatchMessages::kept());
 			return null;
 		}
-		$this->outcome->uncertain($index);
-		return new UncertainWriteFailure(MailFlagBatchMessages::uncertain());
+		// The server answered, so the state is known and the next messages may go on; it only is not the asked one.
+		$this->outcome->diverged($index, $held, $missing);
+		return null;
 	}
 }

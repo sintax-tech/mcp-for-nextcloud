@@ -23,8 +23,8 @@ final class SetFlagsBatchOutcome {
 	/** Whether the Mail app could not take a change into its cache. */
 	private bool $cacheBehind = false;
 
-	/** @param MailFlagBatchFolder $folder the approved folder and the name of each message */
-	public function __construct(private MailFlagBatchFolder $folder) {
+	/** @param MailFlagBatchFolder $folder the approved folder and the name of each message @param list<int> $ids the message ids, in request order */
+	public function __construct(private MailFlagBatchFolder $folder, private array $ids) {
 		$this->receipt = new BatchReceipt($folder->labels);
 	}
 
@@ -45,6 +45,12 @@ final class SetFlagsBatchOutcome {
 		$this->receipt->uncertain($index, MailFlagBatchMessages::uncertain());
 	}
 
+	/** @param int $index message the server does not hold as asked @param array<string, bool> $held flags of this call read back @param array<string, bool> $missing asked flags it does not hold */
+	public function diverged(int $index, array $held, array $missing): void {
+		$this->uncertain = true;
+		$this->receipt->uncertain($index, MailFlagBatchMessages::diverged($held, $missing));
+	}
+
 	/** @return void the server holds a change that the Mail app will only show after synchronizing */
 	public function behind(): void {
 		$this->cacheBehind = true;
@@ -52,7 +58,8 @@ final class SetFlagsBatchOutcome {
 
 	/** @param bool $hidden whether the subjects may not be shown any more @return array<string, mixed> the receipt */
 	public function toArray(bool $hidden): array {
-		if ($hidden && $this->folder->named) {
+		$conceal = $hidden && $this->folder->named;
+		if ($conceal) {
 			$this->receipt->conceal(null);
 		}
 		return $this->receipt->toArray(['marked' => MailFlagBatchMessages::marked(count($this->changed), count($this->already)),
@@ -60,6 +67,8 @@ final class SetFlagsBatchOutcome {
 			// Without it, an empty list of changes would say that nothing was written.
 			+ ($this->uncertain ? ['partial' => true] : [])
 			+ ($this->cacheBehind ? ['notes' => [MailFlagMessages::cacheBehind()]] : [])
+			// The receipt then names a message only by its position: the ids the call gave say which one it is.
+			+ ($conceal ? ['message_ids' => $this->ids] : [])
 			+ ($this->folder->named && !$hidden ? ['untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE] : []));
 	}
 }

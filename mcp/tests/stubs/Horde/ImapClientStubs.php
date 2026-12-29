@@ -20,6 +20,11 @@ class Horde_Imap_Client {
 
 	/** Mode of a read-write selection (SELECT), as Horde_Imap_Client 2.x numbers it. */
 	public const OPEN_READWRITE = 2;
+
+	/** FETCH items, as Horde_Imap_Client 2.x numbers them. */
+	public const FETCH_ENVELOPE = 9;
+	/** The flags of a message. */
+	public const FETCH_FLAGS = 10;
 }
 
 /** The FETCH items of one query, recorded by name. */

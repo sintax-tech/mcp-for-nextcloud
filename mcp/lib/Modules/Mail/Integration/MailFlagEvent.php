@@ -20,6 +20,12 @@ use OCP\EventDispatcher\IEventDispatcher;
  * built exactly as that release's flagMessage() builds them (mail-flag-event.json checks the two shapes).
  */
 class MailFlagEvent {
+	/** The two constructors on record, parameter types by name: of Mail 5.10.11, and of 5.11.0 and 5.12.5. */
+	public const SHAPES = [
+		['account' => 'OCA\\Mail\\Account', 'mailbox' => 'OCA\\Mail\\Db\\Mailbox', 'uid' => 'int', 'flag' => 'string', 'set' => 'bool'],
+		['account' => 'OCA\\Mail\\Account', 'mailbox' => 'OCA\\Mail\\Db\\Mailbox', 'message' => 'OCA\\Mail\\Db\\Message', 'flag' => 'string', 'set' => 'bool'],
+	];
+
 	/**
 	 * Receives Nextcloud's event dispatcher.
 	 *
@@ -45,6 +51,18 @@ class MailFlagEvent {
 	 */
 	public function dispatch(string $eventClass, object $account, object $mailbox, object $message, string $flag, bool $set): void {
 		$this->events->dispatchTyped(new $eventClass($account, $mailbox, self::takesUid($eventClass) ? (int)$message->getUid() : $message, $flag, $set));
+	}
+
+	/** @param string $eventClass the event class @return bool whether its constructor is exactly one of {@see self::SHAPES} */
+	public static function fits(string $eventClass): bool {
+		if (!class_exists($eventClass) || !method_exists($eventClass, '__construct')) {
+			return false;
+		}
+		$shape = [];
+		foreach ((new \ReflectionMethod($eventClass, '__construct'))->getParameters() as $parameter) {
+			$shape[$parameter->getName()] = (string)$parameter->getType();
+		}
+		return in_array($shape, self::SHAPES, true);
 	}
 
 	/**

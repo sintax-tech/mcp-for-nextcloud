@@ -16,20 +16,33 @@ use OCP\App\IAppManager;
 
 /**
  * The capability mail.flags_batch: the installed Mail app has every class and call that marking a list of messages on one
- * client needs. Only names and parameters are looked up; nothing is built and no server is contacted.
+ * client needs. Only names, parameters and types are looked up; nothing is built and no server is contacted.
+ *
+ * The installed code is compared, never the version number: each method must take the arguments it is called with, in order,
+ * and the constructor of the flag event must be exactly one of the two on record ({@see MailFlagEvent::SHAPES}, from the
+ * pinned releases of mail-flag-event.json). So a new Mail release with the same code keeps the tool, and one with another
+ * constructor closes it, whatever its number.
  */
 final class MailFlagBatchSupport implements CapabilityProbe, MailToolsAvailability {
 	/** Capability key of the tool. */
 	public const KEY = 'mail.flags_batch';
 	/** Classes built by name while the list runs. */
-	private const CLASSES = ['OCA\\Mail\\Events\\MessageFlaggedEvent', 'Horde_Imap_Client', 'Horde_Imap_Client_Fetch_Query', 'Horde_Imap_Client_Ids'];
-	/** Calls of the Mail app: class, method, and the leading parameters it is called with, in order. */
+	private const CLASSES = ['Horde_Imap_Client', 'Horde_Imap_Client_Ids'];
+	/** Calls of the Mail app and its Horde client: class, method, and the leading parameters it is called with, in order; the event's constructor is compared whole. */
 	private const CALLS = [
 		['OCA\\Mail\\Service\\MailManager', 'getMessage', ['uid', 'id']],
 		['OCA\\Mail\\Service\\MailManager', 'getMailbox', ['uid', 'id']],
-		['OCA\\Mail\\IMAP\\IMAPClientFactory', 'getClient', ['account']],
+		['OCA\\Mail\\IMAP\\IMAPClientFactory', 'getClient', ['account', 'useCache']],
 		['OCA\\Mail\\IMAP\\MessageMapper', 'addFlag', ['client', 'mailbox', 'uids', 'flag']],
 		['OCA\\Mail\\IMAP\\MessageMapper', 'removeFlag', ['client', 'mailbox', 'uids', 'flag']],
+		['OCA\\Mail\\Events\\MessageFlaggedEvent', '__construct', []],
+		['Horde_Imap_Client_Socket', 'openMailbox', ['mailbox', 'mode']],
+		['Horde_Imap_Client_Socket', 'currentMailbox', []],
+		['Horde_Imap_Client_Socket', 'fetch', ['mailbox', 'query', 'options']],
+		['Horde_Imap_Client_Fetch_Query', 'envelope', []],
+		['Horde_Imap_Client_Fetch_Query', 'flags', []],
+		['Horde_Imap_Client_Fetch_Results', 'offsetGet', ['offset']],
+		['Horde_Imap_Client_Data_Fetch', 'exists', ['type']],
 	];
 
 	/**
@@ -82,6 +95,9 @@ final class MailFlagBatchSupport implements CapabilityProbe, MailToolsAvailabili
 	 * @return bool whether it is there, public and callable with exactly those arguments
 	 */
 	private static function has(string $class, ?string $method, array $parameters): bool {
+		if ($method === '__construct') {
+			return MailFlagEvent::fits($class);
+		}
 		if ($method === null || !class_exists($class) || !method_exists($class, $method)) {
 			return $method === null && class_exists($class);
 		}

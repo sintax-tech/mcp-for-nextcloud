@@ -16,6 +16,8 @@ final class MailFlagRefusal extends ToolFailure {
 	public const MESSAGE = 'message';
 	/** The folder is not the one the Mail cache was read from. */
 	public const FOLDER = 'folder';
+	/** The server lets nobody write to the folder with this account. */
+	public const READ_ONLY = 'read_only';
 	/** The server or the connection failed. */
 	public const SERVER = 'server';
 
@@ -37,6 +39,11 @@ final class MailFlagRefusal extends ToolFailure {
 	/** @return self the UIDs of the cache may name other messages now */
 	public static function folder(): self {
 		return new self(self::FOLDER, MailMessages::messageChanged());
+	}
+
+	/** @return self the server opened the folder only for reading */
+	public static function readOnly(): self {
+		return new self(self::READ_ONLY, MailFlagMessages::readOnly());
 	}
 
 	/** @param \Throwable $previous native cause, never shown: it can carry mailbox data @return self the server failed before any change was asked */

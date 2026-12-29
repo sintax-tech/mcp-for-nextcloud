@@ -14,7 +14,8 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
 /**
  * The readable body of a plan of several messages and the extra rows of its receipt: what the list does and its folder, one line per message
  * (subject, sender, date and change, or its id when the plan carries no more) and the notes. Subjects and names are the
- * senders' text, written inert. None is cut: a line too long for the card sends the answer to the chat, which shows it whole.
+ * senders' text, written inert. None is cut: a line too long for the card, or a value it cannot show exactly, sends the answer
+ * to the chat, which shows it whole. The first line carries the ids, so the answer of the card's button names this list and no other.
  */
 final class MailFlagBatchPlanRenderer {
 	/** Characters kept of a subject or a sender; the Mail cache holds less. */
@@ -30,8 +31,9 @@ final class MailFlagBatchPlanRenderer {
 			return null;
 		}
 		$lines = [(is_string($plan['effect'] ?? null) ? PlanText::strong($plan['effect'], 400) . ' · ' : '')
-			. Translator::t('Folder: %s', [isset($target['folder']) ? PlanText::inline($target['folder'], self::WHOLE) : PlanText::code((string)($target['mailboxId'] ?? ''))])
-			. ' · ' . Translator::t('account %s', [isset($target['account']) ? PlanText::inline($target['account'], self::WHOLE) : PlanText::code((string)($target['accountId'] ?? ''))]),
+			. Translator::t('Folder: %s', [isset($target['folder']) ? self::shown($target['folder']) : PlanText::code((string)($target['mailboxId'] ?? ''))])
+			. ' · ' . Translator::t('account %s', [isset($target['account']) ? self::shown($target['account']) : PlanText::code((string)($target['accountId'] ?? ''))])
+			. ' · ' . Translator::t('Messages') . ': ' . PlanText::code(implode(', ', array_column($plan['items'], 'messageId'))),
 			...BatchPlan::lines($plan, self::item(...))];
 		foreach ((array)($plan['notes'] ?? []) as $note) {
 			$lines[] = '- ' . PlanText::em((string)$note, 400);
@@ -51,15 +53,21 @@ final class MailFlagBatchPlanRenderer {
 		return $rows;
 	}
 
+	/** @param string $text somebody else's text @param bool $strong in bold @return string it, inert, on one line, marked for the card when that is not exactly the text */
+	private static function shown(string $text, bool $strong = false): string {
+		$inert = $strong ? PlanText::strong($text, self::WHOLE) : PlanText::inline($text, self::WHOLE);
+		return PlanText::isPlain($text) && mb_strlen($text) <= self::WHOLE ? $inert : PlanText::inexact($inert);
+	}
+
 	/** @param array<string, mixed> $item one message of the plan @return string it and its change, inert, on one line */
 	private static function item(array $item): string {
 		$parts = [PlanText::code((string)$item['messageId'])];
 		if (isset($item['subject'])) {
-			$parts = [PlanText::strong($item['subject'] === '' ? '—' : $item['subject'], self::WHOLE)];
+			$parts = [self::shown($item['subject'] === '' ? '—' : $item['subject'], true)];
 			$sender = $item['from'] ?? null;
 			if (is_array($sender)) {
 				$email = (string)($sender['email'] ?? '');
-				$parts[] = PlanText::inline(trim((string)($sender['name'] ?? '') . ($email === '' ? '' : ' <' . $email . '>')), self::WHOLE);
+				$parts[] = self::shown(trim((string)($sender['name'] ?? '') . ($email === '' ? '' : ' <' . $email . '>')));
 			}
 			$parts[] = PlanText::inline((string)($item['date'] ?? ''));
 		}

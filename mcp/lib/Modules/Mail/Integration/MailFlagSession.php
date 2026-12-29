@@ -23,6 +23,11 @@ final class MailFlagSession {
 	/** Horde_Imap_Client_Ids: the UID set of a FETCH. */
 	private const IDS_CLASS = 'Horde_Imap_Client_Ids';
 
+	/** Horde_Imap_Client: holds the open mode and the FETCH item constants. */
+	private const CLIENT_CLASS = 'Horde_Imap_Client';
+	/** What OCA\Mail\Model\IMAPMessage::generateMessageId() puts in the Message-ID it makes up for a message without one. */
+	private const GENERATED_ID = 'nextcloud-mail-generated';
+
 	/**
 	 * @param object $client Horde_Imap_Client_Socket of the Mail app, with the folder selected
 	 * @param object $mapper OCA\Mail\IMAP\MessageMapper
@@ -31,13 +36,20 @@ final class MailFlagSession {
 	public function __construct(private object $client, private object $mapper, private object $mailbox) {
 	}
 
+	/** @return void when the current selection accepts a change, so Horde's store() uses it and selects nothing else @throws MailFlagRefusal otherwise */
+	public function requireWritable(): void {
+		if (($this->client->currentMailbox()['mode'] ?? null) !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')) {
+			throw MailFlagRefusal::readOnly();
+		}
+	}
+
 	/**
 	 * Stores only the asked flags that differ from the server's.
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @param MailFlagRequest $request the asked state
 	 * @return array{before:array<string, bool>, changed:array<string, bool>} the state the server had and the flags changed
-	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone or another one, or the server failed
+	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone or another one, the folder is read-only or the server failed
 	 * @throws UncertainWriteFailure when the server failed after a change was asked
 	 */
 	public function change(object $message, MailFlagRequest $request): array {
@@ -46,26 +58,30 @@ final class MailFlagSession {
 			$before = $this->current($message);
 			$changed = $request->changes($before);
 			foreach ($changed as $flag => $set) {
+				$this->requireWritable();
 				$attempted = true;
 				$set
 					? $this->mapper->addFlag($this->client, $this->mailbox, [(int)$message->getUid()], MailFlagRequest::FLAGS[$flag])
 					: $this->mapper->removeFlag($this->client, $this->mailbox, [(int)$message->getUid()], MailFlagRequest::FLAGS[$flag]);
 			}
 			return ['before' => $before, 'changed' => $changed];
-		} catch (ToolFailure $e) {
-			throw $e;
 		} catch (\Throwable $e) {
 			// A server, network or protocol failure of the Mail app: never its message, which can carry mailbox data.
-			throw $attempted ? new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $e) : MailFlagRefusal::server($e);
+			throw match (true) {
+				$attempted => new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $e),
+				$e instanceof ToolFailure => $e,
+				default => MailFlagRefusal::server($e),
+			};
 		}
 	}
 
 	/**
-	 * The same change, read back from the server.
+	 * The same change, then the whole asked state read back from the server: another client may have undone a flag that
+	 * was already as asked, and so was not stored.
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @param MailFlagRequest $request the asked state
-	 * @return array{changed:array<string, bool>, missing:array<string, bool>} the flags asked to change and those of them the server does not hold
+	 * @return array{changed:array<string, bool>, missing:array<string, bool>} the flags asked to change, and every asked flag the server does not hold after it
 	 * @throws MailFlagRefusal when nothing was asked to change
 	 * @throws UncertainWriteFailure when a change was asked and cannot be read back
 	 */
@@ -75,7 +91,7 @@ final class MailFlagSession {
 			return ['changed' => [], 'missing' => []];
 		}
 		try {
-			return ['changed' => $changed, 'missing' => array_intersect_key($request->changes($this->current($message)), $changed)];
+			return ['changed' => $changed, 'missing' => $request->changes($this->current($message))];
 		} catch (\Throwable $e) {
 			throw new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $e);
 		}
@@ -98,27 +114,32 @@ final class MailFlagSession {
 	/**
 	 * The current state of the two flags on the server, after checking the message is the cached one.
 	 *
+	 * Only the entry of that UID counts: a server may add the flags of other messages to any answer. A UID without an entry is
+	 * gone. A Message-ID the Mail app made up for a message that has none says nothing about the server's message, whose UID
+	 * identifies it within the generation already checked.
+	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @return array<string, bool> state by flag name
-	 * @throws MailFlagRefusal when the message is gone or its Message-ID differs
+	 * @throws MailFlagRefusal when the message is gone, its Message-ID differs or the server sent no flags
 	 */
 	private function current(object $message): array {
 		$queryClass = self::FETCH_QUERY_CLASS;
 		$idsClass = self::IDS_CLASS;
+		$uid = (int)$message->getUid();
 		$query = new $queryClass();
 		$query->envelope();
 		$query->flags();
-		$fetch = $this->client->fetch((string)$this->mailbox->getName(), $query, ['ids' => new $idsClass([(int)$message->getUid()])])->first();
+		$fetch = $this->client->fetch((string)$this->mailbox->getName(), $query, ['ids' => new $idsClass([$uid])])->offsetGet($uid);
 		if ($fetch === null) {
 			throw MailFlagRefusal::gone();
 		}
-		$cached = (string)$message->getMessageId();
-		$current = (string)($fetch->getEnvelope()->message_id ?? '');
-		if ($cached !== '' && $current === '') {
-			// A Message-ID never leaves a message: with the cache of the Mail app, Horde answers a UID that is gone with an empty entry.
-			throw MailFlagRefusal::gone();
+		foreach (['FETCH_ENVELOPE', 'FETCH_FLAGS'] as $part) {
+			if (!$fetch->exists(constant(self::CLIENT_CLASS . '::' . $part))) {
+				throw MailFlagRefusal::server(new \UnexpectedValueException('Incomplete FETCH answer: ' . $part));
+			}
 		}
-		if (!MailBodyPreflight::sameMessage($cached === '' ? null : $cached, $current)) {
+		$cached = $message->getMessageId() === null ? null : (string)$message->getMessageId();
+		if (!str_contains((string)$cached, self::GENERATED_ID) && !MailBodyPreflight::sameMessage($cached, (string)($fetch->getEnvelope()->message_id ?? ''))) {
 			throw MailFlagRefusal::replaced();
 		}
 		$flags = array_map(static fn (mixed $flag): string => strtolower((string)$flag), (array)$fetch->getFlags());

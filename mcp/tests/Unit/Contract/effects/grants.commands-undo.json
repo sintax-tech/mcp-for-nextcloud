@@ -972,7 +972,8 @@
                                         "edit": false,
                                         "settings": false,
                                         "share": false,
-                                        "link": false
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1342,6 +1343,10 @@
                                             "link": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "delete": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "polls": {
@@ -1630,7 +1635,8 @@
                                         "edit": false,
                                         "settings": false,
                                         "share": false,
-                                        "link": false
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1998,6 +2004,10 @@
                                                 "groupIds": []
                                             },
                                             "link": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2615,7 +2625,8 @@
                                         "edit": false,
                                         "settings": false,
                                         "share": false,
-                                        "link": false
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -2985,6 +2996,10 @@
                                             "link": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "delete": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "polls": {
@@ -3273,7 +3288,8 @@
                                         "edit": false,
                                         "settings": false,
                                         "share": false,
-                                        "link": false
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -3641,6 +3657,10 @@
                                                 "groupIds": []
                                             },
                                             "link": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

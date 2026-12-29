@@ -96,7 +96,8 @@
             "edit",
             "settings",
             "share",
-            "link"
+            "link",
+            "delete"
         ],
         "polls": [
             "read",

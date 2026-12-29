@@ -11411,6 +11411,55 @@
                         }
                     },
                     {
+                        "name": "forms_delete_form",
+                        "title": "Permanently delete an empty form",
+                        "description": "Permanently delete a closed or archived form you own. Forms has no trash. Requires zero responses and refuses if any Files item would be removed. Review the plan and confirm with plan_state. Shared forms require confirm_shared.",
+                        "inputSchema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "form_id"
+                            ],
+                            "properties": {
+                                "form_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "Explicitly confirm the loss of shared form access shown in the plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            }
+                        },
+                        "annotations": {
+                            "title": "Permanently delete an empty form",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
                         "name": "polls_list_polls",
                         "title": "List polls",
                         "description": "List the polls you may open, with descriptions, deadlines, status and internal links. No votes, results, participant counts or invitation links. Native discovery loads the full collection before paging; a changed list requires restarting.",

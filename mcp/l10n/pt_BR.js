@@ -3529,7 +3529,7 @@ OC.L10N.register(
     "Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled." : "Nada está sendo registrado: o app Auditoria / Registro, que vem com o Nextcloud, está desativado.",
     "Open Apps" : "Abrir Aplicativos",
     "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Nada está sendo registrado: o nível de log do servidor descarta essas entradas. Mude para Informação em Registro. O log do servidor também vai crescer mais rápido.",
-    "Custom log conditions are set on this server. Check in the server configuration and in Logging whether they accept the Info level for the admin_audit app; otherwise nothing is recorded." : "Há condições de log personalizadas neste servidor. Confira na configuração do servidor e em Registro se elas aceitam o nível Informação para o app admin_audit; caso contrário, nada é registrado.",
+    "Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging." : "Há condições de log personalizadas neste servidor. A retenção depende das regras aplicáveis a cada entrada e do nível global. Confira na tela Registro.",
     "Open Logging" : "Abrir Registro"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

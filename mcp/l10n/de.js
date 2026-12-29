@@ -3480,7 +3480,7 @@ OC.L10N.register(
     "Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled." : "Derzeit wird nichts aufgezeichnet: Die App Auditieren/Protokollieren, die mit Nextcloud geliefert wird, ist deaktiviert.",
     "Open Apps" : "Apps öffnen",
     "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Derzeit wird nichts aufgezeichnet: Die Protokollierungsstufe des Servers verwirft diese Einträge. Stellen Sie sie unter Protokollierung auf Information. Das Serverprotokoll wächst dann auch schneller.",
-    "Custom log conditions are set on this server. Check in the server configuration and in Logging whether they accept the Info level for the admin_audit app; otherwise nothing is recorded." : "Auf diesem Server gelten eigene Protokollbedingungen. Prüfen Sie in der Serverkonfiguration und unter Protokollierung, ob sie die Stufe Information für die App admin_audit annehmen; andernfalls wird nichts aufgezeichnet.",
+    "Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging." : "Auf diesem Server gelten eigene Protokollbedingungen. Welche Einträge erhalten bleiben, hängt von den Regeln für den jeweiligen Eintrag und von der globalen Protokollstufe ab. Prüfen Sie dies unter Protokollierung.",
     "Open Logging" : "Protokollierung öffnen"
 },
 "nplurals=2; plural=(n != 1);");

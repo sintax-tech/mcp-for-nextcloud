@@ -115,7 +115,10 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 			$this->rules(null);
 			$this->logLevel($plain);
 			$this->rules(['matches' => [['apps' => [AuditLogState::APP], 'message' => self::WRITE, 'loglevel' => $rule]]]);
-			self::assertStringContainsString('admin_audit', $this->warning('settings/admin/logging', 'admin_audit'));
+			$rules = 'depends on the rules that apply to each entry';
+			$warning = (string)$this->warning('settings/admin/logging', $rules);
+			self::assertStringContainsString($rules, $warning);
+			self::assertStringNotContainsStringIgnoringCase('nothing is recorded', $warning);
 			$this->write($client, $name);
 			$kept[$name] = count($this->entries());
 		}

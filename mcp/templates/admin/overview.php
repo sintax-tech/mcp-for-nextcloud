@@ -59,7 +59,7 @@ declare(strict_types=1);
 <?php elseif ($_['auditLogState'] === 'level'): ?>
                 <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster.')); ?> <a href="<?php p($_['logLevelUrl']); ?>"><?php p($l->t('Open Logging')); ?></a></span>
 <?php elseif ($_['auditLogState'] === 'conditional'): ?>
-                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Custom log conditions are set on this server. Check in the server configuration and in Logging whether they accept the Info level for the admin_audit app; otherwise nothing is recorded.')); ?> <a href="<?php p($_['logLevelUrl']); ?>"><?php p($l->t('Open Logging')); ?></a></span>
+                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging.')); ?> <a href="<?php p($_['logLevelUrl']); ?>"><?php p($l->t('Open Logging')); ?></a></span>
 <?php endif; ?>
             </div>
             <div class="mcp-card">

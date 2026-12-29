@@ -966,7 +966,8 @@
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1312,6 +1313,10 @@
                                             "edit": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "settings": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "polls": {
@@ -1594,7 +1599,8 @@
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1938,6 +1944,10 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "settings": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2549,7 +2559,8 @@
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -2895,6 +2906,10 @@
                                             "edit": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "settings": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "polls": {
@@ -3177,7 +3192,8 @@
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -3521,6 +3537,10 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "settings": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

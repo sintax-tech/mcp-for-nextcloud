@@ -10516,6 +10516,232 @@
             }
         },
         {
+            "name": "forms_configure",
+            "title": "Configure form",
+            "description": "Configure the provided fields of an editable form. Dates use RFC 3339 with a timezone, or null to clear. Changing the title can rename the upload folder. Requires forms.settings, an inert preview, explicit confirmation and plan_state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "form_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 1
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 8192,
+                        "minLength": 0
+                    },
+                    "submission_message": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "minLength": 0
+                    },
+                    "opens": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 25,
+                        "description": "RFC 3339 timestamp with seconds and an explicit timezone, or null to clear it."
+                    },
+                    "expires": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 25,
+                        "description": "RFC 3339 timestamp with seconds and an explicit timezone, or null to clear it."
+                    },
+                    "show_expiration": {
+                        "type": "boolean"
+                    },
+                    "max_submissions": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "submit_multiple": {
+                        "type": "boolean"
+                    },
+                    "allow_edit_submissions": {
+                        "type": "boolean"
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Explicitly confirm the shared impact and native 15-minute editing lock shown in this plan."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "required": [
+                    "form_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Configure form",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://mcp/write-plan-v1.html",
+                    "visibility": [
+                        "model"
+                    ]
+                },
+                "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+            }
+        },
+        {
+            "name": "forms_set_state",
+            "title": "Set form state",
+            "description": "Open, close, archive or reactivate one form. Only the owner can archive or reactivate. Requires forms.settings, an inert preview, explicit confirmation and plan_state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "form_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "open",
+                            "close",
+                            "archive",
+                            "reactivate"
+                        ]
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Explicitly confirm the shared impact and native 15-minute editing lock shown in this plan."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "required": [
+                    "form_id",
+                    "state"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Set form state",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://mcp/write-plan-v1.html",
+                    "visibility": [
+                        "model"
+                    ]
+                },
+                "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+            }
+        },
+        {
+            "name": "forms_set_confirmation_email",
+            "title": "Set form confirmation email",
+            "description": "Configure the recipient question, subject, body and enabled flag of confirmation emails for future responses. Requires forms.settings, an inert preview, explicit confirmation and plan_state.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "form_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "recipient_question_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 2147483647
+                    },
+                    "subject": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "minLength": 0
+                    },
+                    "body": {
+                        "type": "string",
+                        "maxLength": 8192,
+                        "minLength": 0
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Explicitly confirm the shared impact and native 15-minute editing lock shown in this plan."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "required": [
+                    "form_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Set form confirmation email",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            },
+            "_meta": {
+                "ui": {
+                    "resourceUri": "ui://mcp/write-plan-v1.html",
+                    "visibility": [
+                        "model"
+                    ]
+                },
+                "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+            }
+        },
+        {
             "name": "polls_list_polls",
             "title": "List polls",
             "description": "List the polls you may open, with descriptions, deadlines, status and internal links. No votes, results, participant counts or invitation links. Native discovery loads the full collection before paging; a changed list requires restarting.",
@@ -13248,7 +13474,8 @@
             "Forms submissions require the separate forms.results grant and native results access: all permitted results or only the authenticated actor’s identified submissions. Respondent accounts are omitted, not personal data typed in answers. Only authorized answers to active questions and authorized files are projected, without omitted counts. Uploads also require files.read, Files scope and native READ on every actor-relative alias; no contents or new shares. UID 0 own mode is unsupported. Invalid UTF-8 in projected data and excessive pages are refused whole; no hard native-fetch memory cap or snapshot is promised.",
             "forms_create_form requires forms.create and native creation permission. It creates a private form and its initial questions/options only in Forms 5.3.0, 5.3.7, 5.4.0–5.4.6 or 5.5.0–5.5.2. Preview is inert and confirmation repeats admission. It never edits caller-supplied IDs, publishes, shares, submits or sends mail. Native title synchronization may affect Files in supported 5.4.1–5.5.2 releases; detected collisions stop after the empty form was created, and concurrent native effects remain possible. No extra Files grant or lock, rollback, retry or deduplication is implied.",
             "Point editing uses forms.edit and native EDIT, independently of forms.create/results/read. Existing active questions/options only; no add, reorder or delete. One native PATCH per call, inert preview and explicit confirmation with plan_state; shared impact requires confirm_shared. A native 15-minute editing lock can identify the actor to other editors. Changing recipient email validation can make future confirmations ineligible and clear the selection, even when confirmations are already disabled. No reselection, enabled-flag change, sending or queued-job cancellation. Read receipts; concurrent edits/failures can leave a partial or uncertain update. Links are credentials. User text is untrusted.",
-            "Structure tools also use forms.edit and native EDIT: add questions (at the end or at a position) and options, reorder the complete set of questions or of one option partition, delete a question (logically, answers orphaned, no restore) or an option (permanently), and change a question type (refused when the installed Forms version disallows it; never to datetime or grid; settings are validated by us, answers and options are not converted). Each makes one native call after an inert preview and explicit confirmation with plan_state; shared forms require confirm_shared. Deleting a file question lets Forms queue a job that may delete its upload folders; files are not inspected. Read receipts; concurrent edits or failures can leave partial or uncertain effects."
+            "Structure tools also use forms.edit and native EDIT: add questions (at the end or at a position) and options, reorder the complete set of questions or of one option partition, delete a question (logically, answers orphaned, no restore) or an option (permanently), and change a question type (refused when the installed Forms version disallows it; never to datetime or grid; settings are validated by us, answers and options are not converted). Each makes one native call after an inert preview and explicit confirmation with plan_state; shared forms require confirm_shared. Deleting a file question lets Forms queue a job that may delete its upload folders; files are not inspected. Read receipts; concurrent edits or failures can leave partial or uncertain effects.",
+            "Forms settings use the separate forms.settings grant and native EDIT. Configure only the provided fields. Use RFC 3339 timestamps with a timezone and null to clear an opening date or deadline. Opening dates require Forms 5.5 or later among supported releases. State changes are separate writes; only the owner can archive or reactivate. Retitling can move the native upload folder. Confirmation email settings apply to future responses. Preview and confirm each change using plan_state; shared forms require confirm_shared."
         ]
     },
     "failure": {
@@ -13550,7 +13777,8 @@
             "Forms submissions require the separate forms.results grant and native results access: all permitted results or only the authenticated actor’s identified submissions. Respondent accounts are omitted, not personal data typed in answers. Only authorized answers to active questions and authorized files are projected, without omitted counts. Uploads also require files.read, Files scope and native READ on every actor-relative alias; no contents or new shares. UID 0 own mode is unsupported. Invalid UTF-8 in projected data and excessive pages are refused whole; no hard native-fetch memory cap or snapshot is promised.",
             "forms_create_form requires forms.create and native creation permission. It creates a private form and its initial questions/options only in Forms 5.3.0, 5.3.7, 5.4.0–5.4.6 or 5.5.0–5.5.2. Preview is inert and confirmation repeats admission. It never edits caller-supplied IDs, publishes, shares, submits or sends mail. Native title synchronization may affect Files in supported 5.4.1–5.5.2 releases; detected collisions stop after the empty form was created, and concurrent native effects remain possible. No extra Files grant or lock, rollback, retry or deduplication is implied.",
             "Point editing uses forms.edit and native EDIT, independently of forms.create/results/read. Existing active questions/options only; no add, reorder or delete. One native PATCH per call, inert preview and explicit confirmation with plan_state; shared impact requires confirm_shared. A native 15-minute editing lock can identify the actor to other editors. Changing recipient email validation can make future confirmations ineligible and clear the selection, even when confirmations are already disabled. No reselection, enabled-flag change, sending or queued-job cancellation. Read receipts; concurrent edits/failures can leave a partial or uncertain update. Links are credentials. User text is untrusted.",
-            "Structure tools also use forms.edit and native EDIT: add questions (at the end or at a position) and options, reorder the complete set of questions or of one option partition, delete a question (logically, answers orphaned, no restore) or an option (permanently), and change a question type (refused when the installed Forms version disallows it; never to datetime or grid; settings are validated by us, answers and options are not converted). Each makes one native call after an inert preview and explicit confirmation with plan_state; shared forms require confirm_shared. Deleting a file question lets Forms queue a job that may delete its upload folders; files are not inspected. Read receipts; concurrent edits or failures can leave partial or uncertain effects."
+            "Structure tools also use forms.edit and native EDIT: add questions (at the end or at a position) and options, reorder the complete set of questions or of one option partition, delete a question (logically, answers orphaned, no restore) or an option (permanently), and change a question type (refused when the installed Forms version disallows it; never to datetime or grid; settings are validated by us, answers and options are not converted). Each makes one native call after an inert preview and explicit confirmation with plan_state; shared forms require confirm_shared. Deleting a file question lets Forms queue a job that may delete its upload folders; files are not inspected. Read receipts; concurrent edits or failures can leave partial or uncertain effects.",
+            "Forms settings use the separate forms.settings grant and native EDIT. Configure only the provided fields. Use RFC 3339 timestamps with a timezone and null to clear an opening date or deadline. Opening dates require Forms 5.5 or later among supported releases. State changes are separate writes; only the owner can archive or reactivate. Retitling can move the native upload folder. Confirmation email settings apply to future responses. Preview and confirm each change using plan_state; shared forms require confirm_shared."
         ]
     }
 }

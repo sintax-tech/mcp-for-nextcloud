@@ -90,7 +90,8 @@
             "read",
             "results",
             "create",
-            "edit"
+            "edit",
+            "settings"
         ],
         "polls": [
             "read",

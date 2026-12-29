@@ -7,8 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Deck;
 
-use OCA\Deck\Db\{Acl, AclMapper, AssignmentMapper, BoardMapper, CardMapper};
+use OCA\Deck\Db\{Acl, AclMapper, AssignmentMapper, BoardMapper, CardMapper, StackMapper};
 use OCA\Deck\Service\{AssignmentService, BoardService, PermissionService};
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IDBConnection;
 use OCP\Server;
 
@@ -24,7 +25,7 @@ final class BoardMembershipFixture {
 		$uid = $in['recipient'];
 		$permissions = Server::get(PermissionService::class);
 		$boards = Server::get(BoardMapper::class);
-		if (in_array($action, ['oauth-owned-members-share', 'oauth-owned-members-assign', 'oauth-owned-members-orphan'], true)) {
+		if (in_array($action, ['oauth-owned-members-share', 'oauth-owned-members-assign', 'oauth-owned-members-orphan', 'oauth-owned-members-orphan-stack'], true)) {
 			if ($boards->find($board)->getOwner() !== $actor) {
 				throw new \RuntimeException('Membership fixture requires its own board');
 			}
@@ -32,6 +33,9 @@ final class BoardMembershipFixture {
 				return ['aclId' => Server::get(BoardService::class)->addAcl($board, Acl::PERMISSION_TYPE_USER, $uid, false, true, false)->getId()];
 			}
 			Server::get(AssignmentService::class)->assignUser($card, $uid);
+			if ($action === 'oauth-owned-members-orphan-stack') {
+				return self::removeStackWithArchivedCard($board, $card, $uid);
+			}
 			if ($action === 'oauth-owned-members-orphan') {
 				$cards = Server::get(CardMapper::class);
 				if ($cards->findBoardId($card) !== $board) {
@@ -46,6 +50,33 @@ final class BoardMembershipFixture {
 			'readable' => $permissions->getPermissions($board, $uid)[Acl::PERMISSION_READ],
 			'notifications' => self::notifications($board, $uid),
 		];
+	}
+
+	/** @param int $board Owned fixture board.
+	 * @param int $id Fixture card.
+	 * @param string $uid Assigned account.
+	 * @return array{archived:bool,assigned:bool} Surviving native orphan facts. */
+	private static function removeStackWithArchivedCard(int $board, int $id, string $uid): array {
+		$cards = Server::get(CardMapper::class);
+		$stacks = Server::get(StackMapper::class);
+		$card = $cards->find($id, false);
+		$stack = $stacks->find($card->getStackId());
+		if ((int)$stack->getBoardId() !== $board) {
+			throw new \RuntimeException('The orphan fixture requires a card on its own board');
+		}
+		$card->setArchived(true);
+		$cards->update($card);
+		$stacks->delete($stack);
+		try {
+			$stacks->find((int)$stack->getId());
+		} catch (DoesNotExistException) {
+			return [
+				'archived' => (bool)$cards->find($id, false)->getArchived(),
+				'assigned' => array_filter(Server::get(AssignmentMapper::class)->findAll($id),
+					static fn ($assignment): bool => $assignment->getParticipant() === $uid) !== [],
+			];
+		}
+		throw new \RuntimeException('The native mapper did not delete the fixture stack');
 	}
 
 	/** @param int $board Fixture board identity. @param string $uid Fixture recipient.

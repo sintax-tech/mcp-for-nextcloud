@@ -54,7 +54,7 @@ final class MemberPlan {
 		}
 		$expands = $add || (!$remove && array_diff_assoc(array_filter($expected), $before) !== []);
 		$audience = $expands ? $this->effects->audience($actor, $member) : [];
-		if (!$remove) {
+		if ($expands) {
 			$this->effects->requireEnabled($member);
 		}
 		$accountRemoval = $remove && $member['type'] === 'user';

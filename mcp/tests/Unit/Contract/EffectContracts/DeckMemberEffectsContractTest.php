@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
-use OCA\Deck\Db\{Acl, AclMapper, Assignment, AssignmentMapper, Board, BoardMapper, Card, CardMapper};
+use OCA\Deck\Db\{Acl, AclMapper, Assignment, AssignmentMapper, Board, BoardMapper, Card, CardMapper, Stack, StackMapper};
 use OCA\Deck\Service\{BoardService, PermissionService};
 use OCA\Mcp\Access\Excluding\Cards\{CardProtections, CardProtectionSnapshot, CardRuleConfig};
 use OCA\Mcp\Access\ResourceScope\DeckObjectScope;
@@ -37,7 +37,8 @@ final class DeckMemberEffectsContractTest extends TestCase {
 	private string $title = "Road\u{202E}map";
 	private bool $inScope = true;
 	private bool $delegated = false;
-	private ?int $cardBoard = 7;
+	private bool $missingStack = false;
+	private bool $stackReadError = false;
 	private bool $orphan = false;
 	private bool $membershipOnly = false;
 	private bool $groupSharing = true;
@@ -117,18 +118,47 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		self::assertFalse($receipt->member->permissions->manage);
 	}
 
-	/** @return void If Deck cannot place an assignment, the plan refuses before it can hide a removal effect. */
-	public function testUnresolvedAssignmentRefusesRemoval(): void {
-		$this->cardBoard = null;
-		$reply = $this->gate->call('deck_remove_member', ['board_id' => 7, 'acl_id' => 11])['body'];
+	/** @return void A card without its stack cannot be affected by native ACL removal. */
+	public function testRemovedStackAllowsRemoval(): void {
+		$this->missingStack = true;
+		$args = ['board_id' => 7, 'acl_id' => 11];
+		$plan = $this->gate->call('deck_remove_member', $args)['body']->result->structuredContent;
+		self::assertSame([], $plan->assignments_removed);
+		$reply = $this->gate->call('deck_remove_member', $args + ['confirm' => true,
+			'plan_state' => $plan->plan_state])['body']->result->structuredContent;
+		self::assertTrue($reply->confirmed);
+		self::assertArrayNotHasKey(11, $this->rows);
+	}
+
+	/** @return void An unexpected stack read failure at confirmation leaves the assignment and ACL intact. */
+	public function testStackReadFailureRefusesRemoval(): void {
+		$args = ['board_id' => 7, 'acl_id' => 11];
+		$plan = $this->gate->call('deck_remove_member', $args)['body']->result->structuredContent;
+		self::assertSame([70], array_column($plan->assignments_removed, 'id'));
+		$this->stackReadError = true;
+		$reply = $this->gate->call('deck_remove_member', $args + ['confirm' => true,
+			'plan_state' => $plan->plan_state])['body'];
 		self::assertTrue($reply->result->isError);
 		self::assertSame(['bob' => [70]], $this->assignments);
 		self::assertArrayHasKey(11, $this->rows);
 	}
 
+	/** @return void Existing rights can be reduced for a disabled account, which still cannot gain access. */
+	public function testDisabledAccountCanLoseButNotGainPermissions(): void {
+		$this->rows[14] = ['id' => 14, 'type' => 0, 'participant' => 'disabled', 'permissionEdit' => true];
+		$args = ['board_id' => 7, 'acl_id' => 14, 'edit' => false, 'share' => false, 'manage' => false];
+		$plan = $this->gate->call('deck_set_member_permissions', $args)['body']->result->structuredContent;
+		$reply = $this->gate->call('deck_set_member_permissions', $args + ['confirm' => true,
+			'plan_state' => $plan->plan_state])['body']->result->structuredContent;
+		self::assertTrue($reply->confirmed);
+		self::assertFalse($reply->member->permissions->edit);
+		$increase = $this->gate->call('deck_set_member_permissions', ['edit' => true] + $args)['body']->result;
+		self::assertTrue($increase->isError);
+		self::assertStringContainsString('account is disabled', $increase->content[0]->text);
+	}
+
 	/** @return void An orphan contributes no removal effect, including with a large alternate group access. */
 	public function testOrphanAndLargeGroupAllowRemoval(): void {
-		$this->cardBoard = null;
 		$this->orphan = true;
 		$this->groupSize = 1001;
 		$args = ['board_id' => 7, 'acl_id' => 11];
@@ -248,7 +278,7 @@ final class DeckMemberEffectsContractTest extends TestCase {
 			return new Acl($this->rows[$id]);
 		});
 		$service->method('updateAcl')->willReturnCallback(function (int $id, bool $edit, bool $share, bool $manage): Acl {
-			$this->rows[$id] += ['permissionEdit' => $edit, 'permissionShare' => $share, 'permissionManage' => $manage];
+			$this->rows[$id] = array_replace($this->rows[$id], ['permissionEdit' => $edit, 'permissionShare' => $share, 'permissionManage' => $manage]);
 			return new Acl($this->rows[$id]);
 		});
 		$service->method('deleteAcl')->willReturnCallback(function (int $id): Acl {
@@ -273,14 +303,19 @@ final class DeckMemberEffectsContractTest extends TestCase {
 		$assignments->method('findByParticipant')->willReturnCallback(fn (string $uid): array => array_map(
 			static fn (int $id): Assignment => new Assignment(['cardId' => $id]), $this->assignments[$uid] ?? []));
 		$card = $this->createStub(CardMapper::class);
-		$card->method('findBoardId')->willReturnCallback(fn (): ?int => $this->cardBoard);
 		$card->method('find')->willReturnCallback(fn (): Card => $this->orphan ? throw new DoesNotExistException('Removed card')
-			: new Card(['id' => 70, 'title' => "Card\u{202E} title"]));
+			: new Card(['id' => 70, 'stackId' => 9, 'title' => "Card\u{202E} title"]));
+		$stack = $this->createStub(StackMapper::class);
+		$stack->method('find')->willReturnCallback(fn (): Stack => match (true) {
+			$this->stackReadError => throw new \RuntimeException('Stack read failed'),
+			$this->missingStack => throw new DoesNotExistException('Removed stack'),
+			default => new Stack(['id' => 9, 'boardId' => 7]),
+		});
 		$cardRules = $this->createStub(CardProtections::class);
 		$cardRules->method('snapshot')->willReturn(CardProtectionSnapshot::fromConfig(new CardRuleConfig($this->createStub(IAppConfig::class))));
 		return [[BoardService::class, $service], [BoardMapper::class, $board], [AclMapper::class, $acl],
 			[PermissionService::class, $permission], [AssignmentMapper::class, $assignments], [CardMapper::class, $card],
-			[CardProtections::class, $cardRules]];
+			[StackMapper::class, $stack], [CardProtections::class, $cardRules]];
 	}
 
 	/** @param string $uid Exact fake account identity.

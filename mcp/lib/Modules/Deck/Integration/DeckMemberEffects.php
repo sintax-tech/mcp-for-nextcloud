@@ -11,6 +11,7 @@ use OCA\Deck\Db\AclMapper;
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\AssignmentMapper;
 use OCA\Deck\Db\CardMapper;
+use OCA\Deck\Db\StackMapper;
 use OCA\Deck\Service\CirclesService;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -124,20 +125,22 @@ final class DeckMemberEffects {
 		$assignments = $this->services->get(AssignmentMapper::class);
 		/** @var CardMapper $cards */
 		$cards = $this->services->get(CardMapper::class);
+		/** @var StackMapper $stacks */
+		$stacks = $this->services->get(StackMapper::class);
 		$result = [];
 		foreach ($assignments->findByParticipant($uid, Assignment::TYPE_USER) as $assignment) {
 			$id = (int)$assignment->getCardId();
-			$parent = $cards->findBoardId($id);
-			if ($parent !== null && $parent !== $board) {
-				continue;
-			}
 			try {
 				$card = $cards->find($id, false);
+				$stack = $stacks->find($card->getStackId());
 			} catch (DoesNotExistException) {
-				// The native deletion joins assignments to existing cards, so an orphan has no effect here.
+				// Native removal joins assignments to existing cards and stacks.
 				continue;
 			}
-			if ($parent === null || !CardProtectionRead::allows($actor, $id, $protection)) {
+			if ((int)$stack->getBoardId() !== $board) {
+				continue;
+			}
+			if (!CardProtectionRead::allows($actor, $id, $protection)) {
 				DeckMemberBoard::refuse();
 			}
 			$result[$id] = ['id' => $id, 'title' => $card->getTitle()];

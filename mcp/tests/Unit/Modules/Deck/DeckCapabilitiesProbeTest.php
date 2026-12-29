@@ -123,6 +123,14 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		}
 	}
 
+	/** @return void Stack absence detection is part of the write surface, not the read tool. */
+	public function testMemberWritesRequireStackLookup(): void {
+		$probe = new DeckCapabilities($this->apps('1.19.4'), 35,
+			static fn (string $class, string $method): bool => $class !== \OCA\Deck\Db\StackMapper::class || $method !== 'find');
+		self::assertTrue($probe->supports('deck.members'));
+		self::assertFalse($probe->supports('deck.member-writes'));
+	}
+
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
 	public static function capabilityKeys(): iterable {
 		yield 'dependencies' => ['deck.dependencies'];

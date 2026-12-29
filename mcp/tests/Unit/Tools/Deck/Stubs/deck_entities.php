@@ -259,6 +259,11 @@ class BoardMapper implements IPermissionMapper {
 
 /** Stack mapper double; signatures mirror Deck `v1.17.5` `lib/Db/StackMapper.php`. */
 class StackMapper implements IPermissionMapper {
+	/** @param int $id Exact stack ID. @return Stack Native stack. */
+	public function find(int $id): Stack {
+		throw new \LogicException('Stub: expected a PHPUnit mock.');
+	}
+
 	/**
 	 * @param string $userId User to check ownership for.
 	 * @param int $id Stack id.

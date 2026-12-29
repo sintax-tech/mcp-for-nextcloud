@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Deck\Db\{AclMapper, AssignmentMapper, BoardMapper, CardMapper};
+use OCA\Deck\Db\{AclMapper, AssignmentMapper, BoardMapper, CardMapper, StackMapper};
 use OCA\Deck\Service\{BoardService, CirclesService, PermissionService};
 
 /** Native methods consumed by board membership operations. */
@@ -22,7 +22,7 @@ final class DeckMemberApi {
 			CirclesService::class => ['getCircle'],
 		] : [
 			BoardService::class => ['addAcl', 'updateAcl', 'deleteAcl'],
-			AssignmentMapper::class => ['findByParticipant'], CardMapper::class => ['find', 'findBoardId'],
+			AssignmentMapper::class => ['findByParticipant'], CardMapper::class => ['find'], StackMapper::class => ['find'],
 			CirclesService::class => ['isUserInCircle'],
 		];
 		foreach ($methods as $class => $members) {

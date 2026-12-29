@@ -5,6 +5,7 @@
     "Use LF line breaks in the application description. Carriage returns are not supported." : "Use quebras de linha LF na descrição do aplicativo. Retornos de carro não são aceitos.",
     "(table owned by someone else)" : "(tabela de outra pessoa)",
     "%1$s (ID: %2$s)" : "%1$s (ID: %2$s)",
+    "A missing table or view is marked unavailable. An application manager can remove that item through the reviewed plan." : "Tabelas ou visualizações que já não existem aparecem como indisponíveis. Quem gerencia o aplicativo pode retirar o item após revisar o plano.",
     "apps" : "aplicações",
     "The application or one of its items is unavailable for this operation." : "A aplicação ou um dos seus itens não está disponível para esta operação.",
     "Choose a Material Design icon name available in Tables, such as apps." : "Escolha o nome de um ícone do Material Design disponível no Tables, como apps.",

@@ -779,7 +779,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "This Tables schema operation is not supported by the installed API."
+                                "text": "Resource not found in Nextcloud."
                             }
                         ],
                         "isError": true

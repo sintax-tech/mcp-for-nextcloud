@@ -53,9 +53,9 @@ class MailFlagEvent {
 		$this->events->dispatchTyped(new $eventClass($account, $mailbox, self::takesUid($eventClass) ? (int)$message->getUid() : $message, $flag, $set));
 	}
 
-	/** @param string $eventClass the event class @return bool whether its constructor is exactly one of {@see self::SHAPES} */
+	/** @param string $eventClass the event class @return bool whether it can be built, and its constructor is exactly one of {@see self::SHAPES} */
 	public static function fits(string $eventClass): bool {
-		if (!class_exists($eventClass) || !method_exists($eventClass, '__construct')) {
+		if (!class_exists($eventClass) || !method_exists($eventClass, '__construct') || !(new \ReflectionClass($eventClass))->isInstantiable()) {
 			return false;
 		}
 		$shape = [];

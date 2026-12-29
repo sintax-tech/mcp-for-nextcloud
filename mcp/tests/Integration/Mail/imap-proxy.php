@@ -10,15 +10,15 @@ declare(strict_types=1);
  * each UID STORE, and can lose the connection at one of them, after the server answered and before the client hears it.
  * It can also turn the READ-WRITE of an opened folder into READ-ONLY, as a server does for a folder shared without write access.
  *
- * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <1 for read-only folders>
+ * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <STORE or FETCH: the command counted to cut> <1 for read-only folders>
  */
-[, $port, $host, $imapPort, $log, $cutAt, $readOnly] = $argv;
+[, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly] = $argv;
 $write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
 $server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
 $write('ready');
 $peers = [];
 $sockets = [];
-$stores = 0;
+$counted = 0;
 $drop = static function (int $id) use (&$peers, &$sockets): void {
 	foreach ([$id, $peers[$id]] as $end) {
 		fclose($sockets[$end]);
@@ -58,7 +58,9 @@ while (true) {
 		fwrite($sockets[$peers[$id]], $data);
 		if (isset($fromClient[$id]) && preg_match('/^\S+ UID STORE /m', $data) === 1) {
 			$write('store');
-			if (++$stores === (int)$cutAt) {
+		}
+		if (isset($fromClient[$id]) && preg_match("/^\\S+ UID $cutOn /m", $data) === 1) {
+			if (++$counted === (int)$cutAt) {
 				// The server has done it once it answers; the client never hears that.
 				fread($sockets[$peers[$id]], 65536);
 				$write('cut');

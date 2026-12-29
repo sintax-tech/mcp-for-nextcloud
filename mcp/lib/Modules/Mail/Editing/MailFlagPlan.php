@@ -62,7 +62,7 @@ class MailFlagPlan {
 	 */
 	public function plan(string $userId, array $found, MailFlagRequest $request, bool $changed = false): array {
 		$message = $found['message'];
-		$effect = self::effect($message, $request);
+		$effect = self::effect(self::cached($message), $request);
 		$target = [
 			'messageId' => (int)$message->getId(),
 			'accountId' => (int)$found['account']->getId(),
@@ -89,19 +89,18 @@ class MailFlagPlan {
 	}
 
 	/** @param object $message OCA\Mail\Db\Message @return array<string, bool|null> its cached state by flag name; null when unknown */
-	public static function cached(object $message): array {
+	private static function cached(object $message): array {
 		return ['seen' => $message->getFlagSeen(), 'flagged' => $message->getFlagFlagged()];
 	}
 
 	/**
-	 * What the call would do to a message, from its cached flags.
+	 * What the call would do to a message.
 	 *
-	 * @param object $message OCA\Mail\Db\Message
+	 * @param array<string, bool|null> $current its state now by flag name, null when unknown
 	 * @param MailFlagRequest $request the asked state
 	 * @return array{changes:list<array{flag:string, from:string|null, to:string}>, unchanged:list<array{flag:string, state:string}>} the flags that change and those already as asked
 	 */
-	public static function effect(object $message, MailFlagRequest $request): array {
-		$current = self::cached($message);
+	public static function effect(array $current, MailFlagRequest $request): array {
 		$changes = $request->changes($current);
 		return [
 			'changes' => array_map(static fn (string $flag, bool $set): array => [

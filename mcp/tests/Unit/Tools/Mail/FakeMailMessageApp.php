@@ -65,7 +65,10 @@ final class FakeMailMessageApp extends FakeMailApp {
 	/** @var \Closure(int, string): bool|null what the server does with a STORE of this UID and signed flag: false ignores it, a throw loses the connection */
 	public ?\Closure $onStore = null;
 
-	/** @var \Closure(int): void|null runs before the server answers a FETCH of this UID; a throw loses the connection */
+	/**
+	 * @var \Closure(int, int): mixed|null runs before the server answers a FETCH, for each UID asked, with how many were asked at once;
+	 *     a throw is a failure Horde lets through, false a connection lost the way Horde hides it: an empty answer, and no selection left
+	 */
 	public ?\Closure $onFetch = null;
 
 	/** Whether a read-write SELECT throws a server error. */
@@ -766,6 +769,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 		// Like the Horde client: a FETCH opens the folder (EXAMINE), whose UIDVALIDITY is then the one of the selection,
 		// and a later STATUS of the selected folder answers from that state without a command to the server.
 		$selected = [];
+		$examined = false;
+		$dropped = false;
 		$double = null;
 		return $double = new RecordingDouble('Client', [
 			'status' => function (string $mailbox, int $item) use (&$selected): array {
@@ -776,27 +781,35 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->journal[] = 'imap:status';
 				return ['uidvalidity' => (int)($this->uidValidity[$mailbox] ?? '7')];
 			},
-			'fetch' => function (string $mailbox, \Horde_Imap_Client_Fetch_Query $query, array $options) use (&$selected): object {
+			'fetch' => function (string $mailbox, \Horde_Imap_Client_Fetch_Query $query, array $options) use (&$selected, &$dropped): object {
+				if ($dropped) {
+					$this->journal[] = 'imap:reconnect';
+				}
 				$selected[$mailbox] ??= $this->uidValidityOnOpen[$mailbox] ?? $this->uidValidity[$mailbox] ?? '7';
 				$this->journal[] = 'imap:fetch:' . implode(',', $query->items);
-				$uid = $options['ids']->ids[0];
-				if ($this->onFetch !== null) {
-					($this->onFetch)($uid);
-				}
-				$found = null;
-				foreach ($this->messages as $row) {
-					if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid && ($row['onServer'] ?? true)) {
-						$found = $row;
+				$uids = $options['ids']->ids;
+				$entries = [];
+				foreach ($uids as $uid) {
+					if ($this->onFetch !== null && ($this->onFetch)($uid, count($uids)) === false) {
+						$selected = [];
+						$dropped = true;
+						return new RecordingDouble('FetchResults', ['first' => static fn (): ?object => null, 'offsetGet' => static fn (int $asked): ?object => null], $this->journal);
+					}
+					foreach ($this->messages as $row) {
+						if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid && ($row['onServer'] ?? true)) {
+							$entries[$uid] = $row;
+						}
 					}
 				}
-				$entry = fn (): ?object => $found === null ? null : $this->fetchData($found);
-				return new RecordingDouble('FetchResults', ['first' => $entry, 'offsetGet' => static fn (int $asked): ?object => $asked === $uid ? $entry() : null], $this->journal);
+				$entry = fn (?int $uid): ?object => $uid !== null && isset($entries[$uid]) ? $this->fetchData($entries[$uid]) : null;
+				return new RecordingDouble('FetchResults', ['first' => fn (): ?object => $entry(array_key_first($entries)), 'offsetGet' => $entry], $this->journal);
 			},
-			'currentMailbox' => function () use (&$selected): ?array {
-				return $selected === [] ? null : ['mailbox' => array_key_last($selected), 'mode' => $this->openMode];
+			'currentMailbox' => function () use (&$selected, &$examined): ?array {
+				return $selected === [] ? null : ['mailbox' => array_key_last($selected), 'mode' => $examined ? \Horde_Imap_Client::OPEN_READONLY : $this->openMode];
 			},
-			'openMailbox' => function (string $mailbox, int $mode) use (&$selected, &$double): void {
-				$this->journal[] = 'imap:select';
+			'openMailbox' => function (string $mailbox, int $mode) use (&$selected, &$examined, &$double): void {
+				$examined = $mode === \Horde_Imap_Client::OPEN_READONLY;
+				$this->journal[] = $examined ? 'imap:examine' : 'imap:select';
 				if ($this->selectFails) {
 					throw new \RuntimeException('IMAP said: secret mailbox detail');
 				}

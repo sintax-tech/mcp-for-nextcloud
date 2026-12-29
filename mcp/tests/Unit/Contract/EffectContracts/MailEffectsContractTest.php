@@ -108,7 +108,9 @@ final class MailEffectsContractTest extends TestCase {
 			$this->app->withMessage(self::INBOX, ['id' => $id]);
 		}
 		$flags = fn (): array => ['serverFlags' => array_map(static fn (array $message): array => $message['serverFlags'], $this->app->messages), 'imap' => $this->app->imapCommands()];
-		$flow = (new CriticalFlow('set-flags-batch', 'mail_set_flags_batch', 'mail', 'flags', ['message_ids' => [self::MESSAGE, 51], 'seen' => true], $flags))
+		// The plan reads the flags on the server, with EXAMINE: only what can change something there is an effect of a step.
+		$effects = static fn (array $state): array => array_replace($state, ['imap' => array_values(array_diff($state['imap'], ['imap:status', 'imap:examine', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout']))]);
+		$flow = (new CriticalFlow('set-flags-batch', 'mail_set_flags_batch', 'mail', 'flags', ['message_ids' => [self::MESSAGE, 51], 'seen' => true], static fn (): array => $effects($flags())))
 			->changing(function (): void {
 				$this->app->uidValidity['INBOX'] = '8';
 				$token = FakeMailMessageApp::syncToken('8');

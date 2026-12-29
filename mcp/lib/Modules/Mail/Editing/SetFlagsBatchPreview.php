@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Editing;
 
-/** Shows every message of the list before the user confirms it, without contacting the mail server. */
+/** Shows every message of the list before the user confirms it, with its state on the mail server, where nothing changes. */
 final class SetFlagsBatchPreview {
 	/** @param FlagMessageContext $context per-call collaborators, including the actor timezone */
 	public function __construct(private FlagMessageContext $context) {

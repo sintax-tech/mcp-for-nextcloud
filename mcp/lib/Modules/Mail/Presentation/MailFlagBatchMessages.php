@@ -29,7 +29,8 @@ final class MailFlagBatchMessages {
 	/** Guide note of the batch. */
 	public const GUIDE_NOTE = 'To mark several messages of one folder, use mail_set_flags_batch once instead of repeating mail_set_flags: one plan and one '
 		. 'confirmation for up to 30 messages. It needs the same Mail flags permission. Messages of different folders need one call per '
-		. 'folder. A message is uncertain only once its change was sent: when the connection is lost before that, nothing was asked for it '
+		. 'folder. The plan reads the current state of each message on the mail server; if another mail app changes one before the '
+		. 'confirmation, nothing is changed and a new plan comes back. A message is uncertain only once its change was sent: when the connection is lost before that, nothing was asked for it '
 		. 'and it is not_attempted. After an incomplete receipt, read the uncertain messages and plan again with only the missing ones, never the whole list.';
 
 	/** Static helper only; never instantiated. */
@@ -78,6 +79,16 @@ final class MailFlagBatchMessages {
 	/** @return string the server failed with no change under way */
 	public static function serverFailed(): string {
 		return Translator::t('The mail server refused the connection or stopped answering.');
+	}
+
+	/** @return string note of a plan the mail server gave no state for */
+	public static function stateUnknown(): string {
+		return Translator::t('The mail server did not answer, so the current state of these messages is unknown. Nothing changes without it: once the server answers, a confirmation shows a new plan with the state of each message.');
+	}
+
+	/** @return string a message whose state the server did not tell */
+	public static function unknown(): string {
+		return Translator::t('state unknown');
 	}
 
 	/** @return string the server took the change without an error and still holds the old state */

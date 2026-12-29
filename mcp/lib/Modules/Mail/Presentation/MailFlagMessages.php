@@ -82,6 +82,11 @@ final class MailFlagMessages {
 		return Translator::t('The mail server did not accept the change now; the flags of the message are as they were before, or partly changed. Read the message in Mail to see them.');
 	}
 
+	/** @return string a message that changed between the check of the whole list and its own turn */
+	public static function drifted(): string {
+		return Translator::t('Another mail app changed this message during the call, so it was left as it is. Plan it again.');
+	}
+
 	/** @return string a folder the server opens only for reading */
 	public static function readOnly(): string {
 		return Translator::t('The mail server opens this folder only for reading, so its messages cannot be marked.');

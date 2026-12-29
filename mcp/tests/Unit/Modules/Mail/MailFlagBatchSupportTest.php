@@ -83,6 +83,11 @@ final class MailFlagBatchSupportTest extends TestCase {
 			$this->assertFalse($has->invoke(null, $build($name, $parameters), '__construct', []), $name);
 		}
 		$this->assertFalse(MailFlagEvent::fits('OCA\\Mail\\Nowhere'));
+		$parameters = $head . 'int $uid, string $flag, bool $set';
+		foreach (['Hidden' => 'final class Hidden { private', 'Inherited' => 'class Inherited { protected', 'Unfinished' => 'abstract class Unfinished { public'] as $name => $start) {
+			eval('namespace OCA\Mcp\Tests\Unit\Modules\Mail\Shapes; ' . $start . ' function __construct(' . $parameters . ') {} }');
+			$this->assertFalse($has->invoke(null, 'OCA\\Mcp\\Tests\\Unit\\Modules\\Mail\\Shapes\\' . $name, '__construct', []), $name . ': the right parameters, but nobody else can build it');
+		}
 	}
 
 	/** @param bool $enabled whether Mail is enabled @return IAppManager the installed apps */

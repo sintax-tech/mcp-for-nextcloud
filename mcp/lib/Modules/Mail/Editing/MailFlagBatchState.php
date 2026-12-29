@@ -11,8 +11,8 @@ use OCA\Mcp\Mcp\Batch\BatchPlan;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 
 /**
- * The plan state of a list of messages. It binds the list and, for each message, which of the asked flags the plan showed
- * as changing and which as already so.
+ * The plan state of a list of messages. It binds the list and, for each message, the state the mail server had when the plan
+ * showed it: which of the asked flags change, which are already so, or that the server did not tell.
  *
  * A message that is gone since the plan has no state left to compare, and must fail alone instead of undoing the approval of the others.
  * So the value carries what was approved of each message in clear, one digit per position, followed by the signature of the
@@ -22,6 +22,8 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 final class MailFlagBatchState {
 	/** Digit of a flag that changes, by name; a message's digit is their sum. */
 	private const BITS = ['seen' => 1, 'flagged' => 2];
+	/** Digit of a message whose state the server did not tell; no known state has it. */
+	private const UNKNOWN = '4';
 
 	/** @param PlanState $states the instance's plan states */
 	public function __construct(private PlanState $states) {
@@ -30,22 +32,21 @@ final class MailFlagBatchState {
 	/**
 	 * @param string $userId authenticated user UID
 	 * @param array<string, mixed> $list the ids, account, folder, generation and asked flags
-	 * @param list<object|null> $messages OCA\Mail\Db\Message of each position, null for one that is gone
+	 * @param list<array<string, bool|null>|null> $current state of each position by flag name, its flags null when unknown; null for a message that is gone
 	 * @param MailFlagRequest $flags the asked state
 	 * @param string $approved the state a confirmed call carries, empty for a plan
 	 * @return string that same state while it still holds, or the one of a new plan
 	 */
-	public function of(string $userId, array $list, array $messages, MailFlagRequest $flags, string $approved = ''): string {
-		$current = array_map(static fn (?object $message): ?string => $message === null ? null : self::digit($message, $flags), $messages);
+	public function of(string $userId, array $list, array $current, MailFlagRequest $flags, string $approved = ''): string {
 		$digits = str_repeat('0', BatchPlan::MAX_ITEMS);
-		foreach ($current as $index => $digit) {
-			$digits[$index] = $digit ?? ($approved[$index] ?? '0');
+		foreach ($current as $index => $state) {
+			$digits[$index] = $state === null ? ($approved[$index] ?? '0') : self::digit($state, $flags);
 		}
 		return $digits . substr($this->states->of(MailFlagBatchRequest::TOOL, $userId, $list + ['changes' => $digits]), 0, 64 - BatchPlan::MAX_ITEMS);
 	}
 
-	/** @param object $message OCA\Mail\Db\Message @param MailFlagRequest $flags the asked state @return string which asked flags its cached state lacks */
-	private static function digit(object $message, MailFlagRequest $flags): string {
-		return (string)array_sum(array_intersect_key(self::BITS, $flags->changes(MailFlagPlan::cached($message))));
+	/** @param array<string, bool|null> $state state by flag name @param MailFlagRequest $flags the asked state @return string which asked flags it lacks */
+	private static function digit(array $state, MailFlagRequest $flags): string {
+		return in_array(null, $state, true) ? self::UNKNOWN : (string)array_sum(array_intersect_key(self::BITS, $flags->changes($state)));
 	}
 }

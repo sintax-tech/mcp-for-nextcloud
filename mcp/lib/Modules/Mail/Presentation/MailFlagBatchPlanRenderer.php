@@ -72,7 +72,7 @@ final class MailFlagBatchPlanRenderer {
 			$parts[] = PlanText::inline((string)($item['date'] ?? ''));
 		}
 		foreach ($item['changes'] as $change) {
-			$parts[] = ($change['from'] === null ? '?' : PlanText::inline($change['from'])) . ' → ' . PlanText::strong($change['to']);
+			$parts[] = ($change['from'] === null ? MailFlagBatchMessages::unknown() : PlanText::inline($change['from'])) . ' → ' . PlanText::strong($change['to']);
 		}
 		foreach ($item['unchanged'] as $same) {
 			$parts[] = Translator::t('Already %s; left as it is', [PlanText::inline($same['state'])]);

@@ -16,13 +16,15 @@ use OCA\Mcp\Modules\Mail\{MailModule, MailUnavailableException};
 use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchMessages, MailMessages};
 
 /**
- * Marks the messages of one approved list on a single IMAP client, opened with the first message that gets that far.
+ * Marks the messages of one approved list on a single IMAP client, never a second one.
  * Right before its own change every message needs the MCP grant and scope as stored at that moment, its owner, folder and
  * generation in the Mail cache, and its identity on the server.
  */
 final class SetFlagsBatchRun {
 	/** The one client of the call. */
 	private ?MailFlagSession $session = null;
+	/** @var list<array<string, bool>> the changes approved of each message; none for one that was not there */
+	private array $approved = [];
 
 	/**
 	 * @param RenewedAdmission $admission grant and scope, read again before each message
@@ -49,6 +51,26 @@ final class SetFlagsBatchRun {
 	}
 
 	/**
+	 * Opens the folder and reads the state of every message on the server, before any change.
+	 *
+	 * @param non-empty-list<array{message:object, mailbox:object, account:object}|null> $found the messages, null for one that is gone, at least one present
+	 * @return non-empty-list<array<string, bool>|null> state of each message by flag name, null for one that is gone or replaced
+	 * @throws \Throwable when the access, the folder or the server does not let the list start
+	 */
+	public function begin(array $found): array {
+		if (!$this->admitted(MailFlagTools::OPERATION)) {
+			throw new MailAccessRevoked(MailFlagBatchMessages::accessChanged());
+		}
+		$present = array_filter($found);
+		$first = $present[array_key_first($present)];
+		$this->session = $this->store->open($this->userId, $first['account'], $first['mailbox']);
+		$states = array_combine(array_keys($present), $this->session->states(array_column($present, 'message')));
+		$current = array_map(static fn (int $index): ?array => is_array($states[$index] ?? null) ? $states[$index] : null, array_keys($found));
+		$this->approved = array_map(fn (?array $state): array => $state === null ? [] : $this->request->flags->changes($state), $current);
+		return $current;
+	}
+
+	/**
 	 * @param int $index position of the message
 	 * @return \Throwable|null why no further message may start, null to go on
 	 */
@@ -65,8 +87,7 @@ final class SetFlagsBatchRun {
 			if (MailCacheGeneration::of($found['mailbox']) !== $this->folder->generation) {
 				return MailFlagRefusal::folder();
 			}
-			$this->session ??= $this->store->open($this->userId, $found['account'], $found['mailbox']);
-			$done = $this->session->changeAndCheck($found['message'], $this->request->flags);
+			$done = $this->session->changeAndCheck($found['message'], $this->request->flags, $this->approved[$index]);
 		} catch (UncertainWriteFailure $failure) {
 			$this->outcome->uncertain($index);
 			return $failure;
@@ -137,12 +158,12 @@ final class SetFlagsBatchRun {
 			$this->outcome->applied($index, $changed);
 			return null;
 		}
-		if (array_keys($missing) === array_keys($changed)) {
-			$this->outcome->receipt->failed($index, MailFlagBatchMessages::kept());
+		if ($held === []) {
+			// Nothing of this call was written there, so the next messages may go on.
+			$this->outcome->receipt->failed($index, array_keys($missing) === array_keys($changed) ? MailFlagBatchMessages::kept() : MailFlagBatchMessages::diverged([], $missing));
 			return null;
 		}
-		// The server answered, so the state is known and the next messages may go on; it only is not the asked one.
 		$this->outcome->diverged($index, $held, $missing);
-		return null;
+		return new UncertainWriteFailure(MailFlagBatchMessages::stoppedUncertain());
 	}
 }

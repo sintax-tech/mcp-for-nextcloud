@@ -36,7 +36,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * takes \Recent away from the messages for later sessions; no message flag changes but the asked ones.
  */
 class MailFlagStore {
-	/** Horde_Imap_Client: holds the OPEN_READWRITE constant. */
+	/** Horde_Imap_Client: holds the open modes. */
 	private const CLIENT_CLASS = 'Horde_Imap_Client';
 
 	/**
@@ -80,11 +80,12 @@ class MailFlagStore {
 	 * @param string $userId authenticated user UID
 	 * @param object $account OCA\Mail\Account the user owns
 	 * @param object $mailbox OCA\Mail\Db\Mailbox of that account, as stored now
+	 * @param bool $writable false to read the flags only: the folder is then opened with EXAMINE, which changes nothing on the server
 	 * @return MailFlagSession the selected folder, in the UID generation of its cache
 	 * @throws MailFlagRefusal when the cache is of another UID generation or the server failed; nothing is left open
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function open(string $userId, object $account, object $mailbox): MailFlagSession {
+	public function open(string $userId, object $account, object $mailbox, bool $writable = true): MailFlagSession {
 		$mapper = $this->services->imapMessageMapper($userId);
 		$factory = $this->services->clientFactory($userId);
 		$cached = MailCacheGeneration::of($mailbox);
@@ -98,12 +99,14 @@ class MailFlagStore {
 			if ($this->uidValidity($client, $name) !== $cached) {
 				throw MailFlagRefusal::folder();
 			}
-			$client->openMailbox($name, constant(self::CLIENT_CLASS . '::OPEN_READWRITE'));
+			$client->openMailbox($name, constant(self::CLIENT_CLASS . ($writable ? '::OPEN_READWRITE' : '::OPEN_READONLY')));
 			if ($this->uidValidity($client, $name) !== $cached) {
 				throw MailFlagRefusal::folder();
 			}
 			$session = new MailFlagSession($client, $mapper, $mailbox);
-			$session->requireWritable();
+			if ($writable) {
+				$session->requireWritable();
+			}
 			return $session;
 		} catch (\Throwable $e) {
 			MailFlagSession::logout($client);

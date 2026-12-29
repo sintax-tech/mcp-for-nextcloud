@@ -16,7 +16,7 @@ use OCA\Mcp\Tests\Integration\Support\{Credential, LoginFactory, McpClient};
 use OCP\App\IAppManager;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Server;
-use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\{DataProvider, Group};
 
 /**
  * mail_set_flags_batch over the production endpoint, against the real Mail app and a real IMAP server (Mail cells only;
@@ -88,10 +88,10 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		$proxy = new ImapProxy($this->own);
 		try {
 			$plan = $this->plan($list);
-			$this->assertSame(0, $proxy->count('connect'), 'the plan never contacts the server');
+			$this->assertSame([1, 0], [$proxy->count('connect'), $proxy->count('store')], 'the plan reads the flags on one connection');
 			$this->assertSame('List 1', $plan['items'][0]['subject']);
 			$receipt = $this->confirmed($list, $plan);
-			$this->assertSame([1, 20], [$proxy->count('connect'), $proxy->count('store')]);
+			$this->assertSame([2, 20], [$proxy->count('connect'), $proxy->count('store')], 'and the confirmation takes one more');
 		} finally {
 			$proxy->close();
 		}
@@ -202,27 +202,74 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		}
 	}
 
-	/** @return void a message marked by another client after the plan needs a new plan, which shows it, and nothing is stored */
-	public function testAMessageMarkedAfterThePlanNeedsANewPlan(): void {
+	/** @return iterable<string, array{bool, bool}> whether message 2 was read at the plan, and at the confirmation */
+	public static function drifts(): iterable {
+		yield 'marked read by another client' => [false, true];
+		yield 'marked unread by another client' => [true, false];
+	}
+
+	/**
+	 * The Mail app is not synchronized after the other client's change, so only the server can tell.
+	 *
+	 * @param bool $before whether message 2 is read at the plan @param bool $after whether it is at the confirmation
+	 * @return void nothing is stored, and the new plan shows the state of now and can be approved
+	 */
+	#[DataProvider('drifts')]
+	public function testAMessageMarkedAfterThePlanNeedsANewPlan(bool $before, bool $after): void {
+		$mark = fn (bool $read) => $this->imap->store(self::FOLDER, $this->uids([2]), ($read ? '+' : '-') . 'FLAGS.SILENT (\\Seen)');
+		$mark($before);
 		$list = $this->list([1, 2]);
 		$plan = $this->plan($list);
-		$this->imap->store(self::FOLDER, $this->uids([2]), '+FLAGS.SILENT (\\Seen)');
-		$this->sync();
+		$this->assertSame($before, $plan['items'][1]['changes'] === []);
+		$mark($after);
+		$state = $this->imap->state();
 		$proxy = new ImapProxy($this->own);
 		try {
-			$this->assertReplanned($list, $plan);
-			$this->assertSame(0, $proxy->count('connect'));
+			$new = $this->assertReplanned($list, $plan);
+			$this->assertSame(0, $proxy->count('store'));
 		} finally {
 			$proxy->close();
 		}
-		$this->assertMarked([2]);
+		$this->assertSame($after, $new['items'][1]['changes'] === []);
+		$this->assertSame($state, $this->imap->state());
+		$receipt = $this->confirmed($list, $new);
+		$this->assertSame($after ? [0] : [0, 1], $receipt['changed'], json_encode($receipt));
+	}
+
+	/** @return void the connection lost at a FETCH, which Horde answers with nothing: no message is taken for gone, and nothing connects again */
+	public function testAConnectionLostAtAFetchIsNotAMissingMessage(): void {
+		$list = $this->list(range(1, 3));
+		$plan = $this->plan($list);
+		$proxy = new ImapProxy($this->own, 4, 'FETCH'); // the whole list, message 1 before and after its change, message 2
+		try {
+			$receipt = $this->confirmed($list, $plan);
+			$this->assertSame([1, 1, 1], [$proxy->count('connect'), $proxy->count('store'), $proxy->count('cut')]);
+		} finally {
+			$proxy->close();
+		}
+		$this->assertSame(['total' => 3, 'applied' => 1, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 2], $receipt['batch'], json_encode($receipt));
+		$this->assertSame(MailFlagBatchMessages::serverFailed(), $receipt['stopped']);
+	}
+
+	/** @return void a server that does not answer the plan leaves the state unknown, and the approval of it only leads to a new plan */
+	public function testAPlanWithoutTheServerSaysSo(): void {
+		$list = $this->list([1, 2]);
+		$proxy = new ImapProxy($this->own, 1, 'FETCH');
+		try {
+			$plan = $this->plan($list);
+		} finally {
+			$proxy->close();
+		}
+		$this->assertContains(MailFlagBatchMessages::stateUnknown(), $plan['notes']);
+		$this->assertNull($plan['items'][0]['changes'][0]['from']);
+		$this->assertSame(2, $this->confirmed($list, $this->assertReplanned($list, $plan))['batch']['applied']);
 	}
 
 	/** @return void a folder the server opens only for reading gets no STORE */
 	public function testAReadOnlyFolderIsRefused(): void {
 		$list = $this->list([1, 2]);
 		$plan = $this->plan($list);
-		$proxy = new ImapProxy($this->own, 0, true);
+		$proxy = new ImapProxy($this->own, readOnly: true);
 		try {
 			$reply = $this->call($list + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
 			$this->assertTrue($reply->isError(), $reply->describe());
@@ -302,13 +349,14 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		return $reply->structured();
 	}
 
-	/** @param array<string, mixed> $list arguments @param array<string, mixed> $plan an approved plan @return void it is answered with a new plan, and nothing runs */
-	private function assertReplanned(array $list, array $plan): void {
+	/** @param array<string, mixed> $list arguments @param array<string, mixed> $plan an approved plan @return array<string, mixed> the new plan it is answered with; nothing runs */
+	private function assertReplanned(array $list, array $plan): array {
 		$reply = $this->call($list + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
 		$this->assertArrayNotHasKey('batch', $reply->structured(), $reply->describe());
 		$this->assertTrue($reply->structured()['requiresConfirmation'] ?? false, $reply->describe());
 		$this->assertSame(MailFlagBatchMessages::planChanged(), $reply->structured()['warnings'][0]['message'] ?? '', $reply->describe());
 		$this->assertNotSame($plan['plan_state'], $reply->structured()['plan_state']);
+		return $reply->structured();
 	}
 
 	/** @param int $account Mail account @param string $uid fixture user it belongs to from now on @return void bob's synchronized account serves as alice's second one */

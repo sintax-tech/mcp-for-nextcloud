@@ -19,8 +19,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Marks an approved list of messages of one folder, one after the other, on one IMAP client. A message that is gone, was
  * replaced or that the server left as it was fails alone; anything about the folder, the server, the access or an
- * unconfirmed change ends the call, and the receipt says what was done. Repeating is safe: the state is explicit, and a
- * list whose messages changed since the plan gets a new plan.
+ * unconfirmed change ends the call, and the receipt says what was done. Before the first change the
+ * state of the whole list is read on the server: if it is not the one the plan showed, nothing is written and a new plan comes back.
  */
 final class SetFlagsBatchHandler {
 	/**
@@ -44,23 +44,34 @@ final class SetFlagsBatchHandler {
 		$request = MailFlagBatchRequest::of($arguments);
 		PlanState::require($arguments);
 		$plans = $this->context->plansOf($userId);
-		$folder = $plans->approved($userId, $request, (string)$arguments[PlanState::ARGUMENT]);
-		if (!PlanState::matches($folder->state, $arguments)) {
+		$approved = (string)$arguments[PlanState::ARGUMENT];
+		$found = $plans->found($userId, $request, true);
+		$folder = $plans->folder($userId, $found, $request);
+		$holds = fn (array $current): bool => PlanState::matches($plans->state($userId, $folder, $request, $current, $approved), $arguments);
+		if (!$holds(array_fill(0, count($found), null))) {
+			// Not a state of this list at all: nothing to compare with the server.
 			throw new PlanChanged($plans->plan($userId, $request, true));
 		}
 		[$locator, , $store, $events, $services] = $this->context->forUser($userId);
 		$outcome = new SetFlagsBatchOutcome($folder, $request->ids);
 		$run = new SetFlagsBatchRun($this->admission, $locator, $store, $events, $services->flagEventClass($userId), $userId, $folder, $request, $outcome);
 		$cause = null;
+		$same = true;
 		try {
-			foreach (array_keys($request->ids) as $index) {
+			$same = $holds($run->begin($found));
+			foreach ($same ? array_keys($request->ids) : [] as $index) {
 				$cause = $this->clock->allowsAnother($end) ? $run->mark($index) : new ToolFailure(BatchMessages::nothingInTime());
 				if ($cause !== null) {
 					break;
 				}
 			}
+		} catch (\Throwable $failure) {
+			$cause = $failure;
 		} finally {
 			$run->close();
+		}
+		if (!$same) {
+			throw new PlanChanged($plans->plan($userId, $request, true));
 		}
 		if ($cause !== null) {
 			$reason = $this->reason($cause);

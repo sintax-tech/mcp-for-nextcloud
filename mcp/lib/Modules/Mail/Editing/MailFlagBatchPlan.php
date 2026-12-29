@@ -11,17 +11,19 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Batch\{BatchMessages, BatchPlan};
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Mail\Integration\{MailFlagRefusal, MailFlagStore};
 use OCA\Mcp\Modules\Mail\Locating\{MailCacheGeneration, MailMessageLocator};
 use OCA\Mcp\Modules\Mail\{MailModule, MailUnavailableException};
 use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchMessages, MailFlagMessages, MailMessageRows, MailMessages, MailRows};
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 
 /**
- * Checks a whole list of messages from the Mail cache, without contacting the mail server, and signs it.
+ * Checks a whole list of messages in the Mail cache, reads their flags on the mail server and signs both.
  *
  * As in {@see MailFlagPlan}, whatever identifies a message beyond its ids is shown only to a user who may read mail. The
  * state covers the ordered ids, the account, the folder, its UID generation, the asked flags and what the plan showed of
- * each message: which flags change and which are already so. A message whose cached flags changed since needs a new plan.
+ * each message: which flags change and which are already so. That state is the server's, not the one in the Mail cache, which
+ * can miss what another mail app did; a server that does not answer makes it unknown. A message changed since needs a new plan.
  * Within one generation the Mail app gives a cached id to one message only, so an id needs nothing else to name it; the
  * server is asked again for its identity before the change. A message deleted after the approval does not undo the approval
  * of the others: only that item fails ({@see MailFlagBatchState}).
@@ -32,8 +34,9 @@ final class MailFlagBatchPlan {
 	 * @param MailFlagBatchState $states signs what the plan shows
 	 * @param GrantPolicy $grants who may read what
 	 * @param MailMessageRows $rows shapes the cached message fields
+	 * @param MailFlagStore $store reads the current flags on the mail server
 	 */
-	public function __construct(private MailMessageLocator $locator, private MailFlagBatchState $states, private GrantPolicy $grants, private MailMessageRows $rows) {
+	public function __construct(private MailMessageLocator $locator, private MailFlagBatchState $states, private GrantPolicy $grants, private MailMessageRows $rows, private MailFlagStore $store) {
 	}
 
 	/**
@@ -46,34 +49,69 @@ final class MailFlagBatchPlan {
 	public function plan(string $userId, MailFlagBatchRequest $request, bool $changed = false): array {
 		$found = $this->found($userId, $request, false);
 		$folder = $this->folder($userId, $found, $request);
+		$current = $this->current($userId, $found, $folder, $request);
+		$known = !in_array(null, $current[0], true);
 		$first = $found[0];
 		$target = ['accountId' => $folder->accountId, 'mailboxId' => $folder->mailboxId]
 			+ ($folder->named ? ['account' => MailRows::text((string)$first['account']->getEmail()), 'folder' => MailRows::text((string)$first['mailbox']->getName())] : []);
-		$items = array_map(fn (array $one): array => $this->item($one, $folder, $request), $found);
+		$items = array_map(fn (array $one, array $state): array => $this->item($one, $folder) + MailFlagPlan::effect($state, $request->flags), $found, $current);
 		return [
 			'action' => MailFlagBatchRequest::TOOL,
 			'effect' => MailFlagBatchMessages::effect(count($items), $request->flags->wanted),
 			'target' => $target,
 		] + BatchPlan::fields($items) + [
-			'notes' => [BatchMessages::notAtomic(), MailFlagBatchMessages::limit()],
+			'notes' => [...($known ? [] : [MailFlagBatchMessages::stateUnknown()]), BatchMessages::notAtomic(), MailFlagBatchMessages::limit()],
 			'message' => array_filter(array_column($items, 'changes')) === [] ? MailFlagMessages::alreadySet() : CommonMessages::planNothingChanged(),
-			PlanState::ARGUMENT => $folder->state,
+			PlanState::ARGUMENT => $this->state($userId, $folder, $request, $current),
 		] + ($folder->named ? ['untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE] : [])
 			+ ($changed ? ['warnings' => [['message' => MailFlagBatchMessages::planChanged()]]] : []);
 	}
 
 	/**
-	 * What a confirmed call may touch. A message that is gone since the plan keeps its place in the list, for its own
-	 * failure; the plan never accepted one that was not there.
+	 * The plan state of the list with these messages. A message that is gone since the plan is taken as approved and keeps
+	 * its place, for its own failure; the plan never accepted one that was not there.
 	 *
 	 * @param string $userId authenticated user UID
+	 * @param MailFlagBatchFolder $folder their folder
 	 * @param MailFlagBatchRequest $request the list
-	 * @param string $state the state the call carries
-	 * @return MailFlagBatchFolder the folder and the state its confirmation must carry
-	 * @throws ToolFailure when no message is left or one belongs to another folder
+	 * @param list<array<string, bool|null>|null> $current state of each message on the server, null for one that is gone
+	 * @param string $approved the state a confirmed call carries, empty for a plan
+	 * @return string that same state while it still holds
 	 */
-	public function approved(string $userId, MailFlagBatchRequest $request, string $state): MailFlagBatchFolder {
-		return $this->folder($userId, $this->found($userId, $request, true), $request, $state);
+	public function state(string $userId, MailFlagBatchFolder $folder, MailFlagBatchRequest $request, array $current, string $approved = ''): string {
+		return $this->states->of($userId, ['messages' => $request->ids, 'mailbox' => $folder->mailboxId, 'account' => $folder->accountId,
+			'generation' => $folder->generation, 'wanted' => $request->flags->wanted], $current, $request->flags, $approved);
+	}
+
+	/**
+	 * What the mail server holds now, read with one FETCH on one connection that can change nothing.
+	 *
+	 * @param string $userId authenticated user UID
+	 * @param non-empty-list<array{message:object, mailbox:object, account:object}> $found the messages
+	 * @param MailFlagBatchFolder $folder their folder
+	 * @param MailFlagBatchRequest $request the list
+	 * @return non-empty-list<array<string, bool|null>> state of each message by flag name, null everywhere when the server did not answer
+	 * @throws ToolFailure when the folder is another one there, or a message is gone or replaced, naming its position
+	 */
+	private function current(string $userId, array $found, MailFlagBatchFolder $folder, MailFlagBatchRequest $request): array {
+		$session = null;
+		try {
+			$session = $this->store->open($userId, $found[0]['account'], $found[0]['mailbox'], false);
+			$current = $session->states(array_column($found, 'message'));
+		} catch (MailFlagRefusal $e) {
+			if ($e->about === MailFlagRefusal::FOLDER) {
+				throw new ToolFailure(MailFlagBatchMessages::refusal(MailFlagBatchMessages::folderChanged()), 0, $e);
+			}
+			return array_fill(0, count($found), array_map(static fn (): ?bool => null, MailFlagRequest::FLAGS));
+		} finally {
+			$session?->close();
+		}
+		foreach ($current as $index => $state) {
+			if ($state instanceof MailFlagRefusal) {
+				throw MailFlagBatchRequest::refused($index, $state->getMessage());
+			}
+		}
+		return $current;
 	}
 
 	/**
@@ -82,7 +120,7 @@ final class MailFlagBatchPlan {
 	 * @param bool $approved whether a missing message keeps its place, as null
 	 * @return non-empty-list<array{message:object, mailbox:object, account:object}|null> the messages, in request order
 	 */
-	private function found(string $userId, MailFlagBatchRequest $request, bool $approved): array {
+	public function found(string $userId, MailFlagBatchRequest $request, bool $approved): array {
 		$found = [];
 		$folder = null;
 		foreach ($request->ids as $index => $id) {
@@ -113,40 +151,29 @@ final class MailFlagBatchPlan {
 	 * @param string $userId authenticated user UID
 	 * @param non-empty-list<array{message:object, mailbox:object, account:object}|null> $found the messages, at least one present
 	 * @param MailFlagBatchRequest $request the list
-	 * @param string $approved the state a confirmed call carries, empty for a plan
-	 * @return MailFlagBatchFolder their folder, signed with the list
+	 * @return MailFlagBatchFolder their folder, and the name of each message
 	 * @throws ToolFailure when Mail has not synchronized the folder, so its UIDs cannot be trusted
 	 */
-	private function folder(string $userId, array $found, MailFlagBatchRequest $request, string $approved = ''): MailFlagBatchFolder {
+	public function folder(string $userId, array $found, MailFlagBatchRequest $request): MailFlagBatchFolder {
 		$one = array_values(array_filter($found))[0];
 		$generation = MailCacheGeneration::of($one['mailbox']);
 		if ($generation === null) {
 			throw new ToolFailure(MailFlagBatchMessages::refusal(MailFlagBatchMessages::folderChanged()));
 		}
-		$account = (int)$one['account']->getId();
-		$mailbox = (int)$one['mailbox']->getId();
 		$named = $this->grants->granted($userId, MailModule::MODULE, 'read');
 		$labels = array_map(static fn (int $id, ?array $entry): string => $named && $entry !== null
 			? self::subject($entry['message']) : (string)$id, $request->ids, $found);
-		$state = $this->states->of($userId, ['messages' => $request->ids, 'mailbox' => $mailbox, 'account' => $account,
-			'generation' => $generation, 'wanted' => $request->flags->wanted],
-			array_map(static fn (?array $entry): ?object => $entry['message'] ?? null, $found), $request->flags, $approved);
-		return new MailFlagBatchFolder($account, $mailbox, $generation, $state, $labels, $named);
+		return new MailFlagBatchFolder((int)$one['account']->getId(), (int)$one['mailbox']->getId(), $generation, $labels, $named);
 	}
 
-	/**
-	 * @param array{message:object, mailbox:object, account:object} $one a message of the list
-	 * @param MailFlagBatchFolder $folder its folder
-	 * @param MailFlagBatchRequest $request the list
-	 * @return array<string, mixed> what the plan shows of it
-	 */
-	private function item(array $one, MailFlagBatchFolder $folder, MailFlagBatchRequest $request): array {
+	/** @param array{message:object, mailbox:object, account:object} $one a message of the list @param MailFlagBatchFolder $folder its folder @return array<string, mixed> what names it in the plan */
+	private function item(array $one, MailFlagBatchFolder $folder): array {
 		$item = ['messageId' => (int)$one['message']->getId()];
 		if ($folder->named) {
 			$summary = $this->rows->summary($one['message'], $folder->accountId);
 			$item += ['subject' => $summary['subject'], 'from' => $summary['from']['addresses'][0] ?? null, 'date' => $summary['date']];
 		}
-		return $item + MailFlagPlan::effect($one['message'], $request->flags);
+		return $item;
 	}
 
 	/** @param object $message OCA\Mail\Db\Message @return string its subject, or a dash when it has none */

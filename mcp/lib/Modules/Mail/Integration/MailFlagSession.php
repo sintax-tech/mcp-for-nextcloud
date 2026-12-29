@@ -16,6 +16,10 @@ use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
  * One IMAP client of the Mail app with one folder selected read-write, its generation already checked by
  * {@see MailFlagStore::open()}. Every message is looked up on the server right before its own change, on this same
  * selection. Whoever opens it closes it.
+ *
+ * Horde's fetch() swallows a lost connection and answers with nothing, as if every message were gone, and its next command
+ * connects again on its own. It does drop its selection then, so each command here needs the selection of the start, before
+ * and after it: without it the session has failed, and it never connects a second time.
  */
 final class MailFlagSession {
 	/** Horde_Imap_Client_Fetch_Query: the FETCH items. */
@@ -38,9 +42,14 @@ final class MailFlagSession {
 
 	/** @return void when the current selection accepts a change, so Horde's store() uses it and selects nothing else @throws MailFlagRefusal otherwise */
 	public function requireWritable(): void {
-		if (($this->client->currentMailbox()['mode'] ?? null) !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')) {
+		if ($this->selected()['mode'] !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')) {
 			throw MailFlagRefusal::readOnly();
 		}
+	}
+
+	/** @return array{mailbox:mixed, mode:int} the selection @throws MailFlagRefusal when it is lost, which Horde does when the connection ends */
+	private function selected(): array {
+		return $this->client->currentMailbox() ?? throw MailFlagRefusal::server(new \RuntimeException('The IMAP session ended'));
 	}
 
 	/**
@@ -48,15 +57,19 @@ final class MailFlagSession {
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @param MailFlagRequest $request the asked state
+	 * @param array<string, bool>|null $approved the changes the user saw; any other refuses the message; null takes them all
 	 * @return array{before:array<string, bool>, changed:array<string, bool>} the state the server had and the flags changed
 	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone or another one, the folder is read-only or the server failed
 	 * @throws UncertainWriteFailure when the server failed after a change was asked
 	 */
-	public function change(object $message, MailFlagRequest $request): array {
+	public function change(object $message, MailFlagRequest $request, ?array $approved = null): array {
 		$attempted = false;
 		try {
 			$before = $this->current($message);
 			$changed = $request->changes($before);
+			if ($approved !== null && array_diff_key($changed, $approved) !== []) {
+				throw MailFlagRefusal::drifted();
+			}
 			foreach ($changed as $flag => $set) {
 				$this->requireWritable();
 				$attempted = true;
@@ -81,12 +94,13 @@ final class MailFlagSession {
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @param MailFlagRequest $request the asked state
+	 * @param array<string, bool> $approved the changes the user saw
 	 * @return array{changed:array<string, bool>, missing:array<string, bool>} the flags asked to change, and every asked flag the server does not hold after it
 	 * @throws MailFlagRefusal when nothing was asked to change
 	 * @throws UncertainWriteFailure when a change was asked and cannot be read back
 	 */
-	public function changeAndCheck(object $message, MailFlagRequest $request): array {
-		$changed = $this->change($message, $request)['changed'];
+	public function changeAndCheck(object $message, MailFlagRequest $request, array $approved): array {
+		$changed = $this->change($message, $request, $approved)['changed'];
 		if ($changed === []) {
 			return ['changed' => [], 'missing' => []];
 		}
@@ -111,38 +125,55 @@ final class MailFlagSession {
 		}
 	}
 
-	/**
-	 * The current state of the two flags on the server, after checking the message is the cached one.
-	 *
-	 * Only the entry of that UID counts: a server may add the flags of other messages to any answer. A UID without an entry is
-	 * gone. A Message-ID the Mail app made up for a message that has none says nothing about the server's message, whose UID
-	 * identifies it within the generation already checked.
-	 *
-	 * @param object $message OCA\Mail\Db\Message of the selected folder
-	 * @return array<string, bool> state by flag name
-	 * @throws MailFlagRefusal when the message is gone, its Message-ID differs or the server sent no flags
-	 */
+	/** @param object $message OCA\Mail\Db\Message @return array<string, bool> its state by flag name @throws MailFlagRefusal when it is not there or the server failed */
 	private function current(object $message): array {
+		$state = $this->states([$message])[0];
+		return $state instanceof MailFlagRefusal ? throw $state : $state;
+	}
+
+	/**
+	 * The current state of the two flags of some messages on the server, with one FETCH, after checking each is the cached one.
+	 *
+	 * Only the entry of a message's own UID counts: a server may add the flags of other messages to any answer. A UID without an
+	 * entry is gone, once the session is known to have lasted. A Message-ID the Mail app made up for a message that has none says
+	 * nothing about the server's message, whose UID identifies it within the generation already checked.
+	 *
+	 * @param non-empty-list<object> $messages OCA\Mail\Db\Message of the selected folder
+	 * @return non-empty-list<array<string, bool>|MailFlagRefusal> for each message its state by flag name, or why it is not there: gone or replaced
+	 * @throws MailFlagRefusal when the server failed, the session ended or a message came without its flags
+	 */
+	public function states(array $messages): array {
 		$queryClass = self::FETCH_QUERY_CLASS;
 		$idsClass = self::IDS_CLASS;
-		$uid = (int)$message->getUid();
-		$query = new $queryClass();
-		$query->envelope();
-		$query->flags();
-		$fetch = $this->client->fetch((string)$this->mailbox->getName(), $query, ['ids' => new $idsClass([$uid])])->offsetGet($uid);
-		if ($fetch === null) {
-			throw MailFlagRefusal::gone();
+		try {
+			$this->selected();
+			$query = new $queryClass();
+			$query->envelope();
+			$query->flags();
+			$uids = array_map(static fn (object $message): int => (int)$message->getUid(), $messages);
+			$answer = $this->client->fetch((string)$this->mailbox->getName(), $query, ['ids' => new $idsClass($uids)]);
+			$this->selected();
+			return array_map(fn (object $message): array|MailFlagRefusal => self::state($message, $answer->offsetGet((int)$message->getUid())), $messages);
+		} catch (\Throwable $e) {
+			throw $e instanceof MailFlagRefusal ? $e : MailFlagRefusal::server($e);
+		}
+	}
+
+	/** @param object $message OCA\Mail\Db\Message @param object|null $entry Horde_Imap_Client_Data_Fetch of its UID @return array<string, bool>|MailFlagRefusal its state, or why it is not there */
+	private static function state(object $message, ?object $entry): array|MailFlagRefusal {
+		if ($entry === null) {
+			return MailFlagRefusal::gone();
 		}
 		foreach (['FETCH_ENVELOPE', 'FETCH_FLAGS'] as $part) {
-			if (!$fetch->exists(constant(self::CLIENT_CLASS . '::' . $part))) {
-				throw MailFlagRefusal::server(new \UnexpectedValueException('Incomplete FETCH answer: ' . $part));
+			if (!$entry->exists(constant(self::CLIENT_CLASS . '::' . $part))) {
+				throw new \UnexpectedValueException('Incomplete FETCH answer: ' . $part);
 			}
 		}
 		$cached = $message->getMessageId() === null ? null : (string)$message->getMessageId();
-		if (!str_contains((string)$cached, self::GENERATED_ID) && !MailBodyPreflight::sameMessage($cached, (string)($fetch->getEnvelope()->message_id ?? ''))) {
-			throw MailFlagRefusal::replaced();
+		if (!str_contains((string)$cached, self::GENERATED_ID) && !MailBodyPreflight::sameMessage($cached, (string)($entry->getEnvelope()->message_id ?? ''))) {
+			return MailFlagRefusal::replaced();
 		}
-		$flags = array_map(static fn (mixed $flag): string => strtolower((string)$flag), (array)$fetch->getFlags());
+		$flags = array_map(static fn (mixed $flag): string => strtolower((string)$flag), (array)$entry->getFlags());
 		return array_map(static fn (string $imap): bool => in_array($imap, $flags, true), MailFlagRequest::FLAGS);
 	}
 }

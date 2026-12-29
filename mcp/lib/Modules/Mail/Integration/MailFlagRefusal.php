@@ -36,6 +36,11 @@ final class MailFlagRefusal extends ToolFailure {
 		return new self(self::MESSAGE, MailMessages::messageChanged());
 	}
 
+	/** @return self the message no longer has the state the approved plan showed, so its change was not approved */
+	public static function drifted(): self {
+		return new self(self::MESSAGE, MailFlagMessages::drifted());
+	}
+
 	/** @return self the UIDs of the cache may name other messages now */
 	public static function folder(): self {
 		return new self(self::FOLDER, MailMessages::messageChanged());

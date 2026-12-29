@@ -83,23 +83,26 @@ final class SetFlagsBatchTest extends TestCase {
 	public function testTwentyMessagesTakeOnePlanOneConfirmationAndOneClient(): void {
 		$ids = array_reverse(range(1, 20));
 		$plan = $this->preview()->plan(['message_ids' => $ids, 'seen' => true], 'alice');
-		$this->assertSame([], $this->app->imapCommands(), 'the plan never contacts the server');
+		$read = ['imap:status', 'imap:examine', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout'];
+		$this->assertSame($read, $this->app->imapCommands(), 'one read-only connection, one FETCH');
 		$this->assertSame('Mark 20 emails as read', $plan['effect']);
 		$this->assertSame($ids, array_column($plan['items'], 'messageId'));
 		$this->assertSame(range(0, 19), array_column($plan['items'], 'index'));
 
-		$receipt = $this->confirm(['message_ids' => $ids, 'seen' => true]);
+		$call = $this->approved(['message_ids' => $ids, 'seen' => true]);
+		$this->app->journal->exchangeArray([]);
+		$receipt = $this->runs($call);
 		$this->assertSame(['total' => 20, 'applied' => 20, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 0], $receipt['batch']);
 		$this->assertSame(range(0, 19), $receipt['changed']);
 		$one = ['imap:fetch:envelope,flags', 'imap:store:+\\seen', 'imap:fetch:envelope,flags'];
-		$this->assertSame(['imap:status', 'imap:select', 'imap:status(selected)', ...array_merge(...array_fill(0, 20, $one)), 'imap:logout'], $this->app->imapCommands());
+		$this->assertSame(['imap:status', 'imap:select', 'imap:status(selected)', 'imap:fetch:envelope,flags', ...array_merge(...array_fill(0, 20, $one)), 'imap:logout'], $this->app->imapCommands());
 		foreach ($ids as $id) {
 			$this->assertSame(['\\seen'], $this->app->messages[$id]['serverFlags']);
 		}
 		$this->assertSame($ids, array_map(static fn (object $event): int => $event->message->getId(), $this->events));
-		$this->assertSame([...array_fill(0, 20, 'flags'), 'read'], array_column($this->asked, 2), 'the policy is read again before each message, and before the receipt names them');
+		$this->assertSame([...array_fill(0, 21, 'flags'), 'read'], array_column($this->asked, 2), 'the policy is read again before the server is asked, before each message, and before the receipt names them');
 		$this->assertSame(['alice', 'mail'], array_slice($this->asked[0], 0, 2));
-		$this->assertSame([false], $this->app->cachedClients, 'never the Horde cache');
+		$this->assertSame([false, false, false], $this->app->cachedClients, 'one client a call, never the Horde cache');
 	}
 
 	/** @return void a message already as asked counts as applied, says so and is not stored */
@@ -188,6 +191,7 @@ final class SetFlagsBatchTest extends TestCase {
 	/** @return void a message moved to another folder after the plan refuses the confirmed list before any change */
 	public function testAMessageInAnotherFolderRefusesTheConfirmedList(): void {
 		$call = $this->approved(['message_ids' => [1, 2, 3], 'seen' => true]);
+		$this->app->journal->exchangeArray([]);
 		$this->app->messages[2]['mailboxId'] = 2;
 		$this->assertStringContainsString(MailFlagBatchMessages::otherFolder(), $this->refusal($call));
 		$this->assertSame([], $this->app->imapCommands());
@@ -202,8 +206,9 @@ final class SetFlagsBatchTest extends TestCase {
 		}
 		$token = FakeMailMessageApp::syncToken('8');
 		$this->app->folders[1] = ['newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token] + $this->app->folders[1];
+		$this->app->uidValidity['INBOX'] = '8';
 		$this->assertReplanned(['message_ids' => [1, 2], 'seen' => true, 'plan_state' => $state]);
-		$this->assertSame([], $this->app->imapCommands());
+		$this->assertNothingStored();
 	}
 
 	/** @return iterable<string, array{string, string}> where the message is missing or another one, and the reason given */
@@ -263,21 +268,23 @@ final class SetFlagsBatchTest extends TestCase {
 	/** @return void a change stored but not read back is uncertain and stops the list */
 	public function testAChangeThatCannotBeReadBackIsUncertain(): void {
 		$fetches = 0;
-		$this->app->onFetch = static function () use (&$fetches): void {
-			if (++$fetches === 2) { throw new \RuntimeException('lost'); }
+		$this->app->onFetch = static function (int $uid, int $asked) use (&$fetches): void {
+			if ($asked === 1 && ++$fetches === 2) { throw new \RuntimeException('lost'); }
 		};
 		$receipt = $this->confirm(['message_ids' => [1, 2], 'seen' => true]);
 		$this->assertSame([1, 1], [$receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
 	}
 
-	/** @return void one flag held of two is no success: the receipt separates what is confirmed from what differs, and goes on */
+	/** @return void one flag held of two is no success: the receipt separates what is confirmed from what differs, and no further message starts */
 	public function testAFlagHeldOfTwoIsNotApplied(): void {
 		$this->app->onStore = static fn (int $uid, string $flag): bool => $uid !== 3 || $flag !== '+\\flagged';
-		$receipt = $this->confirm(['message_ids' => [3, 4], 'seen' => true, 'flagged' => true]);
-		$this->assertSame([1, 1, 0], [$receipt['batch']['applied'], $receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
+		$receipt = $this->confirm(['message_ids' => [1, 3, 4], 'seen' => true, 'flagged' => true]);
+		$this->assertSame([1, 1, 1], [$receipt['batch']['applied'], $receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
 		$this->assertSame(MailFlagBatchMessages::diverged(['seen' => true], ['flagged' => true]), $receipt['uncertain'][0]['reason']);
 		$this->assertSame('Confirmed on the mail server: marked read. Not as asked: this message is now not flagged there. Another mail app may have changed it.', $receipt['uncertain'][0]['reason']);
-		$this->assertSame([[1], true], [$receipt['changed'], $receipt['partial']]);
+		$this->assertSame([[0], true, 2], [$receipt['changed'], $receipt['partial'], $receipt['not_attempted'][0]['index']]);
+		$this->assertSame(MailFlagBatchMessages::stoppedUncertain(), $receipt['stopped']);
+		$this->assertSame([], $this->app->messages[4]['serverFlags']);
 	}
 
 	/** @return void a flag that was already so and another client undid meanwhile: the message is not counted as applied */
@@ -296,11 +303,12 @@ final class SetFlagsBatchTest extends TestCase {
 	/** @return void a folder the server opened only for reading gets no STORE, at the start or once it turns read-only midway */
 	public function testAReadOnlyFolderIsNeverStored(): void {
 		$call = $this->approved(['message_ids' => [1, 2, 3], 'seen' => true]);
+		$this->app->journal->exchangeArray([]);
 		$this->app->openMode = 1;
 		$this->assertSame(MailFlagBatchMessages::refusal(MailFlagMessages::readOnly()), $this->refusal($call));
 		$this->assertSame(['imap:status', 'imap:select', 'imap:status(selected)', 'imap:logout'], $this->app->imapCommands());
 		$this->app->openMode = 2;
-		$this->app->onFetch = function (int $uid): void { $this->app->openMode = $uid === 2 ? 1 : 2; };
+		$this->app->onFetch = function (int $uid, int $asked): void { $this->app->openMode = $asked === 1 && $uid === 2 ? 1 : 2; };
 		$receipt = $this->runs($call);
 		$this->assertSame([1, 0, 2], [$receipt['batch']['applied'], $receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
 		$this->assertSame(MailFlagMessages::readOnly(), $receipt['stopped']);
@@ -320,38 +328,145 @@ final class SetFlagsBatchTest extends TestCase {
 		$this->assertSame(2, $this->confirm(['message_ids' => [1, 2], 'seen' => true])['batch']['applied']);
 	}
 
-	/** @return void the plan said a message was already read; once Mail knows better, nothing is written and a new plan says so */
-	public function testAMessageThatChangedSinceThePlanNeedsANewOne(): void {
-		$this->app->withMessage(1, ['id' => 2, 'seen' => true]);
+	/** @return iterable<string, array{list<string>, list<string>, bool, bool}> flags of message 2 on the server at the plan and after it, and whether the first and the new plan change it */
+	public static function drifts(): iterable {
+		yield 'read by another client after the plan' => [[], ['\\seen'], true, false];
+		yield 'marked unread by another client after the plan' => [['\\seen'], [], false, true];
+	}
+
+	/**
+	 * The Mail cache never learns what the other client did: only the server knows, in both plans.
+	 *
+	 * @param list<string> $before flags at the plan @param list<string> $after flags at the confirmation
+	 * @param bool $planned whether the approved plan changes message 2 @param bool $replanned whether the new one does
+	 * @return void nothing is written, and the new plan shows the state of now and can be approved
+	 */
+	#[DataProvider('drifts')]
+	public function testAMessageChangedByAnotherClientNeedsANewPlan(array $before, array $after, bool $planned, bool $replanned): void {
+		$this->app->messages[2]['serverFlags'] = $before;
+		$list = ['message_ids' => [1, 2, 3], 'seen' => true];
+		$plan = $this->preview()->plan($list, 'alice');
+		$this->assertSame($planned, $plan['items'][1]['changes'] !== []);
+		$this->assertMatchesRegularExpression('/\A[0-9a-f]{64}\z/', $plan['plan_state']);
+		$this->app->messages[2]['serverFlags'] = $after;
+		$new = $this->assertReplanned($list + ['plan_state' => $plan['plan_state']]);
+		$this->assertSame($replanned, $new['items'][1]['changes'] !== []);
+		$this->assertNotSame($plan['plan_state'], $new['plan_state']);
+		$this->assertNothingStored();
+		$this->assertSame(3, $this->runs($list + ['plan_state' => $new['plan_state']])['batch']['applied']);
+	}
+
+	/** @return void what the Mail cache thinks of a message never enters the plan nor its approval */
+	public function testTheCacheIsNotTheState(): void {
+		$this->app->withMessage(1, ['id' => 2, 'seen' => true, 'serverFlags' => []]);
+		$call = $this->approved(['message_ids' => [1, 2], 'seen' => true]);
+		$this->app->messages[2]['seen'] = false;
+		$this->assertSame([0, 1], $this->runs($call)['changed']);
+	}
+
+	/** @return void a message changed after the check of the list and before its own turn fails alone when its change was not approved */
+	public function testAMessageChangedDuringTheListIsLeftAsItIs(): void {
+		$this->app->messages[2]['serverFlags'] = ['\\seen'];
 		$call = $this->approved(['message_ids' => [1, 2, 3], 'seen' => true]);
-		$this->assertMatchesRegularExpression('/\A[0-9a-f]{64}\z/', $call['plan_state']);
-		$this->app->withMessage(1, ['id' => 2, 'seen' => false]);
-		$this->assertReplanned($call);
-		unset($this->app->messages[1]);
-		$this->assertStringContainsString(MailMessages::messageNotFound(), $this->refusal($call), 'no new plan can show a message that is gone, and still nothing is written');
-		$this->app->withMessage(1, ['id' => 1])->withMessage(1, ['id' => 2, 'seen' => true]);
+		$this->app->onStore = function (int $uid): bool {
+			if ($uid === 1) { $this->app->messages[2]['serverFlags'] = []; }
+			return true;
+		};
+		$receipt = $this->runs($call);
+		$this->assertSame([2, 1], [$receipt['batch']['applied'], $receipt['batch']['failed']]);
+		$this->assertSame([1, MailFlagMessages::drifted()], [$receipt['failed'][0]['index'], $receipt['failed'][0]['reason']]);
+		$this->assertSame([], $this->app->messages[2]['serverFlags']);
+	}
+
+	/** @return void a state forged, cut or of a message that is gone since never lets a change through */
+	public function testAForgedStateNeedsANewPlan(): void {
+		$this->app->messages[2]['serverFlags'] = ['\\seen'];
+		$call = $this->approved(['message_ids' => [1, 2, 3], 'seen' => true]);
 		$forged = $call;
 		$forged['plan_state'][0] = '0';
 		$this->assertReplanned($forged);
 		$this->assertReplanned(['plan_state' => 'short'] + $call);
-		$this->assertSame([], $this->app->imapCommands());
+		$this->assertNotContains('imap:select', $this->app->imapCommands(), 'not even opened for writing');
 		unset($this->app->messages[1]);
+		$this->assertStringContainsString(MailMessages::messageNotFound(), $this->refusal($forged), 'no new plan can show a message that is gone');
+		$this->assertNothingStored();
 		$this->assertSame([2, 1], [$this->runs($call)['batch']['applied'], count($this->events)]);
+	}
+
+	/** @return iterable<string, array{\Closure(FakeMailMessageApp): void}> how the server does not answer a plan */
+	public static function silences(): iterable {
+		yield 'no selection' => [static function (FakeMailMessageApp $app): void { $app->selectFails = true; }];
+		yield 'connection lost, hidden by Horde' => [static function (FakeMailMessageApp $app): void { $app->onFetch = static fn (): bool => false; }];
+		yield 'no flags in the answer' => [static function (FakeMailMessageApp $app): void { $app->omittedItems = [\Horde_Imap_Client::FETCH_FLAGS]; }];
+	}
+
+	/** @param \Closure(FakeMailMessageApp): void $silence how @return void the plan says the state is unknown, and its approval only leads to a plan with the state */
+	#[DataProvider('silences')]
+	public function testAPlanWithoutTheServerSaysTheStateIsUnknown(\Closure $silence): void {
+		$list = ['message_ids' => [1, 2], 'seen' => true];
+		$silence($this->app);
+		$plan = $this->preview()->plan($list, 'alice');
+		$this->assertSame([[null], [null]], array_map(static fn (array $item): array => array_column($item['changes'], 'from'), $plan['items']));
+		$this->assertContains(MailFlagBatchMessages::stateUnknown(), $plan['notes']);
+		$this->assertStringContainsString(MailFlagBatchMessages::unknown() . ' → ', (string)(new MailFlagBatchPlanRenderer())->render($plan));
+		$call = $list + ['plan_state' => $plan['plan_state']];
+		$this->assertSame(MailFlagBatchMessages::refusal(MailFlagBatchMessages::serverFailed()), $this->refusal($call), 'still silent');
+		$this->app->selectFails = false;
+		$this->app->onFetch = null;
+		$this->app->omittedItems = [];
+		$known = $this->assertReplanned($call);
+		$this->assertNotContains(MailFlagBatchMessages::stateUnknown(), $known['notes']);
+		$this->assertNothingStored();
+		$this->assertSame(2, $this->runs($list + ['plan_state' => $known['plan_state']])['batch']['applied']);
+	}
+
+	/** @return void a message the server no longer has, or a folder it recreated, cannot be planned */
+	public function testAPlanNeedsEveryMessageOnTheServer(): void {
+		$this->app->messages[2]['onServer'] = false;
+		try {
+			$this->preview()->plan(['message_ids' => [1, 2], 'seen' => true], 'alice');
+			$this->fail('accepted');
+		} catch (ToolFailure $e) {
+			$this->assertSame(BatchMessages::refused('message_ids', 1, MailMessages::messageNotFound()), $e->getMessage());
+		}
+		$this->app->uidValidity['INBOX'] = '8';
+		$this->expectExceptionMessage(MailFlagBatchMessages::refusal(MailFlagBatchMessages::folderChanged()));
+		$this->preview()->plan(['message_ids' => [1], 'seen' => true], 'alice');
+	}
+
+	/** @return iterable<string, array{bool}> how Horde tells of a lost connection */
+	public static function cuts(): iterable {
+		yield 'by an exception' => [false];
+		yield 'by an empty answer without a selection' => [true];
+	}
+
+	/** @return void the session lost while a change is read back: that message is uncertain, not gone, and nothing connects again */
+	public function testAConnectionLostWhileReadingBackIsUncertain(): void {
+		$fetches = 0;
+		$this->app->onFetch = static function (int $uid, int $asked) use (&$fetches): bool {
+			return $asked > 1 || $uid !== 2 || ++$fetches < 2;
+		};
+		$receipt = $this->confirm(['message_ids' => [1, 2, 3], 'seen' => true]);
+		$this->assertSame([1, 1, 1], [$receipt['batch']['applied'], $receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
+		$this->assertNotContains('imap:reconnect', $this->app->imapCommands());
 	}
 
 	/**
 	 * A connection lost before the change of a message leaves that message not attempted, not uncertain: only its FETCH was sent, so nothing can
 	 * have been written for it, and calling it uncertain would send the person to check a message nobody touched.
 	 *
+	 * @param bool $swallowed whether Horde hides the failure: an empty answer instead of an exception
 	 * @return void
 	 */
-	public function testAConnectionCutBeforeAChangeStopsTheList(): void {
-		$this->app->onFetch = static fn (int $uid): bool => $uid !== 2 ? true : throw new \RuntimeException('lost');
+	#[DataProvider('cuts')]
+	public function testAConnectionCutBeforeAChangeStopsTheList(bool $swallowed): void {
+		$this->app->onFetch = static fn (int $uid, int $asked): bool => $asked > 1 || $uid !== 2 ? true : ($swallowed ? false : throw new \RuntimeException('lost'));
 		$receipt = $this->confirm(['message_ids' => [1, 2, 3], 'seen' => true]);
 		$this->assertSame([1, 0, 2], [$receipt['batch']['applied'], $receipt['batch']['uncertain'], $receipt['batch']['not_attempted']]);
 		$this->assertSame(MailFlagBatchMessages::serverFailed(), $receipt['stopped']);
 		$this->assertStringContainsString('not_attempted', MailFlagBatchMessages::GUIDE_NOTE);
 		$this->assertNotContains('imap:store:+\\seen', array_slice($this->app->imapCommands(), -2));
+		$this->assertNotContains('imap:reconnect', $this->app->imapCommands());
 	}
 
 	/** @return void a server or folder that refuses at the start changes nothing and lists nothing */
@@ -366,7 +481,7 @@ final class SetFlagsBatchTest extends TestCase {
 		$this->app->uidValidity['INBOX'] = '8';
 		$this->assertSame(MailFlagBatchMessages::refusal(MailFlagBatchMessages::folderChanged()), $this->refusal($call));
 		$this->assertSame([], $this->app->messages[1]['serverFlags']);
-		$this->assertSame(3, count(array_keys($this->app->imapCommands(), 'imap:logout', true)));
+		$this->assertSame(4, count(array_keys($this->app->imapCommands(), 'imap:logout', true)), 'the plan and the three confirmations');
 	}
 
 	/** @return void Mail resynchronizing the folder under another generation between two messages stops the list */
@@ -425,6 +540,7 @@ final class SetFlagsBatchTest extends TestCase {
 	/** @return void a policy that cannot be read never lets a message through, at the start or midway */
 	public function testAnUnreadablePolicyStopsTheList(): void {
 		$call = $this->approved(['message_ids' => [1, 2], 'seen' => true]);
+		$this->app->journal->exchangeArray([]);
 		$this->admits = new PolicyUnavailable('down');
 		$this->assertSame(MailFlagBatchMessages::refusal(MailFlagBatchMessages::policyUnavailable()), $this->refusal($call));
 		$this->assertSame([], $this->app->imapCommands());
@@ -542,13 +658,19 @@ final class SetFlagsBatchTest extends TestCase {
 		$this->assertSame([], MailFlagBatchPlanRenderer::receipt(['messageId' => 7, 'changed' => []]));
 	}
 
-	/** @param array<string, mixed> $call confirmed call @return void it answers a new plan and changes nothing */
-	private function assertReplanned(array $call): void {
+	/** @return void no STORE was sent */
+	private function assertNothingStored(): void {
+		$this->assertSame([], array_filter($this->app->imapCommands(), static fn (string $command): bool => str_starts_with($command, 'imap:store')));
+	}
+
+	/** @param array<string, mixed> $call confirmed call @return array<string, mixed> the new plan it answers with */
+	private function assertReplanned(array $call): array {
 		try {
 			$this->handler()->handle($call, 'alice');
 			$this->fail('accepted');
 		} catch (PlanChanged $changed) {
 			$this->assertSame(MailFlagBatchMessages::planChanged(), $changed->plan['warnings'][0]['message']);
+			return $changed->plan;
 		}
 	}
 

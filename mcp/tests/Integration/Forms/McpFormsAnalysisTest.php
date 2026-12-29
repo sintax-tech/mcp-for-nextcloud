@@ -106,6 +106,29 @@ final class McpFormsAnalysisTest extends IntegrationTestCase {
 			self::assertFalse($owner->tool($tool, $export)->ok());
 			self::assertSame($bytes, $folder->get($fileName)->getContent());
 
+			$spreadsheets = $folder->newFolder('spreadsheets');
+			foreach (['ods' => 'content.xml', 'xlsx' => 'xl/worksheets/sheet1.xml'] as $format => $entry) {
+				$request = $args + ['folder' => $folderPath . '/spreadsheets', 'format' => $format];
+				$sheetPlan = $owner->tool($tool, $request);
+				self::assertTrue($sheetPlan->ok(), $sheetPlan->describe());
+				$sheet = $owner->tool($tool, $request + ['confirm' => true, 'plan_state' => $sheetPlan->structured()['plan_state']]);
+				self::assertTrue($sheet->ok(), $sheet->describe());
+				self::assertTrue($sheet->json()['verified']);
+				$path = tempnam(sys_get_temp_dir(), 'fm48g-');
+				try {
+					file_put_contents($path, $spreadsheets->get("forms-$id.$format")->getContent());
+					$zip = new \ZipArchive();
+					self::assertTrue($zip->open($path) === true);
+					try {
+						self::assertNotFalse($zip->locateName($entry));
+					} finally {
+						$zip->close();
+					}
+				} finally {
+					unlink($path);
+				}
+			}
+
 			$tag = $manager->createTag("fm48g-hidden-$id", true, true)->getId();
 			Server::get(ISystemTagObjectMapper::class)->assignTags((string)$folder->getId(), 'files', [$tag]);
 			$visibility->setHiddenTagIds([...$oldTags, $tag]);

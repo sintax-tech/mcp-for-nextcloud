@@ -28,6 +28,7 @@ final class ImportContactHandler {
 	 * @param ContactBackup $backup mandatory copy of the contact an import replaces
 	 * @param ImportWrite $writes the native write
 	 * @param ContactCard $cards vCard parser
+	 * @param ImportLock $lock one import of a UID at a time
 	 */
 	public function __construct(
 		private ContactImport $imports,
@@ -35,6 +36,7 @@ final class ImportContactHandler {
 		private ContactBackup $backup,
 		private ImportWrite $writes,
 		private ContactCard $cards,
+		private ImportLock $lock,
 	) {
 	}
 
@@ -42,7 +44,7 @@ final class ImportContactHandler {
 	 * @param string $userId authenticated user UID
 	 * @param array<string, mixed> $arguments validated tool arguments and explicit confirmations
 	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} the plan without confirm, else the receipt
-	 * @throws ToolFailure when access, the card, the ETag, a shared address book or the backup refuses the import
+	 * @throws ToolFailure when access, the card, the ETag, a shared address book, the lock or the backup refuses the import
 	 * @throws ArgumentValidationException when plan_state, or the ETag of an update, is missing
 	 * @throws PlanChanged when the call does not repeat its plan; nothing was written
 	 * @throws Throwable when the native write fails without changing anything
@@ -56,15 +58,29 @@ final class ImportContactHandler {
 		if ($prepared['plan']['shared'] !== [] && ($arguments['confirm_shared'] ?? false) !== true) {
 			throw new ToolFailure(Translator::t('Confirm the change to the shared collection with confirm_shared=true.'));
 		}
+		return $this->lock->run($prepared['card']->uid, fn (): array => $this->store($userId, $arguments, $prepared));
+	}
+
+	/**
+	 * @param string $userId authenticated user UID
+	 * @param array<string, mixed> $arguments validated arguments of the confirmed call
+	 * @param array{book:\OCA\Mcp\Modules\Contacts\Locating\AddressBook, card:ImportedCard, row:array{uri:string, etag:string, data:string}|null, plan:array<string, mixed>} $prepared
+	 *     the approved import, found before the lock was held
+	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} the receipt
+	 * @throws ToolFailure when the backup fails, or the import is no longer the one approved
+	 * @throws Throwable when the native write fails without changing anything
+	 */
+	private function store(string $userId, array $arguments, array $prepared): array {
 		$backupPath = null;
 		if ($prepared['row'] !== null) {
 			$before = $prepared['plan']['before'];
 			$backupPath = $this->backup->save($userId, $prepared['book']->name, $before['name'] ?: $before['uid'], $prepared['row']['data']);
-			// The backup takes time: the address book and the contact must still be the ones the plan showed.
-			$prepared = $this->imports->prepare($userId, $arguments);
-			if (!PlanState::matches($prepared['plan'][PlanState::ARGUMENT], $arguments)) {
-				throw new ToolFailure(CommonMessages::conflict());
-			}
+		}
+		// Another import may have ended before the lock was held, and the backup takes time: the address book, the contact and
+		// the free UID must still be the ones the plan showed.
+		$prepared = $this->imports->prepare($userId, $arguments);
+		if (!PlanState::matches($prepared['plan'][PlanState::ARGUMENT], $arguments)) {
+			throw new ToolFailure(CommonMessages::conflict());
 		}
 		// The server decides between creating and updating by the URI alone. A new random one can never fall on a contact that
 		// appeared after the plan, which the create grant does not cover and no backup was made of.

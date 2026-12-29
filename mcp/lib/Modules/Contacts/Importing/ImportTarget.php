@@ -59,24 +59,27 @@ final class ImportTarget {
 	}
 
 	/**
-	 * Refuses a new contact whose UID another address book of the user already has: two contacts would claim one identity.
+	 * Refuses a new contact whose UID, sent or generated, an address book of the user already has: two contacts would claim one identity.
 	 *
 	 * @param list<AddressBook> $books address books the user can read; the accounts catalog is not one of them
-	 * @param AddressBook $target destination address book, already searched by {@see self::find()}
+	 * @param AddressBook $target destination address book, already searched by {@see self::find()} unless the UID was generated
 	 * @param ImportedCard $card card to import
+	 * @param bool $named whether the user may know which address book has the UID
 	 * @return void
-	 * @throws ToolFailure when one of them has the UID; it names the address book and nothing of the contact
+	 * @throws ToolFailure when one of them has the UID; it says nothing of the contact, and names the address book only when allowed
 	 */
-	public function refuseElsewhere(array $books, AddressBook $target, ImportedCard $card): void {
+	public function refuseElsewhere(array $books, AddressBook $target, ImportedCard $card, bool $named): void {
 		foreach ($books as $book) {
-			if ($book->id === $target->id) {
+			if ($book->id === $target->id && !$card->generated) {
 				continue;
 			}
 			foreach ($this->store->withUid($book->id, $card->uid) as $data) {
 				// A card nobody can read was still listed under this UID, so it counts.
 				if (in_array($this->uid($data), [$card->uid, null], true)) {
-					throw VCardText::refused(Translator::t('the address book “%1$s” already has a contact with the UID “%2$s”. Import it there, or move that contact first',
-						[VisibleText::markControls($book->name), VisibleText::markControls($card->uid)]));
+					throw VCardText::refused($named
+						? Translator::t('the address book “%1$s” already has a contact with the UID “%2$s”. Import it there, or move that contact first',
+							[VisibleText::markControls($book->name), VisibleText::markControls($card->uid)])
+						: Translator::t('its UID is already in use. Use another UID'));
 				}
 			}
 		}

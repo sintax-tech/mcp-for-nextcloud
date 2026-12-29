@@ -1345,6 +1345,7 @@
 		{"path":"lib/Modules/Contacts/Importing/ImportApproval.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportApproval","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Importing/ImportContactHandler.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportContactHandler","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Importing/ImportContactPreview.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportContactPreview","target":"stays","owner":"Modules\\Contacts","ticket":null},
+		{"path":"lib/Modules/Contacts/Importing/ImportLock.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportLock","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Importing/ImportOutcome.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportOutcome","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Importing/ImportTarget.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportTarget","target":"stays","owner":"Modules\\Contacts","ticket":null},
 		{"path":"lib/Modules/Contacts/Importing/ImportWrite.php","fqcn":"OCA\\Mcp\\Modules\\Contacts\\Importing\\ImportWrite","target":"stays","owner":"Modules\\Contacts","ticket":null},

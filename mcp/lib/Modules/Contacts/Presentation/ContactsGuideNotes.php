@@ -54,7 +54,9 @@ final class ContactsGuideNotes {
 				. 'its etag. ' . ucfirst(ContactBackupText::destination()) . 'the update is written. A receipt with outcome stored_differs or '
 				. 'uncertain asks to check the contact; do not repeat the import. '
 				. 'A new contact is refused when another address book you can read, shared ones included, already has its UID; the answer names '
-				. 'that address book. The accounts catalog is not searched. Photos, logos, '
+				. 'that address book, or only says that the UID is in use when you may not read contacts. Imports of the same UID run one at a '
+				. 'time, which needs native Nextcloud file locking; another CardDAV client is not part of that and can still store the UID at '
+				. 'that very moment. The accounts catalog is not searched. Photos, logos, '
 				. 'sounds and keys must be embedded. Nextcloud checks the etag before it writes, not in the same step, so an edit another '
 				. 'client saves at that very moment can still be replaced and is not in the backup.',
 			'Format phone number returns one number in E.164 (+ and country code, digits only) and stores nothing: write the result with Edit '

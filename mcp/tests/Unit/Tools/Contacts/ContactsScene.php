@@ -23,6 +23,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -82,6 +83,8 @@ final class ContactsScene {
 	public int $limit = InlineTransferLimit::DEFAULT_BYTES;
 	/** Grants an import checks, or null to allow it. */
 	public ?GrantPolicy $grants = null;
+	/** Locking of the server, or null for one that works. */
+	public ?ILockingProvider $locks = null;
 
 	/** @param TestCase $test test that builds the mocks */
 	public function __construct(private TestCase $test) {
@@ -109,7 +112,7 @@ final class ContactsScene {
 		$secret->app['mcp'][InlineTransferLimit::KEY] = (string)$this->limit;
 		return ContactsTestModule::build(new ContactAccess($this->contacts), $this->contacts, $this->contacts, new ContactCard(),
 			new AddressBookShareNotice($users), $this->backup(),
-			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null, $this->grants, new InlineTransferLimit($secret->mock($this->test)));
+			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null, $this->grants, new InlineTransferLimit($secret->mock($this->test)), $this->locks);
 	}
 
 	/**

@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Contacts;
 
 use OCA\DAV\CardDAV\CardDavBackend;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Contacts\Importing\ImportLock;
 use OCA\Mcp\Modules\Contacts\Integration\DavContactStore;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
@@ -22,6 +23,7 @@ use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 use Sabre\VObject\Reader;
@@ -204,6 +206,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			foreach (array_keys($cards) as $uid) {
 				$backend->deleteCard($source, $uid . '.vcf');
 			}
+			$this->assertTheNativeLockStopsAnImport($client, $targetPath, (string)array_key_first($cards), reset($cards), $snapshot);
 			foreach ($exported[0] as $card) {
 				$receipt = $flow->confirm('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $card], 'contacts', 'create', $snapshot)->json();
 				self::assertSame(['create', 'imported'], [$receipt['import'], $receipt['outcome']]);
@@ -289,6 +292,40 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertStringContainsString($uid, $reply->text());
 				self::assertStringNotContainsString('CT-84', $reply->text(), 'nothing of the other contact is shown');
 			}
+		}
+		$grants->setGrant($this->uid, 'contacts', 'read', false);
+		$reply = $client->tool('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => reset($cards)]);
+		OAuthRefusal::toolText($reply, 'its UID is already in use');
+		self::assertStringNotContainsString(basename($sourcePath), $reply->text(), 'without the read grant the address book is not named');
+		$grants->setGrant($this->uid, 'contacts', 'read', true);
+		self::assertSame($before, $snapshot());
+		$grants->setGrant($this->uid, 'contacts', 'create', false);
+	}
+
+	/**
+	 * Holds the native lock of the UID in this process, as another import would, while the server receives the confirmed call.
+	 *
+	 * @param McpClient $client authorized client
+	 * @param string $targetPath destination address book
+	 * @param string $uid UID of the card
+	 * @param string $card card no address book has
+	 * @param \Closure(): array $snapshot native state that must not change
+	 * @return void
+	 */
+	private function assertTheNativeLockStopsAnImport(McpClient $client, string $targetPath, string $uid, string $card, \Closure $snapshot): void {
+		$grants = Server::get(GrantPolicy::class);
+		$grants->setGrant($this->uid, 'contacts', 'create', true);
+		$before = $snapshot();
+		$call = ['addressbook' => $targetPath, 'vcard' => $card];
+		$plan = $client->tool('contacts_import_contact', $call);
+		self::assertTrue($plan->ok(), $plan->describe());
+		$state = json_decode($plan->text(), true, 512, JSON_THROW_ON_ERROR)['plan_state'];
+		$locks = Server::get(ILockingProvider::class);
+		$locks->acquireLock(ImportLock::key($uid), ILockingProvider::LOCK_EXCLUSIVE);
+		try {
+			OAuthRefusal::toolText($client->tool('contacts_import_contact', $call + ['confirm' => true, 'plan_state' => $state]), 'in progress');
+		} finally {
+			$locks->releaseLock(ImportLock::key($uid), ILockingProvider::LOCK_EXCLUSIVE);
 		}
 		self::assertSame($before, $snapshot());
 		$grants->setGrant($this->uid, 'contacts', 'create', false);

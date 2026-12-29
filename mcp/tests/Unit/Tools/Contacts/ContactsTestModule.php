@@ -33,6 +33,7 @@ use OCA\Mcp\Modules\Contacts\Importing\ContactImport;
 use OCA\Mcp\Modules\Contacts\Importing\ImportApproval;
 use OCA\Mcp\Modules\Contacts\Importing\ImportContactHandler;
 use OCA\Mcp\Modules\Contacts\Importing\ImportContactPreview;
+use OCA\Mcp\Modules\Contacts\Importing\ImportLock;
 use OCA\Mcp\Modules\Contacts\Importing\ImportTarget;
 use OCA\Mcp\Modules\Contacts\Importing\ImportWrite;
 use OCA\Mcp\Modules\Contacts\Planning\ContactChange;
@@ -51,10 +52,12 @@ use OCA\Mcp\Modules\Contacts\Tools\ReadContact;
 use OCA\Mcp\Modules\Contacts\Tools\SearchContacts;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
 use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
+use OCA\Mcp\Tests\Unit\InMemoryLocks;
 use OCP\Contacts\IManager;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -73,6 +76,7 @@ final class ContactsTestModule {
 	 * @param PlanState|null $states HMAC of a creation or import plan; tests that create or import pass it
 	 * @param GrantPolicy|null $grants grants an import checks, or null to allow it
 	 * @param InlineTransferLimit|null $limit size limit of an export; tests that export pass it
+	 * @param ILockingProvider|null $locks locking of the server, or null for one that works
 	 * @return ContactsModule the module of one request
 	 */
 	public static function build(
@@ -86,6 +90,7 @@ final class ContactsTestModule {
 		?PlanState $states = null,
 		?GrantPolicy $grants = null,
 		?InlineTransferLimit $limit = null,
+		?ILockingProvider $locks = null,
 	): ContactsModule {
 		$moves = new ContactMove($access, $store, $cards, $notice, $backup);
 		$changes = new ContactChange($access, $cards, $notice, $backup);
@@ -95,7 +100,7 @@ final class ContactsTestModule {
 			$approval = new ImportApproval($states);
 			$imports = new ContactImport($access, $grants ?? self::allowing(), new CardReader($cards), new ImportTarget($store, $cards), $approval, $cards, $notice, $backup);
 			$import = [ImportContact::class => new ImportContact(
-				new ImportContactHandler($imports, $approval, $backup, new ImportWrite($store, $dav, new CopiedCard()), $cards), new ImportContactPreview($imports))];
+				new ImportContactHandler($imports, $approval, $backup, new ImportWrite($store, $dav, new CopiedCard()), $cards, new ImportLock($locks ?? new InMemoryLocks())), new ImportContactPreview($imports))];
 		}
 		$export = $limit === null ? [] : [ExportAddressBook::class => new ExportAddressBook(new ExportAddressBookHandler($access, $store, $limit))];
 		return new ContactsModule(self::container($import + $export + [

@@ -67,8 +67,9 @@ final class ContactImport {
 		if (isset($arguments['etag']) && trim($arguments['etag'], '"') !== trim($row['etag'] ?? '', '"')) {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
-		if ($row === null && !$card->generated) {
-			$this->targets->refuseElsewhere($this->access->visible($userId), $book, $card);
+		if ($row === null) {
+			// Without the read grant, the answer must not tell which address books there are or what they hold.
+			$this->targets->refuseElsewhere($this->access->visible($userId), $book, $card, $this->grants->granted($userId, 'contacts', 'read'));
 		}
 		$plan = [
 			'requiresConfirmation' => true,

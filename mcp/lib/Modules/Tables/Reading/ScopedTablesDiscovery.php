@@ -18,4 +18,8 @@ final class ScopedTablesDiscovery extends TablesDiscovery {
 		$this->scope->restricted($userId);
 		return $this->scope->filter($userId, $this->inner->tables($userId), static fn (array $entry): int => $entry['table']->getId());
 	}
+	/** @param int $tableId Table. @param string $userId Actor. @return bool Whether an admitted table is readable whole. */
+	public function readsRows(int $tableId, string $userId): bool {
+		return $this->scope->allows($userId, $tableId) && $this->inner->readsRows($tableId, $userId);
+	}
 }

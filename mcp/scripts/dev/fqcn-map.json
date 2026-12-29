@@ -2581,6 +2581,7 @@
 		{"path":"lib/Modules/Tables/Deletion/ViewDeletionPlan.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Deletion\\ViewDeletionPlan","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/DeletionApiShape.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\DeletionApiShape","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/RowRemover.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\RowRemover","target":"stays","owner":"Modules\\Tables","ticket":null},
+		{"path":"lib/Modules/Tables/Integration/ViewDefinition.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\ViewDefinition","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/ViewDependents.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\ViewDependents","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/ViewRemover.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\ViewRemover","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Presentation/CellPlanText.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Presentation\\CellPlanText","target":"stays","owner":"Modules\\Tables","ticket":null},

@@ -17,7 +17,7 @@ trait FakeTablesDeletions {
 	/** @var array<string, list<array<string, mixed>>> shares by "type:id" */
 	private array $shares = [];
 
-	/** @var array<int, array{name:string, users:list<string>, views:list<int>}> applications by id */
+	/** @var array<int, array{name:string, users:list<string>, views:list<int>, tables:list<int>}> applications by id */
 	private array $applications = [];
 
 	/** @var string 'ok', 'refuse' (fails with nothing done), 'half' (a view keeps existing without its shares) or 'failAfter' */
@@ -25,6 +25,9 @@ trait FakeTablesDeletions {
 
 	/** @var bool nothing can be read back once a deletion ran */
 	public bool $blindAfterDeletion = false;
+
+	/** @var string|null 'shares' or 'applications' when Tables cannot say who has something */
+	public ?string $unknownAudience = null;
 
 	/** @var bool a read of the row with every column of its table fails */
 	public bool $wholeRowFails = false;
@@ -39,9 +42,9 @@ trait FakeTablesDeletions {
 		return $receiverType === 'user' ? $this->grant($receiver, $type, $id, ...$permissions) : $this;
 	}
 
-	/** @param int $id application @param string $name its name @param list<string> $users who opens it @param list<int> $views views it shows @return self this app */
-	public function withApplication(int $id, string $name, array $users, array $views): self {
-		$this->applications[$id] = ['name' => $name, 'users' => $users, 'views' => $views];
+	/** @param int $id application @param string $name its name @param list<string> $users who opens it @param list<int> $views views it shows @param list<int> $tables tables it shows @return self this app */
+	public function withApplication(int $id, string $name, array $users, array $views, array $tables = []): self {
+		$this->applications[$id] = ['name' => $name, 'users' => $users, 'views' => $views, 'tables' => $tables];
 		return $this;
 	}
 
@@ -87,10 +90,14 @@ trait FakeTablesDeletions {
 				'findAllByTable' => fn (int $id): array => $this->native('OCA\\Tables\\Db\\ColumnMapper', '')->findAllByTable($id),
 				'findAllByView' => fn (int $id): array => $this->native('OCA\\Tables\\Db\\ColumnMapper', '')->findAll($this->views[$id]['columns']),
 			],
-			'OCA\\Tables\\Service\\ShareService' => ['findAll' => fn (string $type, int $id): array => array_map(
+			'OCA\\Tables\\Service\\ShareService' => ['findAll' => fn (string $type, int $id): array => $this->unknownAudience === 'shares' && $type === 'table' ? throw new \RuntimeException('shares unreadable') : array_map(
 				fn (array $share): TablesDouble => new TablesDouble('Share', ['jsonSerialize' => static fn (): array => $share], $this->journal), $this->shares[$type . ':' . $id] ?? [])],
 			'OCA\\Tables\\Service\\ContextService' => ['findAll' => fn (?string $uid): array => array_values(array_map($this->application(...),
 				array_keys(array_filter($this->applications, static fn (array $a): bool => in_array($uid, $a['users'], true)))))],
+			'OCA\\Tables\\Db\\ContextMapper' => ['findAll' => fn (?string $uid = null): array => match (true) {
+				$this->unknownAudience === 'applications' => throw new \RuntimeException('applications unreadable'),
+				$uid === null => array_map($this->application(...), array_keys($this->applications)),
+			}],
 			default => null,
 		};
 		return $methods === null ? null : new TablesDouble(substr($class, strrpos($class, '\\') + 1), $methods, $this->journal);
@@ -100,14 +107,15 @@ trait FakeTablesDeletions {
 	private function application(int $id): TablesDouble {
 		$application = $this->applications[$id];
 		return new TablesDouble('Context', ['getId' => static fn (): int => $id, 'getName' => static fn (): string => $application['name'],
-			'getNodes' => static fn (): array => array_map(static fn (int $view): array => ['node_type' => 1, 'node_id' => $view], $application['views'])], $this->journal);
+			'getNodes' => static fn (): array => [...array_map(static fn (int $view): array => ['node_type' => 1, 'node_id' => $view], $application['views']),
+				...array_map(static fn (int $table): array => ['node_type' => 0, 'node_id' => $table], $application['tables'])]], $this->journal);
 	}
 
 	/** @return array<string, \Closure> the permissions the deletion, the lists and the total ask */
 	private function deletionPermissions(): array {
 		$owns = fn (int $tableId, ?string $uid, string $permission): bool => $this->allows((string)$uid, 'table', $tableId, $permission);
 		return [
-			'canReadColumnsByTableId' => static fn (int $id, ?string $uid = null): bool => $owns($id, $uid, 'read'),
+			'canReadColumnsByTableId' => static fn (int $id, ?string $uid = null): bool => $owns($id, $uid, 'read') || $owns($id, $uid, 'create'),
 			'canManageTable' => static fn (object $table, ?string $uid = null): bool => $owns((int)$table->getId(), $uid, 'manage'),
 			'canManageTableById' => static fn (int $id, ?string $uid = null): bool => $owns($id, $uid, 'manage'),
 			'canAccessView' => fn (object $view, ?string $uid = null): bool => $this->allows((string)$uid, 'view', (int)$view->getId(), 'read'),

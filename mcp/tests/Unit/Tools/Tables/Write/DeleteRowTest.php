@@ -119,6 +119,72 @@ final class DeleteRowTest extends TestCase {
 		}
 	}
 
+	/** @return void an application that shows the own table or one of its views asks too, whoever made it, without naming it */
+	public function testAnApplicationWithTheTableNeedsTheSharedConfirmation(): void {
+		foreach ([[[41], []], [[], [1]]] as [$views, $tables]) {
+			$this->setUp();
+			$this->app->withApplication(9, 'Private', ['bob'], $views, $tables);
+			$rig = DeletionRig::of($this, $this->app);
+			$plan = $rig->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+			$this->assertTrue($plan['shared'] ?? false);
+			$this->assertStringNotContainsString('Private', (string)json_encode($plan));
+			$answer = self::json($rig->row->handle(['table_id' => 1, 'row_id' => 5, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+			$this->assertSame('shared', $answer['scope']);
+			$this->assertSame([], $this->app->callsOf('RowService', 'delete'));
+		}
+		$this->setUp();
+		// Node 1 as a view and node 41 as a table are other objects.
+		$this->app->withApplication(9, 'Other', ['bob'], [1], [41]);
+		$this->assertArrayNotHasKey('shared', DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice'));
+	}
+
+	/** @return void shares or applications that cannot be read never refuse the row: the plan asks the shared confirmation and says why */
+	public function testAnUnknownAudienceCountsAsShared(): void {
+		foreach (['shares', 'applications'] as $unknown) {
+			$this->setUp();
+			$this->app->unknownAudience = $unknown;
+			$rig = DeletionRig::of($this, $this->app);
+			$plan = $rig->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+			$this->assertTrue($plan['shared']);
+			$this->assertContains(DeletionMessages::audienceIncomplete(), $plan['notes']);
+			$confirmed = ['table_id' => 1, 'row_id' => 5, 'confirm' => true, 'plan_state' => $plan['plan_state']];
+			$this->assertSame('shared', self::json($rig->row->handle($confirmed, 'alice'))['scope']);
+			$this->assertSame('deleted', self::json($rig->row->handle($confirmed + ['confirm_shared' => true], 'alice'))['status']);
+		}
+	}
+
+	/** @return void a sibling view that relates to a table outside the scope neither blocks the row nor is described, and its share still counts */
+	public function testASiblingViewOutsideTheScopeDoesNotBlockTheRow(): void {
+		$this->app->withTable(2, 'alice')->withColumn(['id' => 71, 'tableId' => 2, 'title' => 'Label'])
+			->withColumn(['id' => 25, 'tableId' => 1, 'title' => 'Outside', 'type' => 'relation', 'subtype' => '', 'customSettings' => ['relationType' => 'table', 'targetId' => 2, 'labelColumn' => 71]])
+			->withView(49, 1, [11, 25], [], '[[{"columnId":25,"operator":"is-equal","value":"1"}]]');
+		foreach ([false, true] as $shared) {
+			if ($shared) {
+				$this->app->sharing('view', 49, 'user', 'bob', 'read');
+			}
+			$rig = DeletionRig::of($this, $this->app, 'alice', ['1']);
+			$plan = $rig->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+			$this->assertSame($shared, $plan['shared'] ?? false);
+			$this->assertNotContains(DeletionMessages::audienceIncomplete(), $plan['notes']);
+			$this->assertStringNotContainsString('View 49', (string)json_encode($plan));
+		}
+		$this->expectException(TableScopeRefusal::class);
+		$rig->viewPreview->preview(['view_id' => 49], 'alice');
+	}
+
+	/** @return void permission to create on a table opens its columns, not its rows: the views the account reads are still asked */
+	public function testPermissionToCreateDoesNotHideTheReadableViews(): void {
+		$this->app->withTable(3, 'bob')->withColumn($this->relation(51, 3))->withRow(3, 9, [51 => 5])
+			->withView(43, 3, [51])->grant('alice', 'view', 43, 'read');
+		$used = fn (): array => array_map(static fn (array $use): array => [$use['type'], $use['id'], $use['rows']],
+			DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice')['usedBy']);
+		$this->assertSame([['view', 43, 1]], $used());
+		$this->app->grant('alice', 'table', 3, 'create');
+		$this->assertSame([['view', 43, 1]], $used(), 'create does not replace the view');
+		$this->app->grant('alice', 'table', 3, 'read');
+		$this->assertSame([['table', 3, 1]], $used(), 'the whole table does');
+	}
+
 	/** @return void a column the view hides, changed in the same second as the last edit, still voids the plan and is never shown */
 	public function testAHiddenColumnChangedInTheSameSecondDeletesNothing(): void {
 		$this->app->grant('erin', 'view', 41, 'delete')->withRow(1, 5, [11 => 'Alpha', 12 => 10.0, 14 => 'ok', 23 => 'hidden-before']);

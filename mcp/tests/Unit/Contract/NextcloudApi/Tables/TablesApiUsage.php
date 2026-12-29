@@ -142,7 +142,7 @@ final class TablesApiUsage {
 			'fallback' => 'OCA\\Tables\\Db\\Row2Mapper::findAll',
 			'by' => \OCA\Mcp\Modules\Tables\Reading\RowReader::class,
 			'elsewhere' => [
-				'Modules/Tables/Deletion/ViewDeletionPlan.php' => 'OCA\\Tables\\Db\\View::getSort',
+				'Modules/Tables/Integration/ViewDefinition.php' => 'OCA\\Tables\\Db\\View::getSort',
 				'Modules/Tables/Writing/RelationWriteGate.php' => 'OCA\\Tables\\Db\\View::getSort',
 				'Modules/Tables/Writing/RowWriteState.php' => 'OCA\\Tables\\Db\\View::getSort',
 				'Modules/Tables/Writing/ViewDefaultsGate.php' => 'OCA\\Tables\\Db\\View::getSort',

@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Tables\Write;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient};
@@ -218,6 +220,99 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 		$this->assertTrue($this->client(WriteCellScene::VIEWER)->tool('tables_list_rows', ['view_id' => $view])->isError());
 	}
 
+	/** @return void a view with no share of its own asks the shared confirmation when somebody manages its table */
+	public function testAViewOfASharedTableAsksTheSharedConfirmation(): void {
+		$view = $this->view([]);
+		$this->assertArrayNotHasKey('shared', $this->plan('tables_delete_view', ['view_id' => $view]), 'nobody else has it yet');
+		$this->share('table', $this->table, WriteCellScene::SHARED, ['permissionManage' => true]);
+		$this->assertTrue($this->client(WriteCellScene::SHARED)->tool('tables_list_rows', ['view_id' => $view])->ok(), 'the manager of the table opens the view');
+		$plan = $this->plan('tables_delete_view', ['view_id' => $view]);
+		$this->assertSame([[], true], [$plan['sharesRemoved'], $plan['shared'] ?? false], json_encode($plan));
+		$this->assertSame('shared', $this->confirmed('tables_delete_view', ['view_id' => $view], $plan)['scope']);
+		$this->assertSame([$view], array_column($this->api('GET', "/tables/$this->table/views"), 'id'));
+		$this->assertSame('deleted', $this->confirmed('tables_delete_view', ['view_id' => $view, 'confirm_shared' => true], $plan)['status']);
+		$this->observe('view without a share in a shared table: asked, then deleted');
+	}
+
+	/** @return void who opens the view only through an application counts, for the view and for a row; an application the owner cannot see counts without being named */
+	public function testAccessThroughAnApplicationAsksTheSharedConfirmation(): void {
+		$view = $this->view([]);
+		$row = ['table_id' => $this->table, 'row_id' => $this->rows[0]];
+		$this->assertArrayNotHasKey('shared', $this->plan('tables_delete_row', $row), 'nobody else has it yet');
+		$context = $this->context($view);
+		try {
+			$this->api('POST', '/shares', ['nodeId' => $context, 'nodeType' => 'context', 'receiver' => WriteCellScene::VIEWER, 'receiverType' => 'user']);
+			$this->assertTrue($this->client(WriteCellScene::VIEWER)->tool('tables_list_rows', ['view_id' => $view])->ok(), 'the application gives access');
+			$plan = $this->plan('tables_delete_view', ['view_id' => $view]);
+			$this->assertSame([[], [$context], true], [$plan['sharesRemoved'], array_column($plan['applications'], 'id'), $plan['shared'] ?? false], json_encode($plan));
+			$this->assertSame('shared', $this->confirmed('tables_delete_view', ['view_id' => $view], $plan)['scope']);
+			$plan = $this->plan('tables_delete_row', $row);
+			$this->assertTrue($plan['shared'] ?? false, json_encode($plan));
+			$this->assertSame('shared', $this->confirmed('tables_delete_row', $row, $plan)['scope']);
+			$this->assertSame($this->rows, $this->stored());
+			$this->assertSame('deleted', $this->confirmed('tables_delete_row', $row + ['confirm_shared' => true], $plan)['status']);
+		} finally {
+			$this->ocs('DELETE', "/contexts/$context");
+		}
+		$row['row_id'] = $this->rows[1];
+		$this->assertArrayNotHasKey('shared', $this->plan('tables_delete_row', $row), 'the application is gone');
+		// Another account that manages the table puts the view in its own application, then loses the share.
+		$share = $this->share('table', $this->table, WriteCellScene::SHARED, ['permissionManage' => true]);
+		$foreign = $this->context($view, WriteCellScene::SHARED);
+		try {
+			$this->api('DELETE', "/shares/$share");
+			$plan = $this->plan('tables_delete_view', ['view_id' => $view]);
+			$this->assertSame([[], true], [$plan['applications'], $plan['shared'] ?? false], json_encode($plan));
+			$this->assertSame('shared', $this->confirmed('tables_delete_view', ['view_id' => $view], $plan)['scope']);
+			$this->assertTrue($this->plan('tables_delete_row', $row)['shared'] ?? false);
+		} finally {
+			$this->ocs('DELETE', "/contexts/$foreign", [], WriteCellScene::SHARED);
+		}
+		$this->observe('access through an own and through a foreign application: asked for the view and for the row');
+	}
+
+	/** @return void an account limited to the table deletes its row although a sibling view relates to a table outside the limit */
+	public function testASiblingViewOutsideTheScopeDoesNotBlockTheRow(): void {
+		$other = (int)$this->api('POST', '/tables', ['title' => 'TB-49b outside', 'emoji' => null])['id'];
+		$this->created[] = "/tables/$other";
+		$label = (int)$this->api('POST', "/tables/$other/columns", ['title' => 'Label', 'type' => 'text', 'subtype' => 'line', 'mandatory' => false, 'description' => ''])['id'];
+		$relation = (int)$this->api('POST', "/tables/$this->table/columns", ['title' => 'Outside', 'type' => 'relation', 'subtype' => '', 'mandatory' => false, 'description' => '',
+			'customSettings' => ['relationType' => 'table', 'targetId' => $other, 'labelColumn' => $label]])['id'];
+		$sibling = $this->view([], ['title', $relation]);
+		$scoped = $this->view([], ['title']);
+		$scope = static fn (?array $tables) => Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', WriteCellScene::OWNER, 'tables', $tables);
+		$scope([(string)$this->table]);
+		try {
+			$this->assertTrue($this->client()->tool('tables_delete_view', ['view_id' => $sibling])->isError(), 'the sibling itself stays closed');
+			$arguments = ['view_id' => $scoped, 'row_id' => $this->rows[0]];
+			$plan = $this->plan('tables_delete_row', $arguments);
+			$this->assertArrayNotHasKey('shared', $plan, json_encode($plan));
+			$this->assertSame('deleted', $this->confirmed('tables_delete_row', $arguments, $plan)['status']);
+		} finally {
+			$scope(null);
+		}
+		$this->observe('sibling view outside the scope: the row of the table in scope was deleted');
+	}
+
+	/** @return void permission to create on the parent table does not hide the view the account reads the relation through */
+	public function testPermissionToCreateKeepsTheReadableView(): void {
+		$other = (int)$this->api('POST', '/tables', ['title' => 'TB-49b visits', 'emoji' => null])['id'];
+		$this->created[] = "/tables/$other";
+		$client = (int)$this->api('POST', "/tables/$other/columns", ['title' => 'Client', 'type' => 'relation', 'subtype' => '', 'mandatory' => false, 'description' => '',
+			'customSettings' => ['relationType' => 'table', 'targetId' => $this->table, 'labelColumn' => $this->columns['title']]])['id'];
+		$this->row($other, [$client => $this->rows[0]]);
+		$view = $this->view([], [$client], $other);
+		$this->share('view', $view, WriteCellScene::EDITOR);
+		$this->share('table', $this->table, WriteCellScene::EDITOR, ['permissionDelete' => true]);
+		$used = fn (): array => array_map(static fn (array $use): array => [$use['type'], $use['id'], $use['rows']],
+			$this->plan('tables_delete_row', ['table_id' => $this->table, 'row_id' => $this->rows[0]], WriteCellScene::EDITOR)['usedBy']);
+		$this->assertSame([['view', $view, 1]], $used());
+		$this->share('table', $other, WriteCellScene::EDITOR, ['permissionRead' => false, 'permissionCreate' => true]);
+		$this->assertTrue($this->client(WriteCellScene::EDITOR)->tool('tables_list_rows', ['table_id' => $other])->isError(), 'create does not read the rows');
+		$this->assertSame([['view', $view, 1]], $used());
+		$this->observe('permission to create on the table: the readable view is still in the plan');
+	}
+
 	/** @return void the total is the one Tables shows for the table and for the view, whatever the call filters; without asking there is none */
 	public function testTheTotalIsTheOneTablesShows(): void {
 		$view = $this->view([['columnId' => $this->columns['amount'], 'operator' => 'is-greater-than', 'value' => '10']]);
@@ -272,9 +367,9 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 			'permissionRead' => true, 'permissionCreate' => false, 'permissionUpdate' => false])['id'];
 	}
 
-	/** @param int $view view it shows @return int a new application of the owner */
-	private function context(int $view): int {
-		return (int)$this->ocs('POST', '/contexts', ['name' => 'TB-49b portal', 'iconName' => 'equalizer', 'description' => '', 'nodes' => [['id' => $view, 'type' => 1, 'permissions' => 1, 'order' => 0]]])['id'];
+	/** @param int $view view it shows @param string $uid who makes it @return int a new application */
+	private function context(int $view, string $uid = WriteCellScene::OWNER): int {
+		return (int)$this->ocs('POST', '/contexts', ['name' => 'TB-49b portal', 'iconName' => 'equalizer', 'description' => '', 'nodes' => [['id' => $view, 'type' => 1, 'permissions' => 1, 'order' => 0]]], $uid)['id'];
 	}
 
 	/** @param int $row row @param string|null $set time to put back, null to only read it @return string when Tables says it was last edited */
@@ -303,14 +398,14 @@ final class McpTablesDeleteTest extends IntegrationTestCase {
 		return $this->request($method, '/index.php/apps/tables/api/1' . $path, $body);
 	}
 
-	/** @param string $method HTTP method @param string $path path below the OCS API @param array<string, mixed> $body JSON body @return array<string, mixed> the answer of Tables to the owner */
-	private function ocs(string $method, string $path, array $body = []): array {
-		return $this->request($method, '/ocs/v2.php/apps/tables/api/2' . $path, $body)['ocs']['data'];
+	/** @param string $method HTTP method @param string $path path below the OCS API @param array<string, mixed> $body JSON body @param string $uid who asks @return array<string, mixed> the answer of Tables */
+	private function ocs(string $method, string $path, array $body = [], string $uid = WriteCellScene::OWNER): array {
+		return $this->request($method, '/ocs/v2.php/apps/tables/api/2' . $path, $body, $uid)['ocs']['data'];
 	}
 
-	/** @param string $method HTTP method @param string $path path on the server @param array<string, mixed> $body JSON body @return array<string|int, mixed> decoded answer */
-	private function request(string $method, string $path, array $body): array {
-		$response = Http::request($method, Http::BASE . $path, ['Authorization: ' . self::credential(WriteCellScene::OWNER)->authorization(),
+	/** @param string $method HTTP method @param string $path path on the server @param array<string, mixed> $body JSON body @param string $uid who asks @return array<string|int, mixed> decoded answer */
+	private function request(string $method, string $path, array $body, string $uid = WriteCellScene::OWNER): array {
+		$response = Http::request($method, Http::BASE . $path, ['Authorization: ' . self::credential($uid)->authorization(),
 			'Content-Type: application/json', 'Accept: application/json', 'OCS-APIRequest: true'], json_encode($body, JSON_THROW_ON_ERROR));
 		$this->assertSame(200, $response['status'], "$method $path: {$response['body']}");
 		return json_decode($response['body'], true, 512, JSON_THROW_ON_ERROR);

@@ -27,7 +27,7 @@ final class DeletionMessages {
 
 	/** Description of confirm_shared. */
 	public const CONFIRM_SHARED = 'Set to true, after the user agreed, when the plan says shared: the table belongs to somebody else, or '
-		. 'its owner shared it or the view. Everybody with access sees the deletion.';
+		. 'a share or an application gives others access to it. Everybody with access sees the deletion.';
 
 	/** Guide note of the deletions. */
 	public const GUIDE_NOTE = 'tables_delete_row deletes one row and tables_delete_view one view per call, for good: Tables has no trash. '
@@ -40,8 +40,11 @@ final class DeletionMessages {
 
 	/** @param bool $owned whether the table is the user's own @return string who else sees the deletion */
 	public static function shared(bool $owned): string {
-		return $owned ? Translator::t('Other people have access through a share: the deletion is seen by everybody it is shared with.') : RowWriteMessages::shared();
+		return $owned ? Translator::t('Other people may have access, through a share or an application: everybody who has it sees the deletion.') : RowWriteMessages::shared();
 	}
+
+	/** @return string note when the shares or applications could not be read */
+	public static function audienceIncomplete(): string { return Translator::t('Not every share and application could be checked, so it is not known who else has access.'); }
 
 	/** @param int $group group of rules, from 1 @param string $rules its inert rules @return string one group of the saved filter */
 	public static function filter(int $group, string $rules): string { return Translator::t('Saved filter, group %1$s: %2$s', [(string)$group, $rules]); }

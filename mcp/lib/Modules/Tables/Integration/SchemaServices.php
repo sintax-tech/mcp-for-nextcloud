@@ -33,7 +33,7 @@ class SchemaServices {
 			'tables' => 'OCA\\Tables\\Service\\TableService', 'views' => 'OCA\\Tables\\Service\\ViewService',
 			'columns' => 'OCA\\Tables\\Service\\ColumnService', 'shares' => 'OCA\\Tables\\Service\\ShareService',
 			'permissions' => 'OCA\\Tables\\Service\\PermissionsService', 'tableMapper' => 'OCA\\Tables\\Db\\TableMapper',
-			'viewMapper' => 'OCA\\Tables\\Db\\ViewMapper', 'columnMapper' => 'OCA\\Tables\\Db\\ColumnMapper',
+			'viewMapper' => 'OCA\\Tables\\Db\\ViewMapper', 'columnMapper' => 'OCA\\Tables\\Db\\ColumnMapper', 'contextMapper' => 'OCA\\Tables\\Db\\ContextMapper',
 			'validator' => 'OCA\\Tables\\Validation\\ColumnDtoValidator',
 			'circles' => 'OCA\\Tables\\Helper\\CircleHelper',
 		};

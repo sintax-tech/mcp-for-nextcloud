@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Tables\Deletion;
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Integration\{NodeAudience, SavedViewFilter, SchemaServices, SchemaTargetReader, ViewDependents};
+use OCA\Mcp\Modules\Tables\Integration\{NodeAudience, SchemaServices, ViewDefinition, ViewDependents};
 use OCA\Mcp\Modules\Tables\Presentation\{DeletionMessages, TablesMessages, TablesText};
 use OCA\Mcp\Modules\Tables\Reading\RelationUses;
 use OCA\Mcp\Modules\Tables\TablesLinks;
@@ -20,17 +20,16 @@ final class ViewDeletionPlan {
 	public const TOOL = 'tables_delete_view';
 
 	/**
-	 * @param SchemaTargetReader $targets view under the native manage permission and the scope
+	 * @param ViewDefinition $views the view, under the native manage permission and the scope
 	 * @param SchemaServices $services installed version
-	 * @param NodeAudience $audience table of the view
-	 * @param SavedViewFilter $filters saved filter of the view
+	 * @param NodeAudience $audience table of the view and whether others may have it
 	 * @param ViewDependents $dependents people and applications
 	 * @param RelationUses $uses relation columns that take rows from the view
 	 * @param TablesLinks $links links into the Tables app
 	 * @param PlanState $states plan states of the instance
 	 */
-	public function __construct(private SchemaTargetReader $targets, private SchemaServices $services, private NodeAudience $audience,
-		private SavedViewFilter $filters, private ViewDependents $dependents, private RelationUses $uses, private TablesLinks $links, private PlanState $states) {
+	public function __construct(private ViewDefinition $views, private SchemaServices $services, private NodeAudience $audience,
+		private ViewDependents $dependents, private RelationUses $uses, private TablesLinks $links, private PlanState $states) {
 	}
 
 	/**
@@ -40,10 +39,8 @@ final class ViewDeletionPlan {
 	 * @throws ToolFailure when the user cannot open or manage the view, or it is federated
 	 */
 	public function read(int $viewId, string $userId): array {
-		$view = $this->targets->target('view', $viewId, $userId);
-		$tableId = (int)$view->getTableId();
+		['tableId' => $tableId, 'title' => $name, 'stored' => $stored, 'filter' => $filter] = $this->views->read($viewId, $userId);
 		['title' => $title, 'owned' => $owned] = $this->audience->table($tableId, $userId);
-		$filter = $this->filters->of($view, $userId);
 		$access = $this->dependents->access($viewId, $tableId, $userId);
 		$applications = $this->dependents->applications($viewId, $userId);
 		$uses = $this->uses->ofView($viewId, $userId);
@@ -56,22 +53,27 @@ final class ViewDeletionPlan {
 		if (count($filter) > 1) {
 			$notes[] = DeletionMessages::filterGroups();
 		}
-		$shared = !$owned || $access['removed'] !== [];
+		$audience = $owned ? $this->audience->of($tableId, $viewId, $userId) : ['shared' => true, 'complete' => true];
+		// An application in the plan always asks, also when the audience no longer finds it.
+		$shared = $audience['shared'] || $access['removed'] !== [] || $applications !== [];
 		if ($shared) {
 			$notes[] = DeletionMessages::shared($owned);
 		}
-		$state = $this->states->of(self::TOOL, $userId, [
-			'view' => (array)$view->jsonSerialize(),
-			'rules' => [$view->getFilter(), $view->getSort()],
+		if (!$audience['complete']) {
+			$notes[] = DeletionMessages::audienceIncomplete();
+		}
+		$state = $this->states->of(self::TOOL, $userId, $stored + [
+			'filter' => $filter,
 			'table' => [$tableId, $title, $owned],
 			'tables' => $this->services->version(),
 			'access' => $access,
+			'audience' => $audience,
 			'applications' => $applications,
 			'uses' => $uses,
 		]);
 		return ['owned' => $owned, 'plan' => [
 			'action' => self::TOOL,
-			'target' => ['viewId' => $viewId, 'url' => $this->links->view($viewId), 'title' => TablesText::display($view->getTitle())],
+			'target' => ['viewId' => $viewId, 'url' => $this->links->view($viewId), 'title' => TablesText::display($name)],
 			'table' => ['tableId' => $tableId, 'title' => TablesText::display($title)],
 			'filter' => $filter,
 			'sharesRemoved' => $access['removed'],

@@ -15,7 +15,8 @@ use OCA\Mcp\Modules\Tables\Writing\RowWritePlan;
  * then one line per cell with its column and the value before and after. When the plan changed, each numeric limit
  * follows on its own line. Every column title and value is text somebody else wrote and goes through {@see PlanText},
  * so none of it reads as Markdown or HTML or opens a line. The chat has every name and value exactly ({@see CellPlanText});
- * the card marks a line with one it cuts or flattens, and then sends the answer to the chat.
+ * a stored value too long to
+ * be read whole says so with its size. The card marks a line with one it cuts or flattens, and then sends the answer to the chat.
  */
 final class RowWritePlanRenderer {
 	/**
@@ -39,7 +40,7 @@ final class RowWritePlanRenderer {
 				continue;
 			}
 			$column = CellPlanText::name((string)($cell['column'] ?? '') === '' ? '#' . (int)($cell['columnId'] ?? 0) : (string)$cell['column']);
-			$before = array_key_exists('before', $cell) ? CellPlanText::value($cell['before']) : '—';
+			$before = array_key_exists('before', $cell) ? CellPlanText::cell(['value' => $cell['before']] + (array)($cell['beforeCut'] ?? [])) : '—';
 			$lines[] = '- ' . PlanText::item(RowWriteMessages::planCell($column, $before, CellPlanText::value($cell['after'] ?? null)));
 		}
 		foreach ((array)($plan['notes'] ?? []) as $note) {

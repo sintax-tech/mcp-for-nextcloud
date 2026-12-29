@@ -92,6 +92,21 @@ final class RowWritePlanNoticeTest extends TestCase {
 		}
 	}
 
+	/** @return void a stored value too long to be read whole is said to be incomplete in the chat, with its size, and leaves the card */
+	public function testAStoredValueReadInPartSaysSo(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		foreach ([[20000, false], [20004, true]] as [$length, $cut]) {
+			$app = WriteScene::app()->withRow(1, 5, [11 => 'Alpha', 14 => 'ok', 22 => str_repeat('x', $length)]);
+			$plan = TablesWriteWiring::flow($this, $app, 'alice')->preview(UpdateRowHandler::TOOL,
+				['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 22, 'value' => 'new']]], 'alice', true);
+			$this->assertSame($cut ? ['truncated' => true, 'totalChars' => 20004] : null, $plan['cells'][0]['beforeCut'] ?? null);
+			$result = PlanRenderer::result($module, UpdateRowHandler::TOOL, $plan, true, false);
+			$this->assertSame($cut, str_contains($result['content'][0]['text'], 'x… (incomplete: the whole value has 20004 characters) → new'), (string)$length);
+			$card = $result['structuredContent'][PlanCard::KEY];
+			$this->assertTrue($card['replyInChat'] ?? false);
+		}
+	}
+
 	/**
 	 * A numberMax of 2e-9 is not printed as 0, and the same text keeps more than eight decimal places.
 	 *

@@ -99,9 +99,55 @@ final class DeleteViewTest extends TestCase {
 		}
 	}
 
-	/** @return void a view nobody else has needs one confirmation, and its table being shared does not change that */
+	/** @return void a view without its own share asks when others have its table or an application shows it, listed in the plan or not */
+	public function testAViewOthersReachAnotherWayNeedsTheSharedConfirmation(): void {
+		foreach ([
+			fn () => $this->app->sharing('table', 1, 'user', 'bob', 'read', 'manage'),
+			fn () => $this->app->withApplication(8, 'Portal', ['alice', 'bob'], [42]),
+			fn () => $this->app->withApplication(9, 'Private', ['bob'], [42]),
+			fn () => $this->app->withApplication(9, 'Private', ['bob'], [], [1]),
+		] as $index => $reach) {
+			$this->app = WriteScene::app()->withView(42, 1, [11]);
+			$reach();
+			$rig = DeletionRig::of($this, $this->app);
+			$plan = $rig->viewPreview->preview(['view_id' => 42], 'alice');
+			$this->assertSame([[], $index === 1 ? 1 : 0, true], [$plan['sharesRemoved'], count($plan['applications']), $plan['shared'] ?? false], (string)$index);
+			$this->assertContains(DeletionMessages::shared(true), $plan['notes']);
+			$confirmed = ['view_id' => 42, 'confirm' => true, 'plan_state' => $plan['plan_state']];
+			$this->assertSame('shared', $this->json($rig->view->handle($confirmed, 'alice'))['scope']);
+			$this->assertTrue($this->app->hasView(42));
+			$this->assertSame('deleted', $this->json($rig->view->handle($confirmed + ['confirm_shared' => true], 'alice'))['status']);
+		}
+	}
+
+	/** @return void applications that cannot be read are announced and ask the shared confirmation */
+	public function testAnUnknownAudienceCountsAsShared(): void {
+		$this->app = WriteScene::app()->withView(42, 1, [11]);
+		$this->app->unknownAudience = 'applications';
+		$plan = DeletionRig::of($this, $this->app)->viewPreview->preview(['view_id' => 42], 'alice');
+		$this->assertTrue($plan['shared']);
+		$this->assertContains(DeletionMessages::audienceIncomplete(), $plan['notes']);
+	}
+
+	/** @return void the label of an option the filter names is part of what was approved */
+	public function testARenamedOptionOfTheFilterGivesANewPlan(): void {
+		$options = fn (string $label): FakeTablesWriteApp => $this->app->withColumn(['id' => 13, 'tableId' => 1, 'title' => 'Status', 'type' => 'selection', 'subtype' => '', 'selectionOptions' => [['id' => 2, 'label' => $label]]]);
+		$options('Closed')->withView(41, 1, [11, 13], [], '[[{"columnId":13,"operator":"is-equal","value":"@selection-id-2"}]]');
+		$rig = DeletionRig::of($this, $this->app);
+		$plan = $rig->viewPreview->preview(['view_id' => 41], 'alice');
+		$options('Archived');
+		try {
+			$rig->view->handle(['view_id' => 41, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+			$this->fail('an old plan deleted the view');
+		} catch (PlanChanged $changed) {
+			$this->assertSame(['Closed', 'Archived'], [$plan['filter'][0][0]['value'], $changed->plan['filter'][0][0]['value']]);
+		}
+		$this->assertTrue($this->app->hasView(41));
+	}
+
+	/** @return void a view of a table nobody else has needs one confirmation, and a share of another view does not change that */
 	public function testAPrivateViewNeedsOneConfirmation(): void {
-		$this->app->withView(42, 1, [11]);
+		$this->app = WriteScene::app()->withView(42, 1, [11])->sharing('view', 41, 'user', 'bob', 'read');
 		$rig = DeletionRig::of($this, $this->app);
 		$plan = $rig->viewPreview->preview(['view_id' => 42], 'alice');
 		$this->assertSame([[], [], false], [$plan['filter'], $plan['sharesRemoved'], isset($plan['shared'])]);

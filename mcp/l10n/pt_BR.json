@@ -3691,11 +3691,13 @@
     "delete table rows and views" : "excluir linhas e visões de tabelas",
     "Review Full access in Tables" : "Revisar o acesso Total no Tables",
     "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "O acesso Total no Tables agora inclui excluir linhas e visões. A atualização manteve essa permissão desativada nas políticas abaixo. Você pode concedê-la nas configurações de permissões.",
-    "Other people have access through a share: the deletion is seen by everybody it is shared with." : "Outras pessoas têm acesso por um compartilhamento: a exclusão é vista por todos com quem ele foi feito.",
     "Saved filter, group %1$s: %2$s" : "Filtro salvo, grupo %1$s: %2$s",
     "A row is in the view when it meets every rule of at least one group of the saved filter." : "Uma linha aparece na visão quando atende a todas as regras de pelo menos um grupo do filtro salvo.",
     "a rule you cannot see" : "uma regra que você não pode ver",
     "Share removed, may lose access: %s" : "Compartilhamento removido, pode perder o acesso: %s",
-    "Share removed, still has access another way: %s" : "Compartilhamento removido, continua com acesso por outro caminho: %s"
+    "Share removed, still has access another way: %s" : "Compartilhamento removido, continua com acesso por outro caminho: %s",
+    "Other people may have access, through a share or an application: everybody who has it sees the deletion." : "Outras pessoas podem ter acesso, por um compartilhamento ou um aplicativo: todos que têm acesso veem a exclusão.",
+    "Not every share and application could be checked, so it is not known who else has access." : "Nem todos os compartilhamentos e aplicativos puderam ser verificados, então não se sabe quem mais tem acesso.",
+    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (incompleto: o valor inteiro tem %2$s caracteres)"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

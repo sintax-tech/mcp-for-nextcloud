@@ -87,11 +87,12 @@ final class RelationUses {
 		$complete = true;
 		$tables = $this->tables->tables($userId);
 		$nodes = array_map(static fn (array $entry): array => ['table', $entry['table']], $tables);
-		$whole = array_fill_keys(array_map(static fn (array $entry): int => (int)$entry['table']->getId(), $tables), true);
+		$whole = [];
 		foreach ($this->views->views($userId, $tables) as $entry) {
 			$tableId = (int)$entry['view']->getTableId();
-			// A view of a table the user can open whole shows no column the table did not.
-			if (!isset($whole[$tableId]) && $this->references->allows($userId, 'table', $tableId)) {
+			// A view shows nothing more than a table whose rows the user reads. Permission to create opens the columns of a table, not its rows.
+			$whole[$tableId] ??= $this->tables->readsRows($tableId, $userId);
+			if (!$whole[$tableId] && $this->references->allows($userId, 'table', $tableId)) {
 				$nodes[] = ['view', $entry['view']];
 			}
 		}

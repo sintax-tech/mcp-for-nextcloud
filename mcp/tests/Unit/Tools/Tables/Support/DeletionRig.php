@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Tables\Checking\TableReferences;
 use OCA\Mcp\Modules\Tables\Deletion\{DeleteRowHandler, DeleteRowPreview, DeleteViewHandler, DeleteViewPreview, RowDeletionPlan, ViewDeletionPlan};
-use OCA\Mcp\Modules\Tables\Integration\{NativeTableParents, NativeViewCandidates, NodeAudience, RowBatchReader, RowCounter, RowFingerprint, RowRemover, SavedViewFilter, SchemaServices, SchemaTargetReader, TableMetadataServices, ViewDependents, ViewRemover};
+use OCA\Mcp\Modules\Tables\Integration\{NativeTableParents, NativeViewCandidates, NodeAudience, RowBatchReader, RowCounter, RowFingerprint, RowRemover, SavedViewFilter, SchemaServices, SchemaTargetReader, ScopedSchemaTargetReader, TableMetadataServices, TableQueryScope, ViewDefinition, ViewDependents, ViewRemover};
 use OCA\Mcp\Modules\Tables\Reading\{ColumnLookup, RelationUses, RowReader, RowTotal, TablesDiscovery};
 use OCA\Mcp\Modules\Tables\Writing\RowWriteFlow;
 use OCA\Mcp\Tests\Unit\Modules\Tables\TableScopeScene;
@@ -55,6 +55,7 @@ final class DeletionRig {
 				'permissions' => 'Service\\PermissionsService',
 				'tableMapper' => 'Db\\TableMapper',
 				'viewMapper' => 'Db\\ViewMapper',
+				'contextMapper' => 'Db\\ContextMapper',
 			}, $uid);
 		});
 		$parents = new NativeTableParents($metadata);
@@ -62,10 +63,10 @@ final class DeletionRig {
 		$columns = new ColumnLookup($app);
 		$reader = new RowReader($app, $columns, $session, $states);
 		$uses = new RelationUses(new TablesDiscovery($app), new NativeViewCandidates($app, $metadata), $columns, $reader, $references, $parents);
-		$targets = new SchemaTargetReader($schema);
-		$audience = new NodeAudience($targets, $schema);
+		$targets = new ScopedSchemaTargetReader(new SchemaTargetReader($schema), $references, new TableQueryScope($references, $metadata));
+		$audience = new NodeAudience($schema, $app);
 		$rows = new RowDeletionPlan($part($flow, 'preflight'), $part($flow, 'plans'), new RowBatchReader($app), $uses, $audience, new RowFingerprint($app, $session), $states);
-		$views = new ViewDeletionPlan($targets, $schema, $audience, new SavedViewFilter($columns), new ViewDependents($targets, $app), $uses, TablesScene::links($test), $states);
+		$views = new ViewDeletionPlan(new ViewDefinition($targets, new SavedViewFilter($columns)), $schema, $audience, new ViewDependents($targets, $app), $uses, TablesScene::links($test), $states);
 		$this->row = new DeleteRowHandler($rows, new RowRemover($app, $session, $references, $parents));
 		$this->rowPreview = new DeleteRowPreview($rows);
 		$this->view = new DeleteViewHandler($views, new ViewRemover($schema, $references, $parents));

@@ -256,4 +256,9 @@ final class RowWriteMessages {
 	public static function longValue(string $start, int $length): string {
 		return Translator::t('%1$s (%2$s characters)', [$start, (string)$length]);
 	}
+
+	/** @param string $start inert start of a stored value @param int $length its whole length @return string a value the plan does not have whole */
+	public static function incompleteValue(string $start, int $length): string {
+		return Translator::t('%1$s… (incomplete: the whole value has %2$s characters)', [$start, (string)$length]);
+	}
 }

@@ -3693,11 +3693,13 @@ OC.L10N.register(
     "delete table rows and views" : "eliminar filas y vistas de tablas",
     "Review Full access in Tables" : "Revisar el acceso Total en Tables",
     "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "El acceso Total en Tables ahora incluye eliminar filas y vistas. La actualización mantuvo este permiso desactivado en las políticas de abajo. Puedes concederlo en la configuración de permisos.",
-    "Other people have access through a share: the deletion is seen by everybody it is shared with." : "Otras personas tienen acceso mediante un recurso compartido: la eliminación la ven todas las personas con quienes se compartió.",
     "Saved filter, group %1$s: %2$s" : "Filtro guardado, grupo %1$s: %2$s",
     "A row is in the view when it meets every rule of at least one group of the saved filter." : "Una fila aparece en la vista cuando cumple todas las reglas de al menos un grupo del filtro guardado.",
     "a rule you cannot see" : "una regla que no puedes ver",
     "Share removed, may lose access: %s" : "Recurso compartido eliminado, puede perder el acceso: %s",
-    "Share removed, still has access another way: %s" : "Recurso compartido eliminado, sigue teniendo acceso por otra vía: %s"
+    "Share removed, still has access another way: %s" : "Recurso compartido eliminado, sigue teniendo acceso por otra vía: %s",
+    "Other people may have access, through a share or an application: everybody who has it sees the deletion." : "Otras personas pueden tener acceso, mediante un recurso compartido o una aplicación: todas las que lo tienen ven la eliminación.",
+    "Not every share and application could be checked, so it is not known who else has access." : "No se pudieron comprobar todos los recursos compartidos y aplicaciones, así que no se sabe quién más tiene acceso.",
+    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (incompleto: el valor completo tiene %2$s caracteres)"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -31,11 +31,11 @@ final class DeletionPlanRenderer {
 			$lines[] = '- ' . PlanText::item(DeletionMessages::ofTable(CellPlanText::value($plan['table']['title'])));
 		}
 		foreach ($plan['values'] ?? [] as $cell) {
-			$lines[] = '- ' . PlanText::item(self::column($cell) . ' ' . self::cell($cell));
+			$lines[] = '- ' . PlanText::item(self::column($cell) . ' ' . CellPlanText::cell($cell));
 		}
 		foreach ($plan['filter'] ?? [] as $index => $rules) {
 			$lines[] = '- ' . PlanText::item(DeletionMessages::filter($index + 1, implode('; ', array_map(static fn (array $rule): string => isset($rule['hidden'])
-				? DeletionMessages::hiddenRule() : self::column($rule) . ' ' . PlanText::code($rule['operator']) . ' ' . self::cell($rule), $rules))));
+				? DeletionMessages::hiddenRule() : self::column($rule) . ' ' . PlanText::code($rule['operator']) . ' ' . CellPlanText::cell($rule), $rules))));
 		}
 		foreach ($plan['sharesRemoved'] ?? [] as $share) {
 			$who = self::receiver($share);
@@ -64,12 +64,6 @@ final class DeletionPlanRenderer {
 	/** @param array{columnId:int, column:string} $cell value or rule @return string its column in bold */
 	private static function column(array $cell): string {
 		return CellPlanText::name($cell['column'] === '' ? '#' . $cell['columnId'] : $cell['column']);
-	}
-
-	/** @param array{value:mixed, truncated?:true, totalChars?:int} $cell value or rule @return string its value, inert, with its real size when it was cut */
-	private static function cell(array $cell): string {
-		$value = CellPlanText::value($cell['value']);
-		return isset($cell['truncated']) ? PlanText::inexact(RowWriteMessages::longValue($value . '…', $cell['totalChars'])) : $value;
 	}
 
 	/** @param array{type:string, id?:string, name?:string} $receiver one share of the view @return string who it is, inert */

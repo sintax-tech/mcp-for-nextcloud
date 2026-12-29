@@ -22,7 +22,7 @@ use ReflectionMethod;
 final class TablesScopeInventoryTest extends TestCase {
 	/** Parent facade => [effective decorator, complete public operation set]. */
 	private const FACADES = [
-		Read\TablesDiscovery::class => [Read\ScopedTablesDiscovery::class, ['tables']],
+		Read\TablesDiscovery::class => [Read\ScopedTablesDiscovery::class, ['readsRows', 'tables']],
 		Read\ViewsDiscovery::class => [Read\ScopedViewsDiscovery::class, ['views']],
 		Read\ColumnLookup::class => [Read\ScopedColumnLookup::class, ['forTable', 'forView']],
 		Read\RowReader::class => [Read\ScopedRowReader::class, ['page']],
@@ -50,8 +50,9 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\ViewRemover::class => ['remove'],
 		Native\RowCounter::class => ['count'],
 		Native\RowFingerprint::class => ['of'],
-		Native\NodeAudience::class => ['shared', 'table'],
+		Native\NodeAudience::class => ['of', 'table'],
 		Native\SavedViewFilter::class => ['of'],
+		Native\ViewDefinition::class => ['read'],
 		Native\ViewDependents::class => ['access', 'applications'],
 		Native\ScopeNativeServices::class => ['get'],
 		Native\NativeTableParents::class => ['tableOf'],
@@ -139,7 +140,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/NativeViewCandidates.php', 'Integration/NodeAudience.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
 			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',

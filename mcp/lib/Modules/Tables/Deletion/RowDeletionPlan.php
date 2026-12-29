@@ -24,7 +24,7 @@ final class RowDeletionPlan {
 	 * @param RowWritePlan $plans target of a row write
 	 * @param RowBatchReader $reader title of the target
 	 * @param RelationUses $uses relations that point to the row
-	 * @param NodeAudience $audience whether others have the table
+	 * @param NodeAudience $audience whether others may have the table
 	 * @param RowFingerprint $fingerprint the whole row, hidden columns included
 	 * @param PlanState $states plan states of the instance
 	 */
@@ -49,12 +49,15 @@ final class RowDeletionPlan {
 			$values[] = ['columnId' => $columnId, 'column' => TablesText::display($column['title'] ?? '')] + $cell;
 		}
 		$notes = [DeletionMessages::wholeRow(), $uses['complete'] ? DeletionMessages::usesVisibleOnly() : DeletionMessages::usesIncomplete()];
-		$shared = !$target->ownedByCaller || $this->audience->shared($target->tableId, $userId);
-		if ($shared) {
+		$audience = $target->ownedByCaller ? $this->audience->of($target->tableId, null, $userId) : ['shared' => true, 'complete' => true];
+		if ($audience['shared']) {
 			$notes[] = DeletionMessages::shared($target->ownedByCaller);
 		}
+		if (!$audience['complete']) {
+			$notes[] = DeletionMessages::audienceIncomplete();
+		}
 		$title = $this->reader->title($target, $userId);
-		$state = $this->states->of(self::TOOL, $userId, ['row' => RowWriteState::shown($prepared, []), 'title' => $title, 'uses' => $uses, 'shared' => $shared,
+		$state = $this->states->of(self::TOOL, $userId, ['row' => RowWriteState::shown($prepared, []), 'title' => $title, 'uses' => $uses, 'audience' => $audience,
 			'whole' => $this->fingerprint->of($target->tableId, (int)$prepared->request->rowId, $userId)]);
 		return ['prepared' => $prepared, 'plan' => [
 			'action' => self::TOOL,
@@ -66,6 +69,6 @@ final class RowDeletionPlan {
 			'recoverable' => false,
 			PlanState::ARGUMENT => $state,
 			'notice' => TablesMessages::UNTRUSTED_NOTICE,
-		] + ($shared ? ['shared' => true] : []) + ($uses['uses'] === [] ? [] : ['warnings' => [['message' => DeletionMessages::rowUsed()]]])];
+		] + ($audience['shared'] ? ['shared' => true] : []) + ($uses['uses'] === [] ? [] : ['warnings' => [['message' => DeletionMessages::rowUsed()]]])];
 	}
 }

@@ -34,6 +34,7 @@ final class DeletionApiShape {
 		['OCA\\Tables\\Service\\ShareService', 'findAll', [['name' => 'nodeType', 'type' => 'string', 'optional' => false],
 			['name' => 'nodeId', 'type' => 'int', 'optional' => false], self::USER, ['name' => 'enhanceShares', 'type' => 'bool', 'optional' => true]], 'array'],
 		['OCA\\Tables\\Service\\ContextService', 'findAll', [['name' => 'userId', 'type' => '?string', 'optional' => false]], 'array'],
+		['OCA\\Tables\\Db\\ContextMapper', 'findAll', [self::USER], 'array'],
 		// What the plans read before anything is deleted: the target, its columns, the whole row, and the relations that use it.
 		['OCA\\Tables\\Db\\TableMapper', 'find', [self::ID], 'OCA\\Tables\\Db\\Table'],
 		['OCA\\Tables\\Db\\ViewMapper', 'find', [self::ID], 'OCA\\Tables\\Db\\View'],

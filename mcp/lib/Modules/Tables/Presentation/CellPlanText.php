@@ -40,6 +40,16 @@ final class CellPlanText {
 		return PlanText::isPlain($text) ? $shown : PlanText::inexact($shown);
 	}
 
+	/** @param array{value:mixed, truncated?:true, totalChars?:int} $cell value as {@see \OCA\Mcp\Modules\Tables\Reading\RowCellText} gives it @return string the value, inert; one cut on reading says it is incomplete and its whole size, in the chat too */
+	public static function cell(array $cell): string {
+		if (!isset($cell['truncated'])) {
+			return self::value($cell['value']);
+		}
+		$text = is_string($cell['value']) ? $cell['value'] : (string)json_encode($cell['value'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		$start = PlanText::onCard() ? PlanText::inline(mb_substr($text, 0, self::SHOWN), self::SHOWN) : self::value($text);
+		return PlanText::inexact(RowWriteMessages::incompleteValue($start, $cell['totalChars']));
+	}
+
 	/** @param string $name column name @return string the name in bold and inert; the card marks one it cuts or flattens */
 	public static function name(string $name): string {
 		if (!PlanText::onCard()) {

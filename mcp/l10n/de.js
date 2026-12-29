@@ -3644,11 +3644,13 @@ OC.L10N.register(
     "delete table rows and views" : "Tabellenzeilen und Ansichten löschen",
     "Review Full access in Tables" : "Vollzugriff in Tables prüfen",
     "Full access in Tables now includes deleting rows and views. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "Der Vollzugriff in Tables umfasst jetzt das Löschen von Zeilen und Ansichten. Das Upgrade hat diese Berechtigung in den unten aufgeführten Richtlinien deaktiviert gelassen. Sie können sie in den Berechtigungseinstellungen erteilen.",
-    "Other people have access through a share: the deletion is seen by everybody it is shared with." : "Andere Personen haben über eine Freigabe Zugriff: Die Löschung sehen alle, für die freigegeben wurde.",
     "Saved filter, group %1$s: %2$s" : "Gespeicherter Filter, Gruppe %1$s: %2$s",
     "A row is in the view when it meets every rule of at least one group of the saved filter." : "Eine Zeile erscheint in der Ansicht, wenn sie alle Regeln mindestens einer Gruppe des gespeicherten Filters erfüllt.",
     "a rule you cannot see" : "eine Regel, die Sie nicht sehen können",
     "Share removed, may lose access: %s" : "Freigabe entfernt, verliert möglicherweise den Zugriff: %s",
-    "Share removed, still has access another way: %s" : "Freigabe entfernt, hat weiterhin auf anderem Weg Zugriff: %s"
+    "Share removed, still has access another way: %s" : "Freigabe entfernt, hat weiterhin auf anderem Weg Zugriff: %s",
+    "Other people may have access, through a share or an application: everybody who has it sees the deletion." : "Andere Personen haben möglicherweise über eine Freigabe oder eine Anwendung Zugriff: Alle mit Zugriff sehen die Löschung.",
+    "Not every share and application could be checked, so it is not known who else has access." : "Nicht alle Freigaben und Anwendungen konnten geprüft werden. Daher ist nicht bekannt, wer sonst noch Zugriff hat.",
+    "%1$s… (incomplete: the whole value has %2$s characters)" : "%1$s… (unvollständig: Der ganze Wert hat %2$s Zeichen)"
 },
 "nplurals=2; plural=(n != 1);");

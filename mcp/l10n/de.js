@@ -3391,6 +3391,7 @@ OC.L10N.register(
     "An attachment could not be confirmed." : "Ein Anhang konnte nicht bestätigt werden.",
     "The attachment folder could not be confirmed. Check the page attachments before trying again." : "Der Anhangsordner konnte nicht bestätigt werden. Prüfe die Anhänge der Seite, bevor du es erneut versuchst.",
     "Attach %1$d files to page **%2$s** (%3$d bytes)." : "%1$d Dateien an die Seite **%2$s** anhängen (%3$d Byte).",
-    "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** aus %2$s (%3$d Byte)"
+    "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** aus %2$s (%3$d Byte)",
+    "Incomplete" : "Unvollständig"
 },
 "nplurals=2; plural=(n != 1);");

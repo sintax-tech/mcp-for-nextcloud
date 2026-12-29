@@ -126,11 +126,12 @@ final class ToolsListContractTest extends TestCase {
 		self::assertArrayNotHasKey('descriptionHints', $without);
 	}
 
-	/** @return void Collectives and Tables attach the advice to the singular tool only when the sibling is published. */
+	/** @return void Collectives, Tables and Mail attach the advice to the singular tool only when the sibling is published. */
 	public function testAttachmentAndTableBatchHintsFollowTheSibling(): void {
 		$definitions = [
 			[\OCA\Mcp\Modules\Collectives\Tools\AttachFile::definition(), \OCA\Mcp\Modules\Collectives\Tools\AttachFiles::definition()],
 			[\OCA\Mcp\Modules\Tables\Tools\CreateRow::definition(), \OCA\Mcp\Modules\Tables\Tools\CreateRows::definition()],
+			[\OCA\Mcp\Modules\Mail\Tools\SetFlags::definition(), \OCA\Mcp\Modules\Mail\Tools\SetFlagsBatch::definition()],
 		];
 		foreach ($definitions as [$single, $batch]) {
 			[$without] = ToolPresentation::visibleDescriptions([$single->toArray()]);

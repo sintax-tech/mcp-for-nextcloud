@@ -3481,6 +3481,20 @@ OC.L10N.register(
     "Open Apps" : "Apps öffnen",
     "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Derzeit wird nichts aufgezeichnet: Die Protokollierungsstufe des Servers verwirft diese Einträge. Stellen Sie sie unter Protokollierung auf Information. Das Serverprotokoll wächst dann auch schneller.",
     "Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging." : "Auf diesem Server gelten eigene Protokollbedingungen. Welche Einträge erhalten bleiben, hängt von den Regeln für den jeweiligen Eintrag und von der globalen Protokollstufe ab. Prüfen Sie dies unter Protokollierung.",
-    "Open Logging" : "Protokollierung öffnen"
+    "Open Logging" : "Protokollierung öffnen",
+    "Create table rows" : "Tabellenzeilen anlegen",
+    "1 to %d rows, each with its cells. Split a longer list into several calls, or import the file in the Tables app." : "1 bis %d Zeilen, jede mit ihren Zellen. Teile eine längere Liste auf mehrere Aufrufe auf oder importiere die Datei in der App Tables.",
+    "_Create %1$d row in “%2$s”_::_Create %1$d rows in “%2$s”_" : ["%1$d Zeile in „%2$s“ anlegen", "%1$d Zeilen in „%2$s“ anlegen"],
+    "Nothing was saved yet: these are the rows Tables would create." : "Noch nichts gespeichert: Dies sind die Zeilen, die Tables anlegen würde.",
+    "Rows in the table now: %d" : "Zeilen in der Tabelle jetzt: %d",
+    "The table changed since the plan, so nothing was created and this is the new plan. A row added or removed by anyone counts as a change. If this list was already sent, check the table first: some of its rows may be there." : "Die Tabelle hat sich seit dem Plan geändert, daher wurde nichts angelegt und dies ist der neue Plan. Jede hinzugefügte oder entfernte Zeile zählt als Änderung, egal von wem. Wenn diese Liste schon gesendet wurde, prüfe zuerst die Tabelle: Einige ihrer Zeilen sind vielleicht schon da.",
+    "These rows of the list are equal: %s. Each one will be created." : "Diese Zeilen der Liste sind gleich: %s. Jede davon wird angelegt.",
+    "Another list of rows is being created in this table. Nothing was changed; try again in a moment." : "In dieser Tabelle wird gerade eine andere Liste von Zeilen angelegt. Nichts wurde geändert; versuche es gleich noch einmal.",
+    "A list of rows needs permission to read the whole table, to notice a repeated list. Nothing was changed. Create the rows one at a time with tables_create_row." : "Eine Liste von Zeilen braucht die Berechtigung, die ganze Tabelle zu lesen, um eine wiederholte Liste zu erkennen. Nichts wurde geändert. Lege die Zeilen einzeln mit tables_create_row an.",
+    "Another row already has this value in a column that takes each value only once." : "Eine andere Zeile hat diesen Wert bereits in einer Spalte, die jeden Wert nur einmal zulässt.",
+    "Row %d of the list has the same value in a column that takes each value only once." : "Zeile %d der Liste hat denselben Wert in einer Spalte, die jeden Wert nur einmal zulässt.",
+    "The table, the view or its columns changed." : "Die Tabelle, die Ansicht oder ihre Spalten haben sich geändert.",
+    "A row could not be confirmed." : "Eine Zeile konnte nicht bestätigt werden.",
+    "The installed Tables app does not provide what creating a list of rows needs." : "Die installierte App Tables bietet nicht, was das Anlegen einer Liste von Zeilen benötigt."
 },
 "nplurals=2; plural=(n != 1);");

@@ -247,6 +247,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ColumnMapper": {
@@ -427,6 +430,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ContextMapper": {
@@ -843,6 +849,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\RowSleeveMapper": {
@@ -1021,6 +1030,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ShareMapper": {
@@ -1299,6 +1311,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\TableMapper": {
@@ -1545,6 +1560,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ViewMapper": {
@@ -1783,6 +1801,36 @@
             "fields": [],
             "external": []
         },
+        "OCA\\Tables\\Errors\\BadRequestError": {
+            "kind": "class",
+            "methods": {
+                "__construct": [
+                    "message?",
+                    "code?",
+                    "previous?",
+                    "translatedMessage?"
+                ]
+            },
+            "types": {
+                "__construct": [
+                    "string",
+                    "int",
+                    "?Throwable",
+                    "?string"
+                ]
+            },
+            "constants": [],
+            "properties": [],
+            "fields": [
+                "translatedMessage"
+            ],
+            "external": [
+                "Exception"
+            ],
+            "publicFields": [
+                "translatedMessage"
+            ]
+        },
         "OCA\\Tables\\Errors\\NotFoundError": {
             "kind": "class",
             "methods": [],
@@ -1897,7 +1945,10 @@
             "fields": [
                 "columns"
             ],
-            "external": []
+            "external": [],
+            "publicFields": [
+                "columns"
+            ]
         },
         "OCA\\Tables\\Model\\ColumnSettings": {
             "kind": "class",
@@ -5053,6 +5104,7 @@
         "Db/View.php": "0173c616eca7fd857c6158aa538eaa9df0265da726c6f190145e9e98e61cdca7",
         "Db/ViewMapper.php": "6eeca9d8a034214488f2b461bb1d995d3b5a7e58b95c76af0e0220e1478ebc00",
         "Dto/Column.php": "c252f253811de9f0f12192a3f4aef88879c1ce8552147835cc5dd350f10032f3",
+        "Errors/BadRequestError.php": "25aacc451a2e6357da81dca4d069b4caa3c7a518769fee11a6be3791e44c59b7",
         "Errors/NotFoundError.php": "aebf00d9e868c72912315cf9cd66deadeea34725c4338024c266267e3e70fd70",
         "Errors/PermissionError.php": "9a5a89e7688dd61679f274eca3a0b97bc5f084595d659d8177eb746b91baeac4",
         "Helper/CircleHelper.php": "9f86c7db6f4868dfc809af8fffe846d21ea95308c6f4ea4519cc4022bff3f5fa",

@@ -830,12 +830,80 @@
             "requires": [
                 "tables.native_sharing_api"
             ]
+        },
+        {
+            "name": "tables_create_rows",
+            "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+            "module": "tables",
+            "operation": "create",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "table_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                    },
+                    "view_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                    },
+                    "rows": {
+                        "type": "array",
+                        "minItems": 1,
+                        "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "cells": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": 100,
+                                    "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                    "examples": [
+                                        [
+                                            {
+                                                "column_id": 1,
+                                                "value": "text"
+                                            }
+                                        ]
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "cells"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "rows"
+                ]
+            },
+            "requires": [
+                "tables.row_batch_api"
+            ]
         }
     ],
     "notes": [
         "Nextcloud Tables: list the tables and views the user can open, then the columns of one of them, then its rows. A view shows only some rows and columns of its table; for a user who can open only the view, the table and its other columns stay out of reach.",
         "tables_list_rows reads rows of a table or a view; take column ids and selection option ids from tables_list_columns. Filter and sort only on columns the view shows. The placeholders accepted are @me on user and group columns, @checked and @unchecked on yes/no columns, and on date columns @datetime-date-today, @datetime-date-start-of-year, @datetime-date-start-of-month, @datetime-date-start-of-week, @datetime-time-now and @datetime-now, plus @datetime-exact-date:YYYY-MM-DD, @datetime-days-ahead:N and @datetime-days-ago:N from Tables 1.0.10 on: any other value starting with @ is refused. To reopen an authorized row by ID without paging, call tables_list_rows with `{\"table_id\":7,\"filter\":[[{\"column_id\":-1,\"operator\":\"is-equal\",\"value\":42}]]}`; use view_id instead of table_id for a view, whose saved filter still applies. Pages are offsets: rows edited in between can move between pages.",
         "tables_create_row and tables_update_row write one row each, through the Tables app, with a plan first: column ids, option ids and the type of each column come from tables_list_columns. A relation can be written only when the related table or view is readable for the user. Creating through a view is refused when the hidden values that view would fill in cannot be checked. When a confirmed write fails, Tables may or may not have saved it: check before repeating, since repeating a creation can make a second row.",
+        "For several new rows in the same table or view, use tables_create_rows once instead of repeating tables_create_row: one plan and one confirmation for up to 30 rows given in the conversation. For a CSV or spreadsheet file, use the import of the Tables app instead of copying it row by row. After an incomplete receipt, look at the uncertain rows in the table and plan again with only the missing ones, never the whole list. Equal rows are allowed; the plan points them out.",
         "Tables 2.5.0 supports schema and sharing tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server."
     ],
     "registry": {
@@ -1795,6 +1863,82 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "create",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -2707,6 +2851,79 @@
                         "title": "Revoke table or view share",
                         "readOnlyHint": false,
                         "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -3677,6 +3894,82 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "create",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -4589,6 +4882,79 @@
                         "title": "Revoke table or view share",
                         "readOnlyHint": false,
                         "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -5555,6 +5921,82 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "create",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -6467,6 +6909,79 @@
                         "title": "Revoke table or view share",
                         "readOnlyHint": false,
                         "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -7429,6 +7944,82 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "create",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -8341,6 +8932,79 @@
                         "title": "Revoke table or view share",
                         "readOnlyHint": false,
                         "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -9303,6 +9967,82 @@
                     "module": "tables",
                     "operation": "share",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "create",
+                    "app": "tables"
                 }
             ],
             "list": [
@@ -10215,6 +10955,79 @@
                         "title": "Revoke table or view share",
                         "readOnlyHint": false,
                         "destructiveHint": true,
+                        "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_create_rows",
+                    "title": "Create table rows",
+                    "description": "Creates 1 to 30 rows, in order, in one table (table_id) or one view (view_id) the authenticated user may add rows to and whose table they may read, with one plan and one confirmation. Each row takes the same cells as tables_create_row. One row that cannot be created refuses the whole list before anything is written. After that it is not all or nothing: the receipt lists each row by its zero-based index as applied (with its id), failed, uncertain or not_attempted. Without confirm the answer is the plan only; show it, ask, and repeat with confirm: true and its plan_state. A table owned by somebody else also needs confirm_shared: true. If the table got or lost rows since the plan, nothing is written and a new plan comes back, so repeating an approved list does not add its rows twice.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "table_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the table, as tables_list_tables returns it. Give this or view_id, not both."
+                            },
+                            "view_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Id of the view, as tables_list_views returns it. Give this or table_id, not both."
+                            },
+                            "rows": {
+                                "type": "array",
+                                "minItems": 1,
+                                "description": "The new rows, in order: a list of 1 to 30 objects {cells}. Split a longer list into several calls, or use the import of the Tables app for a file.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cells": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "description": "The cells to write: a list of 1 to 100 objects {column_id, value}, with nothing else in them and each column_id at most once. value by column type: text a string; link {url, title?} with an http or https url; number a number; stars 0-5 and progress 0-100 as integers; selection an option id; multiple selection a list of option ids; yes/no true or false; date and time \"YYYY-MM-DD HH:MM\", \"YYYY-MM-DD\" or \"HH:MM\"; users and groups a list of {id, type} with type 0 user, 1 group, 2 team; relation the id of the related row. Numbers, stars and progress also respect the column's minimum and maximum. null empties a cell, except yes/no, stars and progress, which take false or 0, and numbers before Tables 2.3.2, which would store 0.",
+                                            "examples": [
+                                                [
+                                                    {
+                                                        "column_id": 1,
+                                                        "value": "text"
+                                                    }
+                                                ]
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "cells"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            },
+                            "confirm_shared": {
+                                "type": "boolean",
+                                "description": "Set to true, after the user agreed, to write in a table owned by somebody else; the change is seen by everybody the table is shared with."
+                            },
+                            "plan_state": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128,
+                                "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                            },
+                            "confirm": {
+                                "type": "boolean",
+                                "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "rows"
+                        ]
+                    },
+                    "annotations": {
+                        "title": "Create table rows",
+                        "readOnlyHint": false,
+                        "destructiveHint": false,
                         "idempotentHint": false,
                         "openWorldHint": false
                     }
@@ -18197,15 +19010,15 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ],
@@ -18223,15 +19036,15 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ],
@@ -18249,15 +19062,15 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ],
@@ -18275,15 +19088,15 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ]
@@ -18303,7 +19116,7 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ],
@@ -18321,7 +19134,7 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ],
@@ -18339,7 +19152,7 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ],
@@ -18357,7 +19170,7 @@
                 }
             },
             {
-                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+                "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
                 "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
             }
         ]
@@ -18382,11 +19195,11 @@
             }
         },
         {
-            "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+            "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
             "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
         },
         {
-            "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriteRefusal",
+            "error": "OCA\\Mcp\\Modules\\Tables\\Writing\\RowCellRefusal",
             "message": "A value does not fit its column: use the type, options and limits tables_list_columns describes."
         }
     ],

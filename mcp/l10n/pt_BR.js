@@ -3530,6 +3530,20 @@ OC.L10N.register(
     "Open Apps" : "Abrir Aplicativos",
     "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Nada está sendo registrado: o nível de log do servidor descarta essas entradas. Mude para Informação em Registro. O log do servidor também vai crescer mais rápido.",
     "Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging." : "Há condições de log personalizadas neste servidor. A retenção depende das regras aplicáveis a cada entrada e do nível global. Confira na tela Registro.",
-    "Open Logging" : "Abrir Registro"
+    "Open Logging" : "Abrir Registro",
+    "Create table rows" : "Criar linhas de tabela",
+    "1 to %d rows, each with its cells. Split a longer list into several calls, or import the file in the Tables app." : "De 1 a %d linhas, cada uma com suas células. Divida uma lista maior em várias chamadas ou importe o arquivo no aplicativo Tables.",
+    "_Create %1$d row in “%2$s”_::_Create %1$d rows in “%2$s”_" : ["Criar %1$d linha em “%2$s”", "Criar %1$d linhas em “%2$s”", "Criar %1$d linhas em “%2$s”"],
+    "Nothing was saved yet: these are the rows Tables would create." : "Nada foi salvo ainda: estas são as linhas que o Tables criaria.",
+    "Rows in the table now: %d" : "Linhas na tabela agora: %d",
+    "The table changed since the plan, so nothing was created and this is the new plan. A row added or removed by anyone counts as a change. If this list was already sent, check the table first: some of its rows may be there." : "A tabela mudou desde o plano, então nada foi criado e este é o novo plano. Uma linha acrescentada ou removida por qualquer pessoa conta como mudança. Se esta lista já foi enviada, confira a tabela antes: algumas das linhas podem estar lá.",
+    "These rows of the list are equal: %s. Each one will be created." : "Estas linhas da lista são iguais: %s. Cada uma será criada.",
+    "Another list of rows is being created in this table. Nothing was changed; try again in a moment." : "Outra lista de linhas está sendo criada nesta tabela. Nada foi alterado; tente de novo em instantes.",
+    "A list of rows needs permission to read the whole table, to notice a repeated list. Nothing was changed. Create the rows one at a time with tables_create_row." : "Uma lista de linhas exige permissão para ler a tabela inteira, para perceber uma lista repetida. Nada foi alterado. Crie as linhas uma a uma com tables_create_row.",
+    "Another row already has this value in a column that takes each value only once." : "Outra linha já tem este valor em uma coluna que aceita cada valor uma única vez.",
+    "Row %d of the list has the same value in a column that takes each value only once." : "A linha %d da lista tem o mesmo valor em uma coluna que aceita cada valor uma única vez.",
+    "The table, the view or its columns changed." : "A tabela, a visão ou suas colunas mudaram.",
+    "A row could not be confirmed." : "Não foi possível confirmar uma linha.",
+    "The installed Tables app does not provide what creating a list of rows needs." : "O aplicativo Tables instalado não oferece o que a criação de uma lista de linhas exige."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

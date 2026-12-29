@@ -3528,6 +3528,20 @@
     "Open Apps" : "Abrir Aplicaciones",
     "Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster." : "Ahora no se registra nada: el nivel de registro del servidor descarta estas entradas. Cámbielo a Información en Registros. El registro del servidor también crecerá más rápido.",
     "Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging." : "Este servidor tiene condiciones de registro personalizadas. La conservación depende de las reglas aplicables a cada entrada y del nivel global. Compruébelo en Registros.",
-    "Open Logging" : "Abrir Registros"
+    "Open Logging" : "Abrir Registros",
+    "Create table rows" : "Crear filas de tabla",
+    "1 to %d rows, each with its cells. Split a longer list into several calls, or import the file in the Tables app." : "De 1 a %d filas, cada una con sus celdas. Divide una lista más larga en varias llamadas o importa el archivo en la aplicación Tables.",
+    "_Create %1$d row in “%2$s”_::_Create %1$d rows in “%2$s”_" : ["Crear %1$d fila en “%2$s”", "Crear %1$d filas en “%2$s”", "Crear %1$d filas en “%2$s”"],
+    "Nothing was saved yet: these are the rows Tables would create." : "Todavía no se guardó nada: estas son las filas que Tables crearía.",
+    "Rows in the table now: %d" : "Filas en la tabla ahora: %d",
+    "The table changed since the plan, so nothing was created and this is the new plan. A row added or removed by anyone counts as a change. If this list was already sent, check the table first: some of its rows may be there." : "La tabla cambió desde el plan, así que no se creó nada y este es el nuevo plan. Una fila añadida o eliminada por cualquier persona cuenta como cambio. Si esta lista ya se envió, revisa antes la tabla: puede que algunas de sus filas ya estén allí.",
+    "These rows of the list are equal: %s. Each one will be created." : "Estas filas de la lista son iguales: %s. Se creará cada una.",
+    "Another list of rows is being created in this table. Nothing was changed; try again in a moment." : "Se está creando otra lista de filas en esta tabla. No se cambió nada; vuelve a intentarlo en un momento.",
+    "A list of rows needs permission to read the whole table, to notice a repeated list. Nothing was changed. Create the rows one at a time with tables_create_row." : "Una lista de filas necesita permiso para leer toda la tabla, para detectar una lista repetida. No se cambió nada. Crea las filas de una en una con tables_create_row.",
+    "Another row already has this value in a column that takes each value only once." : "Otra fila ya tiene este valor en una columna que admite cada valor una sola vez.",
+    "Row %d of the list has the same value in a column that takes each value only once." : "La fila %d de la lista tiene el mismo valor en una columna que admite cada valor una sola vez.",
+    "The table, the view or its columns changed." : "La tabla, la vista o sus columnas cambiaron.",
+    "A row could not be confirmed." : "No se pudo confirmar una fila.",
+    "The installed Tables app does not provide what creating a list of rows needs." : "La aplicación Tables instalada no ofrece lo que necesita la creación de una lista de filas."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

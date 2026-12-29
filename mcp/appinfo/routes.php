@@ -87,6 +87,7 @@ return ['routes' => [
 	['name' => 'file_read_limit#update', 'url' => '/api/file-read-limit', 'verb' => 'PUT'],
 	['name' => 'chat_apps#update', 'url' => '/api/chat-apps', 'verb' => 'PUT'],
 	['name' => 'write_activity#update', 'url' => '/api/write-activity', 'verb' => 'PUT'],
+	['name' => 'write_audit#update', 'url' => '/api/write-audit', 'verb' => 'PUT'],
 	['name' => 'confirmation_policies#index', 'url' => '/api/confirmation-policies', 'verb' => 'GET'],
 	['name' => 'confirmation_policies#create', 'url' => '/api/confirmation-policies', 'verb' => 'POST'],
 	['name' => 'confirmation_policies#revokeById', 'url' => '/api/confirmation-policies', 'verb' => 'DELETE'],

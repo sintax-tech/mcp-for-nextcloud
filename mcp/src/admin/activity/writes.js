@@ -5,19 +5,20 @@
 (function (admin) {
 	'use strict'
 
-	/** Save the switch that shows MCP writes in Activity, restoring the visible value if the save fails.
+	/** Save one switch on its own route, restoring the visible value if the save fails.
 	 * @param {object} context admin request and notification functions
+	 * @param {string} name name of the switch in its route and element IDs
 	 */
-	admin.modules.attachWriteActivity = function (context) {
-		const box = document.getElementById('mcp-write-activity')
-		const status = document.getElementById('mcp-write-activity-status')
+	function attach(context, name) {
+		const box = document.getElementById('mcp-' + name)
+		const status = document.getElementById('mcp-' + name + '-status')
 		if (!box || !status) return
 
 		box.addEventListener('change', async () => {
 			const enabled = box.checked
 			box.disabled = true
 			try {
-				const result = await context.api('PUT', '/api/write-activity', { enabled })
+				const result = await context.api('PUT', '/api/' + name, { enabled })
 				box.checked = result.enabled
 				status.textContent = t('mcp', 'Saved')
 				context.flash(status, true)
@@ -29,5 +30,13 @@
 				box.disabled = false
 			}
 		})
+	}
+
+	/** Attach the switches of what is kept about MCP writes: the Activity of each user and the audit log.
+	 * @param {object} context admin request and notification functions
+	 */
+	admin.modules.attachWriteRecords = function (context) {
+		attach(context, 'write-activity')
+		attach(context, 'write-audit')
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

@@ -16,10 +16,13 @@ use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Settings\Review\ReviewNotices;
 use OCA\Mcp\Mcp\Activity\WriteActivitySetting;
+use OCA\Mcp\Mcp\Audit\AuditLogState;
+use OCA\Mcp\Mcp\Audit\WriteAuditSetting;
 use OCA\Mcp\Mcp\Apps\ChatAppsSetting;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\Settings\ISettings;
 
@@ -45,6 +48,8 @@ class AdminSettings implements ISettings {
 	 * @param GrantFoldGate|null $grantFoldGate reports modules paused by a pending permission migration
 	 * @param ChatAppsSetting|null $chatApps the installation-wide setting for chat views
 	 * @param WriteActivitySetting|null $writeActivity the installation-wide setting for publishing MCP writes to Activity
+	 * @param WriteAuditSetting|null $writeAudit the installation-wide setting for recording MCP writes in the audit log
+	 * @param IConfig|null $config native system configuration, read for the state of the audit log
 	 */
 	public function __construct(
 		private GrantPolicy $policy,
@@ -58,6 +63,8 @@ class AdminSettings implements ISettings {
 		private ?GrantFoldGate $grantFoldGate = null,
 		private ?ChatAppsSetting $chatApps = null,
 		private ?WriteActivitySetting $writeActivity = null,
+		private ?WriteAuditSetting $writeAudit = null,
+		private ?IConfig $config = null,
 	) {}
 
 	/** @return TemplateResponse the rendered settings section */
@@ -76,6 +83,11 @@ class AdminSettings implements ISettings {
 			'serviceEnabled' => $this->policy->globalEnabled(),
 			'chatAppsEnabled' => $this->chatApps?->enabled() ?? true,
 			'writeActivityEnabled' => $this->writeActivity?->enabled() ?? false,
+			'writeAuditEnabled' => $this->writeAudit?->enabled() ?? false,
+			'auditLogState' => $this->config === null ? AuditLogState::Ready->value : AuditLogState::of($this->appManager, $this->config)->value,
+			// Both pages keep these addresses in Nextcloud 34 and 35, while the names of their routes differ.
+			'auditAppUrl' => $this->urlGenerator->getAbsoluteURL('/index.php/settings/apps/disabled/' . AuditLogState::APP),
+			'logLevelUrl' => $this->urlGenerator->getAbsoluteURL('/index.php/settings/admin/logging'),
 			'ocrActive' => $this->ocr->isActive(),
 			'ocrUrl' => OcrSupport::APP_URL,
 			'version' => $this->appManager->getAppVersion('mcp'),

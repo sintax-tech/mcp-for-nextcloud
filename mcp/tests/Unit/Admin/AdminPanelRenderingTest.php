@@ -55,7 +55,8 @@ final class AdminPanelRenderingTest extends TestCase {
 					 ['name' => 'Tables <&> "rows"', 'installed' => '0.1<&>', 'required' => '1.0"new"']]] as $unsupportedApps) {
 					$expected = [
 						'endpoint' => 'https://cloud.test/?a=<tag>&b="quoted"', 'version' => '<release & "version">',
-						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'writeActivityEnabled' => (bool)($flags & 2), 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
+						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'writeActivityEnabled' => (bool)($flags & 2), 'writeAuditEnabled' => (bool)($flags & 4), 'auditLogState' => ['ready', 'app', 'level'][$flags % 3],
+						'auditAppUrl' => 'https://cloud.test/apps?a&b', 'logLevelUrl' => 'https://cloud.test/logging?a&b', 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
 						'ocrUrl' => 'https://apps.test/?a="ocr"&b=<tag>', 'logType' => '<syslog & "remote">',
 						'eligibleUsers' => $count, 'connectedUsers' => $count, 'activeConnections' => 4, 'unsupportedApps' => $unsupportedApps,
 						'requesttoken' => 'same-token', 'cspNonce' => 'same-nonce', 'renderAdminPanel' => [$renderer, 'render'],
@@ -131,7 +132,25 @@ final class AdminPanelRenderingTest extends TestCase {
 					                <span class="mcp-hint" id="mcp-write-activity-hint">Each user sees only their own actions, with the tool and the app, never titles or content.</span>
 					            </div>
 					HTML;
-					$before = str_replace($anchor, $chatViewsCard . "\n" . $activityCard . "\n" . $anchor, $before);
+					// AC-50f3c adds the switch of the audit log, with what keeps the server from writing it.
+					$recorded = $expected['writeAuditEnabled'] ? 'checked' : '';
+					$missing = [
+						'ready' => '',
+						'app' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled. <a href="https://cloud.test/apps?a&amp;b">Open Apps</a></span>' . "\n",
+						'level' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster. <a href="https://cloud.test/logging?a&amp;b">Open Logging</a></span>' . "\n",
+					][$expected['auditLogState']];
+					$auditCard = <<<HTML
+					            <div class="mcp-card">
+					                <span class="mcp-card-label">Audit log</span>
+					                <span>
+					                    <input type="checkbox" class="checkbox" id="mcp-write-audit" aria-describedby="mcp-write-audit-hint mcp-write-audit-status" $recorded>
+					                    <label for="mcp-write-audit">Record actions through MCP in the audit log</label>
+					                    <span class="mcp-status" id="mcp-write-audit-status" role="status"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-write-audit-hint">Records the actions of all users, with the account, the tool, the app and the result, never titles or content. The Auditing / Logging app decides where the log is and how long it is kept.</span>
+					$missing            </div>
+					HTML;
+					$before = str_replace($anchor, $chatViewsCard . "\n" . $activityCard . "\n" . $auditCard . "\n" . $anchor, $before);
 					// NW-62 adds one status element before the matrix controls for News compatibility refusals.
 					$matrixControls = "        <div class=\"mcp-toolbar\">\n" . '            <input type="search" id="mcp-search"';
 					$newsStatus = '        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>';

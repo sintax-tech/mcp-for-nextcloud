@@ -47,6 +47,20 @@ declare(strict_types=1);
                 <span class="mcp-hint" id="mcp-write-activity-hint"><?php p($l->t('Each user sees only their own actions, with the tool and the app, never titles or content.')); ?></span>
             </div>
             <div class="mcp-card">
+                <span class="mcp-card-label"><?php p($l->t('Audit log')); ?></span>
+                <span>
+                    <input type="checkbox" class="checkbox" id="mcp-write-audit" aria-describedby="mcp-write-audit-hint mcp-write-audit-status" <?php if ($_['writeAuditEnabled']) { print_unescaped('checked'); } ?>>
+                    <label for="mcp-write-audit"><?php p($l->t('Record actions through MCP in the audit log')); ?></label>
+                    <span class="mcp-status" id="mcp-write-audit-status" role="status"></span>
+                </span>
+                <span class="mcp-hint" id="mcp-write-audit-hint"><?php p($l->t('Records the actions of all users, with the account, the tool, the app and the result, never titles or content. The Auditing / Logging app decides where the log is and how long it is kept.')); ?></span>
+<?php if ($_['auditLogState'] === 'app'): ?>
+                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled.')); ?> <a href="<?php p($_['auditAppUrl']); ?>"><?php p($l->t('Open Apps')); ?></a></span>
+<?php elseif ($_['auditLogState'] === 'level'): ?>
+                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster.')); ?> <a href="<?php p($_['logLevelUrl']); ?>"><?php p($l->t('Open Logging')); ?></a></span>
+<?php endif; ?>
+            </div>
+            <div class="mcp-card">
                 <span class="mcp-card-label"><?php p($l->t('App version')); ?></span>
                 <span class="mcp-card-value"><?php p($_['version']); ?></span>
             </div>

@@ -72,17 +72,56 @@
                     ]
                 }
             },
+            "OCA\\Tables\\Db\\Context": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
+            "OCA\\Tables\\Db\\ContextMapper": {
+                "fields": [],
+                "methods": {
+                    "findById": [
+                        "contextId",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "findById": [
+                        "int",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\ContextNodeRelation": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
             "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
                 "fields": [],
                 "methods": {
                     "getRelIdsForNode": [
                         "nodeId",
                         "nodeType"
+                    ],
+                    "findById": [
+                        "nodeRelId"
                     ]
                 },
                 "types": {
                     "getRelIdsForNode": [
                         "int",
+                        "int"
+                    ],
+                    "findById": [
                         "int"
                     ]
                 }
@@ -728,17 +767,56 @@
                     ]
                 }
             },
+            "OCA\\Tables\\Db\\Context": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
+            "OCA\\Tables\\Db\\ContextMapper": {
+                "fields": [],
+                "methods": {
+                    "findById": [
+                        "contextId",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "findById": [
+                        "int",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\ContextNodeRelation": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
             "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
                 "fields": [],
                 "methods": {
                     "getRelIdsForNode": [
                         "nodeId",
                         "nodeType"
+                    ],
+                    "findById": [
+                        "nodeRelId"
                     ]
                 },
                 "types": {
                     "getRelIdsForNode": [
                         "int",
+                        "int"
+                    ],
+                    "findById": [
                         "int"
                     ]
                 }

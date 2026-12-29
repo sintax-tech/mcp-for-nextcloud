@@ -12138,6 +12138,114 @@
                         }
                     },
                     {
+                        "name": "forms_clone_form",
+                        "title": "Duplicate a form",
+                        "description": "Duplicate an editable native form into a private form owned by you. Copies active questions, options and confirmation email configuration. No responses, uploads, result file or shares are copied. Reset access and participation settings are shown in the plan. Other owners require confirm_shared.",
+                        "inputSchema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "form_id"
+                            ],
+                            "properties": {
+                                "form_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "Explicitly confirm duplication from a form owned by someone else."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            }
+                        },
+                        "annotations": {
+                            "title": "Duplicate a form",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "forms_clone_question",
+                        "title": "Duplicate a form question",
+                        "description": "Duplicate an active question and its options in the same editable form. Position is one-based and defaults to the end. The copy keeps question settings. No responses or uploads are copied. A shared form requires confirm_shared and the native edit lock is renewed.",
+                        "inputSchema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "form_id",
+                                "question_id"
+                            ],
+                            "properties": {
+                                "form_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "Explicitly confirm the shared impact and native 15-minute editing lock shown in this plan."
+                                },
+                                "question_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "position": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            }
+                        },
+                        "annotations": {
+                            "title": "Duplicate a form question",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
                         "name": "polls_list_polls",
                         "title": "List polls",
                         "description": "List the polls you may open, with descriptions, deadlines, status and internal links. No votes, results, participant counts or invitation links. Native discovery loads the full collection before paging; a changed list requires restarting.",

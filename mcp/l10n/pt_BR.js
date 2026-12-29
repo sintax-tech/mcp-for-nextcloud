@@ -1,6 +1,12 @@
 OC.L10N.register(
     "mcp",
     {
+    "The application owner has full access to items included in the application." : "O dono do aplicativo tem acesso total aos itens incluídos.",
+    "People with a direct share keep the permissions of that share." : "Quem tem um compartilhamento direto mantém as permissões desse compartilhamento.",
+    "Manage permits changing the structure and sharing the item with others." : "Gerenciar permite alterar a estrutura e compartilhar o item com outras pessoas.",
+    "Use LF line breaks in the application description. Carriage returns are not supported." : "Use quebras de linha LF na descrição do aplicativo. Retornos de carro não são aceitos.",
+    "(table owned by someone else)" : "(tabela de outra pessoa)",
+    "%1$s (ID: %2$s)" : "%1$s (ID: %2$s)",
     "apps" : "aplicações",
     "The application or one of its items is unavailable for this operation." : "A aplicação ou um dos seus itens não está disponível para esta operação.",
     "Choose a Material Design icon name available in Tables, such as apps." : "Escolha o nome de um ícone do Material Design disponível no Tables, como apps.",

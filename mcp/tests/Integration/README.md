@@ -79,15 +79,13 @@ What the suite gives later tests:
 
 `ci/harness.sh provision` installs the Calendar release pinned per Nextcloud major (`v6.6.2`, whose `info.xml`
 declares `min-version 32` and `max-version 35`, so one build serves the whole matrix) next to groupfolders, external
-storage, Talk and Notes; a part that cannot be installed is recorded in `MCP_IT_PROVISION_FAILURES` and reported by
-`Exclusion/ProvisioningTest`, never swallowed.
+storage, Talk and Notes; a part that cannot be installed is named in `provision.log` and ends the cell, never swallowed.
 
 `Calendar/CalendarToolsTest.php` calls `calendar_list_calendars` over the MCP endpoint with a real app password and
 checks the answer is the list of the caller's own calendars. The personal calendar it expects is the server's own
 provisioning on the first login, driven by the event the dav app listens to (the fixture users never log in through
 the web UI), so the tool reads the calendar that the server provisioned. If provisioning the Calendar app fails,
-the test reports a skip with the reason. The Integration verifier treats that skip as a failure and
-`MCP_IT_PROVISION_FAILURES` records the provisioning error.
+the cell ends before any test.
 
 ## Limit of the smoke tests
 
@@ -367,10 +365,11 @@ controls; `Unit/Contract/EXCLUSION-MATRIX.md` holds the verdict and the limits.
 - **Provisioning** (`harness.sh provision`, after the fixtures): groupfolders (`mcp-it-gf`, group `mcp-it-staff`), Talk
   and Notes from the project release repositories, pinned per Nextcloud major by tag and SHA-256, and three global local
   external mounts for both fixture users: `mcp-it-ext-wide` (`/mcp-it-ext`), `mcp-it-ext-alias` (the same directory) and
-  `mcp-it-ext-narrow` (`/mcp-it-ext/Open`). Each part is attempted on its own; a failure is recorded and
-  `ProvisioningTest` fails by name, with `provision.log` in the cell's artifact. Nothing is left silently uncovered.
-  Tables is the exception: in a cell that asks for it (`MCP_IT_WITH_TABLES=1`) its failure ends the cell, since its tests
-  skip themselves without it.
+  `mcp-it-ext-narrow` (`/mcp-it-ext/Open`). Each part, and each app the cell asks for
+  (`MCP_IT_WITH_*=1`), is attempted on its own. If any of them fails, the cell ends with an error that names them all, with
+  `provision.log` in its artifact: the tests of a missing app skip themselves. `ProvisioningTest` checks what is left.
+  A release that is not pinned (`MCP_IT_TABLES_RELEASE`, `MCP_IT_COLLECTIVES_RELEASE`, `MCP_IT_NEWS_RELEASE`,
+  `MCP_IT_FORMS_ANALYSIS_PIN`) ends the run before anything is started.
 - **Real logins**: an app password (HTTP Basic, created through the core token provider) and an OAuth access token from the
   app's own `TokenService` (Bearer, PKCE), used over HTTP against the container's Apache. Files change from outside the
   tools through WebDAV and the server's Files API; tags, shares and links through the core services.

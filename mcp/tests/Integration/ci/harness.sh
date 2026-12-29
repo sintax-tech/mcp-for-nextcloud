@@ -60,12 +60,13 @@ EXT_ROOT=/mcp-it-ext
 MAIL_CELL="$REPO_ROOT/mcp/tests/Integration/ci/mail-cell.sh"
 # The Tables part of a cell (MCP_IT_WITH_TABLES=1): Tables app, users and scene.
 TABLES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/tables/cell.sh"
-. "$REPO_ROOT/mcp/tests/Integration/ci/tables/release.sh"
-check_release
 FORMS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/forms/cell.sh"
 POLLS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/polls/cell.sh"
 COLLECTIVES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/collectives/cell.sh"
 NEWS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/news/cell.sh"
+CI_DIR="$REPO_ROOT/mcp/tests/Integration/ci"
+. "$CI_DIR/releases.sh"
+check_releases
 # Cores and backtrace of a crashed Apache worker, with the OPcache/JIT state, in runtime.md.
 CRASH_EVIDENCE="$REPO_ROOT/mcp/tests/Integration/ci/crash-evidence.sh"
 # PHP settings of the Nextcloud container (OPcache memory as Nextcloud's setup check asks).
@@ -406,9 +407,9 @@ provision_deck() {
         "$hit" "$((downloaded-started))" "$((finished-downloaded))" "$((finished-started))" > "$ARTIFACTS/deck-cost.tsv"
 }
 
-# Each part is attempted on its own and a failure is recorded: the suite then fails by name at the scenario that needs
-# the part (Exclusion/ProvisioningTest), with this log next to it in the uploaded artifact. Tables ends the cell here, once
-# every part was attempted: its tests skip themselves without it, and a filtered run would pass with nothing tested.
+# Each part is attempted on its own and a failure is recorded, so one run names everything that is missing, with this log in
+# the uploaded artifact. Any failure then ends the cell: the tests of a missing app skip themselves, and a filtered run would
+# pass with nothing tested.
 cmd_provision() {
     pin_releases
     case "${MCP_IT_WITH_DECK:-1}" in 0|1) ;; *) echo "MCP_IT_WITH_DECK must be 0 or 1" >&2; return 1 ;; esac
@@ -464,8 +465,8 @@ cmd_provision() {
     done
     occ app:list --enabled >> "$log" 2>&1 || true
     cat "$log"
-    if grep -qx tables "$WORK/provision-failures"; then
-        echo "Tables was not provisioned, so its tests would be skipped (see $log)" >&2
+    if [ -s "$WORK/provision-failures" ]; then
+        echo "Not provisioned, so their tests would be skipped: $(tr '\n' ' ' < "$WORK/provision-failures")(see $log)" >&2
         return 1
     fi
 }
@@ -554,18 +555,19 @@ cmd_test() {
     if [ "$MCP_IT_DB" = pgsql ]; then
         set -- "$@" -e MCP_IT_PG_LOG=/mcp-it-pglog/postgresql.log
     fi
-    # shellcheck disable=SC2046
-    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || set -- "$@" $(sh "$MAIL_CELL" test-env)
-    if [ "${MCP_IT_WITH_TABLES:-0}" = 1 ]; then
+    cells=""
+    [ "${MCP_IT_WITH_MAIL:-0}" != 1 ] || cells="$cells $MAIL_CELL"
+    [ "${MCP_IT_WITH_TABLES:-0}" != 1 ] || cells="$cells $TABLES_CELL"
+    [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || cells="$cells $FORMS_CELL"
+    [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || cells="$cells $POLLS_CELL"
+    [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || cells="$cells $COLLECTIVES_CELL"
+    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || cells="$cells $NEWS_CELL"
+    for cell in $cells; do
         # An assignment of its own: set -e does not see a command that fails inside the arguments of set.
-        tables_env=$(sh "$TABLES_CELL" test-env)
+        cell_env=$(sh "$cell" test-env)
         # shellcheck disable=SC2086
-        set -- "$@" $tables_env
-    fi
-    [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || set -- "$@" $(sh "$FORMS_CELL" test-env)
-    [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || set -- "$@" $(sh "$POLLS_CELL" test-env)
-    [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || set -- "$@" $(sh "$COLLECTIVES_CELL" test-env)
-    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || set -- "$@" $(sh "$NEWS_CELL" test-env)
+        set -- "$@" $cell_env
+    done
     set -- "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar -c /mcp-it-src/mcp/tests/Integration/phpunit.xml
     if [ "${MCP_IT_CI_REPORTS:-0}" = 1 ]; then
         mkdir -p "$COVERAGE"

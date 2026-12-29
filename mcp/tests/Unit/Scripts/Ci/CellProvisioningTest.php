@@ -1,0 +1,150 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Scripts\Ci;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/** A cell without an app it was asked for fails, instead of passing with every test of the app skipped. The engine and the downloads are stand-ins. */
+final class CellProvisioningTest extends TestCase {
+	private const CI = __DIR__ . '/../../../Integration/ci/';
+	/** Everything a cell may have, by what the harness calls it, and the command that fails when it cannot be installed. */
+	private const PARTS = [
+		'groupfolders' => 'app:enable groupfolders', 'files_external' => 'app:enable files_external', 'talk' => 'app:enable spreed', 'notes' => 'app:enable notes',
+		'calendar' => 'app:enable calendar', 'contacts' => 'app:enable contacts', 'guests' => 'guests.tar.gz', 'activity' => 'app:enable activity', 'deck' => 'app:enable deck',
+		'mail' => 'app:enable mail', 'tables' => 'app:enable tables', 'forms' => 'app:enable forms', 'polls' => 'app:enable polls', 'collectives' => 'app:enable collectives', 'news' => 'app:enable news',
+	];
+	private const WITH_ALL = ['MCP_IT_WITH_DECK' => '1', 'MCP_IT_WITH_MAIL' => '1', 'MCP_IT_WITH_TABLES' => '1', 'MCP_IT_WITH_FORMS' => '1', 'MCP_IT_WITH_POLLS' => '1', 'MCP_IT_WITH_COLLECTIVES' => '1', 'MCP_IT_WITH_NEWS' => '1'];
+	/** Writes down the version it is asked to download, unless the address has what must fail. */
+	private const CURL = <<<'SH'
+		for url in "$@"; do case "$url" in https:*) break ;; esac; done
+		case "$url" in *"${MCP_TEST_FAILS:-no such thing}"*) exit 22 ;; esac
+		file=${url##*/}
+		version=${url%/*}
+		version=${version##*/}
+		echo "${version#v}" > "$RUNNER_TEMP/version-${file%%[-.]*}"
+		while [ $# -gt 0 ]; do [ "$1" != -o ] || : > "$2"; shift; done
+		SH;
+	/** Writes down its calls and answers as the server would, unless the call has what must fail. */
+	private const DOCKER = <<<'SH'
+		echo "$@" >> "$RUNNER_TEMP/docker.log"
+		case "$*" in
+			*"${MCP_TEST_FAILS:-no such thing}"*) exit 1 ;;
+			'exec -i '*) cat > /dev/null ;;
+			*' uidvalidity '*) echo 'uidvalidity=1' ;;
+			*' config:app:get '*) cat "$RUNNER_TEMP/version-$(echo "$*" | sed 's/.* config:app:get \([a-z]*\) .*/\1/')" ;;
+			*'groupfolders:create '*|*'files_external:create '*) echo 1 ;;
+			*'mail:account:create-imap '*) echo 'Account 1 for someone' ;;
+		esac
+		SH;
+
+	private string $folder;
+
+	/** @return void stand-ins for the engine, the downloads and their checksums */
+	protected function setUp(): void {
+		$this->folder = sys_get_temp_dir() . '/mcp-cell-' . bin2hex(random_bytes(6));
+		mkdir($this->folder . '/bin', 0700, true);
+		mkdir($this->folder . '/mcp-it/artifacts', 0700, true);
+		foreach (['docker' => self::DOCKER, 'curl' => self::CURL, 'sha256sum' => 'cat >/dev/null', 'shasum' => 'cat >/dev/null', 'colima' => 'exit 1'] as $name => $body) {
+			file_put_contents("$this->folder/bin/$name", "#!/bin/sh\n$body\n");
+			chmod("$this->folder/bin/$name", 0700);
+		}
+	}
+
+	/** @return void removes the folder of the test */
+	protected function tearDown(): void {
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->folder, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+		foreach ($files as $file) {
+			$file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+		}
+		rmdir($this->folder);
+	}
+
+	/** @return iterable<string, array{string, string, string, string}> app, variable, server major and release asked for */
+	public static function unknownReleases(): iterable {
+		foreach ([
+			['TABLES', 'MCP_IT_TABLES_RELEASE', '35', '2.3.2'], ['TABLES', 'MCP_IT_TABLES_RELEASE', '35', 'v2.5.0'], ['TABLES', 'MCP_IT_TABLES_RELEASE', '34', '2.5.0'],
+			['COLLECTIVES', 'MCP_IT_COLLECTIVES_RELEASE', '35', '4.6.0'], ['NEWS', 'MCP_IT_NEWS_RELEASE', '35', '28.7.0'], ['NEWS', 'MCP_IT_NEWS_RELEASE', '34', '1.0.0'],
+			['FORMS', 'MCP_IT_FORMS_ANALYSIS_PIN', '35', '5.5.2'], ['FORMS', 'MCP_IT_FORMS_ANALYSIS_PIN', '34', '5.4.6'],
+		] as $case) {
+			yield "$case[1]=$case[3] on NC$case[2]" => $case;
+		}
+	}
+
+	/** @param string $app as in MCP_IT_WITH_* @param string $variable that asks for the release @param string $major server major @param string $release release asked for @return void it ends before anything is started, with the reason */
+	#[DataProvider('unknownReleases')]
+	public function testAnUnknownReleaseEndsTheRunAtOnce(string $app, string $variable, string $major, string $release): void {
+		foreach ([['run-local.sh', $major, 'mariadb', 'fresh'], ['harness.sh', 'packages'], ['harness.sh', 'provision'], ['harness.sh', 'test']] as $command) {
+			foreach ($command[1] === 'provision' ? ['0', '1'] : ['1'] as $with) {
+				[$status, $out] = $this->execute($command, ['MCP_IT_NC' => $major, "MCP_IT_WITH_$app" => $with, $variable => $release]);
+				self::assertNotSame(0, $status, $out);
+				self::assertStringContainsString($variable, $out);
+				self::assertFileDoesNotExist($this->folder . '/docker.log');
+				self::assertFileDoesNotExist($this->folder . '/mcp-it/provision-failures');
+			}
+		}
+	}
+
+	/** @return iterable<string, array{array<string, string>}> releases the workflow and the README name, by cell */
+	public static function pinnedReleases(): iterable {
+		yield 'defaults of NC35' => [[]];
+		yield 'asked for on NC35' => [['MCP_IT_TABLES_RELEASE' => '2.5.0', 'MCP_IT_COLLECTIVES_RELEASE' => '4.9.0', 'MCP_IT_NEWS_RELEASE' => '29.0.0', 'MCP_IT_FORMS_ANALYSIS_PIN' => '5.4.6']];
+		yield 'NC34' => [['MCP_IT_NC' => '34', 'MCP_IT_COLLECTIVES_RELEASE' => '4.8.0', 'MCP_IT_NEWS_RELEASE' => '29.0.0']];
+		yield 'NC35, SQLite' => [['MCP_IT_DB' => 'sqlite', 'MCP_IT_COLLECTIVES_RELEASE' => '4.7.1']];
+	}
+
+	/** @param array<string, string> $releases of the cell @return void a cell with everything installed goes on, and its tests know what it has */
+	#[DataProvider('pinnedReleases')]
+	public function testACellWithEverythingInstalledGoesOn(array $releases): void {
+		[$status, $out] = $this->execute(['harness.sh', 'provision'], $releases + self::WITH_ALL);
+		self::assertSame(0, $status, $out);
+		foreach (array_keys(self::PARTS) as $part) {
+			self::assertStringContainsString("$part: provisioned", $out);
+		}
+		file_put_contents($this->folder . '/mcp-it/expected-version', '1.0.0');
+		[$status, $out] = $this->execute(['harness.sh', 'test'], $releases + self::WITH_ALL);
+		self::assertSame(0, $status, $out);
+		$calls = file($this->folder . '/docker.log') ?: [];
+		foreach (['MAIL', 'TABLES', 'FORMS', 'POLLS', 'COLLECTIVES', 'NEWS'] as $app) {
+			self::assertStringContainsString("-e MCP_IT_WITH_$app=1 ", (string)end($calls), 'or its tests would skip themselves');
+		}
+	}
+
+	/** @return iterable<string, array{string, string}> part and what fails */
+	public static function failures(): iterable {
+		foreach (self::PARTS as $part => $command) {
+			yield $part => [$part, $command];
+		}
+		foreach (['mail', 'tables', 'forms', 'polls', 'collectives', 'news'] as $app) {
+			yield "download of $app" => [$app, "/$app/releases/"];
+		}
+	}
+
+	/** @param string $part what is missing @param string $fails command or address that fails @return void one missing part ends the cell, after the others were tried */
+	#[DataProvider('failures')]
+	public function testOnePartThatIsMissingEndsTheCell(string $part, string $fails): void {
+		[$status, $out] = $this->execute(['harness.sh', 'provision'], ['MCP_TEST_FAILS' => $fails, 'MCP_IT_WITH_' . strtoupper($part) => '1']);
+		self::assertNotSame(0, $status, $out);
+		self::assertStringContainsString("Not provisioned, so their tests would be skipped: $part (see", $out);
+		foreach (['groupfolders', 'files_external', 'talk', 'notes', 'calendar', 'contacts', 'guests', 'activity'] as $other) {
+			self::assertStringContainsString($other . ($other === $part ? ': FAILED' : ': provisioned'), $out);
+		}
+	}
+
+	/** @param list<string> $command script and arguments @param array<string, string> $environment of the cell @return array{int, string} exit status and output */
+	private function execute(array $command, array $environment): array {
+		$command[0] = self::CI . $command[0];
+		$output = $this->folder . '/output';
+		$process = proc_open(['/bin/sh', ...$command], [0 => ['file', '/dev/null', 'r'], 1 => ['file', $output, 'w'], 2 => ['file', $output, 'a']], $pipes, null,
+			$environment + ['PATH' => $this->folder . '/bin:' . getenv('PATH'), 'HOME' => $this->folder, 'RUNNER_TEMP' => $this->folder, 'GITHUB_ACTIONS' => 'true', 'MCP_IT_NC' => '35',
+				'MCP_IT_NC_IMAGE' => 'none', 'MCP_IT_DB' => 'mariadb', 'MCP_IT_MODE' => 'fresh', 'MCP_IT_WITH_DECK' => '0']);
+		self::assertIsResource($process);
+		$status = proc_close($process);
+		return [$status, (string)file_get_contents($output)];
+	}
+}

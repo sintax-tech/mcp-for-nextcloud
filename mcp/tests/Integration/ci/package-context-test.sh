@@ -9,6 +9,9 @@ trap 'git -C "$fixture/repo" worktree remove --force "$fixture/run/mcp-it/baseli
 repo="$fixture/repo"
 mkdir -p "$repo/mcp/tests/Integration/ci" "$repo/mcp/scripts"
 cp "$here/harness.sh" "$repo/mcp/tests/Integration/ci/harness.sh"
+mkdir -p "$repo/mcp/tests/Integration/ci/tables"
+cp "$here/releases.sh" "$repo/mcp/tests/Integration/ci/releases.sh"
+cp "$here/tables/release.sh" "$repo/mcp/tests/Integration/ci/tables/release.sh"
 git -C "$repo" init -q
 # A historical revision has neither a root changelog nor a script that consumes it.
 cat > "$repo/mcp/scripts/package.sh" <<'SCRIPT'

@@ -15,6 +15,7 @@ occ() {
 	docker exec -u www-data "$NC" php /var/www/html/occ "$@"
 }
 case "${1:-}" in
+	check) ;;
 	provision)
 		mkdir -p "$WORK/tools"
 		sh "$HERE/archive.sh" "$VERSION" "$WORK/tools/polls.tar.gz"
@@ -33,5 +34,5 @@ case "${1:-}" in
 	test-env)
 		printf '%s\n' -e 'MCP_IT_WITH_POLLS=1' -e "MCP_IT_POLLS_VERSION=$VERSION" -e 'MCP_IT_POLLS_SCENE=/tmp/mcp-it-polls-scene.json'
 		;;
-	*) echo 'Usage: cell.sh <provision|test-env>' >&2; exit 2 ;;
+	*) echo 'Usage: cell.sh <check|provision|test-env>' >&2; exit 2 ;;
 esac

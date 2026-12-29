@@ -55,8 +55,10 @@ case "$CELL_MODE" in fresh|upgrade|baseline) ;; *) usage ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO_ROOT=$(cd "$HERE/../../../.." && pwd)
 MCP_IT_NC=$CELL_NC
-. "$HERE/tables/release.sh"
-check_release || exit 2
+MCP_IT_DB=$CELL_DB
+CI_DIR=$HERE
+. "$HERE/releases.sh"
+check_releases || exit 2
 WORKFLOW="$REPO_ROOT/.github/workflows/integration.yml"
 STAMP=$(date +%Y%m%d-%H%M%S)
 LOCAL_DIR="$(sh "$HERE/local-artifact-root.sh")/nc$CELL_NC-$CELL_DB-$CELL_MODE-$STAMP-$$"

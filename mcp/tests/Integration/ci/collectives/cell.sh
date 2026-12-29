@@ -13,7 +13,7 @@ case "$VERSION" in
 	4.7.1) SHA=6aef84674527393edbfc2915d58014e4ef72bfb27f3ca606b7c1faf985ae0879 ;;
 	4.8.0) SHA=4670873ea11739918581daf32fa588897b4ff15057b40a4b0432c1d6a6d7ddce ;;
 	4.9.0) SHA=fb3c3e12fe6279a6f3c28adc6676119c7c6bf6ed5560a51b881654212f82df4a ;;
-	*) echo "Unpinned Collectives release: $VERSION" >&2; exit 2 ;;
+	*) echo "No Collectives release pinned as MCP_IT_COLLECTIVES_RELEASE=$VERSION; use 4.7.1, 4.8.0 or 4.9.0" >&2; exit 2 ;;
 esac
 OWNER=mcp-it-coll-owner
 OUTSIDER=mcp-it-coll-outsider
@@ -22,6 +22,7 @@ occ() {
 	docker exec -u www-data "$NC" php /var/www/html/occ "$@"
 }
 case "${1:-}" in
+	check) ;;
 	provision)
 		mkdir -p "$WORK/tools"
 		if [ -n "${MCP_IT_COLLECTIVES_ARCHIVE:-}" ]; then
@@ -51,5 +52,5 @@ case "${1:-}" in
 		printf '%s\n' -e 'MCP_IT_WITH_COLLECTIVES=1' -e "MCP_IT_COLLECTIVES_VERSION=$VERSION" \
 			-e "MCP_IT_COLLECTIVES_OWNER=$OWNER" -e "MCP_IT_COLLECTIVES_OUTSIDER=$OUTSIDER"
 		;;
-	*) echo 'Usage: cell.sh <provision|test-env>' >&2; exit 2 ;;
+	*) echo 'Usage: cell.sh <check|provision|test-env>' >&2; exit 2 ;;
 esac

@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Export form responses**\n\n**Export form responses**\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -31,13 +31,17 @@
                             "path": "/forms-5.csv",
                             "submissionCount": 0,
                             "access": {
-                                "scope": "personal"
+                                "scope": "personal",
+                                "owner": "alice"
                             },
                             "audience": {
+                                "userCount": 0,
+                                "mailCount": 0,
                                 "users": [],
                                 "mail": [],
                                 "public": false,
                                 "remote": false,
+                                "identitiesVisible": true,
                                 "fullyEnumerated": true
                             },
                             "shared": false,
@@ -91,7 +95,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Export form responses**\n\n**Export form responses**\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -104,13 +108,17 @@
                             "path": "/forms-5.csv",
                             "submissionCount": 0,
                             "access": {
-                                "scope": "personal"
+                                "scope": "personal",
+                                "owner": "alice"
                             },
                             "audience": {
+                                "userCount": 0,
+                                "mailCount": 0,
                                 "users": [],
                                 "mail": [],
                                 "public": false,
                                 "remote": false,
+                                "identitiesVisible": true,
                                 "fullyEnumerated": true
                             },
                             "shared": false,
@@ -141,7 +149,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Export form responses**\n\n**Export form responses**\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\n- Accounts: bob\n- Shared access needs separate confirmation.\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\n- Accounts: 1 — bob\n- Shared access needs separate confirmation.\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -154,15 +162,19 @@
                             "path": "/forms-5.csv",
                             "submissionCount": 0,
                             "access": {
-                                "scope": "personal"
+                                "scope": "personal",
+                                "owner": "alice"
                             },
                             "audience": {
+                                "userCount": 1,
+                                "mailCount": 0,
                                 "users": [
                                     "bob"
                                 ],
                                 "mail": [],
                                 "public": false,
                                 "remote": false,
+                                "identitiesVisible": true,
                                 "fullyEnumerated": true
                             },
                             "shared": true,
@@ -190,7 +202,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Export form responses**\n\n**Export form responses**\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\n- Accounts: bob\n- Shared access needs separate confirmation.\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\n- Accounts: 1 — bob\n- Shared access needs separate confirmation.\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -203,15 +215,19 @@
                             "path": "/forms-5.csv",
                             "submissionCount": 0,
                             "access": {
-                                "scope": "personal"
+                                "scope": "personal",
+                                "owner": "alice"
                             },
                             "audience": {
+                                "userCount": 1,
+                                "mailCount": 0,
                                 "users": [
                                     "bob"
                                 ],
                                 "mail": [],
                                 "public": false,
                                 "remote": false,
+                                "identitiesVisible": true,
                                 "fullyEnumerated": true
                             },
                             "shared": true,

@@ -162,6 +162,7 @@
             "OCA\\Mcp\\Modules\\Tables\\Creation\\CreateRowsCheck",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaGateway",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaTargetReader",
+            "OCA\\Mcp\\Modules\\Forms\\FormsModule",
             "OCA\\Mcp\\Access\\Grants\\FormsAvailability",
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteReader",
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteNative",

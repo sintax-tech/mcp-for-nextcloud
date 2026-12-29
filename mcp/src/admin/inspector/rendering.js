@@ -31,10 +31,16 @@
 			const levelName = window.OCA.Mcp.Admin.levelLabels()
 			const items = [...byModule.entries()].map(([module, rows]) => {
 				const operationList = rows.map((row) => row.operation)
-				const values = Object.fromEntries(rows.map((row) => [row.operation, row.allowed]))
+				const capability = context.shown?.capabilityReasons?.[module]
+				const affected = capability?.operations
+					? rows.filter((row) => row.blockingGate === capability.code && capability.operations.includes(row.operation))
+					: []
+				const partial = affected.length > 0 && affected.length < rows.length
+				const values = Object.fromEntries(rows.map((row) => [row.operation,
+					partial && affected.includes(row) ? row.grant.allowed : row.allowed]))
 				const level = levels ? levels.levelOf(module, operationList, values) : null
-				const gates = new Set(rows.map((row) => row.blockingGate).filter((gate) => gate !== null && gate !== 'grant'))
-				const blocked = rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
+				const gate = rows[0].blockingGate
+				const blocked = gate !== null && gate !== 'grant' && rows.every((row) => row.allowed === false && row.blockingGate === gate) ? gate : null
 				const origin = levels ? levels.originOf(operationList, Object.fromEntries(rows.map((row) => [row.operation, row.grant]))) : null
 				const denied = rows.some((row) => row.grant?.source === 'module_deny')
 				const source = denied ? t('mcp', 'Denied for the whole module') : origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
@@ -52,7 +58,11 @@
 					activation: context.activationText(pending[0].activationRequired),
 					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
 				}, undefined, { escape: false })
-				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation].filter(Boolean).join(' — ')
+				const unavailable = partial ? t('mcp', 'Unavailable operations: {operations}. {reason}', {
+					operations: affected.map((row) => context.operationName(row.operation)).join(', '),
+					reason: context.gateText(capability.code, module),
+				}, undefined, { escape: false }) : ''
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, unavailable].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)

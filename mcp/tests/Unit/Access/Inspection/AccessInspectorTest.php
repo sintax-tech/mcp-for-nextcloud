@@ -109,7 +109,7 @@ final class AccessInspectorTest extends TestCase {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('2.5.1');
 		$apps->method('isEnabledForAnyone')->willReturn(true);
-		$probe = new TablesWriteCapabilities($apps, 35, static fn (): bool => true);
+		$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		$this->inspector = $this->inspector(tables: $probe);
 		foreach (['read', 'create', 'edit', 'schema', 'share'] as $operation) {
 			$this->fx->config->user['alice']['mcp']['grant_tables_' . $operation] = '1';
@@ -148,7 +148,6 @@ final class AccessInspectorTest extends TestCase {
 		$this->assertSame(['mode' => 'unrestricted', 'count' => null], $rows['notes.read']['scope']);
 	}
 
-
 	public function testT9AGrantStaysReadableWhileATemporaryGateBlocks(): void {
 		$this->fx->config->user['alice']['mcp']['grant_notes_edit'] = '1';
 		$this->fx->config->app['mcp']['service_enabled'] = '0';
@@ -170,7 +169,6 @@ final class AccessInspectorTest extends TestCase {
 	}
 
 	/** T9: what the inspector allows is exactly what the tools' admission (connection + grant) allows. */
-
 	public function testT9TheInspectorAgreesWithTheToolsAdmission(): void {
 		$policy = $this->fx->policy($this->writer);
 		foreach ([[], ['grant_deck_edit' => '1'], ['grant_files_read' => '0'], ['connected' => null]] as $values) {

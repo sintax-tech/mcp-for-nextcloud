@@ -9,6 +9,6 @@ namespace OCA\Mcp\Access\Grants;
 
 /** Reports the installation-level Tables capability to effective access readers. */
 interface TablesAvailability {
-	/** @return array{code:string,version?:string,supportedVersions:list<string>,operations:list<string>}|null The missing schema and sharing version profile, when applicable. */
+	/** @return array{code:string,version?:string,supportedVersions?:list<string>,operations:list<string>}|null Compatibility reason for the affected operations. */
 	public function capabilityReason(): ?array;
 }

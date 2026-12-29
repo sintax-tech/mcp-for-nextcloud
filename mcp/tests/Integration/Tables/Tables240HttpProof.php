@@ -21,7 +21,7 @@ final class Tables240HttpProof {
 	 * @param int $table Disposable table created by the parent scenario.
 	 * @param int $column Existing visible source column.
 	 * @param int $view Disposable view created by the parent scenario.
-	 * @return void Existing pins keep their original assertions; the explicit 2.4.0 and 2.5.0 cells also verifies cards.
+	 * @return void Existing pins keep their original assertions; the explicit 2.4.0 and 2.5.0 cells also verify cards.
 	 */
 	public static function run(McpClient $client, TablesSchemaScene $native, int $table, int $column, int $view): void {
 		if (!in_array(getenv('MCP_IT_TABLES_VERSION'), ['2.4.0', '2.5.0'], true)) return;

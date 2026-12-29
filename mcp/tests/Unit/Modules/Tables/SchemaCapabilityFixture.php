@@ -22,7 +22,7 @@ final class SchemaCapabilityFixture {
 	public static function of(IAppManager&MockObject $apps): TablesWriteCapabilities {
 		$apps->method('getAppVersion')->willReturn('2.3.2');
 		$apps->method('isEnabledForAnyone')->willReturn(true);
-		return new TablesWriteCapabilities($apps, 35, static fn (): bool => true);
+		return new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 	}
 	/**
 	 * @param IAppManager&MockObject $apps Positive native-app fixture.

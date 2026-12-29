@@ -63,7 +63,7 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 	 */
 	private function probe(string $version, int $major, bool $on = true, ?\Closure $shape = null): TablesWriteCapabilities {
 		$apps = $this->createMock(IAppManager::class); $apps->method('getAppVersion')->willReturn($version); $apps->method('isEnabledForAnyone')->willReturn($on);
-		return new TablesWriteCapabilities($apps, $major, $shape ?? static fn (): bool => true);
+		return new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), $major, $shape ?? static fn (): bool => true);
 	}
 }
 

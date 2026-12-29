@@ -447,3 +447,29 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 	})
 	assert.equal(popover.inheritedLine(), 'translated:Inherits: translated:Prepare meetings (translated:Default)')
 })
+
+for (const [granted, level] of [[false, 'None'], [true, 'Full']]) {
+	test(`partial Tables compatibility keeps the ${level} level and identifies the affected operations`, async () => {
+		const affected = ['schema', 'share']
+		const operations = ['read', 'create', 'edit', ...affected].map((operation) => {
+			const limited = affected.includes(operation)
+			const allowed = granted && !limited
+			return row('tables', operation, allowed, limited ? 'tables_version' : granted ? null : 'grant', 'default',
+				{ grant: { allowed: granted, source: 'default', groupIds: [] } })
+		})
+		const capabilityReasons = { tables: { code: 'tables_version', version: '2.5.1', supportedVersions: ['2.5.0'], operations: affected } }
+		const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+		ui.ids['mcp-inspector-user'].value = 'alice'
+		await ui.submit('mcp-inspector-form')
+		const access = ui.ids['mcp-inspector-access']
+		const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module')
+		assert.match(summary.textContent, new RegExp(`^Tables ${level} `))
+		assert.match(summary.textContent, /Unavailable operations: schema, share\. Tables 2\.5\.1/)
+		assert.match(summary.textContent, /Supported versions: 2\.5\.0/)
+		const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
+		assert.equal(rows[0][0].textContent, granted ? 'Allowed' : 'Blocked')
+		assert.equal(rows[0][1].textContent, granted ? '—' : 'Not granted.')
+		assert.match(rows[3][1].textContent, /Tables 2\.5\.1/)
+		assert.match(rows[4][1].textContent, /Tables 2\.5\.1/)
+	})
+}

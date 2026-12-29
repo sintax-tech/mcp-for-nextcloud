@@ -64,11 +64,32 @@ final class Tables250EvidenceTest extends TestCase {
 		$apps->method('getAppVersion')->willReturn('2.5.0');
 		$apps->method('isEnabledForAnyone')->willReturn(true);
 		foreach (['@layout', '@viewSettings'] as $missing) {
-			$probe = new TablesWriteCapabilities($apps, 35, static fn (array $member): bool => $member[1] !== $missing);
-			self::assertNull($probe->capabilityReason());
+			$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+			$logger->expects(self::once())->method('warning');
+			$probe = new TablesWriteCapabilities($apps, $logger, 35, static fn (array $member): bool => $member[1] !== $missing);
+			self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['schema', 'share']], $probe->capabilityReason());
 			self::assertFalse($probe->supports('tables.native_schema_api'), $missing);
 			self::assertFalse($probe->supports('tables.native_sharing_api'), $missing);
 		}
+	}
+
+	/** @return void A failed sharing surface check leaves the proven schema capability available. */
+	public function testProbeExceptionNamesOnlyTheUnconfirmedOperation(): void {
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('getAppVersion')->willReturn('2.5.0');
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$error = new \RuntimeException('Native sharing API unavailable');
+		$logger->expects(self::once())->method('warning')->with(
+			'The Tables app compatibility could not be confirmed.',
+			['operations' => ['share'], 'exception' => $error],
+		);
+		$probe = new TablesWriteCapabilities($apps, $logger, 35, static function (array $member) use ($error): bool {
+			if (str_contains($member[0], 'Share')) throw $error;
+			return true;
+		});
+		self::assertTrue($probe->supports('tables.native_schema_api'));
+		self::assertSame(['code' => 'tables_capability_unknown', 'operations' => ['share']], $probe->capabilityReason());
 	}
 
 	/**

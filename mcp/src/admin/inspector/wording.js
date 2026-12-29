@@ -63,6 +63,7 @@
 				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
 				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
 				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema and sharing tools in MCP for Cloud.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),

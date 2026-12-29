@@ -26,6 +26,8 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	public array $cards = [];
 	/** @var list<string> write requests as "<operation> <book>/<card>", in order */
 	public array $log = [];
+	/** @var list<int> books whose UID index was asked, in order */
+	public array $searched = [];
 	/** @var (\Closure(string): string)|null what the server does to a new card before storing it */
 	public ?\Closure $onStore = null;
 	/** @var (\Closure(): void)|null what happens right after a new card is stored; it may throw */
@@ -74,6 +76,14 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	/** {@inheritDoc} */
 	public function uris(int $bookId): array {
 		return array_map(strval(...), array_keys($this->cards[$bookId] ?? []));
+	}
+
+	/** {@inheritDoc} */
+	public function withUid(int $bookId, string $uid): array {
+		$this->searched[] = $bookId;
+		$indexed = array_filter($this->cards[$bookId] ?? [], static fn (array $row): bool => preg_match('/^UID:(.*?)\r?$/m', $row['data'], $found) === 1
+			&& mb_strcut($found[1], 0, 254) === mb_strcut($uid, 0, 254));
+		return array_column($indexed, 'data');
 	}
 
 	/** {@inheritDoc} */

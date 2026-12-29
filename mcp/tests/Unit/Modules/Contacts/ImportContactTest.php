@@ -181,6 +181,60 @@ final class ImportContactTest extends TestCase {
 		self::assertSame('copia.vcf', $this->plan($vcard, ['id' => 'copia.vcf'])['uri']);
 	}
 
+	/** @return void a UID another readable address book has is refused with the name of that book and nothing of the contact */
+	public function testAUidOfAnotherAddressBookIsRefused(): void {
+		$foreign = ContactsScene::card(self::UID, 'Nome secreto', 'NOTE:privado');
+		foreach ([4 => 'Somente leitura', 2 => 'Equipe'] as $book => $name) {
+			$this->scene->contacts->plant($book, 'x.vcf', $foreign);
+			$vcard = ContactsScene::card(self::UID, 'Ana', 'NOTE:x');
+			foreach ([fn () => $this->plan($vcard), fn () => $this->confirm($vcard, ['etag' => null, 'plan_state' => str_repeat('0', 64)])] as $call) {
+				$message = $this->assertRefused($call, ToolFailure::class)->getMessage();
+				self::assertStringContainsString('“' . $name . '”', $message);
+				self::assertStringContainsString(self::UID, $message);
+				self::assertDoesNotMatchRegularExpression('/secreto|privado|x\.vcf/', $message);
+			}
+			unset($this->scene->contacts->cards[$book]['x.vcf']);
+		}
+	}
+
+	/** @return void a contact that appears in another address book after the plan stops the confirmed call */
+	public function testAUidThatAppearsElsewhereAfterThePlanIsRefused(): void {
+		$vcard = ContactsScene::card(self::UID, 'Ana', 'NOTE:x');
+		$plan = $this->plan($vcard);
+		$this->scene->contacts->plant(2, 'x.vcf', $vcard);
+		$this->assertRefused(fn () => $this->confirm($vcard, $plan), ToolFailure::class);
+	}
+
+	/** @return void the name of the other address book is shown without hidden characters */
+	public function testTheNameOfTheOtherAddressBookIsVisibleText(): void {
+		$this->scene->contacts->books[1]['displayName'] = "Equi\u{202E}pe";
+		$this->scene->contacts->plant(2, 'x.vcf', ContactsScene::card(self::UID, 'Bia', 'NOTE:x'));
+		$message = $this->assertRefused(fn () => $this->plan(ContactsScene::card(self::UID, 'Ana', 'NOTE:x')), ToolFailure::class)->getMessage();
+		self::assertStringContainsString("“Equi\u{FFFD}pe”", $message);
+	}
+
+	/** @return void the accounts catalog is never searched: its UIDs are account IDs */
+	public function testTheAccountsCatalogIsNotSearched(): void {
+		$this->scene->contacts->plant(5, 'x.vcf', ContactsScene::card(self::UID, 'Conta', 'NOTE:x'));
+		self::assertSame('create', $this->plan(ContactsScene::card(self::UID, 'Ana', 'NOTE:x'))['import']);
+		self::assertSame([2, 3, 4, 6], $this->scene->contacts->searched);
+	}
+
+	/** @return void the contact of the chosen book is still replaced when another book has the same UID */
+	public function testAnUpdateDoesNotSearchTheOtherBooks(): void {
+		$this->scene->contacts->plant(2, 'x.vcf', ContactsScene::card('c1', 'Maria', 'NOTE:x'));
+		self::assertSame('update', $this->plan(ContactsScene::card('c1', 'Maria Lima', 'NOTE:x'))['import']);
+		self::assertSame([], $this->scene->contacts->searched);
+	}
+
+	/** @return void two long UIDs that only differ after what the native index keeps are not the same contact */
+	public function testALongUidIsComparedWhole(): void {
+		$start = str_repeat('uid-longo.', 26);
+		$this->scene->contacts->plant(2, 'x.vcf', ContactsScene::card($start . 'a', 'Bia', 'NOTE:x'));
+		self::assertSame('create', $this->plan(ContactsScene::card($start . 'b', 'Ana', 'NOTE:x'))['import']);
+		$this->assertRefused(fn () => $this->plan(ContactsScene::card($start . 'a', 'Ana', 'NOTE:x')), ToolFailure::class);
+	}
+
 	/** @return void an id that is the URI of a contact names that contact, even when the UID sent is the same text */
 	public function testAnIdNamesTheUriFirst(): void {
 		$this->scene->contacts->plant(1, 'ana.vcf', ContactsScene::card('uid-da-ana', 'Ana', 'NOTE:x'));

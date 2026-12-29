@@ -14,7 +14,7 @@ use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
 use OCA\Mcp\Platform\Text\VisibleText;
 
-/** Finds the contact an import updates, and refuses an id and a card that do not name the same one. */
+/** Finds the contact an import updates, and refuses an id and a card that do not name the same one, or a UID another address book has. */
 final class ImportTarget {
 	/**
 	 * @param ContactStore $store read-only storage port
@@ -56,6 +56,30 @@ final class ImportTarget {
 			throw VCardText::refused(Translator::t('more than one contact of this address book has the UID “%s”. Send the contact URI as id', [VisibleText::markControls($card->uid)]));
 		}
 		return $found === [] ? null : reset($found);
+	}
+
+	/**
+	 * Refuses a new contact whose UID another address book of the user already has: two contacts would claim one identity.
+	 *
+	 * @param list<AddressBook> $books address books the user can read; the accounts catalog is not one of them
+	 * @param AddressBook $target destination address book, already searched by {@see self::find()}
+	 * @param ImportedCard $card card to import
+	 * @return void
+	 * @throws ToolFailure when one of them has the UID; it names the address book and nothing of the contact
+	 */
+	public function refuseElsewhere(array $books, AddressBook $target, ImportedCard $card): void {
+		foreach ($books as $book) {
+			if ($book->id === $target->id) {
+				continue;
+			}
+			foreach ($this->store->withUid($book->id, $card->uid) as $data) {
+				// A card nobody can read was still listed under this UID, so it counts.
+				if (in_array($this->uid($data), [$card->uid, null], true)) {
+					throw VCardText::refused(Translator::t('the address book “%1$s” already has a contact with the UID “%2$s”. Import it there, or move that contact first',
+						[VisibleText::markControls($book->name), VisibleText::markControls($card->uid)]));
+				}
+			}
+		}
 	}
 
 	/**

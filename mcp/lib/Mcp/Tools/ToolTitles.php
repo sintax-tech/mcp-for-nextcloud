@@ -98,6 +98,7 @@ final class ToolTitles {
 			'contacts_move_contact' => Translator::t('Move contact to another address book'),
 			'contacts_import_contact' => Translator::t('Import contact from a vCard'),
 			'contacts_export_address_book' => Translator::t('Export address book'),
+			'contacts_format_phone' => Translator::t('Format phone number'),
 			// Tasks
 			'tasks_list_calendars' => Translator::t('List task calendars'),
 			'tasks_list_tasks' => Translator::t('List tasks'),

@@ -196,7 +196,7 @@ final class ContactsModuleTest extends TestCase {
 			'contacts_delete_contact',
 			array_column($this->module->definitions(), 'name')
 		);
-		self::assertCount(9, $this->module->definitions());
+		self::assertCount(10, $this->module->definitions());
 		$this->dav->expects(self::never())->method('put');
 		$result = $this->json(
 			$this->module->call(

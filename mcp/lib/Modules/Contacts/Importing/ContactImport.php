@@ -67,6 +67,9 @@ final class ContactImport {
 		if (isset($arguments['etag']) && trim($arguments['etag'], '"') !== trim($row['etag'] ?? '', '"')) {
 			throw new ToolFailure(CommonMessages::conflict());
 		}
+		if ($row === null && !$card->generated) {
+			$this->targets->refuseElsewhere($this->access->visible($userId), $book, $card);
+		}
 		$plan = [
 			'requiresConfirmation' => true,
 			'message' => Translator::t('Nothing was changed. Show this plan and ask for explicit confirmation.'),

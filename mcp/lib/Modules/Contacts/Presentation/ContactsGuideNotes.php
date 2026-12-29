@@ -53,9 +53,14 @@ final class ContactsGuideNotes {
 				. 'permission), so a property missing from the vCard is removed. Repeat the plan_state of the plan and, for an update, '
 				. 'its etag. ' . ucfirst(ContactBackupText::destination()) . 'the update is written. A receipt with outcome stored_differs or '
 				. 'uncertain asks to check the contact; do not repeat the import. '
-				. 'Only the chosen address book is searched for the UID: the same contact in another one is not reported. Photos, logos, '
+				. 'A new contact is refused when another address book you can read, shared ones included, already has its UID; the answer names '
+				. 'that address book. The accounts catalog is not searched. Photos, logos, '
 				. 'sounds and keys must be embedded. Nextcloud checks the etag before it writes, not in the same step, so an edit another '
 				. 'client saves at that very moment can still be replaced and is not in the backup.',
+			'Format phone number returns one number in E.164 (+ and country code, digits only) and stores nothing: write the result with Edit '
+				. 'contact. Without region, a number without a country code uses the country of the locale you chose in the personal '
+				. 'settings, else the default phone region of the server; region and region_source say which one was used, and are null when '
+				. 'the number has its own country code. Extensions are dropped, so keep them in the label or the note.',
 			'Contact backups need native Nextcloud file locking and refuse if the chosen file name becomes occupied.',
 			'Contact deletion is PERMANENT in Nextcloud: there is no contact trash. After '
 				. ContactBackupText::destination()

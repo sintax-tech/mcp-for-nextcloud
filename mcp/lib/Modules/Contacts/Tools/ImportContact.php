@@ -38,9 +38,9 @@ final class ImportContact implements WriteTool {
 		return ContactsSchema::definition(
 			'contacts_import_contact',
 			'edit',
-			'Import exactly one raw vCard (3.0 or 4.0) into a writable address book. A UID the address book does not have creates a contact; '
-				. 'an existing UID replaces that whole contact, properties missing from the vCard included, after a verified backup. '
-				. 'A damaged card, several cards or an id of another contact are refused. Confirm with the plan_state and, for an update, the etag of the plan.',
+			'Import exactly one raw vCard (3.0 or 4.0) into a writable address book. A UID none of the user\'s address books has creates a contact; '
+				. 'one the chosen address book has replaces that whole contact, properties missing from the vCard included, after a verified backup. '
+				. 'A damaged card, several cards, an id of another contact or a UID of another address book are refused. Confirm with the plan_state and, for an update, the etag of the plan.',
 			['addressbook' => ContactsSchema::book(), 'vcard' => ContactsSchema::vcard(), 'id' => ContactsSchema::importId(),
 				'etag' => ContactsSchema::etag(), PlanState::ARGUMENT => PlanState::property()],
 			['addressbook', 'vcard'],

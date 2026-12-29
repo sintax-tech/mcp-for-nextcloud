@@ -75,6 +75,17 @@ final class ContactsSchema {
 		return DavCollectionSchema::text('Optional UID or contact object URI of the contact the vCard belongs to. A UID in the vCard of another contact is refused.', 1, 255);
 	}
 
+	/** @return array<string, mixed> the phone number to convert */
+	public static function phone(): array {
+		return DavCollectionSchema::text('Phone number as written, with or without spaces, dashes and country code.', 1, 100);
+	}
+
+	/** @return array<string, mixed> the country of a phone number without a country code */
+	public static function region(): array {
+		return ['pattern' => '^[A-Za-z]{2}$'] + DavCollectionSchema::text('Two-letter ISO country code, such as BR, for a number without a country code. '
+			. 'Default: the country of the locale the user chose, else the default phone region of the server.', 2, 2);
+	}
+
 	/** @return array<string, mixed> the ETag that prevents overwriting a newer change */
 	public static function etag(): array {
 		return DavCollectionSchema::etag();

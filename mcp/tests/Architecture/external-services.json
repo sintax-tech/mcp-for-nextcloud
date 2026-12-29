@@ -20,6 +20,7 @@
 	"OCP\\IURLGenerator",
 	"OCP\\Share\\IManager",
 	"OCP\\IPreview",
+	"OCP\\IPhoneNumberUtil",
 	"OCP\\SystemTag\\ISystemTagManager",
 	"OCP\\Calendar\\IManager",
 	"OCP\\Lock\\ILockingProvider",

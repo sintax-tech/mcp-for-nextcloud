@@ -34,6 +34,9 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> CT-84 (#84) adds importing one vCard, with the existing create operation for a new contact and edit for an existing one, and exporting a book. */
 	public const CONTACTS_VCARD_TOOLS_1_8_0 = ['contacts_import_contact' => 'edit', 'contacts_export_address_book' => 'read'];
 
+	/** @var array<string,string> CT-8X (#82) adds converting a phone number to E.164 under the existing read operation; no new grant cell. */
+	public const CONTACTS_PHONE_TOOLS_1_8_0 = ['contacts_format_phone' => 'read'];
+
 	/** @var list<string> CT-82 (#82) adds these optional arguments to contacts_create_contact and contacts_edit_contact in 1.8.0. */
 	public const CONTACTS_FIELDS_1_8_0 = ['addresses', 'birthday', 'structured_name'];
 

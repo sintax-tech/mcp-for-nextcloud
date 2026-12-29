@@ -10,10 +10,12 @@ use OCA\DAV\CardDAV\CardDavBackend;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Contacts\Integration\DavContactStore;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
+use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\App\IAppManager;
+use OCP\Config\IUserConfig;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -198,6 +200,10 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 
 			$snapshot = fn (): array => [$this->native($source), $this->native($target), $this->backups()];
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
+			$this->assertAUidIsUniqueAcrossBooks($client, $sourcePath, $targetPath, $cards, $snapshot);
+			foreach (array_keys($cards) as $uid) {
+				$backend->deleteCard($source, $uid . '.vcf');
+			}
 			foreach ($exported[0] as $card) {
 				$receipt = $flow->confirm('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $card], 'contacts', 'create', $snapshot)->json();
 				self::assertSame(['create', 'imported'], [$receipt['import'], $receipt['outcome']]);
@@ -228,6 +234,64 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 		} finally {
 			$session->close($failure);
 		}
+	}
+
+	/** @return void CT-8X: the native phone service answers in E.164, with the region of the call, of the user and of the server. */
+	public function testOAuthPhoneNumbersUseTheNativeService(): void {
+		self::assertTrue(Server::get(IAppManager::class)->isEnabledForUser('contacts', $this->user), 'Native Contacts app required; missing app is not OAuth coverage');
+		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$config = Server::get(IConfig::class);
+		$region = $config->getSystemValue('default_phone_region', null);
+		$failure = null;
+		try {
+			$client = $session->mcp($session->authorize());
+			$config->deleteSystemValue('default_phone_region');
+			$national = ['phone' => '(11) 98765-4321'];
+			$answer = static fn (array $arguments): array => array_values(array_intersect_key($client->tool('contacts_format_phone', $arguments)->json(),
+				['e164' => 0, 'region' => 0, 'region_source' => 0]));
+			OAuthRefusal::toolText($client->tool('contacts_format_phone', $national), '(11) 98765-4321');
+			self::assertSame(['+5511987654321', 'BR', 'argument'], $answer($national + ['region' => 'br']));
+			self::assertSame(['+493012345678', null, null], $answer(['phone' => '+49 (30) 1234-5678']));
+			$config->setSystemValue('default_phone_region', 'BR');
+			self::assertSame(['+5511987654321', 'BR', 'server'], $answer($national));
+			Server::get(IUserConfig::class)->setValueString($this->uid, 'core', 'locale', 'de_DE');
+			self::assertSame(['+493012345678', 'DE', 'profile'], $answer(['phone' => '030 12345678']));
+			foreach ([['phone' => '123', 'region' => 'BR'], ['phone' => '+999 1'], $national + ['region' => 'ZZ']] as $refused) {
+				OAuthRefusal::tool($client->tool('contacts_format_phone', $refused));
+			}
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
+		} finally {
+			$region === null ? $config->deleteSystemValue('default_phone_region') : $config->setSystemValue('default_phone_region', $region);
+			$session->close($failure);
+		}
+	}
+
+	/**
+	 * A card whose UID another address book of the user has is refused, before and after a confirm, with nothing written.
+	 *
+	 * @param McpClient $client connected actor
+	 * @param string $sourcePath book that has the cards
+	 * @param string $targetPath book of the import
+	 * @param array<string, string> $cards the cards by UID
+	 * @param \Closure():mixed $snapshot native state of the scene
+	 * @return void
+	 */
+	private function assertAUidIsUniqueAcrossBooks(McpClient $client, string $sourcePath, string $targetPath, array $cards, \Closure $snapshot): void {
+		$grants = Server::get(GrantPolicy::class);
+		$grants->setGrant($this->uid, 'contacts', 'create', true);
+		$before = $snapshot();
+		foreach ($cards as $uid => $card) {
+			foreach ([[], ['confirm' => true]] as $confirm) {
+				$reply = $client->tool('contacts_import_contact', ['addressbook' => $targetPath, 'vcard' => $card] + $confirm);
+				OAuthRefusal::toolText($reply, '“' . basename($sourcePath) . '”');
+				self::assertStringContainsString($uid, $reply->text());
+				self::assertStringNotContainsString('CT-84', $reply->text(), 'nothing of the other contact is shown');
+			}
+		}
+		self::assertSame($before, $snapshot());
+		$grants->setGrant($this->uid, 'contacts', 'create', false);
 	}
 
 	/**

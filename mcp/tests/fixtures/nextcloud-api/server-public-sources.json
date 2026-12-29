@@ -105,6 +105,10 @@
       "lib/private/Files/Filesystem.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/private/Files/Filesystem.php",
         "sha256": "47c3cd4cf56eddd3e2bf88116db7d17e585aaddb4361843e8c59a53d21b483e4"
+      },
+      "lib/public/IPhoneNumberUtil.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/IPhoneNumberUtil.php",
+        "sha256": "fd3137bd2556f2711bdb08f74d3a9632a0470416e8e17841e349d051d14e793e"
       }
     }
   },
@@ -214,6 +218,10 @@
       "lib/private/Files/Filesystem.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/private/Files/Filesystem.php",
         "sha256": "6d0ac1886352c2e60af7f7055cf46a9388a11d1b3d2977acd81ae92dfe4fa8e9"
+      },
+      "lib/public/IPhoneNumberUtil.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/IPhoneNumberUtil.php",
+        "sha256": "4366992f7663a86b3e8c040c846fe8ea9e672dd5690f15811c050f991bb3c266"
       }
     }
   }

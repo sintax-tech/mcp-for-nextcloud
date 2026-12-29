@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Contacts\Tools\CreateContact;
 use OCA\Mcp\Modules\Contacts\Tools\DeleteContact;
 use OCA\Mcp\Modules\Contacts\Tools\EditContact;
 use OCA\Mcp\Modules\Contacts\Tools\ExportAddressBook;
+use OCA\Mcp\Modules\Contacts\Tools\FormatPhone;
 use OCA\Mcp\Modules\Contacts\Tools\ImportContact;
 use OCA\Mcp\Modules\Contacts\Tools\ListAddressBooks;
 use OCA\Mcp\Modules\Contacts\Tools\MoveContact;
@@ -30,6 +31,7 @@ final class ContactsToolCatalog {
 		MoveContact::class,
 		ImportContact::class,
 		ExportAddressBook::class,
+		FormatPhone::class,
 	];
 
 	/** Constant holder only; never instantiated. */

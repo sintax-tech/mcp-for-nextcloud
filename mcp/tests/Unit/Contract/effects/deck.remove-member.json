@@ -17,7 +17,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Remove Deck board member**\n\nDeck board *Remove Deck board member*. Access for bob (user).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Remove Deck board member**\n\nDeck board *Road�map* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -25,9 +25,13 @@
                             "tool": "deck_remove_member",
                             "title": "Remove Deck board member",
                             "action": "deck_remove_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -36,7 +40,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": null,
                             "expected": null,
@@ -54,6 +59,7 @@
                                 }
                             ],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": false,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#1>"
@@ -151,7 +157,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Remove Deck board member**\n\nDeck board *Remove Deck board member*. Access for bob (user).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Remove Deck board member**\n\nDeck board *Road�map* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -159,9 +165,13 @@
                             "tool": "deck_remove_member",
                             "title": "Remove Deck board member",
                             "action": "deck_remove_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -170,7 +180,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": null,
                             "expected": null,
@@ -188,6 +199,7 @@
                                 }
                             ],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": false,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#1>"
@@ -239,7 +251,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Remove Deck board member**\n\nDeck board *Remove Deck board member*. Access for bob (user).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Remove Deck board member**\n\nDeck board *Changed board* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -247,9 +259,13 @@
                             "tool": "deck_remove_member",
                             "title": "Remove Deck board member",
                             "action": "deck_remove_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -258,7 +274,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": null,
                             "expected": null,
@@ -276,6 +293,7 @@
                                 }
                             ],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": false,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#2>"
@@ -324,7 +342,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Remove Deck board member**\n\nDeck board *Remove Deck board member*. Access for bob (user).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Remove Deck board member**\n\nDeck board *Changed board* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -332,9 +350,13 @@
                             "tool": "deck_remove_member",
                             "title": "Remove Deck board member",
                             "action": "deck_remove_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -343,7 +365,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": null,
                             "expected": null,
@@ -361,6 +384,7 @@
                                 }
                             ],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": false,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#2>"

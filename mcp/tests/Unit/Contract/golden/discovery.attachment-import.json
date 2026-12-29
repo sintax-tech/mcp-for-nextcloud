@@ -6820,7 +6820,7 @@
                     {
                         "name": "deck_list_members",
                         "title": "List Deck board members",
-                        "description": "List a Deck board owner, access entries, and eligible assignees.",
+                        "description": "List a Deck board owner, access entries, and eligible assignees. Use next_offset to page both lists.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -6828,6 +6828,20 @@
                                     "type": "integer",
                                     "description": "Deck board ID.",
                                     "minimum": 1
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "description": "Maximum entries in each list.",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 20
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "description": "Entries to skip in each list.",
+                                    "minimum": 0,
+                                    "maximum": 10000,
+                                    "default": 0
                                 }
                             },
                             "additionalProperties": false,
@@ -6853,7 +6867,7 @@
                     {
                         "name": "deck_add_member",
                         "title": "Add Deck board member",
-                        "description": "Add a user, group or team to a Deck board. Deck sends a notification. After explicit approval repeat with confirm:true and the plan_state. Use confirm_shared:true when the plan requires it.",
+                        "description": "Add a user, group or team to a Deck board. Deck notifies local users and groups. After explicit approval repeat with confirm:true and the plan_state. Use confirm_shared:true when the plan requires it.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

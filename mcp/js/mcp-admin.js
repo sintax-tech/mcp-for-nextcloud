@@ -1383,8 +1383,9 @@
 		}
 
 		/** Operation labels.
+		 * @param {string} [module] module whose operation labels are shown
 		 * @return {Object<string, string>} operation labels */
-		function operationLabels() {
+		function operationLabels(module) {
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
@@ -1404,11 +1405,10 @@
 				'file.initialize': t('mcp', 'file conversations'),
 				'comments.read': t('mcp', 'read card comments'),
 				'comments.write': t('mcp', 'post, edit and delete your own card comments'),
-				share: t('mcp', 'manage Deck board access'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
-				share: t('mcp', 'share'),
+				share: module === 'deck' ? t('mcp', 'manage Deck board access') : t('mcp', 'share'),
 				link: t('mcp', 'link'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
@@ -1423,6 +1423,9 @@
 		 * @return {string} description
 		 */
 		function operationHint(module, operation) {
+			if (module === 'deck' && operation === 'share') {
+				return t('mcp', 'Add members, change permissions or remove access from Deck boards after confirmation; starts off')
+			}
 			const routineHint = window.OCA.Mcp.Admin.routineGrants?.operationHint(module, operation)
 			if (routineHint) return routineHint
 			if (module === 'talk' && operation === 'create') {
@@ -2081,7 +2084,6 @@
 			context.renderGroups()
 			context.renderApps()
 			const modules = context.moduleLabels()
-			const operations = context.operationLabels()
 			const levelsView = context.isLevelsView()
 			for (const [view, button] of Object.entries(context.viewButtons)) {
 				button?.setAttribute('aria-pressed', String(view === (levelsView ? 'levels' : 'operations')))
@@ -2113,6 +2115,7 @@
 				if (levelsView) {
 					return
 				}
+				const operations = context.operationLabels(module)
 				ops.forEach((operation, i) => {
 					const cell = context.el('th', {
 						scope: 'col',
@@ -2225,13 +2228,13 @@
 				return row
 			}
 			const modules = context.moduleLabels()
-			const operations = context.operationLabels()
 			if (context.isLevelsView()) {
 				Object.entries(context.state.data.catalog).forEach(([module, ops], index) => row.append(context.levelCell(user, module, ops, index)))
 				row.append(context.actionsCell(user))
 				return row
 			}
 			Object.entries(context.state.data.catalog).forEach(([module, ops], index) => {
+				const operations = context.operationLabels(module)
 				ops.forEach((operation, i) => {
 					// The same name as the column header and the reset button, never the raw id ("files:read").
 					const label = (modules[module] || module) + ': ' + (operations[operation] || operation)
@@ -2626,7 +2629,7 @@
 				if (unknown) cell.append(context.el('button', { type: 'button', textContent: t('mcp', 'Retry'), onclick: context.reloadLocked }))
 			} else {
 				const { origin, mark: kind } = context.originMark(user, module, operations)
-				const labels = context.operationLabels()
+				const labels = context.operationLabels(module)
 				const allowed = operations.filter((operation) => user.grants[module][operation] === true)
 				const levelName = context.levelLabels()[level] || level
 				const summary = allowed.length === 0
@@ -10011,7 +10014,11 @@
 					operations: affected.map((row) => context.operationName(row.operation)).join(', '),
 					reason: context.gateText(capability.code, module),
 				}, undefined, { escape: false }) : ''
-				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, unavailable].filter(Boolean).join(' — ')
+				const tools = capability?.tools?.length && !general
+					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
+						tools: capability.tools.join(', '), reason: context.gateText(capability.code, module),
+					}, undefined, { escape: false }) : ''
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)

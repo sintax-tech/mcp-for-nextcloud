@@ -21,7 +21,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Add Deck board member**\n\nDeck board *Add Deck board member*. Access for dana (user).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Add Deck board member**\n\nDeck board *Road�map* (#7).\n\nAccess for Dana (user, dana).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -29,14 +29,19 @@
                             "tool": "deck_add_member",
                             "title": "Add Deck board member",
                             "action": "deck_add_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": null,
                                 "type": "user",
                                 "participant_id": "dana",
-                                "permissions": null
+                                "permissions": null,
+                                "display_name": "Dana"
                             },
                             "requested": {
                                 "edit": true,
@@ -52,6 +57,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": true,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#1>"
@@ -157,7 +163,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Add Deck board member**\n\nDeck board *Add Deck board member*. Access for dana (user).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Add Deck board member**\n\nDeck board *Road�map* (#7).\n\nAccess for Dana (user, dana).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -165,14 +171,19 @@
                             "tool": "deck_add_member",
                             "title": "Add Deck board member",
                             "action": "deck_add_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": null,
                                 "type": "user",
                                 "participant_id": "dana",
-                                "permissions": null
+                                "permissions": null,
+                                "display_name": "Dana"
                             },
                             "requested": {
                                 "edit": true,
@@ -188,6 +199,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": true,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#1>"
@@ -243,7 +255,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Add Deck board member**\n\nDeck board *Add Deck board member*. Access for dana (user).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Add Deck board member**\n\nDeck board *Changed board* (#7).\n\nAccess for Dana (user, dana).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -251,14 +263,19 @@
                             "tool": "deck_add_member",
                             "title": "Add Deck board member",
                             "action": "deck_add_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": null,
                                 "type": "user",
                                 "participant_id": "dana",
-                                "permissions": null
+                                "permissions": null,
+                                "display_name": "Dana"
                             },
                             "requested": {
                                 "edit": true,
@@ -274,6 +291,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": true,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#2>"
@@ -326,7 +344,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Add Deck board member**\n\nDeck board *Add Deck board member*. Access for dana (user).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Add Deck board member**\n\nDeck board *Changed board* (#7).\n\nAccess for Dana (user, dana).\n\nDeck sends a notification for the new access.\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: —. Permissions after: read, edit, manage.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -334,14 +352,19 @@
                             "tool": "deck_add_member",
                             "title": "Add Deck board member",
                             "action": "deck_add_member",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": null,
                                 "type": "user",
                                 "participant_id": "dana",
-                                "permissions": null
+                                "permissions": null,
+                                "display_name": "Dana"
                             },
                             "requested": {
                                 "edit": true,
@@ -357,6 +380,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": true,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#2>"
@@ -412,7 +436,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"confirmed\": true,\n    \"board_id\": 7,\n    \"member\": {\n        \"acl_id\": 23,\n        \"type\": \"user\",\n        \"participant_id\": \"dana\",\n        \"permissions\": {\n            \"edit\": true,\n            \"share\": false,\n            \"manage\": true\n        }\n    },\n    \"permissions_adjusted\": false\n}"
+                                "text": "{\n    \"confirmed\": true,\n    \"board_id\": 7,\n    \"member\": {\n        \"acl_id\": 23,\n        \"type\": \"user\",\n        \"participant_id\": \"dana\",\n        \"permissions\": {\n            \"edit\": true,\n            \"share\": false,\n            \"manage\": true\n        },\n        \"display_name\": \"Dana\"\n    },\n    \"permissions_adjusted\": false\n}"
                             }
                         ],
                         "structuredContent": {
@@ -426,7 +450,8 @@
                                     "edit": true,
                                     "share": false,
                                     "manage": true
-                                }
+                                },
+                                "display_name": "Dana"
                             },
                             "permissions_adjusted": false
                         }

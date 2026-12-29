@@ -20,7 +20,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Road�map* (#7).\n\nAccess for Bob (user, bob).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -28,9 +28,13 @@
                             "tool": "deck_set_member_permissions",
                             "title": "Change Deck board member permissions",
                             "action": "deck_set_member_permissions",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -39,7 +43,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": {
                                 "edit": true,
@@ -55,6 +60,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#1>"
@@ -158,7 +164,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Road�map* (#7).\n\nAccess for Bob (user, bob).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -166,9 +172,13 @@
                             "tool": "deck_set_member_permissions",
                             "title": "Change Deck board member permissions",
                             "action": "deck_set_member_permissions",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -177,7 +187,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": {
                                 "edit": true,
@@ -193,6 +204,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#1>"
@@ -247,7 +259,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Changed board* (#7).\n\nAccess for Bob (user, bob).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -255,9 +267,13 @@
                             "tool": "deck_set_member_permissions",
                             "title": "Change Deck board member permissions",
                             "action": "deck_set_member_permissions",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -266,7 +282,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": {
                                 "edit": true,
@@ -282,6 +299,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#2>"
@@ -333,7 +351,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Deck board member permissions**\n\nDeck board *Change Deck board member permissions*. Access for bob (user).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Change Deck board member permissions**\n\nDeck board *Changed board* (#7).\n\nAccess for Bob (user, bob).\n\nRepeat with confirm_shared: true after explicit approval.\n\nAccounts reached by new or increased access: 1\n\nPermissions before: read. Permissions after: read, edit.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -341,9 +359,13 @@
                             "tool": "deck_set_member_permissions",
                             "title": "Change Deck board member permissions",
                             "action": "deck_set_member_permissions",
-                            "board_id": 7,
-                            "owner": "alice",
-                            "owner_name": "Alice",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
                             "member": {
                                 "acl_id": 11,
                                 "type": "user",
@@ -352,7 +374,8 @@
                                     "edit": false,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "requested": {
                                 "edit": true,
@@ -368,6 +391,7 @@
                             "assignments_removed": [],
                             "remaining_access": [],
                             "sends_notification": false,
+                            "loses_board_access": false,
                             "requiresSharedConfirmation": true,
                             "untrusted_content": true,
                             "plan_state": "<plan_state#2>"
@@ -422,7 +446,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"confirmed\": true,\n    \"board_id\": 7,\n    \"member\": {\n        \"acl_id\": 11,\n        \"type\": \"user\",\n        \"participant_id\": \"bob\",\n        \"permissions\": {\n            \"edit\": true,\n            \"share\": false,\n            \"manage\": false\n        }\n    },\n    \"permissions_adjusted\": false\n}"
+                                "text": "{\n    \"confirmed\": true,\n    \"board_id\": 7,\n    \"member\": {\n        \"acl_id\": 11,\n        \"type\": \"user\",\n        \"participant_id\": \"bob\",\n        \"permissions\": {\n            \"edit\": true,\n            \"share\": false,\n            \"manage\": false\n        },\n        \"display_name\": \"Bob\"\n    },\n    \"permissions_adjusted\": false\n}"
                             }
                         ],
                         "structuredContent": {
@@ -436,7 +460,8 @@
                                     "edit": true,
                                     "share": false,
                                     "manage": false
-                                }
+                                },
+                                "display_name": "Bob"
                             },
                             "permissions_adjusted": false
                         }

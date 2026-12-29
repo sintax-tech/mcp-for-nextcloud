@@ -9828,6 +9828,8 @@
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_share_access_api: t('mcp', 'The installed Tables app does not match the native API for inspecting or updating shares.'),
 				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),
+				tables_relation_api: t('mcp', 'The installed Tables app does not match the native API for relation columns.'),
+				tables_relation_version: t('mcp', 'Relation columns need Tables 2.4.0 or 2.5.0, which check the access to the related table.'),
 				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing and deletion tools in MCP for Cloud.'),
 				forms_clone_version: t('mcp', 'Forms duplication is available on Forms 5.5.2.'),
 				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),
@@ -10101,10 +10103,10 @@
 					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
 						tools: capability.tools.join(', '), reason: context.gateText(capability.toolReason || capability.code, module),
 					}, undefined, { escape: false }) : ''
-				const also = general ? [] : [capability?.also, ...(capability?.additional || [])]
-					.filter((entry) => entry?.tools?.length)
-					.map((entry) => t('mcp', 'Unavailable tools: {tools}. {reason}', {
-						tools: entry.tools.join(', '), reason: context.gateText(entry.code, module),
+				// One hidden group of tools, or a list of them when each has its own reason.
+				const also = general ? [] : [].concat(capability?.also ?? []).filter((hidden) => hidden.tools?.length)
+					.map((hidden) => t('mcp', 'Unavailable tools: {tools}. {reason}', {
+						tools: hidden.tools.join(', '), reason: context.gateText(hidden.code, module),
 					}, undefined, { escape: false }))
 				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', ...also].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])

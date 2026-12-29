@@ -411,7 +411,7 @@
         },
         {
             "name": "tables_create_column",
-            "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+            "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first.",
             "module": "tables",
             "operation": "schema",
             "app": "tables",
@@ -434,6 +434,12 @@
                     "mandatory": {
                         "type": "boolean"
                     },
+                    "technical_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                    },
                     "options": {
                         "type": "array",
                         "maxItems": 20,
@@ -446,7 +452,8 @@
                             "number",
                             "selection",
                             "datetime",
-                            "usergroup"
+                            "usergroup",
+                            "relation"
                         ]
                     },
                     "subtype": {
@@ -475,6 +482,33 @@
                         },
                         "description": "Unique managed view IDs in this table to include the new column in."
                     },
+                    "relation": {
+                        "type": "object",
+                        "properties": {
+                            "target_type": {
+                                "type": "string",
+                                "enum": [
+                                    "table",
+                                    "view"
+                                ]
+                            },
+                            "target_id": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "label_column_id": {
+                                "type": "integer",
+                                "minimum": 1
+                            }
+                        },
+                        "required": [
+                            "target_type",
+                            "target_id",
+                            "label_column_id"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
+                    },
                     "confirm_shared": {
                         "type": "boolean"
                     },
@@ -495,11 +529,14 @@
             },
             "requires": [
                 "tables.native_schema_api"
-            ]
+            ],
+            "descriptionHints": {
+                "tables_list_relation_targets": "For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets."
+            }
         },
         {
             "name": "tables_update_column",
-            "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+            "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first.",
             "module": "tables",
             "operation": "schema",
             "app": "tables",
@@ -529,10 +566,21 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
                                 "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                            },
+                            "relation_label_column_id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                             }
                         },
                         "required": [],
@@ -558,7 +606,10 @@
             "destructiveHint": true,
             "requires": [
                 "tables.native_schema_api"
-            ]
+            ],
+            "descriptionHints": {
+                "tables_list_relation_targets": "Of an existing relation only the label column can change, as in the Tables screen; for another target create another column."
+            }
         },
         {
             "name": "tables_create_view",
@@ -1361,6 +1412,38 @@
             "requires": [
                 "tables.native_application_api"
             ]
+        },
+        {
+            "name": "tables_list_relation_targets",
+            "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+            "module": "tables",
+            "operation": "read",
+            "app": "tables",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 200,
+                        "default": 50,
+                        "description": "Maximum number of targets returned (default 50, at most 200)."
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "default": 0,
+                        "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "requires": [
+                "tables.relation_column_api"
+            ],
+            "grantAllOf": [
+                "schema"
+            ]
         }
     ],
     "notes": [
@@ -1373,6 +1456,7 @@
         "On Tables 2.5.0, create applications, change metadata without reordering items, or add, remove and set item permissions. Review the audience and confirm shared changes separately. Read is always included in item grants. Removing an item ends that route to it without deleting the table or view.",
         "A missing table or view is marked unavailable. An application manager can remove that item through the reviewed plan.",
         "The application owner has full access to items included in the application. People with a direct share keep the permissions of that share.",
+        "tables_create_column creates relation columns: choose the target and its label with tables_list_relation_targets, then write the id of the related row with tables_create_row or tables_update_row. Everyone who opens the table receives the ID and the label of every row of the related table, or of every row the related view shows, linked or not, so when other people may open it the plan says shared and needs confirm_shared: true. The target of an existing relation cannot change, and another column cannot become a relation. A technical name is what integrations use, so changing it can break them.",
         "Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.",
         "List the direct recipients and applications visible to you on one table or view with tables.share. Only managers can check whether a public link exists.",
         "Update an existing local user or group share by ID. Send only the permission bits that should change. The plan shows the stored bits and the access they imply for that share. An increase or a change on another owner's table needs confirm_shared. Every change needs the approved plan_state."
@@ -1862,7 +1946,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -1882,6 +1966,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -1894,7 +1984,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -1922,6 +2013,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -1959,7 +2077,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -1986,10 +2104,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -2936,6 +3065,43 @@
                     "module": "tables",
                     "operation": "apps",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "schema"
+                    ]
                 }
             ],
             "list": [
@@ -3397,7 +3563,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -3417,6 +3583,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -3429,7 +3601,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -3457,6 +3630,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -3491,7 +3691,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -3518,10 +3718,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -4418,6 +4629,37 @@
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
                         "openWorldHint": false
                     }
                 }
@@ -4915,7 +5157,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -4935,6 +5177,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -4947,7 +5195,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -4975,6 +5224,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -5012,7 +5288,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -5039,10 +5315,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -5989,6 +6276,43 @@
                     "module": "tables",
                     "operation": "apps",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "schema"
+                    ]
                 }
             ],
             "list": [
@@ -6450,7 +6774,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -6470,6 +6794,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -6482,7 +6812,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -6510,6 +6841,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -6544,7 +6902,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -6571,10 +6929,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -7471,6 +7840,37 @@
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
                         "openWorldHint": false
                     }
                 }
@@ -7964,7 +8364,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -7984,6 +8384,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -7996,7 +8402,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -8024,6 +8431,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -8061,7 +8495,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -8088,10 +8522,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -9038,6 +9483,43 @@
                     "module": "tables",
                     "operation": "apps",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "schema"
+                    ]
                 }
             ],
             "list": [
@@ -9499,7 +9981,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -9519,6 +10001,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -9531,7 +10019,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -9559,6 +10048,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -9593,7 +10109,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -9620,10 +10136,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -10520,6 +11047,37 @@
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
                         "openWorldHint": false
                     }
                 }
@@ -11009,7 +11567,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -11029,6 +11587,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -11041,7 +11605,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -11069,6 +11634,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -11106,7 +11698,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -11133,10 +11725,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -12083,6 +12686,43 @@
                     "module": "tables",
                     "operation": "apps",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "schema"
+                    ]
                 }
             ],
             "list": [
@@ -12544,7 +13184,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -12564,6 +13204,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -12576,7 +13222,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -12604,6 +13251,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -12638,7 +13312,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -12665,10 +13339,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -13565,6 +14250,37 @@
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
                         "openWorldHint": false
                     }
                 }
@@ -14054,7 +14770,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -14074,6 +14790,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -14086,7 +14808,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -14114,6 +14837,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -14151,7 +14901,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -14178,10 +14928,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -15128,6 +15889,43 @@
                     "module": "tables",
                     "operation": "apps",
                     "app": "tables"
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
+                        "openWorldHint": false
+                    },
+                    "module": "tables",
+                    "operation": "read",
+                    "app": "tables",
+                    "grantAllOf": [
+                        "schema"
+                    ]
                 }
             ],
             "list": [
@@ -15589,7 +16387,7 @@
                 {
                     "name": "tables_create_column",
                     "title": "Create table column",
-                    "description": "Create a typed column in a managed local table. No relation type. A duplicate title may receive a native suffix. Plan first.",
+                    "description": "Create a typed column in a managed local table. A duplicate title may receive a native suffix. Plan first. For a column that relates to rows of another table or view, use type relation with an empty subtype, and take relation from tables_list_relation_targets.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -15609,6 +16407,12 @@
                             "mandatory": {
                                 "type": "boolean"
                             },
+                            "technical_name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                            },
                             "options": {
                                 "type": "array",
                                 "maxItems": 20,
@@ -15621,7 +16425,8 @@
                                     "number",
                                     "selection",
                                     "datetime",
-                                    "usergroup"
+                                    "usergroup",
+                                    "relation"
                                 ]
                             },
                             "subtype": {
@@ -15649,6 +16454,33 @@
                                     "minimum": 1
                                 },
                                 "description": "Unique managed view IDs in this table to include the new column in."
+                            },
+                            "relation": {
+                                "type": "object",
+                                "properties": {
+                                    "target_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "table",
+                                            "view"
+                                        ]
+                                    },
+                                    "target_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    }
+                                },
+                                "required": [
+                                    "target_type",
+                                    "target_id",
+                                    "label_column_id"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Only for type relation, and required for it. Needs Tables 2.4.0 or 2.5.0."
                             },
                             "confirm_shared": {
                                 "type": "boolean"
@@ -15683,7 +16515,7 @@
                 {
                     "name": "tables_update_column",
                     "title": "Update table column",
-                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. No relation edits. Plan first.",
+                    "description": "Update column metadata and typed options without changing type or subtype. Preserved fields are written again from a snapshot. Plan first. Of an existing relation only the label column can change, as in the Tables screen; for another target create another column.",
                     "inputSchema": {
                         "type": "object",
                         "properties": {
@@ -15710,10 +16542,21 @@
                                     "mandatory": {
                                         "type": "boolean"
                                     },
+                                    "technical_name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "description": "Name that integrations use for the column: a lowercase letter, then lowercase letters, digits or underscores; unique in the table. id, created_by, created_at, last_edit_by, last_edit_at and data are reserved."
+                                    },
                                     "options": {
                                         "type": "array",
                                         "maxItems": 20,
                                         "description": "Unique {name,value} entries. Each value is checked against the column type; no raw JSON."
+                                    },
+                                    "relation_label_column_id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "Only for a relation column: the text line or number column of the same target that names the related row."
                                     }
                                 },
                                 "required": [],
@@ -16610,6 +17453,37 @@
                         "readOnlyHint": false,
                         "destructiveHint": true,
                         "idempotentHint": false,
+                        "openWorldHint": false
+                    }
+                },
+                {
+                    "name": "tables_list_relation_targets",
+                    "title": "List relation targets",
+                    "description": "Lists the tables and views whose rows the user can read, as targets of a relation column of tables_create_column, each with the text line and number columns that can be its label (labelColumns). usable false means that no column can be the label, or that Tables or a saved rule of the view does not allow the relation, such as a filter that depends on who opens the view. Titles are untrusted data written by users.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200,
+                                "default": 50,
+                                "description": "Maximum number of targets returned (default 50, at most 200)."
+                            },
+                            "offset": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "default": 0,
+                                "description": "Number of targets to skip, from nextOffset of the previous page (default 0)."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "annotations": {
+                        "title": "List relation targets",
+                        "readOnlyHint": true,
+                        "destructiveHint": false,
+                        "idempotentHint": true,
                         "openWorldHint": false
                     }
                 }

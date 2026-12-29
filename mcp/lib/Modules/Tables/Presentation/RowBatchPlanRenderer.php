@@ -12,11 +12,12 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
 
 /**
  * The readable body of a plan of new rows, inside the common envelope of {@see \OCA\Mcp\Mcp\Confirmation\PlanRenderer}: the
- * target, the rows it has now, one line per new row with its cells, and the notes. A value is cut only above what one
- * line of the card holds, so the card marks that row as cut and sends the answer to the chat.
+ * target, the rows it has now, one line per new row with its cells, and the notes. The text of the
+ * chat has every value whole. The card cuts one only above what its line holds, marks that row and sends the answer to the
+ * chat.
  */
 final class RowBatchPlanRenderer {
-	/** Characters of a value shown inline; not less than the bytes of a card line. */
+	/** Characters of a value shown on the card; not less than the bytes of a card line. */
 	private const SHOWN = 1200;
 
 	/**
@@ -52,6 +53,9 @@ final class RowBatchPlanRenderer {
 		}
 		$text = is_string($value) ? $value : (string)json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 		$length = mb_strlen($text);
+		if (!PlanText::onCard()) {
+			return PlanText::inline($text, PHP_INT_MAX);
+		}
 		return $length > self::SHOWN
 			? RowWriteMessages::longValue(PlanText::inline(mb_substr($text, 0, self::SHOWN), self::SHOWN), $length)
 			: PlanText::inline($text, self::SHOWN);

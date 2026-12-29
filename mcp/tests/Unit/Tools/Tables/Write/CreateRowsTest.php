@@ -444,6 +444,28 @@ final class CreateRowsTest extends TestCase {
 		}
 	}
 
+	/** @return void the text of the chat has every value whole, however long; only the card cuts, and then asks for the answer in the chat */
+	public function testTheTextOfTheChatHasEveryValueWhole(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		$long = str_repeat('0123456789', 900) . 'END-OF-TEXT';
+		$arguments = $this->rows([1]);
+		$arguments['rows'][] = ['cells' => [['column_id' => 11, 'value' => 'T'], ['column_id' => 22, 'value' => $long]]];
+		$plan = $this->rig->preview->preview($arguments, 'alice');
+		foreach ([[false, false], [true, false], [true, true]] as [$apps, $compact]) {
+			$result = PlanRenderer::result($module, self::TOOL, $plan, $apps, $compact);
+			$this->assertStringContainsString('**Notes** ' . $long, $result['content'][0]['text']);
+			$card = $result['structuredContent'][PlanCard::KEY] ?? null;
+			$this->assertSame($apps, $card !== null);
+			$this->assertStringNotContainsString('END-OF-TEXT', (string)json_encode($card));
+			$this->assertSame($apps, $card['replyInChat'] ?? false);
+		}
+		// Marking a control character makes the text longer than the value; that must not cut its end either.
+		$arguments['rows'][1]['cells'][1]['value'] = "a\u{202E}b\u{202E}c END-OF-TEXT";
+		$text = PlanRenderer::render($module, self::TOOL, $this->rig->preview->preview($arguments, 'alice'));
+		$this->assertStringContainsString('c END-OF-TEXT', $text);
+		$this->assertStringNotContainsString("\u{202E}", $text);
+	}
+
 	/** @return void an unexpected failure is logged by class and code only, and what was done stays in the receipt */
 	public function testAnUnexpectedFailureKeepsItsMessageToTheLog(): void {
 		$arguments = $this->rows([1, 2]);

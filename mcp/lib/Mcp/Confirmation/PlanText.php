@@ -37,6 +37,11 @@ final class PlanText {
 		}
 	}
 
+	/** @return bool whether the body is being rendered for the card, whose lines are short; the chat text needs no such cut */
+	public static function onCard(): bool {
+		return self::$renderingCard;
+	}
+
 	/**
 	 * A line that names one of the things the person approves, such as a file of a list. The text is the same everywhere;
 	 * the card only learns that it may not be approved from there once this line is cut.

@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Forms\Editing\EditValues;
 use OCA\Mcp\Modules\Forms\Integration\ShareAudience;
 use OCA\Mcp\Modules\Forms\Integration\ShareNative;
@@ -51,7 +52,9 @@ final class LinkFlow {
 	 * @param string $tool Published public-link tool.
 	 * @param array<string,mixed> $arguments Validated confirmation.
 	 * @param string $actor Authenticated owner.
-	 * @return array<string,mixed> Observed receipt or sanitized refusal.
+	 * @return array<string,mixed> Observed receipt or the shared confirmation request.
+	 * @throws ToolFailure When the change is refused before the native call.
+	 * @throws UncertainWriteFailure When the native change was attempted and could not be verified.
 	 */
 	public function handle(string $tool, array $arguments, string $actor): array {
 		if (($arguments['confirm'] ?? null) !== true) {
@@ -86,7 +89,7 @@ final class LinkFlow {
 		} catch (\Throwable) {
 			// Never attach a native message, stack or response that could carry the credential.
 		}
-		return ToolResult::error(LinkMessages::uncertain());
+		throw new UncertainWriteFailure(LinkMessages::uncertain());
 	}
 
 	/**

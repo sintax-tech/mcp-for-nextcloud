@@ -10,14 +10,17 @@ namespace OCA\Mcp\Tests\Unit\Modules\Forms;
 require_once __DIR__ . '/LinkHarness.php';
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Forms\Presentation\{LinkMessages, SettingsMessages, ShareMessages, SharePlan};
 use OCA\Mcp\Modules\Forms\Sharing\LinkFlow;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use PHPUnit\Framework\TestCase;
 
 /** Public link plans expose constraints while only the created owner receipt contains a credential. */
 final class LinkFlowTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	public function testPlanAndSharedConfirmationNeverRevealTheCredential(): void {
 		$rig = new LinkHarness();
 		$flow = $this->flow($rig);
@@ -39,17 +42,38 @@ final class LinkFlowTest extends TestCase {
 		self::assertFalse(str_contains($receipt['content'][0]['text'], $rig->tokens[5]));
 	}
 
-	public function testUnsetConditionsAndOpaqueErrors(): void {
+	public function testUnsetConditionsAreNamedInThePlan(): void {
 		$rig = new LinkHarness();
 		$rig->expires = $rig->max = 0;
 		$flow = $this->flow($rig);
 		$plan = $flow->preview(LinkFlow::CREATE, ['form_id' => 1], 'alice');
 		self::assertSame(SettingsMessages::noDate(), $plan['participation']['expires']);
 		self::assertSame(LinkMessages::noLimit(), $plan['participation']['maxSubmissions']);
+	}
+
+	/**
+	 * The change may exist, so it is told apart from a refusal, and nothing of the native failure comes along.
+	 *
+	 * @dataProvider links
+	 * @param string $tool Published public-link tool.
+	 * @param array<string,int> $args Its arguments.
+	 */
+	public function testAChangeThatCannotBeVerifiedIsUncertain(string $tool, array $args): void {
+		$rig = new LinkHarness();
 		$rig->broken = true;
-		$result = $flow->handle(LinkFlow::CREATE, ['form_id' => 1, 'confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
-		self::assertTrue($result['isError']);
-		self::assertSame(LinkMessages::uncertain(), $result['content'][0]['text']);
+		$flow = $this->flow($rig);
+		$plan = $flow->preview($tool, $args, 'alice');
+		$confirmed = $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']];
+		$failure = self::incompleteAnswer(static fn (): array => $flow->handle($tool, $confirmed, 'alice'));
+		self::assertInstanceOf(UncertainWriteFailure::class, $failure);
+		self::assertSame(LinkMessages::uncertain(), $failure->getMessage());
+		self::assertNull($failure->getPrevious(), 'the native failure may carry the credential');
+		self::assertCount(1, $rig->calls);
+	}
+
+	/** @return array<string, array{string, array<string,int>}> Each public-link tool with its arguments. */
+	public static function links(): array {
+		return ['create' => [LinkFlow::CREATE, ['form_id' => 1]], 'revoke' => [LinkFlow::REVOKE, ['form_id' => 1, 'share_id' => 5]]];
 	}
 
 	public function testRevocationIsAvailableWhenCreationIsDisabled(): void {

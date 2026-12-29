@@ -226,6 +226,8 @@ final class WriteSignals {
 		'forms_update_share' => ['shared', 'not-attempted', 'after-write'],
 		'forms_unshare' => ['shared', 'not-attempted', 'after-write'],
 		'forms_set_instance_access' => ['shared', 'not-attempted', 'after-write'],
+		'forms_create_link' => ['shared', 'after-write'],
+		'forms_revoke_link' => ['shared', 'after-write'],
 		'polls_create_poll' => ['partial-status', 'uncertain-status'],
 		'polls_update_poll' => self::POLL,
 		'polls_set_poll_state' => self::POLL,

@@ -76,6 +76,11 @@ final class BatchMessages {
 		};
 	}
 
+	/** @return string label of the outcome of a batch with something not done */
+	public static function incomplete(): string {
+		return Translator::t('Incomplete');
+	}
+
 	/** @return string label of the reason a batch stopped */
 	public static function stopped(): string {
 		return Translator::t('Stopped');

@@ -185,6 +185,21 @@ test('cancellation clears the card and a subsequent receipt has no confirmation 
 	assert.equal(view.node('mcp-plan-card').hidden, true)
 })
 
+test('an incomplete list never wears the badge of a finished change', { skip }, async () => {
+	for (const [locale, incomplete, done] of [['en', 'Incomplete', 'Done'], ['pt-BR', 'Incompleto', 'Feito'], ['es', 'Incompleto', 'Hecho'], ['de', 'Unvollständig', 'Erledigt']]) {
+		const view = mount()
+		await view.initialize({ locale })
+		const receipt = structuredClone(examples.receipt)
+		receipt.structuredContent.writeCard.incomplete = true
+		view.notify('tool-result', receipt)
+		assert.equal(view.node('mcp-view-title').text, incomplete)
+		assert.equal(view.node('mcp-view-title').dataset.mode, 'incomplete')
+		view.notify('tool-result', examples.receipt)
+		assert.equal(view.node('mcp-view-title').text, done)
+		assert.equal(view.node('mcp-view-title').dataset.mode, 'receipt')
+	}
+})
+
 test('receipt uses localized headings and the server-localized Calendar interval in all four languages', { skip }, async () => {
 	for (const [locale, state, label, interval] of [
 		['en', 'Done', 'When', 'Thu, Mar 12, 2026, 9:00 AM–10:00 AM (America/Sao_Paulo)'],

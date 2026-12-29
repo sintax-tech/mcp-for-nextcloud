@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Mcp\Batch;
 
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchMessages, BatchPlan, BatchReceipt};
-use OCA\Mcp\Mcp\Confirmation\{PlanCard, WriteCardResult};
+use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanText, WriteCardResult};
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 use PHPUnit\Framework\TestCase;
@@ -89,10 +89,18 @@ final class BatchFormatTest extends TestCase {
 		$result = WriteCardResult::receipt(ToolResult::json($receipt->toArray()), 'collectives_attach_files', true, $module);
 		$rows = $result['structuredContent'][PlanCard::KEY]['rows'];
 		self::assertSame([
+			['kind' => 'warning', 'label' => 'Incomplete', 'text' => PlanText::inline($receipt->toArray()['message'], PlanCard::MAX_CELL_BYTES)],
 			['kind' => 'warning', 'label' => 'Stopped', 'text' => 'The time ran out.'],
 			['kind' => 'warning', 'label' => 'Failed', 'text' => '2: \*\*b\*\*.png — The name is taken.'],
 			['kind' => 'warning', 'label' => 'Not attempted', 'text' => '3: c.png'],
 		], array_values(array_filter($rows, static fn (array $row): bool => $row['kind'] === 'warning')));
+		self::assertTrue($result['structuredContent'][PlanCard::KEY]['incomplete']);
+		self::assertCount(count($rows), array_filter($rows, static fn (array $row): bool => $row['kind'] === 'warning'), 'the outcome is said once');
+		$done = new BatchReceipt(['a.png']);
+		$done->applied(0);
+		$card = WriteCardResult::receipt(ToolResult::json($done->toArray()), 'collectives_attach_files', true, $module)['structuredContent'][PlanCard::KEY];
+		self::assertArrayNotHasKey('incomplete', $card);
+		self::assertSame(['1 of 1 done and verified.'], array_column($card['rows'], 'text'));
 		$plain = WriteCardResult::receipt(ToolResult::json(['message' => 'Done.', 'failed' => [['index' => 0]], 'stopped' => 'x']), 'talk_send_batch', true, $module);
 		self::assertCount(1, $plain['structuredContent'][PlanCard::KEY]['rows']);
 	}

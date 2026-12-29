@@ -59,6 +59,9 @@ final class WriteCardResult {
 		if ($card['rows'] === []) {
 			return $result;
 		}
+		if (BatchReceiptRows::incomplete($data)) {
+			$card['incomplete'] = true;
+		}
 		try {
 			$url = $link === null ? null : $link($data);
 			if ($url !== null) {
@@ -81,7 +84,8 @@ final class WriteCardResult {
 		foreach (['target' => self::RECEIPT_TARGETS, 'safeguard' => ['backupNote', 'backup', 'backupVerified'], 'field' => self::RECEIPT_DETAIL] as $kind => $fields) {
 			foreach ($fields as $key) {
 				$value = $data[$key] ?? null;
-				if ($value === null) {
+				// An incomplete batch says its outcome first, among the warnings, not in the last details.
+				if ($value === null || ($key === 'message' && BatchReceiptRows::incomplete($data))) {
 					continue;
 				}
 				if (in_array($key, ['emails', 'phones', 'assignedUsers', 'to'], true) && is_array($value)) {
@@ -144,7 +148,7 @@ final class WriteCardResult {
 	 * Shorten only the card. Retain the original result if even a single card row cannot fit.
 	 *
 	 * @param array<string, mixed> $result ordinary result with all the original structured fields
-	 * @param array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int, openUrl?:string} $card projection
+	 * @param array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int, openUrl?:string, incomplete?:bool} $card projection
 	 * @param bool $compact whether the host declared Apps support on this request
 	 * @return array<string, mixed> bounded card envelope or original result
 	 */

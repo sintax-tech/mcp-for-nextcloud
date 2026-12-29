@@ -15,6 +15,12 @@ final class BatchReceiptRows {
 	private function __construct() {
 	}
 
+	/** @param array<string, mixed> $data the decoded textual receipt of any write @return bool whether it is a batch with an item that is not done and verified */
+	public static function incomplete(array $data): bool {
+		$counts = $data[BatchReceipt::KEY] ?? null;
+		return $counts instanceof \stdClass && ($counts->applied ?? null) !== ($counts->total ?? null);
+	}
+
 	/**
 	 * @param array<string, mixed> $data the decoded textual receipt of any write
 	 * @return \Generator<array<string, string>> rows, none for a receipt that is not {@see BatchReceipt::toArray()}
@@ -22,6 +28,9 @@ final class BatchReceiptRows {
 	public static function of(array $data): \Generator {
 		if (!($data[BatchReceipt::KEY] ?? null) instanceof \stdClass) {
 			return;
+		}
+		if (self::incomplete($data) && is_string($data['message'] ?? null)) {
+			yield ['kind' => 'warning', 'label' => BatchMessages::incomplete(), 'text' => PlanText::inline($data['message'], PlanCard::MAX_CELL_BYTES)];
 		}
 		if (is_string($data['stopped'] ?? null)) {
 			yield ['kind' => 'warning', 'label' => BatchMessages::stopped(), 'text' => PlanText::inline($data['stopped'], PlanCard::MAX_CELL_BYTES)];

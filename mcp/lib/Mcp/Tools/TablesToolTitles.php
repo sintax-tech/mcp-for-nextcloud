@@ -37,6 +37,11 @@ final class TablesToolTitles {
 			'tables_delete_view' => Translator::t('Delete table view'),
 			'tables_list_shares' => Translator::t('List table or view shares'),
 			'tables_update_share' => Translator::t('Update table or view share'),
+			'tables_list_applications' => Translator::t('List Tables applications'),
+			'tables_read_application' => Translator::t('Read a Tables application'),
+			'tables_create_application' => Translator::t('Create a Tables application'),
+			'tables_update_application' => Translator::t('Update a Tables application'),
+			'tables_set_application_items' => Translator::t('Change Tables application items'),
 			default => null,
 		};
 	}

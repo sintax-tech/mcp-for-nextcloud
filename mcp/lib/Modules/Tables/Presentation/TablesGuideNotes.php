@@ -20,6 +20,8 @@ final class TablesGuideNotes {
 		return [...TablesMessages::GUIDE_NOTES, RowsMessages::GUIDE_NOTE, RowWriteMessages::GUIDE_NOTE,
 			new ToolGuideNote(['tables_create_rows'], RowBatchMessages::GUIDE_NOTE),
 			new ToolGuideNote(['tables_delete_row', 'tables_delete_view'], DeletionMessages::GUIDE_NOTE),
+			new ToolGuideNote([ApplicationSchema::LIST, ApplicationSchema::READ], 'On Tables 2.5.0, list and read applications and their visible tables and views. Lists use limit and offset.'),
+			new ToolGuideNote(ApplicationSchema::WRITES, 'On Tables 2.5.0, create applications, change metadata without reordering items, or add, remove and set item permissions. Review the audience and confirm shared changes separately. Read is always included in item grants. Removing an item ends that route to it without deleting the table or view.'),
 			'Tables 2.5.0 supports schema, sharing and deletion tools. For an unsupported Tables version, the admin access inspector lists the versions supported on this server.',
 			new ToolGuideNote(['tables_list_shares'], 'List the direct recipients and applications visible to you on one table or view with tables.share. Only managers can check whether a public link exists.'),
 			new ToolGuideNote(['tables_update_share'], 'Update an existing local user or group share by ID. Send only the permission bits that should change. The plan shows the stored bits and the access they imply for that share. An increase or a change on another owner\'s table needs confirm_shared. Every change needs the approved plan_state.'),

@@ -113,7 +113,7 @@ final class Tables250EvidenceTest extends TestCase {
 			['operations' => ['share', 'delete'], 'exception' => $error],
 		);
 		$probe = new TablesWriteCapabilities($apps, $logger, 35, static function (array $member) use ($error): bool {
-			if (str_contains($member[0], 'Share')) throw $error;
+			if (str_contains($member[0], 'Share') && $member[1] !== 'jsonSerialize' && $member[1] !== 'findAll') throw $error;
 			return true;
 		});
 		self::assertTrue($probe->supports('tables.native_schema_api'));

@@ -32,7 +32,7 @@ final class WriteGateContractTest extends TestCase {
 			$apps->method('getAppVersion')->willReturn('5.10.11');
 			return new \OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe($apps);
 		}
-		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class));
+		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class), '2.5.0');
 		if ($class === \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities::class) {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);
 			$apps->method('getAppVersion')->willReturn('1.19.4');

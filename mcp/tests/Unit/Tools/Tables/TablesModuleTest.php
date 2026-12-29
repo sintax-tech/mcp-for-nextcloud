@@ -59,8 +59,8 @@ final class TablesModuleTest extends TestCase {
 	 */
 	public function testTheModulePublishesFourReadToolsOfTheTablesApp(): void {
 		$all = TablesHandlers::module($this, TablesScene::app())->definitions();
-		$this->assertSame([...self::TOOLS, ...array_keys(self::WRITES), 'tables_create_table', 'tables_update_table', 'tables_create_column', 'tables_update_column', 'tables_create_view', 'tables_update_view', 'tables_share_node', 'tables_unshare_node', 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_list_shares', 'tables_update_share'], array_column($all, 'name'));
-		$this->assertSame(LegacyCatalogContract::TABLES_SHARE_TOOLS_1_8_0, array_slice(array_column($all, 'operation', 'name'), -2, null, true));
+		$this->assertSame([...self::TOOLS, ...array_keys(self::WRITES), 'tables_create_table', 'tables_update_table', 'tables_create_column', 'tables_update_column', 'tables_create_view', 'tables_update_view', 'tables_share_node', 'tables_unshare_node', 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_list_shares', 'tables_update_share', ...array_keys(LegacyCatalogContract::TABLES_APPLICATION_TOOLS_1_8_0)], array_column($all, 'name'));
+		$this->assertSame(LegacyCatalogContract::TABLES_SHARE_TOOLS_1_8_0, array_slice(array_column($all, 'operation', 'name'), -7, 2, true));
 		$definitions = array_slice($all, 0, 4);
 		foreach ($definitions as $definition) {
 			$this->assertSame(['tables', 'read', 'tables'], [$definition['module'], $definition['operation'], $definition['app']]);
@@ -96,12 +96,13 @@ final class TablesModuleTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheCatalogOffersReadingTables(): void {
-		$this->assertSame(['read', 'create', 'edit', 'schema', 'share', 'delete'], GrantCatalog::CATALOG['tables']);
+		$this->assertSame(['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps'], GrantCatalog::CATALOG['tables']);
 		$this->assertNotContains('tables', GrantPolicy::DENIED_READS);
 		$this->assertTrue($this->policy->granted('alice', 'tables', 'read'));
 		$this->assertFalse($this->policy->granted('alice', 'tables', 'create'));
 		$this->assertFalse($this->policy->granted('alice', 'tables', 'edit'));
 		$this->assertFalse($this->policy->granted('alice', 'tables', 'delete'));
+		$this->assertFalse($this->policy->granted('alice', 'tables', 'apps'));
 		// A policy stored before the row writes existed holds `read` only: after the upgrade the writes stay denied.
 		$this->policy->setGrant('bob', 'tables', 'read', true);
 		$this->assertSame([true, false, false], [$this->policy->granted('bob', 'tables', 'read'), $this->policy->granted('bob', 'tables', 'create'),

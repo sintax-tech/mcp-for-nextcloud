@@ -45,6 +45,7 @@ final class GrantFolds {
 			FormsLinkGrantFold::fold(),
 			TablesDeleteGrantFold::fold(),
 			FormsDeleteGrantFold::fold(),
+			TablesAppsGrantFold::fold(),
 		];
 	}
 

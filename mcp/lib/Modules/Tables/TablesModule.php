@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
 use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
 use OCA\Mcp\Modules\Tables\Creation\CreateRowsPlan;
 use OCA\Mcp\Modules\Tables\Deletion\{RowDeletionPlan, ViewDeletionPlan};
-use OCA\Mcp\Modules\Tables\Presentation\DeletionPlanRenderer;
+use OCA\Mcp\Modules\Tables\Presentation\{ApplicationPlanRenderer, ApplicationSchema, DeletionPlanRenderer};
 use OCA\Mcp\Modules\Tables\Presentation\RowBatchPlanRenderer;
 use OCA\Mcp\Modules\Tables\Presentation\SchemaPlanRenderer;
 use OCA\Mcp\Modules\Tables\Presentation\TablesGuideNotes;
@@ -41,6 +41,7 @@ final class TablesModule extends CatalogModule implements RendersReceiptFields {
 
 	/** {@inheritDoc} */
 	public function renderPlan(string $tool, array $plan): ?string {
+		if (in_array($tool, ApplicationSchema::WRITES, true)) return ApplicationPlanRenderer::render($plan);
 		if (SchemaPlanRenderer::supports($tool)) return SchemaPlanRenderer::render($plan);
 		if ($tool === CreateRowsPlan::TOOL) return (new RowBatchPlanRenderer())->render($plan);
 		if (in_array($tool, [RowDeletionPlan::TOOL, ViewDeletionPlan::TOOL], true)) return (new DeletionPlanRenderer())->render($plan);

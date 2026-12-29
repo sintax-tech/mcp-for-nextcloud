@@ -17,10 +17,11 @@ use PHPUnit\Framework\MockObject\MockObject;
 final class SchemaCapabilityFixture {
 	/**
 	 * @param IAppManager&MockObject $apps Native application mock owned by the caller.
+	 * @param string $version Exact native version modeled by the caller.
 	 * @return TablesWriteCapabilities Positive source-pin capability, with no native app construction.
 	 */
-	public static function of(IAppManager&MockObject $apps): TablesWriteCapabilities {
-		$apps->method('getAppVersion')->willReturn('2.5.0');
+	public static function of(IAppManager&MockObject $apps, string $version = '2.5.0'): TablesWriteCapabilities {
+		$apps->method('getAppVersion')->willReturn($version);
 		$apps->method('isEnabledForAnyone')->willReturn(true);
 		return new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 	}

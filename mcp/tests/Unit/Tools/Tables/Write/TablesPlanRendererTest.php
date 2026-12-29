@@ -18,6 +18,10 @@ use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesWriteWiring;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\WriteScene;
 use OCA\Mcp\Modules\Tables\TablesModule;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Modules\Tables\Presentation\ApplicationSchema;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\Modules\Tables\ApplicationHarness;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,8 +44,15 @@ final class TablesPlanRendererTest extends TestCase {
 		$module = $this->module(WriteScene::app());
 		$writes = array_values(array_column(array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::isWrite($definition)), 'name'));
 		$schema = \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaReadablePlans::of($this);
-		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_slice(array_keys($schema), 0, -1), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_update_share'], $writes);
-		$this->assertEveryWriteToolHasAReadablePlan($module, self::plans($module) + $schema);
+		$this->assertSame(['tables_create_row', 'tables_update_row', ...array_slice(array_keys($schema), 0, -1), 'tables_create_rows', 'tables_delete_row', 'tables_delete_view', 'tables_update_share', ...ApplicationSchema::WRITES], $writes);
+		$apps = (new ApplicationHarness())->module($this, new PlanState((new InMemoryConfig())->mock($this)));
+		$appPlans = [
+			ApplicationSchema::CREATE => $apps->preview(ApplicationSchema::CREATE, ['name' => 'New'], 'alice'),
+			ApplicationSchema::UPDATE => $apps->preview(ApplicationSchema::UPDATE, ['application_id' => 5, 'name' => 'New'], 'alice'),
+			ApplicationSchema::ITEMS => $apps->preview(ApplicationSchema::ITEMS, ['application_id' => 5,
+				'changes' => [['action' => 'add', 'type' => 'table', 'id' => 9]]], 'alice'),
+		];
+		$this->assertEveryWriteToolHasAReadablePlan($module, self::plans($module) + $schema + $appPlans);
 	}
 
 	/**

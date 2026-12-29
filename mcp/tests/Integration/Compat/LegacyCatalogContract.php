@@ -34,7 +34,11 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> LT-4 adds creating a list of rows in one table or view under the existing Tables create operation; no new grant cell. */
 	public const TABLES_TOOLS_1_8_0 = ['tables_create_rows' => 'create'];
 
-	/** @var array<string,string> TB-49b (#49) adds deleting one row and one view under the new, denied delete operation. */
+	/** @var array<string,string> TB-49f (#49) adds application reads and the opt-in apps writes. */
+	public const TABLES_APPLICATION_TOOLS_1_8_0 = ['tables_list_applications' => 'read', 'tables_read_application' => 'read',
+		'tables_create_application' => 'apps', 'tables_update_application' => 'apps', 'tables_set_application_items' => 'apps'];
+
+	/** @var array<string,string> Destructive Tables tools added in 1.8.0. */
 	public const TABLES_DELETE_TOOLS_1_8_0 = ['tables_delete_row' => 'delete', 'tables_delete_view' => 'delete'];
 
 	/** Direct share tools added in 1.8.0, under the existing share grant. */
@@ -101,7 +105,7 @@ final class LegacyCatalogContract {
 		$expected['files'][] = 'delete';
 		$expected += [
 			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
-			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete'],
+			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps'],
 			'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
@@ -130,7 +134,7 @@ final class LegacyCatalogContract {
 				unset($row['grants']['files']['delete']);
 				foreach ([
 					'mail' => ['read' => false, 'read_attachments' => false, 'save_attachments' => false, 'flags' => false, 'move' => false, 'draft' => false, 'send' => false],
-					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false, 'delete' => false],
+					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false, 'delete' => false, 'apps' => false],
 					'forms' => ['read' => true, 'results' => false, 'create' => false, 'edit' => false, 'settings' => false, 'share' => false, 'link' => false, 'delete' => false],
 					'polls' => ['read' => true, 'results' => false, 'links' => false, 'create' => false, 'configure' => false, 'options' => false, 'options.remove' => false, 'share' => false, 'invite' => false],
 					'collectives' => ['read' => true, 'create' => false, 'edit' => false, 'move' => false, 'collective.create' => false, 'members' => false],

@@ -42,6 +42,7 @@ final class TablesScopeInventoryTest extends TestCase {
 	];
 	/** Lower-level operations reachable only through the decorated facades and typed schema Actions. */
 	private const INTERNAL = [
+		Native\ApplicationNative::class => ['audience', 'checkIcon', 'list', 'nodeType', 'permissions', 'read', 'write'],
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
 		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
 		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing'],
@@ -88,7 +89,7 @@ final class TablesScopeInventoryTest extends TestCase {
 			$this->assertFalse(str_starts_with($class, 'OCA\\Mcp\\'), 'Never double an internal gate');
 			return $this->createMock($class);
 		});
-		$this->assertCount(19, TablesToolCatalog::TOOLS);
+		$this->assertCount(24, TablesToolCatalog::TOOLS);
 		$entries = 0;
 		foreach (TablesToolCatalog::TOOLS as $class) {
 			$this->assertInstanceOf($class, $resolver->get($class));
@@ -99,7 +100,7 @@ final class TablesScopeInventoryTest extends TestCase {
 				$entries++;
 			}
 		}
-		$this->assertSame(33, $entries);
+		$this->assertSame(41, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
 		$source = $resolver->get(NativeTables::class);
 		$this->assertInstanceOf(Native\TablesScopeResources::class, $source);
@@ -135,13 +136,13 @@ final class TablesScopeInventoryTest extends TestCase {
 		}
 		$nativeFiles = array_keys($nativeReferences); sort($nativeFiles);
 		$this->assertSame([
-			'Integration/DeletionApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
+			'Integration/ApplicationApi.php', 'Integration/DeletionApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
 			'Integration/SchemaServices.php', 'Integration/SchemaViewInput.php', 'Integration/SchemaViewShape.php',
 			'Integration/ScopeNativeServices.php', 'Integration/ShareAccessApi.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/ApplicationNative.php', 'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
 			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',

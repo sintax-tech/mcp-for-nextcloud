@@ -83,6 +83,8 @@
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
 				mail_flags_batch_api: t('mcp', 'The installed Mail app does not provide what marking several messages at once needs.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
+				tables_application_version: t('mcp', 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'),
+				tables_application_api: t('mcp', 'The installed Tables app does not provide the required application API.'),
 				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
 				tables_share_access_api: t('mcp', 'The installed Tables app does not match the native API for inspecting or updating shares.'),
 				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),

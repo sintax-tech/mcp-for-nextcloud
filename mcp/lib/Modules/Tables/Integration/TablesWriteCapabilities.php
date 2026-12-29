@@ -57,7 +57,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	public function __construct(private IAppManager $apps, private LoggerInterface $logger, private ?int $major = null, private ?\Closure $probe = null) {}
 	/** @return list<string> Installation-wide keys, never actor grants. */
-	public function keys(): array { return [...array_keys(self::OPERATIONS), self::ROW_BATCH, ShareAccessApi::LIST, ShareAccessApi::UPDATE]; }
+	public function keys(): array { return [...array_keys(self::OPERATIONS), self::ROW_BATCH, ShareAccessApi::LIST, ShareAccessApi::UPDATE, ApplicationApi::KEY]; }
 	/** @return string|null Native family proven by source comparisons; unknown/prerelease versions stay closed. */
 	public function profile(): ?string {
 		return SchemaVersionFamily::of((string)$this->apps->getAppVersion('tables'), $this->serverMajor());
@@ -65,6 +65,15 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	/** {@inheritDoc} */
 	public function capabilityReason(): ?array {
 		$reason = $this->operationsReason();
+		$application = $this->applicationReason();
+		if ($application !== null) {
+			if ($reason === null) {
+				$reason = $application;
+			} else {
+				$reason['operations'][] = 'apps';
+				$reason['also'] = ['code' => $application['code'], 'tools' => ApplicationApi::TOOLS];
+			}
+		}
 		try {
 			$version = (string)$this->apps->getAppVersion('tables');
 			if (AppEnablement::forAnyone($this->apps, 'tables') && $this->profile() !== null) {
@@ -74,12 +83,12 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 				}
 				if ($tools !== []) {
 					$access = ['code' => $version === ShareAccessApi::VERSION ? 'tables_share_access_api' : 'tables_share_access_version', 'tools' => $tools];
-					$reason = $reason === null ? $access + ['operations' => []] : $reason + ['also' => $access];
+					$reason = self::withTools($reason, $access);
 				}
 			}
 		} catch (Throwable) {
 			$access = ['code' => 'tables_share_access_api', 'tools' => ['tables_list_shares', 'tables_update_share']];
-			$reason = $reason === null ? $access + ['operations' => []] : $reason + ['also' => $access];
+			$reason = self::withTools($reason, $access);
 		}
 		try {
 			if (!AppEnablement::forAnyone($this->apps, 'tables') || (string)$this->apps->getAppVersion('tables') === '' || $this->supports(self::ROW_BATCH)) return $reason;
@@ -87,9 +96,34 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 			// An installation that cannot be inspected hides the tool too, so it is named like a missing member.
 		}
 		if ($reason === null) return self::ROW_BATCH_MISSING;
-		$batch = array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true]);
-		if (isset($reason['also'])) return $reason + ['tools' => $batch['tools'], 'toolReason' => $batch['code']];
-		return $reason + ['also' => $batch];
+		return self::withTools($reason, array_diff_key(self::ROW_BATCH_MISSING, ['operations' => true]));
+	}
+
+	/**
+	 * @param array|null $reason Capability reasons already collected.
+	 * @param array{code:string,tools:list<string>} $missing Additional conditional tools.
+	 * @return array All relevant reasons shown by the inspector.
+	 */
+	private static function withTools(?array $reason, array $missing): array {
+		if ($reason === null) return $missing + ['operations' => []];
+		if (!isset($reason['also'])) return $reason + ['also' => $missing];
+		if (!isset($reason['tools'])) return $reason + ['tools' => $missing['tools'], 'toolReason' => $missing['code']];
+		$reason['additional'][] = $missing;
+		return $reason;
+	}
+
+	/** @return array<string,mixed>|null Diagnostic specific to the application API. */
+	private function applicationReason(): ?array {
+		try {
+			if (!AppEnablement::forAnyone($this->apps, 'tables')) return null;
+			$version = (string)$this->apps->getAppVersion('tables');
+			if ($version === '' || $this->supports(ApplicationApi::KEY)) return null;
+			$code = ApplicationApi::supports($version, $this->serverMajor()) ? 'tables_application_api' : 'tables_application_version';
+		} catch (Throwable $failure) {
+			$this->logger->warning('The Tables application API could not be confirmed.', ['exception' => $failure]);
+			$code = 'tables_application_api';
+		}
+		return ['code' => $code, 'operations' => ['apps'], 'tools' => ApplicationApi::TOOLS];
 	}
 
 	/** @return array<string, mixed>|null Why schema, sharing or deletion tools are unavailable, or null. */
@@ -147,6 +181,10 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 	 */
 	public function supports(string $key): bool {
 		if (!in_array($key, $this->keys(), true) || !AppEnablement::forAnyone($this->apps, 'tables')) return false;
+		if ($key === ApplicationApi::KEY) {
+			return ApplicationApi::supports((string)$this->apps->getAppVersion('tables'), $this->serverMajor())
+				&& $this->hasAll(ApplicationApi::members()) && ($this->probe !== null || ApplicationApi::pinned());
+		}
 		if ($key === self::ROW_BATCH) return $this->hasAll(self::ROW_BATCH_MEMBERS);
 		if (in_array($key, [ShareAccessApi::LIST, ShareAccessApi::UPDATE], true)) {
 			return $this->apps->getAppVersion('tables') === ShareAccessApi::VERSION

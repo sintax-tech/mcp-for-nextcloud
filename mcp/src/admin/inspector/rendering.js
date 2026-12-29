@@ -66,11 +66,12 @@
 					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
 						tools: capability.tools.join(', '), reason: context.gateText(capability.toolReason || capability.code, module),
 					}, undefined, { escape: false }) : ''
-				const also = capability?.also?.tools?.length && !general
-					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
-						tools: capability.also.tools.join(', '), reason: context.gateText(capability.also.code, module),
-					}, undefined, { escape: false }) : ''
-				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', also].filter(Boolean).join(' — ')
+				const also = general ? [] : [capability?.also, ...(capability?.additional || [])]
+					.filter((entry) => entry?.tools?.length)
+					.map((entry) => t('mcp', 'Unavailable tools: {tools}. {reason}', {
+						tools: entry.tools.join(', '), reason: context.gateText(entry.code, module),
+					}, undefined, { escape: false }))
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', ...also].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)

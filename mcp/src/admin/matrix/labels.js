@@ -45,7 +45,7 @@
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
-				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
+				schema: t('mcp', 'schema'), apps: t('mcp', 'manage Tables applications'), results: t('mcp', 'results'),
 				settings: t('mcp', 'manage form settings'),
 				'collective.create': t('mcp', 'create collectives'),
 				members: t('mcp', 'manage members'),
@@ -145,6 +145,9 @@
 			}
 			if (module === 'forms' && operation === 'settings') {
 				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')
+			}
+			if (module === 'tables' && operation === 'apps') {
+				return t('mcp', 'Create and update Tables applications and their items after a confirmed plan. Off by default.')
 			}
 			if (module === 'tables' && operation === 'delete') {
 				return t('mcp', 'Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default.')

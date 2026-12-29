@@ -35,6 +35,7 @@ path = [
   "mcp/README.pt-BR.md",
   "mcp/THIRD-PARTY-NOTICES.md",
   "mcp/appinfo/info.xml",
+  "mcp/appinfo/tables-application-api.json",
   "mcp/composer.json",
   "mcp/composer.lock",
   "mcp/img/app-dark.svg",

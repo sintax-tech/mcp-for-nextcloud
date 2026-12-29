@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{DeletionApiShape, ShareAccessApi, TablesWriteCapabilities, SchemaApiShape};
+use OCA\Mcp\Modules\Tables\Integration\{ApplicationApi, DeletionApiShape, ShareAccessApi, TablesWriteCapabilities, SchemaApiShape};
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -62,10 +62,12 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 				$this->assertSame(['code' => 'tables_row_batch_api', 'operations' => [], 'tools' => ['tables_create_rows']], $probe->capabilityReason());
 			}
 			$this->assertSame('tables_version', $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['code']);
-			$this->assertSame($tool, $this->probe('2.0.0', 35, true, $gone)->capabilityReason()['also']);
+			$older = $this->probe('2.0.0', 35, true, $gone)->capabilityReason();
+			$this->assertSame($tool, ['code' => $older['toolReason'], 'tools' => $older['tools']]);
+			$this->assertSame('tables_application_version', $older['also']['code']);
 		}
 		$this->assertTrue($this->probe('2.6.0', 35)->supports('tables.row_batch_api'), 'the members decide, not the version');
-		$this->assertArrayNotHasKey('also', $this->probe('2.6.0', 35)->capabilityReason());
+		$this->assertSame('tables_application_version', $this->probe('2.6.0', 35)->capabilityReason()['also']['code']);
 		$this->assertNull($this->probe('2.5.0', 35)->capabilityReason());
 		$this->assertFalse($this->probe('2.5.0', 35, false)->supports('tables.row_batch_api'));
 		$this->assertNull($this->probe('2.5.0', 35, false, static fn (): bool => false)->capabilityReason());
@@ -101,7 +103,8 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 				$this->createStub(\OCA\Mcp\Access\Grants\FormsAvailability::class),
 			);
 			self::assertSame([
-				'code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share'], 'operations' => [],
+				'code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => ApplicationApi::TOOLS,
+				'also' => ['code' => 'tables_share_access_version', 'tools' => ['tables_list_shares', 'tables_update_share']],
 			], $reasons->all()['tables'], $version);
 		}
 	}
@@ -122,7 +125,7 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 		$source = tempnam(sys_get_temp_dir(), 'mcp-tables-share');
 		try {
 			$members = [...\OCA\Mcp\Modules\Tables\Integration\SchemaApiShape::members('2.4.0'),
-				...ShareAccessApi::members(ShareAccessApi::LIST), ...ShareAccessApi::members(ShareAccessApi::UPDATE)];
+				...ShareAccessApi::members(ShareAccessApi::LIST), ...ShareAccessApi::members(ShareAccessApi::UPDATE), ...ApplicationApi::members()];
 			file_put_contents($source, self::nativeClassSource($members));
 			require $source;
 			$apps = $this->createStub(IAppManager::class);
@@ -130,6 +133,8 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 			$apps->method('getAppVersion')->willReturn('2.5.0');
 			$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35);
 			self::assertTrue($probe->supports('tables.native_sharing_api'));
+			self::assertFalse(ApplicationApi::pinned());
+			self::assertFalse($probe->supports(ApplicationApi::KEY));
 			foreach ([ShareAccessApi::LIST, ShareAccessApi::UPDATE] as $key) {
 				foreach (ShareAccessApi::members($key) as $member) {
 					self::assertTrue(\OCA\Mcp\Modules\Tables\Integration\SchemaApiShape::matches($member), $member[1]);
@@ -171,6 +176,19 @@ final class TablesWriteCapabilitiesTest extends TestCase {
 	private static function qualifiedType(string $type): string {
 		if (!str_contains($type, '\\')) return $type;
 		return (str_starts_with($type, '?') ? '?' : '') . '\\' . ltrim($type, '?');
+	}
+
+	public function testApplicationProfileAndEveryNativeMemberAreRequired(): void {
+		self::assertTrue($this->probe('2.5.0', 34)->supports(ApplicationApi::KEY));
+		self::assertFalse($this->probe('2.5.1', 35)->supports(ApplicationApi::KEY));
+		self::assertFalse($this->probe('2.5.0', 33)->supports(ApplicationApi::KEY));
+		self::assertFalse($this->probe('2.5.0', 35, false)->supports(ApplicationApi::KEY));
+		foreach (ApplicationApi::members() as $missing) {
+			$probe = $this->probe('2.5.0', 35, true, static fn (array $member): bool => $member !== $missing);
+			self::assertFalse($probe->supports(ApplicationApi::KEY), $missing[0] . '::' . $missing[1]);
+			$reason = $probe->capabilityReason();
+			self::assertContains('tables_application_api', [$reason['code'], $reason['also']['code'] ?? null]);
+		}
 	}
 
 	/** @return void Discovery contains probe exceptions and logs once per request. */

@@ -10,5 +10,5 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share', 'delete']]
+	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share', 'delete', 'apps']]
 })(typeof window !== 'undefined' ? window : globalThis)

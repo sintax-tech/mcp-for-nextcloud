@@ -107,6 +107,7 @@
             "OCA\\Mcp\\Modules\\Deck\\Integration\\ParentBoards",
             "OCA\\Mcp\\Access\\Excluding\\DeckCollections",
             "OCA\\Mcp\\Modules\\Deck\\Integration\\DeckGatewayInterface",
+            "OCA\\Mcp\\Modules\\Deck\\Integration\\AlignmentBoards",
             "OCA\\Mcp\\Modules\\Deck\\Integration\\CardStatusGatewayInterface",
             "OCA\\Mcp\\Access\\References\\ReadableDeckCard",
             "OCA\\Mcp\\Platform\\Meetings\\MeetingDeckRead",

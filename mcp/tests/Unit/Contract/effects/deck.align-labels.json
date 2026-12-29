@@ -21,7 +21,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#aa0000.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#aa0000.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), create Open with color \\#aabbcc.\n- Shared board of bob: Board 2 (#2).\n\nBoard #4 will not be changed because it is unavailable for management.\n- On Board 2 (#2), check similar label names: Réview, re view.\n\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -40,10 +40,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 1,
@@ -55,10 +53,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 2,
@@ -70,18 +66,15 @@
                                         "id": 3,
                                         "title": "Board 3",
                                         "owner": "alice",
-                                        "owner_name": "alice",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "alice"
+                                    }
                                 }
                             ],
                             "reference": {
                                 "id": 1,
                                 "title": "Board 1",
                                 "owner": "alice",
-                                "owner_name": "alice",
-                                "inexact": false
+                                "owner_name": "alice"
                             },
                             "not_changed": [
                                 4
@@ -89,6 +82,12 @@
                             "review": [
                                 {
                                     "board_id": 2,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob"
+                                    },
                                     "label": {
                                         "status": "similar",
                                         "reference": {
@@ -106,6 +105,14 @@
                                             }
                                         ]
                                     }
+                                }
+                            ],
+                            "shared": [
+                                {
+                                    "id": 2,
+                                    "title": "Board 2",
+                                    "owner": "bob",
+                                    "owner_name": "bob"
                                 }
                             ],
                             "requiresSharedConfirmation": true,
@@ -251,7 +258,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#aa0000.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#aa0000.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), create Open with color \\#aabbcc.\n- Shared board of bob: Board 2 (#2).\n\nBoard #4 will not be changed because it is unavailable for management.\n- On Board 2 (#2), check similar label names: Réview, re view.\n\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -270,10 +277,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 1,
@@ -285,10 +290,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 2,
@@ -300,18 +303,15 @@
                                         "id": 3,
                                         "title": "Board 3",
                                         "owner": "alice",
-                                        "owner_name": "alice",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "alice"
+                                    }
                                 }
                             ],
                             "reference": {
                                 "id": 1,
                                 "title": "Board 1",
                                 "owner": "alice",
-                                "owner_name": "alice",
-                                "inexact": false
+                                "owner_name": "alice"
                             },
                             "not_changed": [
                                 4
@@ -319,6 +319,12 @@
                             "review": [
                                 {
                                     "board_id": 2,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob"
+                                    },
                                     "label": {
                                         "status": "similar",
                                         "reference": {
@@ -336,6 +342,14 @@
                                             }
                                         ]
                                     }
+                                }
+                            ],
+                            "shared": [
+                                {
+                                    "id": 2,
+                                    "title": "Board 2",
+                                    "owner": "bob",
+                                    "owner_name": "bob"
                                 }
                             ],
                             "requiresSharedConfirmation": true,
@@ -412,7 +426,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#121212.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), change Due (#30) from \\#aa0000 to \\#121212.\n- 4: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#121212.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), change Due (#30) from \\#aa0000 to \\#121212.\n- 4: On Board 3 (#3), create Open with color \\#aabbcc.\n- Shared board of bob: Board 2 (#2).\n\nBoard #4 will not be changed because it is unavailable for management.\n- On Board 2 (#2), check similar label names: Réview, re view.\n\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -431,10 +445,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 1,
@@ -446,10 +458,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 2,
@@ -461,10 +471,8 @@
                                         "id": 3,
                                         "title": "Board 3",
                                         "owner": "alice",
-                                        "owner_name": "alice",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "alice"
+                                    }
                                 },
                                 {
                                     "index": 3,
@@ -476,18 +484,15 @@
                                         "id": 3,
                                         "title": "Board 3",
                                         "owner": "alice",
-                                        "owner_name": "alice",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "alice"
+                                    }
                                 }
                             ],
                             "reference": {
                                 "id": 1,
                                 "title": "Board 1",
                                 "owner": "alice",
-                                "owner_name": "alice",
-                                "inexact": false
+                                "owner_name": "alice"
                             },
                             "not_changed": [
                                 4
@@ -495,6 +500,12 @@
                             "review": [
                                 {
                                     "board_id": 2,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob"
+                                    },
                                     "label": {
                                         "status": "similar",
                                         "reference": {
@@ -512,6 +523,14 @@
                                             }
                                         ]
                                     }
+                                }
+                            ],
+                            "shared": [
+                                {
+                                    "id": 2,
+                                    "title": "Board 2",
+                                    "owner": "bob",
+                                    "owner_name": "bob"
                                 }
                             ],
                             "requiresSharedConfirmation": true,
@@ -585,7 +604,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#121212.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), change Due (#30) from \\#aa0000 to \\#121212.\n- 4: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#121212.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), change Due (#30) from \\#aa0000 to \\#121212.\n- 4: On Board 3 (#3), create Open with color \\#aabbcc.\n- Shared board of bob: Board 2 (#2).\n\nBoard #4 will not be changed because it is unavailable for management.\n- On Board 2 (#2), check similar label names: Réview, re view.\n\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -604,10 +623,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 1,
@@ -619,10 +636,8 @@
                                         "id": 2,
                                         "title": "Board 2",
                                         "owner": "bob",
-                                        "owner_name": "bob",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "bob"
+                                    }
                                 },
                                 {
                                     "index": 2,
@@ -634,10 +649,8 @@
                                         "id": 3,
                                         "title": "Board 3",
                                         "owner": "alice",
-                                        "owner_name": "alice",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "alice"
+                                    }
                                 },
                                 {
                                     "index": 3,
@@ -649,18 +662,15 @@
                                         "id": 3,
                                         "title": "Board 3",
                                         "owner": "alice",
-                                        "owner_name": "alice",
-                                        "inexact": false
-                                    },
-                                    "inexact": false
+                                        "owner_name": "alice"
+                                    }
                                 }
                             ],
                             "reference": {
                                 "id": 1,
                                 "title": "Board 1",
                                 "owner": "alice",
-                                "owner_name": "alice",
-                                "inexact": false
+                                "owner_name": "alice"
                             },
                             "not_changed": [
                                 4
@@ -668,6 +678,12 @@
                             "review": [
                                 {
                                     "board_id": 2,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob"
+                                    },
                                     "label": {
                                         "status": "similar",
                                         "reference": {
@@ -685,6 +701,14 @@
                                             }
                                         ]
                                     }
+                                }
+                            ],
+                            "shared": [
+                                {
+                                    "id": 2,
+                                    "title": "Board 2",
+                                    "owner": "bob",
+                                    "owner_name": "bob"
                                 }
                             ],
                             "requiresSharedConfirmation": true,

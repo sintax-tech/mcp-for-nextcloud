@@ -24,12 +24,12 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 /**
  * Backs `mail_set_flags`: read/unread and flagged/not flagged on one message of the user, as asked, never toggled.
  *
- * A call without `confirm` gets the plan ({@see MailFlagPlan}), from the Mail app's cache, without contacting the mail
- * server. A confirmed call resolves the message again through the user's own accounts ({@see MailMessageLocator}),
- * requires the `plan_state` of the plan and answers with the new plan when the cached message or the arguments are not
- * the approved ones ({@see PlanChanged}); then it sets the flags on the server only while the server holds that message
- * ({@see MailFlagStore}) and tells the Mail app of each change as its own flag action does ({@see MailFlagEvent}), so
- * its cache follows.
+ * A call without `confirm` gets the plan ({@see MailFlagPlan}), with the state the mail server has now. A confirmed call
+ * resolves the message again through the user's own accounts ({@see MailMessageLocator}), requires the `plan_state` of the
+ * plan and reads the state again on the one connection of the call ({@see MailFlagStore}). When the message, its state or
+ * the arguments are not the approved ones it writes nothing and answers with a new plan made of that same reading
+ * ({@see PlanChanged}); a state the server does not tell refuses the call. Then it sets the flags on that selection and tells
+ * the Mail app of each change as its own flag action does ({@see MailFlagEvent}), so its cache follows.
  */
 final class SetFlagsHandler {
 	/** MCP tool name this handler serves. */
@@ -38,8 +38,6 @@ final class SetFlagsHandler {
 	/** @param FlagMessageContext $context per-call collaborators, including the actor timezone */
 	public function __construct(private FlagMessageContext $context) {}
 
-
-
 	/**
 	 * The confirmed change.
 	 *
@@ -47,8 +45,8 @@ final class SetFlagsHandler {
 	 * @param string $userId authenticated user UID
 	 * @return array{content:list<array{type:string, text:string}>} MCP result
 	 * @throws ArgumentValidationException when no flag is asked or plan_state is missing
-	 * @throws PlanChanged when the message or the arguments are not the ones of the approved plan
-	 * @throws ToolFailure when the message is not the user's, changed on the server, is gone or the server failed
+	 * @throws PlanChanged when the message, its state or the arguments are not the ones of the approved plan
+	 * @throws ToolFailure when the message is not the user's, changed on the server, is gone, has an unknown state or the server failed
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function handle(array $arguments, string $userId): array {
@@ -56,11 +54,17 @@ final class SetFlagsHandler {
 		$request = MailFlagRequest::from($arguments);
 		PlanState::require($arguments);
 		$found = $locator->locate($userId, (int)$arguments['message_id']);
-		if (!PlanState::matches($plans->state($userId, $found, $request), $arguments)) {
-			throw new PlanChanged($plans->plan($userId, $found, $request, true));
-		}
 		$eventClass = $services->flagEventClass($userId);
-		$result = $store->apply($userId, $found['account'], $found['mailbox'], $found['message'], $request);
+		$session = $store->open($userId, $found['account'], $found['mailbox']);
+		try {
+			$current = $session->current($found['message']);
+			if (!PlanState::matches($plans->state($userId, $found, $request, $current), $arguments)) {
+				throw new PlanChanged($plans->plan($userId, $found, $request, $current, true));
+			}
+			$result = $session->change($found['message'], $request, $request->changes($current));
+		} finally {
+			$session->close();
+		}
 		$notes = [];
 		foreach ($result['changed'] as $flag => $set) {
 			try {

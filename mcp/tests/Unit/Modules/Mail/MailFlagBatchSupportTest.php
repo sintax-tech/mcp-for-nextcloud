@@ -27,8 +27,10 @@ final class MailFlagBatchSupportTest extends TestCase {
 		$this->assertFalse($all->supports('mail.other'));
 		$this->assertContains('OCA\\Mail\\IMAP\\MessageMapper::removeFlag', $asked);
 		$this->assertContains('Horde_Imap_Client_Fetch_Query::flags', $asked);
+		$this->assertContains('Horde_Imap_Client_Socket::search', $asked);
+		$this->assertContains('Horde_Imap_Client_Search_Query::ids', $asked);
 		$this->assertContains('OCA\\Mail\\Events\\MessageFlaggedEvent::__construct', $asked);
-		$this->assertCount(15, $asked);
+		$this->assertCount(18, $asked);
 		foreach ($asked as $missing) {
 			$support = new MailFlagBatchSupport($this->apps(true), static fn (string $class, ?string $method): bool => $class . '::' . $method !== $missing);
 			$this->assertFalse($support->supports(MailFlagBatchSupport::KEY), $missing);

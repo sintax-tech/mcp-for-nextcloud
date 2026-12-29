@@ -81,11 +81,12 @@ final class MailEffectsContractTest extends TestCase {
 		(new FlowRunner($this, $this->gate, 'mail'))->run($flow);
 	}
 
-	/** @return void Legacy flag flow remains unchanged. */
+	/** @return void mail_set_flags marking a message read: plan, strict confirm, PlanChanged, effect and every refusal */
 	public function testMarkingAMessageRead(): void {
 		$flow = (new CriticalFlow('set-flags', 'mail_set_flags', 'mail', 'flags',
 			['message_id' => self::MESSAGE, 'seen' => true],
-			fn (): array => $this->state()))
+			// A confirmation answered with a new plan has compared the state on its own selection, the one a change would use.
+			fn (): array => self::effects($this->state(), ['imap:select'])))
 			// The server recreated the folder and Mail resynchronized it under the new UIDVALIDITY: the cached UID the
 			// plan showed may now name another message.
 			->changing(function (): void {
@@ -108,9 +109,7 @@ final class MailEffectsContractTest extends TestCase {
 			$this->app->withMessage(self::INBOX, ['id' => $id]);
 		}
 		$flags = fn (): array => ['serverFlags' => array_map(static fn (array $message): array => $message['serverFlags'], $this->app->messages), 'imap' => $this->app->imapCommands()];
-		// The plan reads the flags on the server, with EXAMINE: only what can change something there is an effect of a step.
-		$effects = static fn (array $state): array => array_replace($state, ['imap' => array_values(array_diff($state['imap'], ['imap:status', 'imap:examine', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout']))]);
-		$flow = (new CriticalFlow('set-flags-batch', 'mail_set_flags_batch', 'mail', 'flags', ['message_ids' => [self::MESSAGE, 51], 'seen' => true], static fn (): array => $effects($flags())))
+		$flow = (new CriticalFlow('set-flags-batch', 'mail_set_flags_batch', 'mail', 'flags', ['message_ids' => [self::MESSAGE, 51], 'seen' => true], static fn (): array => self::effects($flags())))
 			->changing(function (): void {
 				$this->app->uidValidity['INBOX'] = '8';
 				$token = FakeMailMessageApp::syncToken('8');
@@ -158,6 +157,18 @@ final class MailEffectsContractTest extends TestCase {
 		$this->assertSame('pdf', $body['attachment']['kind']);
 		$this->assertSame(['imap:status', 'imap:fetch:envelope,size,structure', 'imap:status(selected)',
 			'imap:attachment:2', 'imap:logout'], $this->app->imapCommands());
+	}
+
+	/**
+	 * A plan of flags reads them on the server, with EXAMINE: only what can change something there is an effect of a step.
+	 *
+	 * @param array{serverFlags: array<mixed>, imap: list<string>} $state flags the server holds and every IMAP command
+	 * @param list<string> $more other commands that change no flag
+	 * @return array{serverFlags: array<mixed>, imap: list<string>} the same without the commands that only read
+	 */
+	private static function effects(array $state, array $more = []): array {
+		$reads = ['imap:status', 'imap:examine', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout', ...$more];
+		return array_replace($state, ['imap' => array_values(array_diff($state['imap'], $reads))]);
 	}
 
 	/** @return array{serverFlags: list<string>, imap: list<string>} the flags the server holds and every IMAP command */

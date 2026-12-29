@@ -8,17 +8,20 @@ declare(strict_types=1);
 /*
  * A loopback TCP proxy to the throwaway IMAP server of a Mail cell, started by ImapProxy: it logs each connection and
  * each UID STORE, and can lose the connection at one of them, after the server answered and before the client hears it.
+ * It can answer NO to a UID FETCH in place of the server, with the connection and the selection alive.
  * It can also turn the READ-WRITE of an opened folder into READ-ONLY, as a server does for a folder shared without write access.
  *
- * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <STORE or FETCH: the command counted to cut> <1 for read-only folders>
+ * Usage: php imap-proxy.php <port> <imap host> <imap port> <log file> <number of the UID STORE to cut at, 0 for none> <STORE or FETCH: the command counted to cut> <1 for read-only folders> <numbers of the UID FETCH to refuse, comma-separated>
  */
-[, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly] = $argv;
+[, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly, $refuse] = $argv;
 $write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
 $server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
 $write('ready');
 $peers = [];
 $sockets = [];
 $counted = 0;
+$fetches = 0;
+$refused = array_filter(explode(',', $refuse));
 $drop = static function (int $id) use (&$peers, &$sockets): void {
 	foreach ([$id, $peers[$id]] as $end) {
 		fclose($sockets[$end]);
@@ -54,6 +57,11 @@ while (true) {
 		}
 		if ($readOnly === '1' && !isset($fromClient[$id])) {
 			$data = str_replace('[READ-WRITE]', '[READ-ONLY]', $data);
+		}
+		if (isset($fromClient[$id]) && preg_match('/^(\S+) UID FETCH /m', $data, $command) === 1 && in_array((string)++$fetches, $refused, true)) {
+			$write('refused');
+			fwrite($socket, $command[1] . " NO [UNAVAILABLE] Not now\r\n");
+			continue;
 		}
 		fwrite($sockets[$peers[$id]], $data);
 		if (isset($fromClient[$id]) && preg_match('/^\S+ UID STORE /m', $data) === 1) {

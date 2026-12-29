@@ -10,9 +10,10 @@ namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 use OCA\Mail\Events\MessageFlaggedEvent;
 use OCA\Mcp\Access\Grants\{GrantPolicy, RenewedAdmission};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Activity\{WriteOutcome, WriteOutcomeReader};
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchMessages, BatchPlan};
 use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, PlanState};
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\Editing\{FlagMessageContext, SetFlagsBatchHandler, SetFlagsBatchPreview};
 use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway};
@@ -315,11 +316,88 @@ final class SetFlagsBatchTest extends TestCase {
 		$this->assertSame([], $this->app->messages[2]['serverFlags']);
 	}
 
-	/** @return void an answer without the flags is no proof that a message was already unread */
+	/** @return void an answer without the flags is no proof that a message was already unread, and nothing is written for it */
 	public function testAnAnswerWithoutFlagsIsNotAnAnswer(): void {
 		$call = $this->approved(['message_ids' => [1, 2], 'seen' => false]);
 		$this->app->omittedItems = [\Horde_Imap_Client::FETCH_FLAGS];
+		$receipt = $this->runs($call);
+		$this->assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->result(ToolResult::json($receipt)));
+		$this->assertSame([0, 2], [$receipt['batch']['applied'], $receipt['batch']['uncertain']]);
+		$this->assertSame([MailFlagMessages::unread(), MailFlagMessages::unread()], array_column($receipt['uncertain'], 'reason'));
+		$this->assertArrayNotHasKey('partial', $receipt, 'nothing was sent to change a message');
+		$this->assertNothingStored();
+	}
+
+	/** @return iterable<string, array{\Closure(FakeMailMessageApp): void}> how the server tells nothing of message 2 with the selection alive */
+	public static function refusals(): iterable {
+		yield 'FETCH refused, message found' => [static function (FakeMailMessageApp $app): void {}];
+		yield 'FETCH and SEARCH refused' => [static function (FakeMailMessageApp $app): void { $app->onSearch = static fn () => throw new \RuntimeException('NO [UNAVAILABLE] secret'); }];
+	}
+
+	/** @param \Closure(FakeMailMessageApp): void $search what the UID SEARCH answers @return void a refused FETCH is no missing message: the plan says so of that message alone */
+	#[DataProvider('refusals')]
+	public function testARefusedFetchIsPlannedAsUnknown(\Closure $search): void {
+		$this->app->onFetch = static fn (int $uid): mixed => $uid === 2 ? 'refused' : null;
+		$search($this->app);
+		$plan = $this->preview()->plan(['message_ids' => [1, 2, 3], 'seen' => true], 'alice');
+		$this->assertSame([MailFlagMessages::state('seen', false), null, MailFlagMessages::state('seen', false)], array_map(static fn (array $item): ?string => $item['changes'][0]['from'], $plan['items']));
+		$this->assertContains(MailFlagBatchMessages::stateUnknown(), $plan['notes']);
+		$this->assertStringNotContainsString('secret', json_encode($plan, JSON_THROW_ON_ERROR));
+		$this->assertSame(1, count(array_keys($this->app->imapCommands(), 'imap:uidsearch', true)), 'one search for all of them');
+		$call = ['message_ids' => [1, 2, 3], 'seen' => true, 'plan_state' => $plan['plan_state']];
+		$receipt = $this->runs($call);
+		$this->assertSame([2, 1], [$receipt['batch']['applied'], $receipt['batch']['uncertain']], 'still refused: the others are marked');
+		$this->assertSame([], $this->app->messages[2]['serverFlags']);
+	}
+
+	/**
+	 * @param \Closure(FakeMailMessageApp): void $search what the UID SEARCH answers
+	 * @return void that message is uncertain alone, never gone, without a STORE; the list goes on, whether the server refused it in the first reading or right before its change
+	 */
+	#[DataProvider('refusals')]
+	public function testARefusedFetchLeavesOneMessageUncertain(\Closure $search): void {
+		foreach ([3, 1] as $asked) {
+			$this->setUp();
+			$call = $this->approved(['message_ids' => [1, 2, 3], 'seen' => true]);
+			$search($this->app);
+			$this->app->onFetch = static fn (int $uid, int $together): mixed => $uid === 2 && $together === $asked ? 'refused' : null;
+			$receipt = $this->runs($call);
+			$this->assertSame(['total' => 3, 'applied' => 2, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 0], $receipt['batch']);
+			$this->assertSame([1, MailFlagMessages::unread()], [$receipt['uncertain'][0]['index'], $receipt['uncertain'][0]['reason']]);
+			$this->assertArrayNotHasKey('stopped', $receipt);
+			$this->assertSame([[], ['\\seen']], [$this->app->messages[2]['serverFlags'], $this->app->messages[3]['serverFlags']]);
+			$this->assertStringNotContainsString('secret', json_encode($receipt, JSON_THROW_ON_ERROR));
+		}
+	}
+
+	/** @return void a change stored whose reading back is refused is uncertain and stops the list, as one lost with the connection */
+	public function testARefusedReadingBackStopsTheList(): void {
+		$fetches = 0;
+		$this->app->onFetch = static function (int $uid, int $asked) use (&$fetches): mixed {
+			return $asked === 1 && ++$fetches === 2 ? 'refused' : null;
+		};
+		$receipt = $this->confirm(['message_ids' => [1, 2], 'seen' => true]);
+		$this->assertSame([1, 1, true], [$receipt['batch']['uncertain'], $receipt['batch']['not_attempted'], $receipt['partial']]);
+	}
+
+	/** @return void a connection lost at the search proves nothing and is not opened again: the plan is unknown, the confirmation refused */
+	public function testAConnectionLostAtTheSearchProvesNothing(): void {
+		$call = $this->approved(['message_ids' => [1, 2], 'seen' => true]);
+		$this->app->messages[2]['onServer'] = false;
+		$this->app->onSearch = static fn (): bool => false;
+		$this->assertContains(MailFlagBatchMessages::stateUnknown(), $this->preview()->plan(['message_ids' => [1, 2], 'seen' => true], 'alice')['notes']);
 		$this->assertSame(MailFlagBatchMessages::refusal(MailFlagBatchMessages::serverFailed()), $this->refusal($call));
+		$this->assertNotContains('imap:reconnect', $this->app->imapCommands());
+	}
+
+	/** @return void a drift found while the state of another message is unknown: the new plan shows both, from the one reading */
+	public function testANewPlanKeepsWhatIsUnknown(): void {
+		$call = $this->approved(['message_ids' => [1, 2], 'seen' => true]);
+		$this->app->messages[1]['serverFlags'] = ['\\seen'];
+		$this->app->onFetch = static fn (int $uid): mixed => $uid === 2 ? 'refused' : null;
+		$new = $this->assertReplanned($call);
+		$this->assertSame([[], [null]], array_map(static fn (array $item): array => array_column($item['changes'], 'from'), $new['items']));
+		$this->assertContains(MailFlagBatchMessages::stateUnknown(), $new['notes']);
 	}
 
 	/** @return void a message without a Message-ID, for which Mail made one up, is still the one at its UID */
@@ -349,7 +427,9 @@ final class SetFlagsBatchTest extends TestCase {
 		$this->assertSame($planned, $plan['items'][1]['changes'] !== []);
 		$this->assertMatchesRegularExpression('/\A[0-9a-f]{64}\z/', $plan['plan_state']);
 		$this->app->messages[2]['serverFlags'] = $after;
+		$this->app->journal->exchangeArray([]);
 		$new = $this->assertReplanned($list + ['plan_state' => $plan['plan_state']]);
+		$this->assertSame(['imap:status', 'imap:select', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout'], $this->app->imapCommands(), 'the new plan comes from the reading that found the change');
 		$this->assertSame($replanned, $new['items'][1]['changes'] !== []);
 		$this->assertNotSame($plan['plan_state'], $new['plan_state']);
 		$this->assertNothingStored();
@@ -397,7 +477,6 @@ final class SetFlagsBatchTest extends TestCase {
 	public static function silences(): iterable {
 		yield 'no selection' => [static function (FakeMailMessageApp $app): void { $app->selectFails = true; }];
 		yield 'connection lost, hidden by Horde' => [static function (FakeMailMessageApp $app): void { $app->onFetch = static fn (): bool => false; }];
-		yield 'no flags in the answer' => [static function (FakeMailMessageApp $app): void { $app->omittedItems = [\Horde_Imap_Client::FETCH_FLAGS]; }];
 	}
 
 	/** @param \Closure(FakeMailMessageApp): void $silence how @return void the plan says the state is unknown, and its approval only leads to a plan with the state */
@@ -413,7 +492,6 @@ final class SetFlagsBatchTest extends TestCase {
 		$this->assertSame(MailFlagBatchMessages::refusal(MailFlagBatchMessages::serverFailed()), $this->refusal($call), 'still silent');
 		$this->app->selectFails = false;
 		$this->app->onFetch = null;
-		$this->app->omittedItems = [];
 		$known = $this->assertReplanned($call);
 		$this->assertNotContains(MailFlagBatchMessages::stateUnknown(), $known['notes']);
 		$this->assertNothingStored();
@@ -665,11 +743,13 @@ final class SetFlagsBatchTest extends TestCase {
 
 	/** @param array<string, mixed> $call confirmed call @return array<string, mixed> the new plan it answers with */
 	private function assertReplanned(array $call): array {
+		$clients = count($this->app->cachedClients);
 		try {
 			$this->handler()->handle($call, 'alice');
 			$this->fail('accepted');
 		} catch (PlanChanged $changed) {
 			$this->assertSame(MailFlagBatchMessages::planChanged(), $changed->plan['warnings'][0]['message']);
+			$this->assertCount($clients + 1, $this->app->cachedClients, 'one connection a call');
 			return $changed->plan;
 		}
 	}

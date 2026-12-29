@@ -16,8 +16,8 @@ use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /**
- * Sets the asked flags of one cached message on the mail server, only when the server still holds that message at the
- * cached UID.
+ * Opens the folder of cached messages on the mail server, to read their flags or to set the asked ones, only while the
+ * server still holds each message at its cached UID.
  *
  * MailManager::flagMessage() is not used for the change itself: it opens an IMAP client of its own, where no check made
  * here would hold, so a folder recreated in between could have another message at the cached UID. Everything below runs
@@ -28,7 +28,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  *    equal the cache's, and the server must have granted the write: one it opened READ-ONLY would be selected again by
  *    Horde's store(), after these checks, so it is refused here and again right before each STORE;
  * 3. one FETCH reads the envelope and the flags of the UID: the message must exist and keep the cached Message-ID
- *    (complementary, as for a body); its flags give the current state;
+ *    (complementary, as for a body); its flags give the current state. A UID the server did not answer for is gone only when
+ *    a UID SEARCH does not find it; otherwise its state is unknown and nothing is stored;
  * 4. only the asked flags that differ are stored, with the Mail app's own IMAP MessageMapper::addFlag()/removeFlag()
  *    (STORE +FLAGS / -FLAGS), on that same selection ({@see MailFlagSession}): Horde reopens a folder only for another folder or mode.
  * The client is built without the Horde cache of the Mail app, so an envelope or a flag always comes from the server now,
@@ -53,24 +54,25 @@ class MailFlagStore {
 	}
 
 	/**
-	 * Sets the asked flags of one message, on a client of its own.
+	 * The current flags of some messages of one folder, for a plan: one client, one EXAMINE and one FETCH, which change nothing.
 	 *
 	 * @param string $userId authenticated user UID
 	 * @param object $account OCA\Mail\Account the user owns
 	 * @param object $mailbox OCA\Mail\Db\Mailbox of that account, as stored now
-	 * @param object $message OCA\Mail\Db\Message of that folder
-	 * @param MailFlagRequest $request the asked state
-	 * @return array{before:array<string, bool>, changed:array<string, bool>} the state the server had and the flags changed
-	 * @throws ToolFailure when the cache is of another UID generation, the message changed or is gone, or the server
-	 *     refused or failed
+	 * @param non-empty-list<object> $messages OCA\Mail\Db\Message of that folder
+	 * @return non-empty-list<array<string, bool|null>|MailFlagRefusal> as {@see MailFlagSession::states()}; every state is unknown when the server failed
+	 * @throws MailFlagRefusal when the cache is of another UID generation
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function apply(string $userId, object $account, object $mailbox, object $message, MailFlagRequest $request): array {
-		$session = $this->open($userId, $account, $mailbox);
+	public function read(string $userId, object $account, object $mailbox, array $messages): array {
+		$session = null;
 		try {
-			return $session->change($message, $request);
+			$session = $this->open($userId, $account, $mailbox, false);
+			return $session->states($messages);
+		} catch (MailFlagRefusal $e) {
+			return $e->about === MailFlagRefusal::SERVER ? array_fill(0, count($messages), MailFlagRequest::UNKNOWN) : throw $e;
 		} finally {
-			$session->close();
+			$session?->close();
 		}
 	}
 

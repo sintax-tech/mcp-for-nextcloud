@@ -11,7 +11,7 @@ use OCP\IDBConnection;
 use OCP\Server;
 use RuntimeException;
 
-/** Puts imap-proxy.php between one Mail account of the cell and its server, to count connections, to lose one or to open its folders read-only. */
+/** Puts imap-proxy.php between one Mail account of the cell and its server, to count connections, to lose one, to refuse a FETCH or to open its folders read-only. */
 final class ImapProxy {
 	private const PORT = 31993;
 
@@ -21,14 +21,14 @@ final class ImapProxy {
 	/** @var array{inbound_host:string, inbound_port:int|string} the server of the account */
 	private array $server;
 
-	/** @param int $account Mail account @param int $cutAt number of the UID STORE to lose the connection at, 0 for none @param string $cutOn STORE, or FETCH to count those instead @param bool $readOnly whether the server seems to open every folder only for reading */
-	public function __construct(private int $account, int $cutAt = 0, string $cutOn = 'STORE', bool $readOnly = false) {
+	/** @param int $account Mail account @param int $cutAt number of the UID STORE to lose the connection at, 0 for none @param string $cutOn STORE, or FETCH to count those instead @param bool $readOnly whether the server seems to open every folder only for reading @param list<int> $refuse numbers of the UID FETCH the server seems to refuse */
+	public function __construct(private int $account, int $cutAt = 0, string $cutOn = 'STORE', bool $readOnly = false, array $refuse = []) {
 		$this->log = (string)tempnam(sys_get_temp_dir(), 'imap-proxy');
 		$query = Server::get(IDBConnection::class)->getQueryBuilder();
 		$result = $query->select('inbound_host', 'inbound_port')->from('mail_accounts')->where($query->expr()->eq('id', $query->createNamedParameter($account)))->executeQuery();
 		$this->server = $result->fetch();
 		$result->closeCursor();
-		$process = proc_open([PHP_BINARY, __DIR__ . '/imap-proxy.php', (string)self::PORT, $this->server['inbound_host'], (string)$this->server['inbound_port'], $this->log, (string)$cutAt, $cutOn, $readOnly ? '1' : '0'],
+		$process = proc_open([PHP_BINARY, __DIR__ . '/imap-proxy.php', (string)self::PORT, $this->server['inbound_host'], (string)$this->server['inbound_port'], $this->log, (string)$cutAt, $cutOn, $readOnly ? '1' : '0', implode(',', $refuse)],
 			[['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', $this->log . '.err', 'w']], $pipes);
 		$this->process = $process ?: throw new RuntimeException('Cannot start the IMAP proxy');
 		for ($i = 0; $i < 100 && $this->count('ready') === 0; $i++) {
@@ -40,7 +40,7 @@ final class ImapProxy {
 		$this->point('127.0.0.1', self::PORT);
 	}
 
-	/** @param string $event connect, store or cut @return int how often it happened */
+	/** @param string $event connect, store, refused or cut @return int how often it happened */
 	public function count(string $event): int {
 		return count(array_keys(file($this->log, FILE_IGNORE_NEW_LINES) ?: [], $event, true));
 	}

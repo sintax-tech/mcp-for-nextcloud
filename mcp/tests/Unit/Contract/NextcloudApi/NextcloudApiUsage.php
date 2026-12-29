@@ -526,16 +526,19 @@ final class NextcloudApiUsage {
 	public const HORDE = [
 		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS']],
 		'Horde_Imap_Client_Socket' => [
-			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => []],
+			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => [],
+				'search' => ['mailbox', 'query']],
 			// The capabilities of the connection, which OCA\Mcp\Modules\Mail\Moving\MailMoveCapability reads before a move.
 			'properties' => ['capability'],
-			'trailing' => ['opts' => 'status(): no option; UIDVALIDITY alone, or with UIDNEXT for the draft receipt'],
+			'trailing' => ['opts' => 'status(): no option; UIDVALIDITY alone, or with UIDNEXT for the draft receipt',
+				'options' => 'search(): none; the default result is the matching UIDs'],
 		],
 		'Horde_Imap_Client_Data_Capability' => [
 			'methods' => ['query' => ['capability']],
 			'trailing' => ['parameter' => 'query(): null, only whether the server has MOVE or UIDPLUS at all'],
 		],
 		'Horde_Imap_Client_Fetch_Query' => ['methods' => ['envelope' => [], 'size' => [], 'structure' => [], 'flags' => []]],
+		'Horde_Imap_Client_Search_Query' => ['methods' => ['ids' => ['ids']], 'trailing' => ['not' => 'ids(): false, the UIDs themselves', 'opts' => 'ids(): no option']],
 		'Horde_Imap_Client_Ids' => [
 			'methods' => ['__construct' => ['ids']],
 			'trailing' => ['sequence' => 'false: the ids are UIDs, as the cache stores them, never sequence numbers'],

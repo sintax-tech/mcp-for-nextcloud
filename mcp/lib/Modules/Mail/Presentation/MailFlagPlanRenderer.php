@@ -45,7 +45,7 @@ final class MailFlagPlanRenderer {
 		}
 		foreach ($plan['changes'] as $change) {
 			if (is_array($change) && isset($change['to']) && is_string($change['to'])) {
-				$from = isset($change['from']) && is_string($change['from']) ? PlanText::inline($change['from']) : '?';
+				$from = isset($change['from']) && is_string($change['from']) ? PlanText::inline($change['from']) : MailFlagBatchMessages::unknown();
 				$lines[] = '- ' . Translator::t('Change: %1$s → %2$s', [$from, PlanText::strong($change['to'])]);
 			}
 		}

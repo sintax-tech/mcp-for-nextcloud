@@ -24,9 +24,10 @@ use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 final class MailFlagSession {
 	/** Horde_Imap_Client_Fetch_Query: the FETCH items. */
 	private const FETCH_QUERY_CLASS = 'Horde_Imap_Client_Fetch_Query';
-	/** Horde_Imap_Client_Ids: the UID set of a FETCH. */
+	/** Horde_Imap_Client_Ids: the UID set of a FETCH or a SEARCH. */
 	private const IDS_CLASS = 'Horde_Imap_Client_Ids';
-
+	/** Horde_Imap_Client_Search_Query: the UID set of a SEARCH. */
+	private const SEARCH_QUERY_CLASS = 'Horde_Imap_Client_Search_Query';
 	/** Horde_Imap_Client: holds the open mode and the FETCH item constants. */
 	private const CLIENT_CLASS = 'Horde_Imap_Client';
 	/** What OCA\Mail\Model\IMAPMessage::generateMessageId() puts in the Message-ID it makes up for a message without one. */
@@ -57,17 +58,17 @@ final class MailFlagSession {
 	 *
 	 * @param object $message OCA\Mail\Db\Message of the selected folder
 	 * @param MailFlagRequest $request the asked state
-	 * @param array<string, bool>|null $approved the changes the user saw; any other refuses the message; null takes them all
+	 * @param array<string, bool> $approved the changes the user saw; any other refuses the message
 	 * @return array{before:array<string, bool>, changed:array<string, bool>} the state the server had and the flags changed
-	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone or another one, the folder is read-only or the server failed
+	 * @throws MailFlagRefusal when nothing was asked to change: the message is gone, another one or of unknown state, the folder is read-only or the server failed
 	 * @throws UncertainWriteFailure when the server failed after a change was asked
 	 */
-	public function change(object $message, MailFlagRequest $request, ?array $approved = null): array {
+	public function change(object $message, MailFlagRequest $request, array $approved): array {
 		$attempted = false;
 		try {
 			$before = $this->current($message);
 			$changed = $request->changes($before);
-			if ($approved !== null && array_diff_key($changed, $approved) !== []) {
+			if (array_diff_key($changed, $approved) !== []) {
 				throw MailFlagRefusal::drifted();
 			}
 			foreach ($changed as $flag => $set) {
@@ -125,22 +126,27 @@ final class MailFlagSession {
 		}
 	}
 
-	/** @param object $message OCA\Mail\Db\Message @return array<string, bool> its state by flag name @throws MailFlagRefusal when it is not there or the server failed */
-	private function current(object $message): array {
+	/** @param object $message OCA\Mail\Db\Message @return array<string, bool> its state by flag name @throws MailFlagRefusal when it is not there, its state is unknown or the server failed */
+	public function current(object $message): array {
 		$state = $this->states([$message])[0];
-		return $state instanceof MailFlagRefusal ? throw $state : $state;
+		if ($state instanceof MailFlagRefusal) {
+			throw $state;
+		}
+		return $state === MailFlagRequest::UNKNOWN ? throw MailFlagRefusal::unread() : $state;
 	}
 
 	/**
 	 * The current state of the two flags of some messages on the server, with one FETCH, after checking each is the cached one.
 	 *
-	 * Only the entry of a message's own UID counts: a server may add the flags of other messages to any answer. A UID without an
-	 * entry is gone, once the session is known to have lasted. A Message-ID the Mail app made up for a message that has none says
-	 * nothing about the server's message, whose UID identifies it within the generation already checked.
+	 * Only the entry of a message's own UID counts: a server may add the flags of other messages to any answer. Horde swallows
+	 * a FETCH the server refused (NO, BAD) as well, so a UID without an entry says nothing by itself: the message is gone only
+	 * when a UID SEARCH on the same selection does not find it either, and otherwise its state is unknown. A Message-ID the Mail
+	 * app made up for a message that has none says nothing about the server's message, whose UID identifies it within the
+	 * generation already checked.
 	 *
 	 * @param non-empty-list<object> $messages OCA\Mail\Db\Message of the selected folder
-	 * @return non-empty-list<array<string, bool>|MailFlagRefusal> for each message its state by flag name, or why it is not there: gone or replaced
-	 * @throws MailFlagRefusal when the server failed, the session ended or a message came without its flags
+	 * @return non-empty-list<array<string, bool|null>|MailFlagRefusal> for each message its state by flag name, {@see MailFlagRequest::UNKNOWN} when the server did not tell it, or why it is not there: gone or replaced
+	 * @throws MailFlagRefusal when the server failed or the session ended
 	 */
 	public function states(array $messages): array {
 		$queryClass = self::FETCH_QUERY_CLASS;
@@ -153,20 +159,46 @@ final class MailFlagSession {
 			$uids = array_map(static fn (object $message): int => (int)$message->getUid(), $messages);
 			$answer = $this->client->fetch((string)$this->mailbox->getName(), $query, ['ids' => new $idsClass($uids)]);
 			$this->selected();
-			return array_map(fn (object $message): array|MailFlagRefusal => self::state($message, $answer->offsetGet((int)$message->getUid())), $messages);
+			$entries = array_map(static fn (int $uid): ?object => $answer->offsetGet($uid), $uids);
+			$silent = array_values(array_filter($uids, static fn (int $index): bool => $entries[$index] === null, ARRAY_FILTER_USE_KEY));
+			$gone = $silent === [] ? [] : $this->absent($silent);
+			return array_map(static fn (object $message, ?object $entry, int $uid): array|MailFlagRefusal => match (true) {
+				$entry !== null => self::state($message, $entry),
+				in_array($uid, $gone, true) => MailFlagRefusal::gone(),
+				default => MailFlagRequest::UNKNOWN,
+			}, $messages, $entries, $uids);
 		} catch (\Throwable $e) {
 			throw $e instanceof MailFlagRefusal ? $e : MailFlagRefusal::server($e);
 		}
 	}
 
-	/** @param object $message OCA\Mail\Db\Message @param object|null $entry Horde_Imap_Client_Data_Fetch of its UID @return array<string, bool>|MailFlagRefusal its state, or why it is not there */
-	private static function state(object $message, ?object $entry): array|MailFlagRefusal {
-		if ($entry === null) {
-			return MailFlagRefusal::gone();
+	/**
+	 * The UIDs the server says are not in the selected folder. Unlike fetch(), Horde's search() reports a refusal, and a
+	 * refused search proves nothing.
+	 *
+	 * @param non-empty-list<int> $uids UIDs without a FETCH entry
+	 * @return list<int> those a UID SEARCH does not find, none when it was refused
+	 * @throws MailFlagRefusal when the session ended
+	 */
+	private function absent(array $uids): array {
+		$queryClass = self::SEARCH_QUERY_CLASS;
+		$idsClass = self::IDS_CLASS;
+		$query = new $queryClass();
+		$query->ids(new $idsClass($uids));
+		try {
+			$found = $this->client->search((string)$this->mailbox->getName(), $query)['match']->ids;
+		} catch (\Throwable) {
+			$found = $uids;
 		}
+		$this->selected();
+		return array_values(array_diff($uids, array_map('intval', $found)));
+	}
+
+	/** @param object $message OCA\Mail\Db\Message @param object $entry Horde_Imap_Client_Data_Fetch of its UID @return array<string, bool|null>|MailFlagRefusal its state, unknown when the entry lacks a part of it, or the refusal of another message */
+	private static function state(object $message, object $entry): array|MailFlagRefusal {
 		foreach (['FETCH_ENVELOPE', 'FETCH_FLAGS'] as $part) {
 			if (!$entry->exists(constant(self::CLIENT_CLASS . '::' . $part))) {
-				throw new \UnexpectedValueException('Incomplete FETCH answer: ' . $part);
+				return MailFlagRequest::UNKNOWN;
 			}
 		}
 		$cached = $message->getMessageId() === null ? null : (string)$message->getMessageId();

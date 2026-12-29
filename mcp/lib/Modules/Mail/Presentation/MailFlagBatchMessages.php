@@ -30,8 +30,9 @@ final class MailFlagBatchMessages {
 	public const GUIDE_NOTE = 'To mark several messages of one folder, use mail_set_flags_batch once instead of repeating mail_set_flags: one plan and one '
 		. 'confirmation for up to 30 messages. It needs the same Mail flags permission. Messages of different folders need one call per '
 		. 'folder. The plan reads the current state of each message on the mail server; if another mail app changes one before the '
-		. 'confirmation, nothing is changed and a new plan comes back. A message is uncertain only once its change was sent: when the connection is lost before that, nothing was asked for it '
-		. 'and it is not_attempted. After an incomplete receipt, read the uncertain messages and plan again with only the missing ones, never the whole list.';
+		. 'confirmation, nothing is changed and a new plan comes back. A message is uncertain when its change was sent and not '
+		. 'confirmed, or when the server refused to tell its state, and then no change was sent for it: the reason says which. When '
+		. 'the connection is lost before its change, it is not_attempted. After an incomplete receipt, read the uncertain messages and plan again with only the missing ones, never the whole list.';
 
 	/** Static helper only; never instantiated. */
 	private function __construct() {
@@ -81,9 +82,9 @@ final class MailFlagBatchMessages {
 		return Translator::t('The mail server refused the connection or stopped answering.');
 	}
 
-	/** @return string note of a plan the mail server gave no state for */
+	/** @return string note of a plan with messages the mail server gave no state for */
 	public static function stateUnknown(): string {
-		return Translator::t('The mail server did not answer, so the current state of these messages is unknown. Nothing changes without it: once the server answers, a confirmation shows a new plan with the state of each message.');
+		return Translator::t('The mail server did not tell the current state of the messages marked as unknown. No change is sent for them: if the server tells it by the confirmation, nothing is changed and a new plan shows it.');
 	}
 
 	/** @return string a message whose state the server did not tell */

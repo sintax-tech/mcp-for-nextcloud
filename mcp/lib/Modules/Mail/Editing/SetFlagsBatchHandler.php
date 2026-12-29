@@ -18,9 +18,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Marks an approved list of messages of one folder, one after the other, on one IMAP client. A message that is gone, was
- * replaced or that the server left as it was fails alone; anything about the folder, the server, the access or an
+ * replaced or that the server left as it was fails alone, and one whose state the server does not tell is uncertain alone; anything about the folder, the server, the access or an
  * unconfirmed change ends the call, and the receipt says what was done. Before the first change the
- * state of the whole list is read on the server: if it is not the one the plan showed, nothing is written and a new plan comes back.
+ * state of the whole list is read on the server: if it is not the one the plan showed, nothing is written and a new plan
+ * comes back, made of that same reading, with no second connection.
  */
 final class SetFlagsBatchHandler {
 	/**
@@ -47,6 +48,7 @@ final class SetFlagsBatchHandler {
 		$approved = (string)$arguments[PlanState::ARGUMENT];
 		$found = $plans->found($userId, $request, true);
 		$folder = $plans->folder($userId, $found, $request);
+		/** @var callable(list<array<string, bool|null>|MailFlagRefusal|null>): bool $holds */
 		$holds = fn (array $current): bool => PlanState::matches($plans->state($userId, $folder, $request, $current, $approved), $arguments);
 		if (!$holds(array_fill(0, count($found), null))) {
 			// Not a state of this list at all: nothing to compare with the server.
@@ -56,9 +58,11 @@ final class SetFlagsBatchHandler {
 		$outcome = new SetFlagsBatchOutcome($folder, $request->ids);
 		$run = new SetFlagsBatchRun($this->admission, $locator, $store, $events, $services->flagEventClass($userId), $userId, $folder, $request, $outcome);
 		$cause = null;
+		$current = [];
 		$same = true;
 		try {
-			$same = $holds($run->begin($found));
+			$current = $run->begin($found);
+			$same = $holds($current);
 			foreach ($same ? array_keys($request->ids) : [] as $index) {
 				$cause = $this->clock->allowsAnother($end) ? $run->mark($index) : new ToolFailure(BatchMessages::nothingInTime());
 				if ($cause !== null) {
@@ -71,7 +75,7 @@ final class SetFlagsBatchHandler {
 			$run->close();
 		}
 		if (!$same) {
-			throw new PlanChanged($plans->plan($userId, $request, true));
+			throw new PlanChanged($plans->of($userId, $found, $folder, $request, $current, true));
 		}
 		if ($cause !== null) {
 			$reason = $this->reason($cause);

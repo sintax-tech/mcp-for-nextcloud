@@ -226,7 +226,7 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		$proxy = new ImapProxy($this->own);
 		try {
 			$new = $this->assertReplanned($list, $plan);
-			$this->assertSame(0, $proxy->count('store'));
+			$this->assertSame([1, 0], [$proxy->count('connect'), $proxy->count('store')], 'the new plan comes from the connection that found the change');
 		} finally {
 			$proxy->close();
 		}
@@ -249,6 +249,31 @@ final class McpMailFlagsBatchTest extends IntegrationTestCase {
 		}
 		$this->assertSame(['total' => 3, 'applied' => 1, 'failed' => 0, 'uncertain' => 0, 'not_attempted' => 2], $receipt['batch'], json_encode($receipt));
 		$this->assertSame(MailFlagBatchMessages::serverFailed(), $receipt['stopped']);
+	}
+
+	/** @return void a FETCH the server refuses with the connection alive is no missing message: the plan does not know its state, and a confirmation leaves that one uncertain without a STORE */
+	public function testARefusedFetchIsNotAMissingMessage(): void {
+		$list = $this->list(range(1, 3));
+		$proxy = new ImapProxy($this->own, refuse: [1]);
+		try {
+			$unknown = $this->plan($list);
+			$this->assertSame([1, 1], [$proxy->count('connect'), $proxy->count('refused')]);
+		} finally {
+			$proxy->close();
+		}
+		$this->assertContains(MailFlagBatchMessages::stateUnknown(), $unknown['notes']);
+		$this->assertSame([null, null, null], array_map(static fn (array $item): ?string => $item['changes'][0]['from'], $unknown['items']));
+		$plan = $this->plan($list);
+		$proxy = new ImapProxy($this->own, refuse: [4]); // the whole list, message 1 before and after its change, message 2
+		try {
+			$receipt = $this->confirmed($list, $plan);
+			$this->assertSame([1, 2, 1], [$proxy->count('connect'), $proxy->count('store'), $proxy->count('refused')]);
+		} finally {
+			$proxy->close();
+		}
+		$this->assertSame(['total' => 3, 'applied' => 2, 'failed' => 0, 'uncertain' => 1, 'not_attempted' => 0], $receipt['batch'], json_encode($receipt));
+		$this->assertSame([1, MailFlagMessages::unread()], [$receipt['uncertain'][0]['index'], $receipt['uncertain'][0]['reason']]);
+		$this->assertMarked([1, 3]);
 	}
 
 	/** @return void a server that does not answer the plan leaves the state unknown, and the approval of it only leads to a new plan */

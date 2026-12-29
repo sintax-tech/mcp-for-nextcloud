@@ -20,7 +20,7 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * mapper filters like the Mail mapper (grouping by thread unless told not to, as SearchQuery does since Mail 5.5) and
  * orders by the stored date only, returning messages of the same date in an order
  * opposite to the tools' own and limited to the page, as the real query may: a pager that ended a page inside a date
- * would lose messages here. The IMAP side records every command (`imap:status`, `imap:fetch:<items>`, `imap:body`,
+ * would lose messages here. The IMAP side records every command (`imap:status`, `imap:fetch:<items>`, `imap:uidsearch`, `imap:body`,
  * `imap:attachment:<part>`, `imap:select`, `imap:store:<+|-><flag>`, `imap:move:<destination>`, `imap:logout`); only a
  * STORE of the IMAP message mapper changes the server flags it keeps per message (`serverFlags`), only a MOVE takes a
  * message off the server's source folder (`onServer`, recorded in `moved` with its new UID), and a STORE or MOVE on a
@@ -67,9 +67,13 @@ final class FakeMailMessageApp extends FakeMailApp {
 
 	/**
 	 * @var \Closure(int, int): mixed|null runs before the server answers a FETCH, for each UID asked, with how many were asked at once;
-	 *     a throw is a failure Horde lets through, false a connection lost the way Horde hides it: an empty answer, and no selection left
+	 *     a throw is a failure Horde lets through, false a connection lost the way Horde hides it: an empty answer, and no selection left;
+	 *     'refused' the NO or BAD it hides as well: no entry for that UID, and the selection stays
 	 */
 	public ?\Closure $onFetch = null;
+
+	/** @var \Closure(): mixed|null runs before the server answers a UID SEARCH; a throw is a refusal, false a connection lost, which Horde reports */
+	public ?\Closure $onSearch = null;
 
 	/** Whether a read-write SELECT throws a server error. */
 	public bool $selectFails = false;
@@ -790,7 +794,11 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$uids = $options['ids']->ids;
 				$entries = [];
 				foreach ($uids as $uid) {
-					if ($this->onFetch !== null && ($this->onFetch)($uid, count($uids)) === false) {
+					$answer = $this->onFetch === null ? null : ($this->onFetch)($uid, count($uids));
+					if ($answer === 'refused') {
+						continue;
+					}
+					if ($answer === false) {
 						$selected = [];
 						$dropped = true;
 						return new RecordingDouble('FetchResults', ['first' => static fn (): ?object => null, 'offsetGet' => static fn (int $asked): ?object => null], $this->journal);
@@ -803,6 +811,16 @@ final class FakeMailMessageApp extends FakeMailApp {
 				}
 				$entry = fn (?int $uid): ?object => $uid !== null && isset($entries[$uid]) ? $this->fetchData($entries[$uid]) : null;
 				return new RecordingDouble('FetchResults', ['first' => fn (): ?object => $entry(array_key_first($entries)), 'offsetGet' => $entry], $this->journal);
+			},
+			'search' => function (string $mailbox, \Horde_Imap_Client_Search_Query $query) use (&$selected, &$dropped): array {
+				$this->journal[] = $dropped ? 'imap:reconnect' : 'imap:uidsearch';
+				if ($this->onSearch !== null && ($this->onSearch)() === false) {
+					$selected = [];
+					$dropped = true;
+					throw new \RuntimeException('IMAP said: secret mailbox detail');
+				}
+				$there = array_column(array_filter($this->messages, fn (array $row): bool => $this->folders[$row['mailboxId']]['name'] === $mailbox && ($row['onServer'] ?? true)), 'uid');
+				return ['match' => new \Horde_Imap_Client_Ids(array_values(array_intersect($query->uids, $there)))];
 			},
 			'currentMailbox' => function () use (&$selected, &$examined): ?array {
 				return $selected === [] ? null : ['mailbox' => array_key_last($selected), 'mode' => $examined ? \Horde_Imap_Client::OPEN_READONLY : $this->openMode];

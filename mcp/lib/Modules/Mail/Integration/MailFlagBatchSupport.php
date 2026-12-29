@@ -27,7 +27,7 @@ final class MailFlagBatchSupport implements CapabilityProbe, MailToolsAvailabili
 	/** Capability key of the tool. */
 	public const KEY = 'mail.flags_batch';
 	/** Classes built by name while the list runs. */
-	private const CLASSES = ['Horde_Imap_Client', 'Horde_Imap_Client_Ids'];
+	private const CLASSES = ['Horde_Imap_Client', 'Horde_Imap_Client_Ids', 'Horde_Imap_Client_Search_Query'];
 	/** Calls of the Mail app and its Horde client: class, method, and the leading parameters it is called with, in order; the event's constructor is compared whole. */
 	private const CALLS = [
 		['OCA\\Mail\\Service\\MailManager', 'getMessage', ['uid', 'id']],
@@ -39,6 +39,8 @@ final class MailFlagBatchSupport implements CapabilityProbe, MailToolsAvailabili
 		['Horde_Imap_Client_Socket', 'openMailbox', ['mailbox', 'mode']],
 		['Horde_Imap_Client_Socket', 'currentMailbox', []],
 		['Horde_Imap_Client_Socket', 'fetch', ['mailbox', 'query', 'options']],
+		['Horde_Imap_Client_Socket', 'search', ['mailbox', 'query']],
+		['Horde_Imap_Client_Search_Query', 'ids', ['ids']],
 		['Horde_Imap_Client_Fetch_Query', 'envelope', []],
 		['Horde_Imap_Client_Fetch_Query', 'flags', []],
 		['Horde_Imap_Client_Fetch_Results', 'offsetGet', ['offset']],

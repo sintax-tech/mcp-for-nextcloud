@@ -23,7 +23,7 @@ use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchMessages, MailMessages};
 final class SetFlagsBatchRun {
 	/** The one client of the call. */
 	private ?MailFlagSession $session = null;
-	/** @var list<array<string, bool>> the changes approved of each message; none for one that was not there */
+	/** @var list<array<string, bool>|null> the changes approved of each message; none for one that was not there, null for one of unknown state */
 	private array $approved = [];
 
 	/**
@@ -54,7 +54,7 @@ final class SetFlagsBatchRun {
 	 * Opens the folder and reads the state of every message on the server, before any change.
 	 *
 	 * @param non-empty-list<array{message:object, mailbox:object, account:object}|null> $found the messages, null for one that is gone, at least one present
-	 * @return non-empty-list<array<string, bool>|null> state of each message by flag name, null for one that is gone or replaced
+	 * @return non-empty-list<array<string, bool|null>|MailFlagRefusal|null> what the server answered for each message, null for one that is gone from the Mail cache
 	 * @throws \Throwable when the access, the folder or the server does not let the list start
 	 */
 	public function begin(array $found): array {
@@ -65,8 +65,12 @@ final class SetFlagsBatchRun {
 		$first = $present[array_key_first($present)];
 		$this->session = $this->store->open($this->userId, $first['account'], $first['mailbox']);
 		$states = array_combine(array_keys($present), $this->session->states(array_column($present, 'message')));
-		$current = array_map(static fn (int $index): ?array => is_array($states[$index] ?? null) ? $states[$index] : null, array_keys($found));
-		$this->approved = array_map(fn (?array $state): array => $state === null ? [] : $this->request->flags->changes($state), $current);
+		$current = array_map(static fn (int $index): array|MailFlagRefusal|null => $states[$index] ?? null, array_keys($found));
+		$this->approved = array_map(fn (array|MailFlagRefusal|null $state): ?array => match (true) {
+			!is_array($state) => [],
+			$state === MailFlagRequest::UNKNOWN => null,
+			default => $this->request->flags->changes($state),
+		}, $current);
 		return $current;
 	}
 
@@ -87,11 +91,18 @@ final class SetFlagsBatchRun {
 			if (MailCacheGeneration::of($found['mailbox']) !== $this->folder->generation) {
 				return MailFlagRefusal::folder();
 			}
+			if ($this->approved[$index] === null) {
+				throw MailFlagRefusal::unread();
+			}
 			$done = $this->session->changeAndCheck($found['message'], $this->request->flags, $this->approved[$index]);
 		} catch (UncertainWriteFailure $failure) {
 			$this->outcome->uncertain($index);
 			return $failure;
 		} catch (\Throwable $failure) {
+			if ($failure instanceof MailFlagRefusal && $failure->about === MailFlagRefusal::UNREAD) {
+				$this->outcome->unread($index);
+				return null;
+			}
 			if ($failure instanceof MailFlagRefusal && $failure->about === MailFlagRefusal::MESSAGE) {
 				$this->outcome->receipt->failed($index, $failure->getMessage());
 				return null;

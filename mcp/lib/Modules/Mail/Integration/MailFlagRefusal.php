@@ -14,6 +14,8 @@ use OCA\Mcp\Modules\Mail\Presentation\{MailFlagMessages, MailMessages};
 final class MailFlagRefusal extends ToolFailure {
 	/** The server no longer holds this message, or holds another one in its place. */
 	public const MESSAGE = 'message';
+	/** The server did not tell the state of this message, so whether it is still there is not known either. */
+	public const UNREAD = 'unread';
 	/** The folder is not the one the Mail cache was read from. */
 	public const FOLDER = 'folder';
 	/** The server lets nobody write to the folder with this account. */
@@ -34,6 +36,11 @@ final class MailFlagRefusal extends ToolFailure {
 	/** @return self the server has another message at that UID */
 	public static function replaced(): self {
 		return new self(self::MESSAGE, MailMessages::messageChanged());
+	}
+
+	/** @return self the server refused to tell the state of this message, or told only a part of it */
+	public static function unread(): self {
+		return new self(self::UNREAD, MailFlagMessages::unread());
 	}
 
 	/** @return self the message no longer has the state the approved plan showed, so its change was not approved */

@@ -64,7 +64,8 @@ final class MailScopeInventoryTest extends TestCase {
 		[Mail\Integration\MailBodyReader::class, 'envelope', Mail\Replying\MailReplySource::class],
 		[Mail\Integration\MailAttachmentReader::class, 'read', Mail\Reading\ReadAttachmentHandler::class],
 		[Mail\Integration\MailSaveReader::class, 'read', Mail\Writing\MailSaveContext::class],
-		[Mail\Integration\MailFlagStore::class, 'apply', Mail\Editing\SetFlagsHandler::class],
+		[Mail\Integration\MailFlagStore::class, 'read', Mail\Editing\SetFlagsPreview::class],
+		[Mail\Integration\MailFlagStore::class, 'open', Mail\Editing\SetFlagsHandler::class],
 		[Mail\Integration\MailMoveStore::class, 'move', Mail\Moving\MoveMessageHandler::class],
 		[Mail\Integration\MailDraftStore::class, 'create', Mail\Creation\CreateDraftHandler::class],
 		[Mail\Integration\MailSendOutbox::class, 'send', Mail\Sending\SendMessageHandler::class],
@@ -98,6 +99,7 @@ final class MailScopeInventoryTest extends TestCase {
 		// LT-5: every message of a list passes the same locator and gateway as the single tool, in the plan and before its change.
 		[Mail\Editing\SetFlagsBatchPreview::class, 'plan', Mail\Editing\SetFlagsBatchPreview::class],
 		[Mail\Editing\SetFlagsBatchHandler::class, 'handle', Mail\Editing\SetFlagsBatchHandler::class],
+		[Mail\Integration\MailFlagStore::class, 'read', Mail\Editing\SetFlagsBatchPreview::class],
 		[Mail\Integration\MailFlagStore::class, 'open', Mail\Editing\SetFlagsBatchHandler::class],
 	];
 
@@ -124,7 +126,7 @@ final class MailScopeInventoryTest extends TestCase {
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(73, self::POINTS);
+		self::assertCount(75, self::POINTS);
 	}
 
 	/**

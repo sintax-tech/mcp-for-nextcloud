@@ -16,7 +16,8 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
  *
  * A message that is gone since the plan has no state left to compare, and must fail alone instead of undoing the approval of the others.
  * So the value carries what was approved of each message in clear, one digit per position, followed by the signature of the
- * list with those digits: a missing message is taken at its approved digit, any other must still have it. The digits say
+ * list with those digits: a missing message, or one the server tells nothing about now, is taken at its approved digit, any
+ * other must still have it. The digits say
  * nothing the plan did not show, and cannot be edited without the instance secret. 34 hexadecimal digits of signature are 136 bits.
  */
 final class MailFlagBatchState {
@@ -32,7 +33,7 @@ final class MailFlagBatchState {
 	/**
 	 * @param string $userId authenticated user UID
 	 * @param array<string, mixed> $list the ids, account, folder, generation and asked flags
-	 * @param list<array<string, bool|null>|null> $current state of each position by flag name, its flags null when unknown; null for a message that is gone
+	 * @param list<array<string, bool|null>|null> $current state of each position by flag name, its flags null when unknown; null for one to take as approved
 	 * @param MailFlagRequest $flags the asked state
 	 * @param string $approved the state a confirmed call carries, empty for a plan
 	 * @return string that same state while it still holds, or the one of a new plan

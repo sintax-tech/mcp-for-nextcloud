@@ -19,6 +19,8 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 final class MailFlagRequest {
 	/** The flags the tool may change, by argument name, with the IMAP system flag of each (RFC 3501). */
 	public const FLAGS = ['seen' => '\\seen', 'flagged' => '\\flagged'];
+	/** The state of a message the mail server did not tell, by flag name. */
+	public const UNKNOWN = ['seen' => null, 'flagged' => null];
 
 	/**
 	 * Keeps the asked state.

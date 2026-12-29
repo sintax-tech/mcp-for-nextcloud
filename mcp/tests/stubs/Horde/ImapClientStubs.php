@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 /**
- * Test-only shapes of the three Horde IMAP classes the Mail message tools build or read by name. In a
+ * Test-only shapes of the four Horde IMAP classes the Mail message tools build or read by name. In a
  * Nextcloud server they come from the vendor tree of the Mail app; here they only record which FETCH items were asked
  * for, so a test can tell a metadata FETCH from a content FETCH. They are loaded explicitly by the tests that need
  * them, never by the autoloader.
@@ -44,6 +44,17 @@ class Horde_Imap_Client_Fetch_Query {
 	 */
 	public function __call(string $name, array $arguments): void {
 		$this->items[] = $name;
+	}
+}
+
+/** The UID set of one search. */
+class Horde_Imap_Client_Search_Query {
+	/** @var list<int> UIDs searched for */
+	public array $uids = [];
+
+	/** @param Horde_Imap_Client_Ids $ids UIDs to look for @return void */
+	public function ids(Horde_Imap_Client_Ids $ids): void {
+		$this->uids = $ids->ids;
 	}
 }
 

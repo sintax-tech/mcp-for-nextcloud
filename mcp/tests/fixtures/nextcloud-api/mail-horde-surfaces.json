@@ -31,6 +31,11 @@
                         "flags?",
                         "opts?"
                     ],
+                    "search": [
+                        "mailbox",
+                        "query?",
+                        "options?"
+                    ],
                     "fetch": [
                         "mailbox",
                         "query",
@@ -58,6 +63,17 @@
                     "envelope": [],
                     "flags": [],
                     "size": []
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Search_Query": {
+                "methods": {
+                    "ids": [
+                        "ids",
+                        "not?",
+                        "opts?"
+                    ]
                 },
                 "constants": [],
                 "properties": []
@@ -191,6 +207,11 @@
                         "flags?",
                         "opts?"
                     ],
+                    "search": [
+                        "mailbox",
+                        "query?",
+                        "options?"
+                    ],
                     "fetch": [
                         "mailbox",
                         "query",
@@ -218,6 +239,17 @@
                     "envelope": [],
                     "flags": [],
                     "size": []
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Search_Query": {
+                "methods": {
+                    "ids": [
+                        "ids",
+                        "not?",
+                        "opts?"
+                    ]
                 },
                 "constants": [],
                 "properties": []

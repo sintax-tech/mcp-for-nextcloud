@@ -45,6 +45,11 @@ final class SetFlagsBatchOutcome {
 		$this->receipt->uncertain($index, MailFlagBatchMessages::uncertain());
 	}
 
+	/** @param int $index message whose state the server did not tell, so nothing was sent for it and the list may go on */
+	public function unread(int $index): void {
+		$this->receipt->uncertain($index, MailFlagMessages::unread());
+	}
+
 	/** @param int $index message the server does not hold as asked @param array<string, bool> $held flags of this call read back @param array<string, bool> $missing asked flags it does not hold */
 	public function diverged(int $index, array $held, array $missing): void {
 		$this->uncertain = true;

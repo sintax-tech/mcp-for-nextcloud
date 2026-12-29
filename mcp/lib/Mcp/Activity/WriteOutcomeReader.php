@@ -122,8 +122,8 @@ final class WriteOutcomeReader {
 		if (($data['status'] ?? null) === 'stopped' && is_array($data['steps'] ?? null)) {
 			return array_intersect(array_column($data['steps'], 'status'), self::DONE_STEPS) === [];
 		}
-		// An undo refused by its conflicts put nothing back.
-		return ($data['undone'] ?? null) === 0 || ($data['splitReceipt']['status'] ?? null) === 'rejected';
+		// An undo refused by its conflicts put nothing back; one resumed may only have folders left to remove.
+		return (!$partial && ($data['undone'] ?? null) === 0 && ($data['removed_dirs'] ?? []) === []) || ($data['splitReceipt']['status'] ?? null) === 'rejected';
 	}
 
 	/**

@@ -66,7 +66,7 @@ final class UndoBatchHandler {
 		}
 		// A way back that lands in a folder this batch created needs that folder again, and recreating only
 		// what is actually missing keeps the undo from bringing back a folder the user emptied on purpose.
-		$this->context->reorganization->createFolders($root, $this->context->reorganization->missingRecordedParents($root, $batch));
+		$recreated = $this->context->reorganization->createFolders($root, $this->context->reorganization->missingRecordedParents($root, $batch));
 		$undone = 0;
 		foreach (array_reverse($batch->moves) as $move) {
 			try {
@@ -91,7 +91,8 @@ final class UndoBatchHandler {
 				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
 				return ['batch_id' => $batchId, 'undone' => $undone, 'removed_dirs' => [], 'kept_dirs' => [],
 					'conflicts' => [['from' => $move['from'], 'to' => $move['to'],
-						'reason' => $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()]]];
+						'reason' => $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()]]]
+					+ ($recreated === [] ? [] : ['partial' => true]);
 			}
 		}
 		// All moves have returned; a later privacy refusal must not leave them

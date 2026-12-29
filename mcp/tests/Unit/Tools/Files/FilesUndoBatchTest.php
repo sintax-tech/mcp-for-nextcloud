@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\BatchStore;
 use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
@@ -93,15 +95,40 @@ final class FilesUndoBatchTest extends FilesToolsTestCase {
 		$this->config->app['mcp'][\OCA\Mcp\Access\Visibility\VisibilityGuard::CONFIG_KEY] = '["999"]';
 		$this->visibilityGuard = new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($this->config->mock($this), $mapper, $this->visibilityRoot());
 		$this->setUp();
-		$id = $this->runBatch(['/Arquivado/2026']);
-		$docId = $this->tree->nodes['/alice/files/Documentos']['id'];
-		$this->tree->afterDelete = static function () use (&$hidden, $docId): void { $hidden[] = $docId; };
+		$id = $this->runBatch(['/Arquivado/2026', '/Arquivado/2027']);
+		// The first folder removed hides the other one, so the undo stops between the two.
+		$this->tree->afterDelete = function () use (&$hidden): void {
+			foreach (['/alice/files/Arquivado/2026', '/alice/files/Arquivado/2027'] as $folder) {
+				if (isset($this->tree->nodes[$folder])) {
+					$hidden[] = $this->tree->nodes[$folder]['id'];
+				}
+			}
+		};
 		$this->failure('files_undo_batch', ['batch_id' => $id, 'confirm' => true]);
 		$this->assertSame([], $this->batches->find($id, 'alice')->moves, 'Every move already went back');
 		$hidden = [];
 		$this->visibilityGuard->clearCache();
 		$plan = $this->plan('files_undo_batch', ['batch_id' => $id]);
 		$this->assertSame([], $plan['conflicts'], 'A retry must not report absent destinations of completed moves');
+
+		// The retry moves nothing back and still removes the folder left behind, which is a change of its own.
+		$this->tree->afterDelete = null;
+		$answer = $this->tool('files_undo_batch', ['batch_id' => $id, 'confirm' => true]);
+		$out = json_decode($answer['content'][0]['text'], true);
+		$this->assertSame([0, 1, []], [$out['undone'], count($out['removed_dirs']), $out['conflicts']]);
+		$this->assertSame(WriteOutcome::Written, (new WriteOutcomeReader())->result($answer));
+	}
+
+	/** The folder the move goes back to was made again, the move was refused: something changed although nothing was undone. */
+	public function testAFolderRecreatedBeforeAFailedMoveIsAPartialUndo(): void {
+		$toId = $this->tree->addFile('/alice/files/Documentos/ata2.md', 'x');
+		$id = $this->batches->insert(new Batch(null, 'alice', 1790000000, [['from' => '/Arquivado/2026/ata2.md', 'to' => '/Documentos/ata2.md', 'toId' => $toId]], ['/Arquivado/2026'], null));
+		$this->tree->failMove = ['/alice/files/Documentos/ata2.md'];
+		$answer = $this->tool('files_undo_batch', ['batch_id' => $id, 'confirm' => true]);
+		$out = json_decode($answer['content'][0]['text'], true);
+		$this->assertSame([0, true], [$out['undone'], $out['partial'] ?? false]);
+		$this->assertArrayHasKey('/alice/files/Arquivado/2026', $this->tree->nodes);
+		$this->assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->result($answer));
 	}
 
 	// ----------------------------------------------------------------- the tool

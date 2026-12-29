@@ -32,7 +32,7 @@ final class ModuleCapabilityReasons {
 		private ?MailToolsAvailability $mail = null,
 	) {}
 
-	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}}> By module. */
+	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>,operations?:list<string>}>}> By module. */
 	public function all(): array {
 		$reasons = [];
 		$news = $this->news->incompatibility();

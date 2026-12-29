@@ -274,6 +274,29 @@ final class RelationColumnTest extends TestCase {
 		}
 	}
 
+	/** @return void An author that no Tables version writes today, or none, does not make a rename write the settings either. */
+	public function testAnOddAuthorIsNotWrittenAgain(): void {
+		$native = $this->recorder();
+		$rename = ['table_id' => 1, 'column_id' => 3, 'patch' => ['title' => 'Buyer']];
+		$other = '{ "relationType": "view", "targetId": 6, "labelColumn": 51 }';
+		$target = ['relationType' => 'table', 'targetId' => 5, 'labelColumn' => 51];
+		foreach (['""' => null, 'null' => null, '7' => '7', '1.5' => '1.5', '0' => '0', 'true' => '1', 'false' => null, '["alice"]' => null, '"alice"' => 'alice'] as $author => $sent) {
+			$old = '{ "targetSetBy": ' . $author . ', "relationType": "table", "targetId": 5, "labelColumn": 51 }';
+			foreach ([null, $other] as $race) {
+				$case = $author . ($race === null ? ' quiet' : ' changed meanwhile');
+				$this->scene->entities['column'][3] = $this->relationColumn();
+				$this->scene->entities['column'][3]->setCustomSettings($old);
+				$plan = $this->flow()->preview($this->action(false), $rename, 'alice');
+				$native->race = $race === null ? null : fn () => $this->scene->entities['column'][3]->setCustomSettings($race);
+				$native->calls = [];
+				$this->assertSame($race === null ? 'observed' : 'different', $this->answer($this->flow(), false, $rename, $plan)['status'], $case);
+				$stored = $this->scene->entities['column'][3];
+				$this->assertSame(['Buyer', $race ?? $old], [$stored->getTitle(), $stored->getCustomSettings()], $case);
+				$this->assertSame($target + ($sent === null ? [] : ['targetSetBy' => $sent]), $native->calls[0]['customSettings'], $case);
+			}
+		}
+	}
+
 	/** @return void A target outside the scope of the account, put there during a rename, is a difference like any other and stays unnamed. */
 	public function testATargetThatLeavesTheScopeDuringARenameIsADifference(): void {
 		$native = $this->recorder();
@@ -488,18 +511,13 @@ final class RelationColumnTest extends TestCase {
 				$stored = $this->scene->entities['column'][$id]->storedSettings;
 				$read = $read === null ? $now : $read->data;
 				$changed = array_filter($this->store($id, $read, $uid, $dto)->data, static fn (mixed $value, string $field): bool => $value !== ($read[$field] ?? null), ARRAY_FILTER_USE_BOTH);
-				if ($dto->getCustomSettings() !== null && self::encoded($dto->getCustomSettings()) !== $text) $changed['customSettings'] = json_decode(self::encoded($dto->getCustomSettings()), true);
+				$sent = NativeRelationAuthor::authorize($dto->getCustomSettings(), $uid, $text);
+				if ($sent !== null) unset($changed['customSettings']);
+				if ($sent !== null && $sent !== $text) $changed['customSettings'] = json_decode($sent, true);
 				$this->scene->entities['column'][$id] = new SchemaNativeEntity($changed + $now);
 				if (!isset($changed['customSettings'])) $this->scene->entities['column'][$id]->storedSettings = $stored;
 				if ($this->later !== null) ($this->later)();
 				return $this->scene->entities['column'][$id];
-			}
-			/** @param string $settings Settings received. @return string The text ColumnService::setRelationTargetAuthor compares: compact, with the author last. */
-			private static function encoded(string $settings): string {
-				$data = json_decode($settings, true);
-				$author = $data['targetSetBy'] ?? null;
-				unset($data['targetSetBy']);
-				return json_encode($data + ($author === null ? [] : ['targetSetBy' => $author]), JSON_THROW_ON_ERROR);
 			}
 			/** @param int $id Column. @param array<string,mixed> $data Stored fields. @param string $uid Actor. @param object $dto Native fields. @return SchemaNativeEntity Stored column. */
 			private function store(int $id, array $data, string $uid, object $dto): SchemaNativeEntity {

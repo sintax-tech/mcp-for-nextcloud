@@ -54,10 +54,7 @@ class SchemaColumnInput {
 		if (isset($changes['technicalName'])) $fields[] = 'technicalName';
 		if ($current === null) $fields = [...$fields, 'type', 'subtype'];
 		$native = array_intersect_key($data, array_flip($fields));
-		if (isset($native['customSettings']['targetSetBy'])) {
-			// Tables writes the author of a relation last: the same place here makes the preserved settings the same text.
-			$native['customSettings'] = array_diff_key($native['customSettings'], ['targetSetBy' => true]) + $native['customSettings'];
-		}
+		if (is_array($native['customSettings'] ?? null)) $native['customSettings'] = self::authored($native['customSettings']);
 		foreach (['selectionOptions', 'selectionDefault', 'usergroupDefault', 'customSettings'] as $key) {
 			if (array_key_exists($key, $native) && $native[$key] !== null && !is_string($native[$key])) $native[$key] = json_encode($native[$key], JSON_THROW_ON_ERROR);
 		}
@@ -73,5 +70,19 @@ class SchemaColumnInput {
 			if (!in_array($profile, ['1.0.0', '2.0.0'], true)) $this->services->get('validator', $uid)->validate($dto, $current === null);
 		} catch (\Throwable) { throw new ToolFailure(SchemaMessages::incompatible()); }
 		return ['dto' => $dto, 'data' => $data, 'rewrittenFields' => array_keys($native)];
+	}
+
+	/**
+	 * Tables 2.4 and later write the author of a complete relation as text and last, and leave out an empty one or one without a
+	 * target. The same form here is a text that Tables does not change again, whatever an older version stored.
+	 *
+	 * @param array<string,mixed> $settings Preserved settings.
+	 * @return array<string,mixed> The settings as ColumnService::setRelationTargetAuthor() leaves them.
+	 */
+	private static function authored(array $settings): array {
+		$author = $settings['targetSetBy'] ?? null;
+		unset($settings['targetSetBy']);
+		$complete = !empty($settings['relationType']) && !empty($settings['targetId']) && !empty($settings['labelColumn']);
+		return $complete && is_scalar($author) && (string)$author !== '' ? $settings + ['targetSetBy' => (string)$author] : $settings;
 	}
 }

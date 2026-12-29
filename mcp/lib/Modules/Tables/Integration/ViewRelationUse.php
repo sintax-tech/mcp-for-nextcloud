@@ -15,7 +15,11 @@ namespace OCA\Mcp\Modules\Tables\Integration;
  * Cost: one query for the tables and one for the columns of each group of TABLES_PER_QUERY, only when a filter that depends on
  * the reader is asked for, once for the plan and once for its confirmation. It stops at the first relation to the view. Of
  * a column that is no relation only the type is read. Past MAX_TABLES or MAX_COLUMNS the search ends and the answer is
- * UNKNOWN, as it is when anything could not be read; the mapper has no narrower or limited query for the list of tables.
+ * UNKNOWN, as it is when anything could not be read.
+ *
+ * Memory: at most MAX_TABLES + 1 table entities, because the database limits that query, and one group of columns at a time.
+ * The mapper cannot limit the columns of a group: every column of its TABLES_PER_QUERY tables is loaded, with all its fields,
+ * before MAX_COLUMNS is counted. Counting them first would take one query for each table.
  */
 final class ViewRelationUse {
 	/** A relation points to the view. */
@@ -47,7 +51,8 @@ final class ViewRelationUse {
 	public function of(int $viewId, string $uid): string {
 		try {
 			if (version_compare($this->services->version(), self::SINCE, '<')) return self::UNUSED;
-			$ids = array_map(static fn (object $table): int => (int)$table->getId(), array_values($this->services->get('tableMapper', $uid)->findAll()));
+			// One table past the limit tells that there are more. Never pages: the native query has no order, so they could skip a table.
+			$ids = array_map(static fn (object $table): int => (int)$table->getId(), array_values($this->services->get('tableMapper', $uid)->search(null, null, self::MAX_TABLES + 1)));
 			$complete = count($ids) <= self::MAX_TABLES;
 			$seen = 0;
 			foreach (array_chunk(array_slice($ids, 0, self::MAX_TABLES), self::TABLES_PER_QUERY) as $chunk) {

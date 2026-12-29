@@ -524,6 +524,26 @@ test('Tables without the list of rows names that tool, alone or beside the reaso
 	}
 })
 
+test('Tables applications keep their own reason beside the one of the schema tools', async () => {
+	const granted = { grant: { allowed: true, source: 'default', groupIds: [] } }
+	const gates = { read: null, create: null, edit: null, schema: 'tables_version', share: 'tables_version', delete: 'tables_version', apps: 'tables_application_version' }
+	const operations = Object.entries(gates).map(([operation, gate]) => row('tables', operation, gate === null, gate, 'default', granted))
+	const reason = { code: 'tables_version', version: '2.5.1', supportedVersions: ['2.5.0'], operations: ['schema', 'share', 'delete'],
+		also: [{ code: 'tables_application_version', operations: ['apps'], tools: ['tables_create_application'] }] }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons: { tables: reason } }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module').textContent
+	const own = 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'
+	assert.match(summary, /^Tables Full /, 'a version that blocks an operation does not change the level that was granted')
+	assert.match(summary, /Unavailable operations: schema, share, delete\. Tables 2\.5\.1/)
+	assert.ok(summary.includes('Unavailable tools: tables_create_application. ' + own), summary)
+	const reasons = access.all('tr').slice(1).map((tr) => tr.all('td')[1].textContent)
+	assert.deepEqual(reasons.map((text) => text === own), [false, false, false, false, false, false, true])
+	assert.ok(reasons.slice(3, 6).every((text) => text.startsWith('Tables 2.5.1 does not support')), reasons.join(' | '))
+})
+
 test('Forms 5.5.1 distinguishes sharing, deletion and analysis from legacy results', async () => {
 	const unaffected = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => row('forms', operation, true, null, 'default'))
 	const sharing = ['share', 'link', 'delete'].map((operation) => row('forms', operation, false, 'forms_version', 'default', {

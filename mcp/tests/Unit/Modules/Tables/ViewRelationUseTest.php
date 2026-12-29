@@ -7,10 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
+use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
+use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Integration\{SchemaServices, ViewRelationUse};
+use OCA\Mcp\Modules\Tables\Integration\{SchemaAction, SchemaGateway, SchemaNativeWriter, SchemaObservation, SchemaServices, SchemaTargetReader, TablesWriteCapabilities, UpdateViewAction, ViewRelationUse};
 use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
+use OCA\Mcp\Modules\Tables\TablesSessionGuard;
+use OCA\Mcp\Modules\Tables\Writing\SchemaFlow;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /** The filter of a view that a relation uses stays the same for everyone, because Tables resolves it as the reader of the other table. */
 final class ViewRelationUseTest extends TestCase {
@@ -134,7 +141,7 @@ final class ViewRelationUseTest extends TestCase {
 			$column = new SchemaNativeEntity(['id' => 1, 'type' => 'text']);
 			$mapper = new class(array_fill(0, $tables, new SchemaNativeEntity(['id' => 1])), array_fill(0, $columns, $column), $related) {
 				public function __construct(private array $tables, private array $columns, private bool $related) {}
-				public function findAll(): array { return $this->tables; }
+				public function search(?string $term, ?string $user, int $limit): array { return array_slice($this->tables, 0, $limit); }
 				public function findAllByTableIds(array $ids): array {
 					$relation = new SchemaNativeEntity(['id' => 2, 'type' => 'relation', 'customSettings' => ['relationType' => 'view', 'targetId' => 3]]);
 					return $this->related ? [$relation, ...$this->columns] : $this->columns;
@@ -150,6 +157,44 @@ final class ViewRelationUseTest extends TestCase {
 		$this->assertSame(ViewRelationUse::UNUSED, $answer(1, ViewRelationUse::MAX_COLUMNS, false));
 		$this->assertSame(ViewRelationUse::UNKNOWN, $answer(1, ViewRelationUse::MAX_COLUMNS + 1, false));
 		$this->assertSame(ViewRelationUse::USED, $answer(ViewRelationUse::MAX_TABLES + 1, ViewRelationUse::MAX_COLUMNS + 1, true));
+	}
+
+	/** @return void An answer that changes after the plan needs a new one, even when the shared confirmation was already asked for another reason. */
+	public function testAnotherAnswerNeedsAnotherPlan(): void {
+		$this->scene->entities['table'][1]->data['ownership'] = 'bob';
+		$gateway = new class extends SchemaGateway {
+			public int $writes = 0;
+			public function apply(SchemaAction $action, array $prepared, string $uid): ?int { $this->writes++; return 3; }
+		};
+		$flow = $this->flow($gateway);
+		$action = new UpdateViewAction($this->scene->preparation, new SchemaNativeWriter($this->scene->services), new SchemaObservation(new SchemaTargetReader($this->scene->services), $this->scene->gate));
+		$args = ['table_id' => 1, 'view_id' => 3, 'patch' => $this->filter('@me')];
+		$confirm = static fn (array $plan): array => $flow->handle($action, $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		$plan = $flow->preview($action, $args, 'alice');
+		$this->assertTrue($plan['shared']);
+		$this->assertNotContains(RelationMessages::viewUseUnknown(), $plan['notes']);
+		foreach ([false, true] as $readable) {
+			$this->scene->columnsReadable = $readable;
+			try { $confirm($plan); $this->fail('The older confirmation was accepted'); }
+			catch (PlanChanged $e) { $plan = $e->plan; }
+			$this->assertSame(0, $gateway->writes);
+			$this->assertSame(!$readable, in_array(RelationMessages::viewUseUnknown(), $plan['notes'], true));
+		}
+		$confirm($plan);
+		$this->assertSame(1, $gateway->writes);
+	}
+
+	/** @param SchemaGateway $gateway Native calls. @return SchemaFlow Real confirmation protocol with the schema grant. */
+	private function flow(SchemaGateway $gateway): SchemaFlow {
+		$config = (new InMemoryConfig())->mock($this);
+		$grants = InMemoryConfig::policy($config, new InMemoryOAuthStore());
+		$grants->setGrant('alice', 'tables', 'schema', true);
+		$capabilities = $this->createMock(TablesWriteCapabilities::class);
+		$capabilities->method('keys')->willReturn(['tables.native_schema_api']);
+		$capabilities->method('supports')->willReturn(true);
+		$capabilities->method('profile')->willReturn('2.3.2');
+		return new SchemaFlow($gateway, new PlanState($config), $grants, $this->createMock(TablesSessionGuard::class), $capabilities,
+			new CapabilityRegistry([$capabilities], $this->createMock(LoggerInterface::class)));
 	}
 
 	/** @param int $view Target. @param array<string,mixed> $settings Other settings. @return void A relation column in bob's table. */

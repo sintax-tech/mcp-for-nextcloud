@@ -97,6 +97,11 @@ final class SchemaPreparationScene {
 				public function findAllByTable(int $tableId): array { return array_values(array_filter($this->scene->entities['column'], static fn (SchemaNativeEntity $column): bool => $column->getTableId() === $tableId)); }
 				/** @param int|null $tableId Table of the views, null for the tables of everyone. @return array Native nodes. */
 				public function findAll(?int $tableId = null): array { return $tableId === null ? array_values($this->scene->entities[$this->kind]) : array_values(array_filter($this->scene->entities['view'], static fn (SchemaNativeEntity $view): bool => $view->getTableId() === $tableId)); }
+				/** @param string|null $term Title. @param string|null $userId Account. @param int|null $limit Most tables. @return array Native tables of everyone, in no order. */
+				public function search(?string $term = null, ?string $userId = null, ?int $limit = null): array {
+					if ($term !== null || $userId !== null) throw new \LogicException('Only the search of every table is expected');
+					return array_slice(array_reverse(array_values($this->scene->entities[$this->kind])), 0, $limit);
+				}
 				/** @param list<int> $ids Tables. @return array Native columns of all of them. */
 				public function findAllByTableIds(array $ids): array {
 					$this->scene->columnScans++;

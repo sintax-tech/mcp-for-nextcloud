@@ -81,8 +81,7 @@ class TablesWriteCapabilities implements CapabilityProbe, TablesAvailability {
 		$hidden = $this->hiddenTools();
 		$application = $this->applicationReason();
 		if ($application !== null && $reason !== null) {
-			$reason['operations'][] = 'apps';
-			array_unshift($hidden, array_diff_key($application, ['operations' => true]));
+			array_unshift($hidden, $application);
 		}
 		$reason ??= $application;
 		if ($reason === null && $hidden !== []) {

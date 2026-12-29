@@ -31,8 +31,9 @@ Server::get(IAppManager::class)->loadApp('tables');
 $services = Server::get(SchemaServices::class);
 $mapper = $services->get('columnMapper', $uid);
 $column = $mapper->find($in['column_id']);
-// As an older Tables stored it: other spacing, and the author not at the end.
-$legacy = json_encode(array_reverse($column->getCustomSettingsArray()), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+// As an older Tables stored it: other spacing, the author not at the end, and any author when the proof names one.
+$author = array_key_exists('author', $in) ? ['targetSetBy' => $in['author']] : [];
+$legacy = json_encode($author + array_reverse($column->getCustomSettingsArray()), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
 $column->setCustomSettings($legacy);
 $mapper->update($column);
 $racing = new class($services, $in['column_id'], $in['settings'] ?? null) extends SchemaServices {

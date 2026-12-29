@@ -25,7 +25,7 @@ final class PolicyOperationContext {
 	 * @param array<string,bool> $apps
 	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
 	 *        of theirs is admitted, while the matrix still shows what is stored
-	 * @param array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>}>}> $capabilityReasons Installation capability failures by module.
+	 * @param array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>,operations?:list<string>}>}> $capabilityReasons Installation capability failures by module.
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -49,7 +49,7 @@ final class PolicyOperationContext {
 		$this->scope = null;
 	}
 
-	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>}>}> Installation capability failures by module. */
+	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>,operations?:list<string>}>}> Installation capability failures by module. */
 	public function capabilityReasons(): array {
 		$this->check();
 		return $this->capabilityReasons;
@@ -182,14 +182,14 @@ final class PolicyOperationContext {
 	 */
 	private function blockingGate(string $module, string $operation, GrantResolution $grant, ScopeResolution $scope, ?array $resourceIds, bool $assumeActivation = false): ?string {
 		$eligibility = $this->eligible();
-		$capability = $this->capabilityReasons[$module] ?? null;
+		$capability = self::capabilityGate($this->capabilityReasons[$module] ?? null, $operation);
 		return match (true) {
 			!$this->accountEnabled => 'account',
 			!$this->serviceEnabled => 'service',
 			$eligibility->allowed === null => 'eligibility_unknown',
 			!$assumeActivation && !$eligibility->allowed => 'eligibility',
 			!$assumeActivation && !$this->connected() => 'connection',
-			$capability !== null && (!isset($capability['operations']) || in_array($operation, $capability['operations'], true)) => $capability['code'],
+			$capability !== null => $capability,
 			!$assumeActivation && !$this->apps[$module] => 'app',
 			$this->blocked($module) => 'grant_fold',
 			$module === 'logs' && !$this->logsAvailable => 'logs_available',
@@ -201,6 +201,21 @@ final class PolicyOperationContext {
 			$resourceIds !== null && !$this->scope()->allows($module, $resourceIds) => 'resource_scope',
 			default => null,
 		};
+	}
+
+	/**
+	 * @param array<string,mixed>|null $reason the capability failure of the module; without operations it blocks all of them
+	 * @param string $operation catalog operation
+	 * @return string|null the code that blocks this operation, which a group in "also" gives for the operations it names
+	 */
+	private static function capabilityGate(?array $reason, string $operation): ?string {
+		if ($reason === null) return null;
+		if (!isset($reason['operations']) || in_array($operation, $reason['operations'], true)) return $reason['code'];
+		$also = $reason['also'] ?? [];
+		foreach (array_is_list($also) ? $also : [$also] as $hidden) {
+			if (in_array($operation, $hidden['operations'] ?? [], true)) return $hidden['code'];
+		}
+		return null;
 	}
 
 	/** Same resolution without the override: admin counting only, not an access decision. */

@@ -118,6 +118,8 @@ class SchemaFlow {
 			'before' => $p['before'], 'after' => $p['after'], 'preserved' => $p['preserved'] ?? [], 'views' => $p['views'] ?? [], 'rewrittenFields' => $p['rewrittenFields'] ?? []];
 		if (isset($p['target'])) $shown['target'] = $p['target'];
 		if (isset($p['relation'])) $shown['relation'] = [$p['relation'], hash('sha256', json_encode($p['relationState'], JSON_THROW_ON_ERROR))];
+		// Another answer about the relations of a view is another warning, so it needs its own confirmation.
+		if (isset($p['relationUse'])) $shown['relationUse'] = $p['relationUse'];
 		if ($action instanceof SchemaActionDetails) $shown += $action->planState($p);
 		if (strlen(json_encode($shown, JSON_THROW_ON_ERROR)) > 60000) SchemaRequest::invalid('patch');
 		$details = $action instanceof SchemaActionDetails ? $action->planDetails($p) : [

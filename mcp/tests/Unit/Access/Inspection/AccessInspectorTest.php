@@ -123,13 +123,13 @@ final class AccessInspectorTest extends TestCase {
 			'code' => 'tables_version',
 			'version' => '2.5.1',
 			'supportedVersions' => ['2.2.2', '2.3.1', '2.3.2', '2.4.0', '2.5.0'],
-			'operations' => ['schema', 'share', 'delete', 'apps'],
-			'also' => [['code' => 'tables_application_version', 'tools' => \OCA\Mcp\Modules\Tables\Integration\ApplicationApi::TOOLS]],
+			'operations' => ['schema', 'share', 'delete'],
+			'also' => [['code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => \OCA\Mcp\Modules\Tables\Integration\ApplicationApi::TOOLS]],
 		], $data['capabilityReasons']['tables']);
 		$rows = $this->effective();
 		foreach (['schema', 'share', 'delete', 'apps'] as $operation) {
 			self::assertFalse($rows['tables.' . $operation]['allowed']);
-			self::assertSame('tables_version', $rows['tables.' . $operation]['blockingGate']);
+			self::assertSame($operation === 'apps' ? 'tables_application_version' : 'tables_version', $rows['tables.' . $operation]['blockingGate']);
 		}
 		foreach (['read', 'create', 'edit'] as $operation) {
 			self::assertTrue($rows['tables.' . $operation]['allowed']);

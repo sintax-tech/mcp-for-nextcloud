@@ -137,11 +137,22 @@ final class TablesRelationHttpProof {
 		$quiet = TablesActor::run(WriteCellScene::OWNER, 'rename', ['table_id' => $table, 'column_id' => $column, 'title' => 'Quiet city'], 'relation-race-actor.php');
 		Assert::assertSame([true, 0, false], [$quiet['kept'], $quiet['changes'], isset($quiet['observed']['relationChanged'])], 'the settings of an older version keep their text: ' . $quiet['text']);
 		Assert::assertSame('Quiet city', $quiet['observed']['title']);
+		foreach (['', null, 7, 'nobody'] as $author) {
+			$odd = TablesActor::run(WriteCellScene::OWNER, 'rename', ['table_id' => $table, 'column_id' => $column, 'title' => 'City of ' . json_encode($author, JSON_THROW_ON_ERROR), 'author' => $author], 'relation-race-actor.php');
+			Assert::assertSame([true, 'City of ' . json_encode($author, JSON_THROW_ON_ERROR)], [$odd['kept'], $odd['observed']['title']], 'an author that Tables would write otherwise stays as it is: ' . $odd['text']);
+			Assert::assertStringContainsString('"targetSetBy": ' . json_encode($author, JSON_THROW_ON_ERROR), $odd['text']);
+		}
 		$raced = TablesActor::run(WriteCellScene::OWNER, 'rename', ['table_id' => $table, 'column_id' => $column, 'title' => 'Raced city', 'settings' => $settings], 'relation-race-actor.php');
 		$stored = array_values(array_filter($this->native->api('GET', "tables/$table/columns"), static fn (array $c): bool => $c['id'] === $column))[0];
 		Assert::assertSame(['Raced city', $settings], [$stored['title'], array_intersect_key($stored['customSettings'], $settings)], 'the change of the other person stays');
 		Assert::assertStringContainsString("\n", $raced['text'], 'the text of the other change is not written again');
 		Assert::assertSame([1, true, $settings], [$raced['changes'], $raced['observed']['relationChanged'] ?? false, array_intersect_key($raced['observed'], $settings)]);
+		// The same moment for an author of an older version: the mark of the other change shows that no older text was put back.
+		foreach (['', null, 7] as $author) {
+			$other = ['labelColumn' => $label, 'targetId' => $target, 'relationType' => 'table', 'targetSetBy' => WriteCellScene::OWNER, 'mark' => json_encode($author, JSON_THROW_ON_ERROR)];
+			$odd = TablesActor::run(WriteCellScene::OWNER, 'rename', ['table_id' => $table, 'column_id' => $column, 'title' => 'Raced', 'author' => $author, 'settings' => $other], 'relation-race-actor.php');
+			Assert::assertSame([1, $other['mark']], [$odd['changes'], json_decode($odd['text'], true, 512, JSON_THROW_ON_ERROR)['mark'] ?? null], 'the change of the other person stays: ' . $odd['text']);
+		}
 	}
 
 	/** @param int $table Source. @param int $foreign Table of another account. @param int $label Its label column. @return void A rename keeps a relation whose target is no longer readable, and shows none of its IDs. */

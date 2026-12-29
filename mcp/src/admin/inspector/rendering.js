@@ -32,12 +32,14 @@
 			const items = [...byModule.entries()].map(([module, rows]) => {
 				const operationList = rows.map((row) => row.operation)
 				const capability = context.shown?.capabilityReasons?.[module]
-				const affected = capability?.operations
-					? rows.filter((row) => row.blockingGate === capability.code && capability.operations.includes(row.operation))
-					: []
-				const partial = affected.length > 0 && affected.length < rows.length
+				// One hidden group, or a list of them when each has its own reason.
+				const groups = [].concat(capability?.also ?? [])
+				const blockedBy = (reason) => rows.filter((row) => row.blockingGate === reason.code && reason.operations?.includes(row.operation))
+				const affected = capability ? blockedBy(capability) : []
+				const limited = [...affected, ...groups.flatMap(blockedBy)]
+				const partial = limited.length > 0 && limited.length < rows.length
 				const values = Object.fromEntries(rows.map((row) => [row.operation,
-					partial && affected.includes(row) ? row.grant.allowed : row.allowed]))
+					partial && limited.includes(row) ? row.grant.allowed : row.allowed]))
 				const level = levels ? levels.levelOf(module, operationList, values) : null
 				const gate = rows[0].blockingGate
 				const blocked = gate !== null && gate !== 'grant' && rows.every((row) => row.allowed === false && row.blockingGate === gate) ? gate : null
@@ -58,7 +60,7 @@
 					activation: context.activationText(pending[0].activationRequired),
 					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
 				}, undefined, { escape: false })
-				const unavailable = partial ? t('mcp', 'Unavailable operations: {operations}. {reason}', {
+				const unavailable = partial && affected.length ? t('mcp', 'Unavailable operations: {operations}. {reason}', {
 					operations: affected.map((row) => context.operationName(row.operation)).join(', '),
 					reason: context.gateText(capability.code, module),
 				}, undefined, { escape: false }) : ''
@@ -66,8 +68,7 @@
 					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
 						tools: capability.tools.join(', '), reason: context.gateText(capability.toolReason || capability.code, module),
 					}, undefined, { escape: false }) : ''
-				// One hidden group of tools, or a list of them when each has its own reason.
-				const also = general ? [] : [].concat(capability?.also ?? []).filter((hidden) => hidden.tools?.length)
+				const also = general ? [] : groups.filter((hidden) => hidden.tools?.length)
 					.map((hidden) => t('mcp', 'Unavailable tools: {tools}. {reason}', {
 						tools: hidden.tools.join(', '), reason: context.gateText(hidden.code, module),
 					}, undefined, { escape: false }))

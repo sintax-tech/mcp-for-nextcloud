@@ -91,7 +91,9 @@ final class DeckBoardEditEffectsContractTest extends TestCase {
 		self::assertTrue($this->gate->call($tool, $approval)['body']->result->isError);
 		$this->board['archived'] = false;
 		$this->order = [10, 11, 12];
-		self::assertTrue($this->gate->call($tool, $approval)['body']->result->isError);
+		$stale = $this->gate->call($tool, $approval)['body']->result;
+		self::assertTrue($stale->isError);
+		self::assertStringContainsString('Send each current Deck list ID exactly once', $stale->content[0]->text);
 		$this->order[] = 13;
 		self::assertSame(0, $this->reorders);
 

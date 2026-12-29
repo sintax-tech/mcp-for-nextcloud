@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
-use OCA\Mcp\Modules\Tables\Writing\SchemaReceiptComparison;
+use OCA\Mcp\Modules\Tables\Writing\{SchemaReceiptComparison, SchemaTargetChanged};
 use OCA\Mcp\Modules\Tables\Presentation\SchemaViewSnapshot;
 use OCA\Mcp\Modules\Tables\Presentation\{SchemaSnapshot, SchemaMessages};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -26,7 +26,25 @@ class SchemaObservation {
 		$a = $p['arguments'];
 		if ($id === null) throw new ToolFailure(SchemaMessages::uncertain());
 		$node = $this->reader->target($p['kind'], $id, $uid, $p['kind'] !== 'table' ? $a['table_id'] : null);
-		return SchemaSnapshot::of(SchemaNativeSnapshot::of($node), $p['kind'], isset($p['changes']['technicalName']));
+		$observed = SchemaSnapshot::of(SchemaNativeSnapshot::of($node), $p['kind'], isset($p['changes']['technicalName']));
+		return ($p['relationHidden'] ?? false) ? SchemaSnapshot::withoutRelation($observed) : $observed;
+	}
+	/**
+	 * Tables has no conditional update and writes the whole column again, so the snapshot of the plan is compared right before.
+	 *
+	 * @param array<string,mixed> $p Prepared column.
+	 * @param string $uid Caller.
+	 * @return void
+	 * @throws SchemaTargetChanged When the column is no longer the one of the plan, or can no longer be read.
+	 */
+	public function unchanged(array $p, string $uid): void {
+		try {
+			$now = SchemaNativeSnapshot::of($this->reader->target($p['kind'], $p['id'], $uid, $p['arguments']['table_id']));
+			if (json_encode($now, JSON_THROW_ON_ERROR) === json_encode($p['preserved'], JSON_THROW_ON_ERROR)) return;
+		} catch (\Throwable $e) {
+			throw new SchemaTargetChanged(previous: $e);
+		}
+		throw new SchemaTargetChanged();
 	}
 	/**
 	 * @param array<string,mixed> $p New column intent.

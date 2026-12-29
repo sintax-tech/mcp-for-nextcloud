@@ -41,7 +41,7 @@ class RelationWriteGate {
 	 * @param array<string, mixed> $column the relation column as Column::jsonSerialize() gives it
 	 * @param string $userId authenticated user UID
 	 * @param string $version installed Tables version
-	 * @return array<string, mixed> the target's type, id, label column and saved rules
+	 * @return array<string, mixed> the target's type, id, label column, saved rules and the columns those rules name, whose type and default change what they match
 	 * @throws RowWriteRefusal when the target is not readable for the caller
 	 * @throws TablesUnavailableException when Tables is not available for the user
 	 */
@@ -66,6 +66,7 @@ class RelationWriteGate {
 				$node = $this->services->tableMapper($userId)->find($target);
 				$tableId = $target;
 				$rules = [null, null];
+				$referenced = [];
 			} else {
 				$node = $this->services->viewMapper($userId)->find($target);
 				$tableId = (int)$node->getTableId();
@@ -76,6 +77,7 @@ class RelationWriteGate {
 				$saved->filter(self::text($node->getFilter()), static fn (): array => (array)$node->getFilterArray());
 				$saved->sort(self::text($node->getSort()), static fn (): array => (array)$node->getSortArray());
 				$rules = [self::text($node->getFilter()), self::text($node->getSort())];
+				$referenced = $saved->referencedColumns();
 			}
 			if ((int)($labelColumn['tableId'] ?? 0) !== $tableId
 				|| RowWriteColumns::federated($node, $version)) {
@@ -86,7 +88,7 @@ class RelationWriteGate {
 		} catch (\Throwable) {
 			throw RowWriteRefusal::relation();
 		}
-		return ['type' => $type, 'target' => $target, 'label' => $labelColumn, 'filter' => $rules[0], 'sort' => $rules[1]];
+		return ['type' => $type, 'target' => $target, 'label' => $labelColumn, 'filter' => $rules[0], 'sort' => $rules[1], 'referenced' => $referenced];
 	}
 
 	/**

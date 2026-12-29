@@ -80,6 +80,7 @@ class SchemaPreparation {
 		$p['rewrittenFields'] = $column['rewrittenFields'];
 		$p['dto'] = $column['dto'];
 		$p['changes'] = SchemaSnapshot::of($column['data'], 'column', isset($changes['technicalName']));
+		if ($p['relationHidden'] ?? false) $p['changes'] = SchemaSnapshot::withoutRelation($p['changes']);
 		// Technical settings are part of confirmation too, even though they never enter the visible plan.
 		$p['preserved'] = $before;
 		$p['after'] = array_replace($p['before'], $p['changes']);

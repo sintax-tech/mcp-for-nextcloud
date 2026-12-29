@@ -20,11 +20,11 @@ final class SchemaNativeEntity {
 	/** @return string Title. */
 	public function getTitle(): string { return $this->data['title'] ?? ''; }
 	/** @return string|null Saved filter. */
-	public function getFilter(): ?string { return null; }
+	public function getFilter(): ?string { return $this->getFilterArray() === [] ? null : json_encode($this->data['filter'], JSON_THROW_ON_ERROR); }
 	/** @return string|null Saved sort. */
 	public function getSort(): ?string { return null; }
 	/** @return array Decoded filter. */
-	public function getFilterArray(): array { return []; }
+	public function getFilterArray(): array { return $this->data['filter'] ?? []; }
 	/** @return array Decoded sort. */
 	public function getSortArray(): array { return []; }
 	/** @return bool Local node. */

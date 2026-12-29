@@ -98,6 +98,26 @@ final class SchemaToolSchema {
 	}
 
 	/**
+	 * @param array<string,mixed> $tool Published definition of any Tables tool.
+	 * @param bool $relation Whether the installed Tables has relation columns with the native check.
+	 * @param bool $technicalName Whether it has technical names.
+	 * @return array<string,mixed> The definition without the column fields this installation refuses.
+	 */
+	public static function supported(array $tool, bool $relation, bool $technicalName): array {
+		if (!in_array($tool['name'], ['tables_create_column', 'tables_update_column'], true)) return $tool;
+		$create = $tool['name'] === 'tables_create_column';
+		$fields = $create ? $tool['inputSchema']['properties'] : $tool['inputSchema']['properties']['patch']['properties'];
+		if (!$relation) {
+			unset($fields['relation'], $fields['relation_label_column_id']);
+			if ($create) $fields['type']['enum'] = array_values(array_diff($fields['type']['enum'], ['relation']));
+		}
+		if (!$technicalName) unset($fields['technical_name']);
+		if ($create) $tool['inputSchema']['properties'] = $fields;
+		else $tool['inputSchema']['properties']['patch']['properties'] = $fields;
+		return $tool;
+	}
+
+	/**
 	 * @param array<string,mixed> $properties Fields.
 	 * @param list<string> $required Required fields.
 	 * @return array<string,mixed> Closed object.

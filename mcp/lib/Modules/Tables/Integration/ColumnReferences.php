@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Tables\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
-use OCA\Mcp\Modules\Tables\Reading\RelationLabel;
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages, SchemaSnapshot};
+use OCA\Mcp\Modules\Tables\Reading\{RelationLabel, ViewFilterAudience};
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
 use OCA\Mcp\Modules\Tables\Writing\{ColumnReferenceChanges, RelationWriteGate};
 use OCA\Mcp\Platform\Text\VisibleText;
@@ -17,9 +17,9 @@ use OCA\Mcp\Platform\Text\VisibleText;
 /**
  * What a column refers to by name or by id, checked again in every preparation: its technical name, unique in the table, and
  * the target of a relation, which the user must read. A missing target, one without access and one outside the scope of the
- * account end in the same refusal, without a name.
+ * account end in the same refusal, without a name. The IDs of a relation whose target the user no longer reads are not shown.
  */
-class ColumnReferences {
+final class ColumnReferences {
 	/**
 	 * @param SchemaServices $services native metadata
 	 * @param RelationWriteGate $gate the check a relation value passes, within the scope of the account
@@ -43,7 +43,31 @@ class ColumnReferences {
 		if (isset($p['changes']['technicalName'])) $p = $this->name($p, $current, $uid);
 		if (($current['type'] ?? $p['changes']['type'] ?? '') !== 'relation') return $p;
 		if (!$this->capabilities->supports(TablesWriteCapabilities::RELATION)) throw new ToolFailure(RelationMessages::unsupported());
-		return isset($p['changes']['customSettings']) ? $this->relation($p, $uid) : $p;
+		$changed = isset($p['changes']['customSettings']);
+		if ($current !== null && !$this->reads($p, $uid)) {
+			$p['before'] = SchemaSnapshot::withoutRelation($p['before']);
+			// A new label is checked below and shown; without one the plan and the receipt only say that a relation exists.
+			$p['relationHidden'] = !$changed;
+			if (!$changed) $p['notes'][] = RelationMessages::hidden();
+		}
+		return $changed ? $this->relation($p, $uid) : $p;
+	}
+
+	/**
+	 * @param array<string, mixed> $p plan of an existing relation column
+	 * @param string $uid authenticated user UID
+	 * @return bool whether the user reads the target and the label the column has now
+	 * @throws TablesUnavailableException when Tables is not available for the user
+	 */
+	private function reads(array $p, string $uid): bool {
+		try {
+			$this->gate->check($p['preserved'], $uid, $p['version']);
+			return true;
+		} catch (TablesUnavailableException $e) {
+			throw $e;
+		} catch (ToolFailure) {
+			return false;
+		}
 	}
 
 	/**
@@ -72,7 +96,7 @@ class ColumnReferences {
 	 * @param array<string, mixed> $p plan with a relation to write
 	 * @param string $uid authenticated user UID
 	 * @return array<string, mixed> the plan with the names behind the ids, and the separate confirmation when others may see them
-	 * @throws ToolFailure the one refusal of a relation
+	 * @throws ToolFailure the one refusal of a relation, or the one of a view whose rows depend on who opens it
 	 */
 	private function relation(array $p, string $uid): array {
 		$tableId = $p['arguments']['table_id'];
@@ -86,6 +110,7 @@ class ColumnReferences {
 		} catch (ToolFailure) {
 			throw new ToolFailure(RelationMessages::refused());
 		}
+		if (ViewFilterAudience::dependsOnReader($target['filter'])) throw new ToolFailure(RelationMessages::personalFilter());
 		$p['relationState'] = $target;
 		$p['relation'] = [
 			'target' => ['type' => $target['type'], 'id' => $target['target']] + VisibleText::fields(['title' => (string)$node->getTitle()], ['title']),

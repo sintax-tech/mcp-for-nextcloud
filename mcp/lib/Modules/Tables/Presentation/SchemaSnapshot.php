@@ -37,6 +37,10 @@ final class SchemaSnapshot {
 		}
 		return self::clean(array_intersect_key($data, array_flip($keys))) + $name;
 	}
+	/** @param array<string,mixed> $snapshot Column snapshot. @return array<string,mixed> The same without the target and the label of a relation, for a user who does not read them. */
+	public static function withoutRelation(array $snapshot): array {
+		return array_diff_key($snapshot, array_flip(ColumnOptions::CUSTOM_SETTINGS['relation']));
+	}
 	/**
 	 * @param array<string,mixed> $share Authorized user/group share.
 	 * @return array<string,mixed> Closed public representation.

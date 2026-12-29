@@ -7,9 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{ColumnReferences, NodeAudience, SchemaColumnInput, SchemaPreparation, SchemaServices, SchemaSharePolicy, SchemaTargetReader, TablesServices, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Integration\{ColumnReferences, NodeAudience, SchemaColumnInput, SchemaPreparation, SchemaServices, SchemaSharePolicy, SchemaTargetReader, TableMetadataServices, TableQueryScope, TablesServices, TablesWriteCapabilities};
+use OCA\Mcp\Modules\Tables\Checking\TableReferences;
 use OCA\Mcp\Modules\Tables\Sharing\ShareChanges;
-use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, UsergroupWhitelist};
+use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, ScopedRelationWriteGate, UsergroupWhitelist};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCP\Share\IManager;
@@ -34,6 +35,8 @@ final class SchemaPreparationScene {
 	public array $shares = [['id' => 9, 'nodeId' => 1, 'nodeType' => 'table', 'receiver' => 'bob', 'receiverType' => 'user', 'permissionRead' => true]];
 	/** @var object|null Native ColumnService that records writes, when a test follows one. */
 	public ?object $columnService = null;
+	/** @var TableReferences|null Scope of the account, when it is restricted. */
+	public ?TableReferences $scoped = null;
 	/** @var SchemaServices Native service boundary. */
 	public SchemaServices $services;
 	/** @var SchemaPreparation Real preparation under test. */
@@ -98,7 +101,13 @@ final class SchemaPreparationScene {
 		foreach (['columnMapper', 'tableMapper', 'viewMapper'] as $mapper) $tables->method($mapper)->willReturnCallback(fn (string $uid): object => $this->services->get($mapper, $uid));
 		$capabilities = $mock->invoke($this->test, TablesWriteCapabilities::class);
 		$capabilities->method('supports')->with(TablesWriteCapabilities::RELATION)->willReturnCallback(fn (): bool => $this->relations);
-		return new ColumnReferences($this->services, new RelationWriteGate($tables), new NodeAudience($this->services), $capabilities);
+		$metadata = $mock->invoke($this->test, TableMetadataServices::class);
+		$gate = $mock->invoke($this->test, RelationWriteGate::class);
+		$gate->method('check')->willReturnCallback(function (array $column, string $uid, string $version) use ($tables, $metadata): array {
+			$native = new RelationWriteGate($tables);
+			return ($this->scoped === null ? $native : new ScopedRelationWriteGate($native, $this->scoped, new TableQueryScope($this->scoped, $metadata)))->check($column, $uid, $version);
+		});
+		return new ColumnReferences($this->services, $gate, new NodeAudience($this->services), $capabilities);
 	}
 	/** @param string $action Tool suffix. @param array $args Intent. @param string $uid Caller. @param string $profile API. @return array Real preparation through the typed action. */
 	public function prepare(string $action, array $args, string $uid, string $profile): array {

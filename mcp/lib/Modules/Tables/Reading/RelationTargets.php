@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Tables\Reading;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Tables\Checking\TableScopeRefusal;
 use OCA\Mcp\Modules\Tables\Integration\{TablesCalls, TablesServices};
 use OCA\Mcp\Modules\Tables\Presentation\TablesText;
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
@@ -49,7 +50,8 @@ final class RelationTargets {
 	/**
 	 * @param array{type:string, node:object} $target one of {@see self::readable()}
 	 * @param string $userId authenticated user UID
-	 * @return array{type:string, id:int, tableId:int, title:string, emoji:string, usable:bool, labelColumns:list<array{id:int, title:string, type:string}>} the target and the columns that can be its label
+	 * @return array{type:string, id:int, title:string, emoji:string, usable:bool, labelColumns:list<array{id:int, title:string, type:string}>} the target and the columns that can be its label
+	 * @throws TableScopeRefusal when a saved rule of the view uses something outside the scope
 	 * @throws ToolFailure when the Tables app failed
 	 * @throws TablesUnavailableException when Tables is not available for the user
 	 */
@@ -62,13 +64,14 @@ final class RelationTargets {
 		$tableId = $type === 'view' ? (int)$node->getTableId() : $id;
 		if ($labels !== []) {
 			try {
-				$this->gate->check(['tableId' => $tableId, 'type' => 'relation', 'customSettings' => ['relationType' => $type, 'targetId' => $id,
+				$state = $this->gate->check(['tableId' => $tableId, 'type' => 'relation', 'customSettings' => ['relationType' => $type, 'targetId' => $id,
 					'labelColumn' => (int)$labels[0]['id']]], $userId, $this->services->version());
+				if (ViewFilterAudience::dependsOnReader($state['filter'])) $labels = [];
 			} catch (RowWriteRefusal) {
 				$labels = [];
 			}
 		}
-		return ['type' => $type, 'id' => $id, 'tableId' => $tableId, 'title' => TablesText::display($node->getTitle()), 'emoji' => TablesText::display($node->getEmoji()),
+		return ['type' => $type, 'id' => $id, 'title' => TablesText::display($node->getTitle()), 'emoji' => TablesText::display($node->getEmoji()),
 			'usable' => $labels !== [], 'labelColumns' => array_map(static fn (array $column): array => ['id' => (int)$column['id'],
 				'title' => TablesText::display($column['title'] ?? ''), 'type' => (string)$column['type']], $labels)];
 	}

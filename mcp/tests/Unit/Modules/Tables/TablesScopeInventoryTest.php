@@ -45,7 +45,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\ApplicationNative::class => ['audience', 'checkIcon', 'itemMetadata', 'list', 'managesApplication', 'managesItem', 'read', 'readsItem', 'write'],
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
 		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
-		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing'],
+		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing', 'unchanged'],
 		Native\SchemaServices::class => ['get', 'nodeType', 'version'],
 		Native\RowRemover::class => ['remove'],
 		Native\ViewRemover::class => ['remove'],

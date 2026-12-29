@@ -61,6 +61,9 @@ class SchemaFlow {
 				$returned = $this->gateway->apply($action, $p, $uid);
 			} catch (TableScopeRefusal|TableScopeUnavailable $e) {
 				throw $e;
+			} catch (SchemaTargetChanged) {
+				// Nothing was sent yet: the plan of what the column is now needs its own approval.
+				throw new PlanChanged($this->plan($action, $this->prepare($action, $args, $uid), $uid));
 			} catch (\Throwable) {
 				$failed = true;
 			}
@@ -110,7 +113,7 @@ class SchemaFlow {
 		$shown = ['intent' => $intent, 'version' => $p['version'], 'profile' => $p['profile'], 'shared' => $p['shared'],
 			'before' => $p['before'], 'after' => $p['after'], 'preserved' => $p['preserved'] ?? [], 'views' => $p['views'] ?? [], 'rewrittenFields' => $p['rewrittenFields'] ?? []];
 		if (isset($p['target'])) $shown['target'] = $p['target'];
-		if (isset($p['relation'])) $shown['relation'] = [$p['relation'], $p['relationState']];
+		if (isset($p['relation'])) $shown['relation'] = [$p['relation'], hash('sha256', json_encode($p['relationState'], JSON_THROW_ON_ERROR))];
 		if ($action instanceof SchemaActionDetails) $shown += $action->planState($p);
 		if (strlen(json_encode($shown, JSON_THROW_ON_ERROR)) > 60000) SchemaRequest::invalid('patch');
 		$details = $action instanceof SchemaActionDetails ? $action->planDetails($p) : [

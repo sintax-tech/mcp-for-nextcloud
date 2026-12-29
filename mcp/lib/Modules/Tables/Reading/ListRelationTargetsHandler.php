@@ -8,7 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Tables\Reading;
 
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
-use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
+use OCA\Mcp\Modules\Tables\Checking\TableScopeRefusal;
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, TablesMessages};
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
 
 /** Backs `tables_list_relation_targets`: one page of the tables and views a relation column can point to. */
@@ -29,8 +30,18 @@ final class ListRelationTargetsHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$page = TablesPage::of($this->targets->readable($userId), (int)($arguments['limit'] ?? TablesPage::DEFAULT_LIMIT), (int)($arguments['offset'] ?? 0));
+		$targets = [];
+		foreach ($page['items'] as $target) {
+			try {
+				$targets[] = $this->targets->describe($target, $userId);
+			} catch (TableScopeRefusal) {
+				// One view that points outside the scope does not take the page with it, and is not named.
+			}
+		}
+		$omitted = count($page['items']) - count($targets);
 		return ToolResult::json([
-			'targets' => array_map(fn (array $target): array => $this->targets->describe($target, $userId), $page['items']),
+			'targets' => $targets,
+			...($omitted === 0 ? [] : ['omitted' => $omitted, 'omittedNotice' => RelationMessages::omitted()]),
 			'total' => $page['total'],
 			'hasMore' => $page['hasMore'],
 			'nextOffset' => $page['nextOffset'],

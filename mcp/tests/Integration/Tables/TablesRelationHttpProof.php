@@ -6,7 +6,6 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Tables;
-namespace OCA\Mcp\Tests\Integration\Tables;
 
 use OCA\Mcp\Tests\Integration\Support\{Http, LoginFactory, McpClient};
 use OCA\Mcp\Tests\Integration\Tables\Write\WriteCellScene;
@@ -37,7 +36,8 @@ final class TablesRelationHttpProof {
 		try {
 			$label = $proof->apply('tables_create_column', ['table_id' => $target, 'title' => 'City', 'type' => 'text', 'subtype' => 'line'])['id'];
 			$proof->row($target, $label, 'Curitiba');
-			$city = $native->api('GET', "tables/$target/rows")[0]['id'];
+			$proof->row($target, $label, 'Londrina');
+			$city = min(array_column($native->api('GET', "tables/$target/rows"), 'id'));
 			$listed = $client->tool('tables_list_relation_targets', ['limit' => 200]);
 			Assert::assertTrue($listed->ok(), $listed->describe());
 			$found = array_values(array_filter($listed->json()['targets'], static fn (array $t): bool => $t['type'] === 'table' && $t['id'] === $target));
@@ -56,15 +56,74 @@ final class TablesRelationHttpProof {
 			Assert::assertSame([(string)$city], array_map(strval(...), $values), json_encode($cells, JSON_THROW_ON_ERROR));
 			Assert::assertStringContainsString('Curitiba', json_encode($native->api('GET', "tables/$table/relations"), JSON_THROW_ON_ERROR), 'the screen reads the label from here');
 
+			$proof->sharedWithAReader($table, $target, $label);
+
 			$foreign = self::reader('POST', 'tables', ['title' => 'Private cities', 'emoji' => '', 'template' => 'custom']);
 			$foreignLabel = self::reader('POST', "tables/{$foreign['id']}/columns", ['title' => 'Private city', 'type' => 'text', 'subtype' => 'line', 'mandatory' => false])['id'];
 			$refusal = $proof->refused($table, 'table', $foreign['id'], $foreignLabel);
 			Assert::assertSame($refusal, $proof->refused($table, 'table', 999999999, 999999999), 'a private target and a missing one are told apart by nothing');
 			Assert::assertStringNotContainsString('Private', $refusal);
+			$proof->accessLostToTheTarget($table, $foreign['id'], $foreignLabel);
 		} finally {
 			if ($foreign !== null) self::reader('DELETE', 'tables/' . $foreign['id']);
 			$native->api('DELETE', "tables/$target");
 		}
+	}
+
+	/**
+	 * What somebody who opens the source, and has no access to the target, receives from Tables: every row of the related
+	 * table, linked or not. A view that depends on the reader is refused, and one with a fixed filter gives its own rows.
+	 *
+	 * @param int $table Source with one relation to the target. @param int $target Private target with two rows. @param int $label Its label column. @return void
+	 */
+	private function sharedWithAReader(int $table, int $target, int $label): void {
+		self::owner('POST', 'shares', ['nodeId' => $table, 'nodeType' => 'table', 'receiver' => WriteCellScene::READER, 'receiverType' => 'user', 'permissionRead' => true]);
+		Assert::assertNotSame(200, self::status(WriteCellScene::READER, 'GET', "tables/$target/rows")['status'], 'the target itself stays private');
+		$received = json_encode(self::reader('GET', "tables/$table/relations"), JSON_THROW_ON_ERROR);
+		Assert::assertStringContainsString('Curitiba', $received);
+		Assert::assertStringContainsString('Londrina', $received, 'a row that nothing links to is received too');
+
+		$view = $this->apply('tables_create_view', ['table_id' => $target, 'title' => 'Chosen cities'])['id'];
+		foreach (['@me' => false, 'Curitiba' => true] as $value => $usable) {
+			// Written as the Tables screen does: MCP itself takes no placeholder in a text rule.
+			self::owner('PUT', "views/$view", ['data' => ['columnSettings' => [['columnId' => $label, 'order' => 0]],
+				'filter' => [[['columnId' => $label, 'operator' => 'is-equal', 'value' => $value]]]]]);
+			$listed = $this->client->tool('tables_list_relation_targets', ['limit' => 200])->json()['targets'];
+			$found = array_values(array_filter($listed, static fn (array $t): bool => $t['type'] === 'view' && $t['id'] === $view));
+			Assert::assertSame([$usable], array_column($found, 'usable'), $value);
+			Assert::assertArrayNotHasKey('tableId', $found[0]);
+			if (!$usable) Assert::assertStringContainsString('depends on who opens it', $this->refused($table, 'view', $view, $label));
+		}
+		$args = ['title' => 'Chosen city'] + $this->request($table, 'view', $view, $label);
+		$plan = $this->client->tool('tables_create_column', $args)->structured();
+		Assert::assertTrue($plan['shared']);
+		$before = TablesSchemaScene::snapshot();
+		$approved = $args + ['confirm' => true, 'plan_state' => $plan['plan_state']];
+		Assert::assertStringContainsString('every row', $this->client->tool('tables_create_column', $approved)->json()['message']);
+		Assert::assertSame($before, TablesSchemaScene::snapshot(), 'the disclosure has its own confirmation');
+		$column = $this->client->tool('tables_create_column', $approved + ['confirm_shared' => true])->json();
+		Assert::assertSame('observed', $column['status'], json_encode($column, JSON_THROW_ON_ERROR));
+		$labels = json_encode(self::reader('GET', "tables/$table/relations")[$column['observed']['id']] ?? null, JSON_THROW_ON_ERROR);
+		Assert::assertStringContainsString('Curitiba', $labels);
+		Assert::assertStringNotContainsString('Londrina', $labels, 'only what the view shows');
+	}
+
+	/** @param int $table Source. @param int $foreign Table of another account. @param int $label Its label column. @return void A rename keeps a relation whose target is no longer readable, and shows none of its IDs. */
+	private function accessLostToTheTarget(int $table, int $foreign, int $label): void {
+		$share = self::reader('POST', 'shares', ['nodeId' => $foreign, 'nodeType' => 'table', 'receiver' => WriteCellScene::OWNER, 'receiverType' => 'user', 'permissionRead' => true])['id'];
+		$args = ['title' => 'Private relation', 'confirm_shared' => true] + $this->request($table, 'table', $foreign, $label);
+		$column = $this->apply('tables_create_column', $args)['id'];
+		self::reader('DELETE', "shares/$share");
+		$rename = ['table_id' => $table, 'column_id' => $column, 'patch' => ['title' => 'Renamed relation']];
+		$plan = $this->client->tool('tables_update_column', $rename);
+		Assert::assertTrue($plan->ok(), $plan->describe());
+		$observed = $this->apply('tables_update_column', $rename);
+		foreach ([$plan->structured()['before'], $plan->structured()['after'], $observed] as $shown) {
+			Assert::assertSame('relation', $shown['type']);
+			Assert::assertSame([], array_intersect_key($shown, ['relationType' => 1, 'targetId' => 1, 'labelColumn' => 1]));
+		}
+		$stored = array_values(array_filter($this->native->api('GET', "tables/$table/columns"), static fn (array $c): bool => $c['id'] === $column))[0];
+		Assert::assertSame(['Renamed relation', $foreign], [$stored['title'], $stored['customSettings']['targetId']], 'the relation itself stays');
 	}
 
 	/** @param int $table Source. @param string $type table or view. @param int $target Target. @param int $label Label column. @return array<string,mixed> Request of a new relation. */
@@ -104,12 +163,26 @@ final class TablesRelationHttpProof {
 		return $reply->json();
 	}
 
-	/** @param string $method HTTP method. @param string $path Native path after api/1. @param array<string,mixed> $body Native fields. @return array<string,mixed> Native answer to another account. */
+	/** @param string $method HTTP method. @param string $path Native path after api/1. @param array<string,mixed> $body Native fields. @return array<string|int,mixed> Native answer to another account. */
 	private static function reader(string $method, string $path, array $body = []): array {
-		$reply = Http::request($method, Http::BASE . '/index.php/apps/tables/api/1/' . $path,
-			['Authorization: ' . LoginFactory::basic(WriteCellScene::READER)->authorization(), 'Accept: application/json', 'Content-Type: application/json', 'OCS-APIRequest: true'],
-			json_encode((object)$body, JSON_THROW_ON_ERROR));
+		return self::answered(self::status(WriteCellScene::READER, $method, $path, $body));
+	}
+
+	/** @param string $method HTTP method. @param string $path Native path after api/1. @param array<string,mixed> $body Native fields. @return array<string|int,mixed> Native answer to the owner of the source. */
+	private static function owner(string $method, string $path, array $body = []): array {
+		return self::answered(self::status(WriteCellScene::OWNER, $method, $path, $body));
+	}
+
+	/** @param array{status:int, body:string} $reply Native reply. @return array<string|int,mixed> Its decoded body, once it succeeded. */
+	private static function answered(array $reply): array {
 		if ($reply['status'] !== 200) throw new RuntimeException('Tables native call failed: status=' . $reply['status']);
 		return json_decode($reply['body'], true, 512, JSON_THROW_ON_ERROR);
+	}
+
+	/** @param string $uid Account. @param string $method HTTP method. @param string $path Native path after api/1. @param array<string,mixed> $body Native fields. @return array{status:int, body:string} Native reply. */
+	private static function status(string $uid, string $method, string $path, array $body = []): array {
+		return Http::request($method, Http::BASE . '/index.php/apps/tables/api/1/' . $path,
+			['Authorization: ' . LoginFactory::basic($uid)->authorization(), 'Accept: application/json', 'Content-Type: application/json', 'OCS-APIRequest: true'],
+			json_encode((object)$body, JSON_THROW_ON_ERROR));
 	}
 }

@@ -101,8 +101,12 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 			$policy->setGrant($uid, 'tables', 'schema', false);
 			$before = TablesSchemaScene::snapshot();
 			self::assertFalse($client->tool('tables_create_table', $args)->ok());
+			self::assertFalse($client->tool('tables_list_relation_targets', [])->ok(), 'reading alone does not list the targets');
 			self::assertSame($before, TablesSchemaScene::snapshot());
 			$policy->setGrant($uid, 'tables', 'schema', true);
+			$policy->setGrant($uid, 'tables', 'read', false);
+			self::assertFalse($client->tool('tables_list_relation_targets', [])->ok(), 'nor does the schema grant alone');
+			$policy->setGrant($uid, 'tables', 'read', true);
 			$table = $this->apply($client, 'tables_create_table', $args)['observed'];
 			$id = $table['id'];
 			self::assertSame('HTTP schema proof', $native->api('GET', "tables/$id")['title']);

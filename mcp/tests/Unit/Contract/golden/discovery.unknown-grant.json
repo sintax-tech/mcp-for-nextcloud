@@ -7177,6 +7177,112 @@
                         }
                     },
                     {
+                        "name": "deck_compare_labels",
+                        "title": "Compare Deck board labels",
+                        "description": "Compare labels of a Deck reference board with up to 10 boards. Reports exact matches, differing colors, missing labels, similar names and extra labels.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "reference_board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board used as the reference.",
+                                    "minimum": 1
+                                },
+                                "board_ids": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "integer",
+                                        "description": "Destination Deck board ID.",
+                                        "minimum": 1
+                                    },
+                                    "description": "Distinct board IDs other than the reference, in the requested order.",
+                                    "minItems": 1,
+                                    "maxItems": 10
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "reference_board_id",
+                                "board_ids"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Compare Deck board labels",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "visibility": [
+                                    "model"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "name": "deck_align_labels",
+                        "title": "Align Deck board labels",
+                        "description": "Align up to 30 labels on Deck boards you manage. Create missing exact names and fix colors for exact matches. Review the plan, then repeat with confirm:true and plan_state, and confirm_shared:true for a board you do not own.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "reference_board_id": {
+                                    "type": "integer",
+                                    "description": "Deck board used as the reference.",
+                                    "minimum": 1
+                                },
+                                "board_ids": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "integer",
+                                        "description": "Destination Deck board ID.",
+                                        "minimum": 1
+                                    },
+                                    "description": "Distinct board IDs other than the reference, in the requested order.",
+                                    "minItems": 1,
+                                    "maxItems": 10
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Set to true only after the user has confirmed the change on somebody else's board."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "reference_board_id",
+                                "board_ids"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Align Deck board labels",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

@@ -1,0 +1,1206 @@
+{
+    "tool": "deck_align_labels",
+    "grant": "deck.labels",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    2,
+                    3,
+                    4
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#aa0000.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_align_labels",
+                            "title": "Align Deck board labels",
+                            "count": 3,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "title": "Due",
+                                    "color": "aa0000",
+                                    "before_color": "cccccc",
+                                    "label_id": 20,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 1,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 2,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 3,
+                                        "title": "Board 3",
+                                        "owner": "alice",
+                                        "owner_name": "alice",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                }
+                            ],
+                            "reference": {
+                                "id": 1,
+                                "title": "Board 1",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "inexact": false
+                            },
+                            "not_changed": [
+                                4
+                            ],
+                            "review": [
+                                {
+                                    "board_id": 2,
+                                    "label": {
+                                        "status": "similar",
+                                        "reference": {
+                                            "id": 12,
+                                            "boardId": 1,
+                                            "title": "Réview",
+                                            "color": "111111"
+                                        },
+                                        "matches": [
+                                            {
+                                                "id": 21,
+                                                "boardId": 2,
+                                                "title": " re view ",
+                                                "color": "333333"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "cccccc"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    2,
+                    3,
+                    4
+                ],
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "cccccc"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    2,
+                    3,
+                    4
+                ],
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#aa0000.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_align_labels",
+                            "title": "Align Deck board labels",
+                            "count": 3,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "title": "Due",
+                                    "color": "aa0000",
+                                    "before_color": "cccccc",
+                                    "label_id": 20,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 1,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 2,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 3,
+                                        "title": "Board 3",
+                                        "owner": "alice",
+                                        "owner_name": "alice",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                }
+                            ],
+                            "reference": {
+                                "id": 1,
+                                "title": "Board 1",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "inexact": false
+                            },
+                            "not_changed": [
+                                4
+                            ],
+                            "review": [
+                                {
+                                    "board_id": 2,
+                                    "label": {
+                                        "status": "similar",
+                                        "reference": {
+                                            "id": 12,
+                                            "boardId": 1,
+                                            "title": "Réview",
+                                            "color": "111111"
+                                        },
+                                        "matches": [
+                                            {
+                                                "id": 21,
+                                                "boardId": 2,
+                                                "title": " re view ",
+                                                "color": "333333"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "cccccc"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    2,
+                    3,
+                    4
+                ],
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#121212.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), change Due (#30) from \\#aa0000 to \\#121212.\n- 4: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_align_labels",
+                            "title": "Align Deck board labels",
+                            "count": 4,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "title": "Due",
+                                    "color": "121212",
+                                    "before_color": "cccccc",
+                                    "label_id": 20,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 1,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 2,
+                                    "title": "Due",
+                                    "color": "121212",
+                                    "before_color": "aa0000",
+                                    "label_id": 30,
+                                    "board": {
+                                        "id": 3,
+                                        "title": "Board 3",
+                                        "owner": "alice",
+                                        "owner_name": "alice",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 3,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 3,
+                                        "title": "Board 3",
+                                        "owner": "alice",
+                                        "owner_name": "alice",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                }
+                            ],
+                            "reference": {
+                                "id": 1,
+                                "title": "Board 1",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "inexact": false
+                            },
+                            "not_changed": [
+                                4
+                            ],
+                            "review": [
+                                {
+                                    "board_id": 2,
+                                    "label": {
+                                        "status": "similar",
+                                        "reference": {
+                                            "id": 12,
+                                            "boardId": 1,
+                                            "title": "Réview",
+                                            "color": "111111"
+                                        },
+                                        "matches": [
+                                            {
+                                                "id": 21,
+                                                "boardId": 2,
+                                                "title": " re view ",
+                                                "color": "333333"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "cccccc"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    2,
+                    3,
+                    4
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Align Deck board labels**\n\nAlign Deck labels to Board 1 (#1).\n- 1: On Board 2 (#2), change Due (#20) from \\#cccccc to \\#121212.\n- 2: On Board 2 (#2), create Open with color \\#aabbcc.\n- 3: On Board 3 (#3), change Due (#30) from \\#aa0000 to \\#121212.\n- 4: On Board 3 (#3), create Open with color \\#aabbcc.\nBoard #4 will not be changed because it is unavailable for management.\nSimilar label names left for review: 1.\nExisting card labels stay assigned. Extra and similar names are kept.\nThis is not all or nothing: if an item fails, the ones already done stay.\nRepeat with confirm_shared: true after explicit approval.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_align_labels",
+                            "title": "Align Deck board labels",
+                            "count": 4,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "title": "Due",
+                                    "color": "121212",
+                                    "before_color": "cccccc",
+                                    "label_id": 20,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 1,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 2,
+                                        "title": "Board 2",
+                                        "owner": "bob",
+                                        "owner_name": "bob",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 2,
+                                    "title": "Due",
+                                    "color": "121212",
+                                    "before_color": "aa0000",
+                                    "label_id": 30,
+                                    "board": {
+                                        "id": 3,
+                                        "title": "Board 3",
+                                        "owner": "alice",
+                                        "owner_name": "alice",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                },
+                                {
+                                    "index": 3,
+                                    "title": "Open",
+                                    "color": "aabbcc",
+                                    "before_color": null,
+                                    "label_id": null,
+                                    "board": {
+                                        "id": 3,
+                                        "title": "Board 3",
+                                        "owner": "alice",
+                                        "owner_name": "alice",
+                                        "inexact": false
+                                    },
+                                    "inexact": false
+                                }
+                            ],
+                            "reference": {
+                                "id": 1,
+                                "title": "Board 1",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "inexact": false
+                            },
+                            "not_changed": [
+                                4
+                            ],
+                            "review": [
+                                {
+                                    "board_id": 2,
+                                    "label": {
+                                        "status": "similar",
+                                        "reference": {
+                                            "id": 12,
+                                            "boardId": 1,
+                                            "title": "Réview",
+                                            "color": "111111"
+                                        },
+                                        "matches": [
+                                            {
+                                                "id": 21,
+                                                "boardId": 2,
+                                                "title": " re view ",
+                                                "color": "333333"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "requiresSharedConfirmation": true,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "cccccc"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "aa0000"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    2,
+                    3,
+                    4
+                ],
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"batch\": {\n        \"total\": 4,\n        \"applied\": 4,\n        \"failed\": 0,\n        \"uncertain\": 0,\n        \"not_attempted\": 0\n    },\n    \"message\": \"4 of 4 done and verified.\",\n    \"not_changed\": [\n        4\n    ],\n    \"untrusted_content\": true,\n    \"applied\": [\n        {\n            \"index\": 0,\n            \"label\": \"Board 2 (#2) — Due\",\n            \"label_id\": 20,\n            \"board_id\": 2\n        },\n        {\n            \"index\": 1,\n            \"label\": \"Board 2 (#2) — Open\",\n            \"label_id\": 91,\n            \"board_id\": 2\n        },\n        {\n            \"index\": 2,\n            \"label\": \"Board 3 (#3) — Due\",\n            \"label_id\": 30,\n            \"board_id\": 3\n        },\n        {\n            \"index\": 3,\n            \"label\": \"Board 3 (#3) — Open\",\n            \"label_id\": 93,\n            \"board_id\": 3\n        }\n    ],\n    \"failed\": [],\n    \"uncertain\": [],\n    \"not_attempted\": []\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "batch": {
+                                "total": 4,
+                                "applied": 4,
+                                "failed": 0,
+                                "uncertain": 0,
+                                "not_attempted": 0
+                            },
+                            "message": "4 of 4 done and verified.",
+                            "not_changed": [
+                                4
+                            ],
+                            "untrusted_content": true,
+                            "applied": [
+                                {
+                                    "index": 0,
+                                    "label": "Board 2 (#2) — Due",
+                                    "label_id": 20,
+                                    "board_id": 2
+                                },
+                                {
+                                    "index": 1,
+                                    "label": "Board 2 (#2) — Open",
+                                    "label_id": 91,
+                                    "board_id": 2
+                                },
+                                {
+                                    "index": 2,
+                                    "label": "Board 3 (#3) — Due",
+                                    "label_id": 30,
+                                    "board_id": 3
+                                },
+                                {
+                                    "index": 3,
+                                    "label": "Board 3 (#3) — Open",
+                                    "label_id": 93,
+                                    "board_id": 3
+                                }
+                            ],
+                            "failed": [],
+                            "uncertain": [],
+                            "not_attempted": []
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "121212"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ],
+                        "91": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "121212"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ],
+                        "93": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": [
+                    20,
+                    91,
+                    30,
+                    93
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    5
+                ],
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "121212"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ],
+                        "91": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "121212"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ],
+                        "93": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": [
+                    20,
+                    91,
+                    30,
+                    93
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    5
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "121212"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ],
+                        "91": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "121212"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ],
+                        "93": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": [
+                    20,
+                    91,
+                    30,
+                    93
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    5
+                ],
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "121212"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ],
+                        "91": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "121212"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ],
+                        "93": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": [
+                    20,
+                    91,
+                    30,
+                    93
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "reference_board_id": 1,
+                "board_ids": [
+                    5
+                ],
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "catalogs": {
+                    "1": {
+                        "10": [
+                            "Due",
+                            "121212"
+                        ],
+                        "11": [
+                            "Open",
+                            "aabbcc"
+                        ],
+                        "12": [
+                            "Réview",
+                            "111111"
+                        ]
+                    },
+                    "2": {
+                        "20": [
+                            "Due",
+                            "121212"
+                        ],
+                        "21": [
+                            " re view ",
+                            "333333"
+                        ],
+                        "22": [
+                            "Extra",
+                            "222222"
+                        ],
+                        "91": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "3": {
+                        "30": [
+                            "Due",
+                            "121212"
+                        ],
+                        "31": [
+                            "Réview",
+                            "111111"
+                        ],
+                        "93": [
+                            "Open",
+                            "aabbcc"
+                        ]
+                    },
+                    "4": []
+                },
+                "writes": [
+                    20,
+                    91,
+                    30,
+                    93
+                ]
+            }
+        }
+    ]
+}

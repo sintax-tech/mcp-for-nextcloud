@@ -9803,6 +9803,7 @@
 				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
 				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
 				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				deck_label_alignment_api: t('mcp', 'The installed Deck app does not provide the required cross-board label API.'),
 				deck_board_clone_api: t('mcp', 'The installed Deck app does not provide the required board duplication API.'),
 				deck_board_edit_api: t('mcp', 'The installed Deck app does not provide the required board editing API.'),
 				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),

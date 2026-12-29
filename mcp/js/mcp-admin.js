@@ -734,7 +734,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.deck = [['read'], ['create', 'edit', 'move'], ['delete', 'labels', 'comments.read', 'comments.write', 'share']]
+	catalog.tiers.deck = [['read'], ['create', 'edit', 'move'], ['delete', 'labels', 'comments.read', 'comments.write', 'share', 'boards']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/calendar.js */

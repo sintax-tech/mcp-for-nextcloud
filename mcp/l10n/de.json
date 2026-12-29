@@ -1,4 +1,6 @@
 { "translations": {
+    "Board active" : "aktiv",
+    "Board archived" : "archiviert",
     "boards" : "Boards",
     "Edit Deck board" : "Deck-Board bearbeiten",
     "Set Deck board archive state" : "Deck-Board archivieren oder reaktivieren",
@@ -14,7 +16,6 @@
     "Deck confirmed the board state." : "Deck hat den Zustand des Boards bestätigt.",
     "The Deck reorder stopped before completion. The receipt shows the current list order." : "Die Neuanordnung in Deck wurde vor dem Abschluss unterbrochen. Der Beleg zeigt die aktuelle Reihenfolge der Listen.",
     "This changes the board for all members." : "Dadurch wird das Board für alle Mitglieder geändert.",
-    "archived" : "archiviert",
     "Full access in Deck now includes editing boards and lists. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "Der Vollzugriff in Deck umfasst jetzt die Bearbeitung von Boards und Listen. Das Upgrade hat diese Berechtigung in den unten aufgeführten Richtlinien deaktiviert gelassen. Du kannst sie in den Berechtigungseinstellungen erteilen.",
     "Replace text in PowerPoint presentation" : "Text in PowerPoint-Präsentation ersetzen",
     "List archived Deck cards" : "Archivierte Deck-Karten auflisten",

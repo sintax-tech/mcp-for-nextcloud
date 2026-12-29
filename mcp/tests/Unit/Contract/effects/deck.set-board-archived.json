@@ -17,7 +17,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Set Deck board archive state**\n\nDeck board *Work�board* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Set Deck board archive state**\n\nDeck board *Work�board* (#7).\n\nBoard owner: alice (alice).\n\nBefore: Board active\n\nAfter: Board archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -128,7 +128,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Set Deck board archive state**\n\nDeck board *Work�board* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Set Deck board archive state**\n\nDeck board *Work�board* (#7).\n\nBoard owner: alice (alice).\n\nBefore: Board active\n\nAfter: Board archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -196,7 +196,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Set Deck board archive state**\n\nDeck board *Changed* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Set Deck board archive state**\n\nDeck board *Changed* (#7).\n\nBoard owner: alice (alice).\n\nBefore: Board active\n\nAfter: Board archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -262,7 +262,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Set Deck board archive state**\n\nDeck board *Changed* (#7).\n\nBoard owner: alice (alice).\n\nBefore: active\n\nAfter: archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Set Deck board archive state**\n\nDeck board *Changed* (#7).\n\nBoard owner: alice (alice).\n\nBefore: Board active\n\nAfter: Board archived\n\nThis changes the board for all members.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -330,7 +330,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"board\": {\n        \"id\": 7,\n        \"title\": \"Changed\",\n        \"color\": \"111111\",\n        \"archived\": true,\n        \"owner\": \"alice\",\n        \"owner_name\": \"alice\"\n    },\n    \"lists\": [],\n    \"untrusted_content\": true,\n    \"message\": \"Deck confirmed the board state.\"\n}"
+                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"board\": {\n        \"id\": 7,\n        \"title\": \"Changed\",\n        \"color\": \"111111\",\n        \"archived\": true,\n        \"owner\": \"alice\",\n        \"owner_name\": \"alice\"\n    },\n    \"untrusted_content\": true,\n    \"message\": \"Deck confirmed the board state.\"\n}"
                             }
                         ],
                         "structuredContent": {
@@ -344,7 +344,6 @@
                                 "owner": "alice",
                                 "owner_name": "alice"
                             },
-                            "lists": [],
                             "untrusted_content": true,
                             "message": "Deck confirmed the board state."
                         }

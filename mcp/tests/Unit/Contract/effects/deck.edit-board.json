@@ -344,7 +344,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"board\": {\n        \"id\": 7,\n        \"title\": \"Project\",\n        \"color\": \"aabbcc\",\n        \"archived\": false,\n        \"owner\": \"alice\",\n        \"owner_name\": \"alice\"\n    },\n    \"lists\": [],\n    \"untrusted_content\": true,\n    \"message\": \"Deck confirmed the board state.\"\n}"
+                                "text": "{\n    \"confirmed\": true,\n    \"partial\": false,\n    \"board\": {\n        \"id\": 7,\n        \"title\": \"Project\",\n        \"color\": \"aabbcc\",\n        \"archived\": false,\n        \"owner\": \"alice\",\n        \"owner_name\": \"alice\"\n    },\n    \"untrusted_content\": true,\n    \"message\": \"Deck confirmed the board state.\"\n}"
                             }
                         ],
                         "structuredContent": {
@@ -358,7 +358,6 @@
                                 "owner": "alice",
                                 "owner_name": "alice"
                             },
-                            "lists": [],
                             "untrusted_content": true,
                             "message": "Deck confirmed the board state."
                         }

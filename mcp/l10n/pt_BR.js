@@ -1,6 +1,8 @@
 OC.L10N.register(
     "mcp",
     {
+    "Board active" : "ativo",
+    "Board archived" : "arquivado",
     "boards" : "quadros",
     "Edit Deck board" : "Editar quadro do Deck",
     "Set Deck board archive state" : "Arquivar ou reativar quadro do Deck",
@@ -16,7 +18,6 @@ OC.L10N.register(
     "Deck confirmed the board state." : "O Deck confirmou o estado do quadro.",
     "The Deck reorder stopped before completion. The receipt shows the current list order." : "A reordenação do Deck parou antes de concluir. O recibo mostra a ordem atual das listas.",
     "This changes the board for all members." : "Isso altera o quadro para todos os membros.",
-    "archived" : "arquivado",
     "Full access in Deck now includes editing boards and lists. The upgrade kept this permission off in the policies listed below. You can grant it in the permission settings." : "O nível Total do Deck agora inclui a edição de quadros e listas. A atualização manteve essa permissão desativada nas políticas abaixo. Você pode concedê-la nas configurações de permissões.",
     "List archived Deck cards" : "Listar cartões arquivados do Deck",
     "List deleted Deck items" : "Listar itens excluídos do Deck",

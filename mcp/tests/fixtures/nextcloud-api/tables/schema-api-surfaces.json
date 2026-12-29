@@ -1,6 +1,7 @@
 {
     "classes": [
         "OCA\\Tables\\Db\\ContextMapper",
+        "OCA\\Tables\\Db\\ContextNodeRelationMapper",
         "OCA\\Tables\\Db\\Share",
         "OCA\\Tables\\Db\\ShareMapper",
         "OCA\\Tables\\Dto\\Column",
@@ -107,6 +108,80 @@
                         "table",
                         "tableName",
                         "userHelper"
+                    ],
+                    "external": []
+                },
+                "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "db"
+                        ],
+                        "delete": [
+                            "entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "contextId"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "nodeRelIds"
+                        ],
+                        "findById": [
+                            "nodeRelId"
+                        ],
+                        "getRelIdsForNode": [
+                            "nodeId",
+                            "nodeType"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "entity"
+                        ],
+                        "insertOrUpdate": [
+                            "entity"
+                        ],
+                        "update": [
+                            "entity"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\IDBConnection"
+                        ],
+                        "delete": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "int"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "array"
+                        ],
+                        "findById": [
+                            "int"
+                        ],
+                        "getRelIdsForNode": [
+                            "int",
+                            "int"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "insertOrUpdate": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "update": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [
+                        "db",
+                        "entityClass",
+                        "table",
+                        "tableName"
                     ],
                     "external": []
                 },
@@ -1160,6 +1235,80 @@
                         "table",
                         "tableName",
                         "userHelper"
+                    ],
+                    "external": []
+                },
+                "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "db"
+                        ],
+                        "delete": [
+                            "entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "contextId"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "nodeRelIds"
+                        ],
+                        "findById": [
+                            "nodeRelId"
+                        ],
+                        "getRelIdsForNode": [
+                            "nodeId",
+                            "nodeType"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "entity"
+                        ],
+                        "insertOrUpdate": [
+                            "entity"
+                        ],
+                        "update": [
+                            "entity"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\IDBConnection"
+                        ],
+                        "delete": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "int"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "array"
+                        ],
+                        "findById": [
+                            "int"
+                        ],
+                        "getRelIdsForNode": [
+                            "int",
+                            "int"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "insertOrUpdate": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "update": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [
+                        "db",
+                        "entityClass",
+                        "table",
+                        "tableName"
                     ],
                     "external": []
                 },
@@ -2255,6 +2404,80 @@
                     ],
                     "external": []
                 },
+                "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "db"
+                        ],
+                        "delete": [
+                            "entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "contextId"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "nodeRelIds"
+                        ],
+                        "findById": [
+                            "nodeRelId"
+                        ],
+                        "getRelIdsForNode": [
+                            "nodeId",
+                            "nodeType"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "entity"
+                        ],
+                        "insertOrUpdate": [
+                            "entity"
+                        ],
+                        "update": [
+                            "entity"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\IDBConnection"
+                        ],
+                        "delete": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "int"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "array"
+                        ],
+                        "findById": [
+                            "int"
+                        ],
+                        "getRelIdsForNode": [
+                            "int",
+                            "int"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "insertOrUpdate": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "update": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [
+                        "db",
+                        "entityClass",
+                        "table",
+                        "tableName"
+                    ],
+                    "external": []
+                },
                 "OCA\\Tables\\Db\\Share": {
                     "kind": "class",
                     "methods": {
@@ -3344,6 +3567,80 @@
                         "table",
                         "tableName",
                         "userHelper"
+                    ],
+                    "external": []
+                },
+                "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "db"
+                        ],
+                        "delete": [
+                            "entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "contextId"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "nodeRelIds"
+                        ],
+                        "findById": [
+                            "nodeRelId"
+                        ],
+                        "getRelIdsForNode": [
+                            "nodeId",
+                            "nodeType"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "entity"
+                        ],
+                        "insertOrUpdate": [
+                            "entity"
+                        ],
+                        "update": [
+                            "entity"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\IDBConnection"
+                        ],
+                        "delete": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "deleteAllByContextId": [
+                            "int"
+                        ],
+                        "deleteByNodeRelIds": [
+                            "array"
+                        ],
+                        "findById": [
+                            "int"
+                        ],
+                        "getRelIdsForNode": [
+                            "int",
+                            "int"
+                        ],
+                        "getTableName": [],
+                        "insert": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "insertOrUpdate": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ],
+                        "update": [
+                            "OCP\\AppFramework\\Db\\Entity"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [
+                        "db",
+                        "entityClass",
+                        "table",
+                        "tableName"
                     ],
                     "external": []
                 },

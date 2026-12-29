@@ -525,6 +525,80 @@
             ],
             "external": []
         },
+        "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+            "kind": "class",
+            "methods": {
+                "__construct": [
+                    "db"
+                ],
+                "delete": [
+                    "entity"
+                ],
+                "deleteAllByContextId": [
+                    "contextId"
+                ],
+                "deleteByNodeRelIds": [
+                    "nodeRelIds"
+                ],
+                "findById": [
+                    "nodeRelId"
+                ],
+                "getRelIdsForNode": [
+                    "nodeId",
+                    "nodeType"
+                ],
+                "getTableName": [],
+                "insert": [
+                    "entity"
+                ],
+                "insertOrUpdate": [
+                    "entity"
+                ],
+                "update": [
+                    "entity"
+                ]
+            },
+            "types": {
+                "__construct": [
+                    "OCP\\IDBConnection"
+                ],
+                "delete": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "deleteAllByContextId": [
+                    "int"
+                ],
+                "deleteByNodeRelIds": [
+                    "array"
+                ],
+                "findById": [
+                    "int"
+                ],
+                "getRelIdsForNode": [
+                    "int",
+                    "int"
+                ],
+                "getTableName": [],
+                "insert": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "insertOrUpdate": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "update": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ]
+            },
+            "constants": [],
+            "properties": [],
+            "fields": [
+                "db",
+                "entityClass",
+                "table",
+                "tableName"
+            ],
+            "external": []
+        },
         "OCA\\Tables\\Db\\Row2": {
             "kind": "class",
             "methods": {
@@ -5093,6 +5167,7 @@
         "Db/ColumnMapper.php": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a",
         "Db/Context.php": "7b75540c2bb97a38fb7ea102056f933473c5ade3a8bc412ef44722520fcab927",
         "Db/ContextMapper.php": "8384a5af55ef045fc50588534afc6c949f6606c598d3a173e39215fa9c5139e5",
+        "Db/ContextNodeRelationMapper.php": "4f7fc86d4bbbefd7ddcb0e6801ce1dc956b7c99d6b7178c14a4119303b51f89a",
         "Db/Row2.php": "67e7a8d0d092affa2953901a251cbad9a9bf408e7e29266aca68920d820a1096",
         "Db/Row2Mapper.php": "c668a86f92b253abb29c4c0f7a830e2dd8d5dde627449beae2cab3878fc51113",
         "Db/RowSleeve.php": "e7c12759857b1a80e5fe67cf50b45621de31881bd835d65188b7b7067fbfcc21",

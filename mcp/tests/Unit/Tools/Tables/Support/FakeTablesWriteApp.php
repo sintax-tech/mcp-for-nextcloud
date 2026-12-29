@@ -323,7 +323,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	private function permissions(): TablesDouble {
 		return new TablesDouble('PermissionsService', [
 			'canCreateRows' => fn (object $element, string $type = 'view', ?string $userId = null): bool => $this->allows((string)$userId, $type, (int)$element->getId(), 'create'),
-			'canReadRowsByElementId' => fn (int $id, string $type, ?string $userId = null): bool => $this->allows((string)$userId, $type, $id, 'read'),
+			'canReadRowsByElementId' => fn (int $id, string $type, ?string $userId = null): bool => $type === 'table' && $id === $this->unknownRowsOf ? throw new \RuntimeException('permission unreadable') : $this->allows((string)$userId, $type, $id, 'read'),
 			'canUpdateRowsByViewId' => fn (int $id, ?string $userId = null): bool => $this->allows((string)$userId, 'view', $id, 'update'),
 			'canUpdateRowsByTableId' => fn (int $id, ?string $userId = null): bool => $this->allows((string)$userId, 'table', $id, 'update'),
 		] + $this->deletionPermissions(), $this->journal);

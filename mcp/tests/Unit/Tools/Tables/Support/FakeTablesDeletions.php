@@ -29,6 +29,9 @@ trait FakeTablesDeletions {
 	/** @var string|null 'shares' or 'applications' when Tables cannot say who has something */
 	public ?string $unknownAudience = null;
 
+	/** @var int|null table whose row permission cannot be read */
+	public ?int $unknownRowsOf = null;
+
 	/** @var bool a read of the row with every column of its table fails */
 	public bool $wholeRowFails = false;
 
@@ -94,10 +97,9 @@ trait FakeTablesDeletions {
 				fn (array $share): TablesDouble => new TablesDouble('Share', ['jsonSerialize' => static fn (): array => $share], $this->journal), $this->shares[$type . ':' . $id] ?? [])],
 			'OCA\\Tables\\Service\\ContextService' => ['findAll' => fn (?string $uid): array => array_values(array_map($this->application(...),
 				array_keys(array_filter($this->applications, static fn (array $a): bool => in_array($uid, $a['users'], true)))))],
-			'OCA\\Tables\\Db\\ContextMapper' => ['findAll' => fn (?string $uid = null): array => match (true) {
-				$this->unknownAudience === 'applications' => throw new \RuntimeException('applications unreadable'),
-				$uid === null => array_map($this->application(...), array_keys($this->applications)),
-			}],
+			'OCA\\Tables\\Db\\ContextNodeRelationMapper' => ['getRelIdsForNode' => fn (int $id, int $type): array => $this->unknownAudience === 'applications'
+				? throw new \RuntimeException('applications unreadable')
+				: array_keys(array_filter($this->applications, static fn (array $a): bool => in_array($id, $a[$type === 1 ? 'views' : 'tables'], true)))],
 			default => null,
 		};
 		return $methods === null ? null : new TablesDouble(substr($class, strrpos($class, '\\') + 1), $methods, $this->journal);

@@ -45,7 +45,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
 		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
 		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing'],
-		Native\SchemaServices::class => ['get', 'version'],
+		Native\SchemaServices::class => ['get', 'nodeType', 'version'],
 		Native\RowRemover::class => ['remove'],
 		Native\ViewRemover::class => ['remove'],
 		Native\RowCounter::class => ['count'],
@@ -140,7 +140,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/NativeViewCandidates.php', 'Integration/NodeAudience.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
 			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',

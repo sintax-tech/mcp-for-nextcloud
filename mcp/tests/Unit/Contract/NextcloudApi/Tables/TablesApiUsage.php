@@ -184,7 +184,7 @@ final class TablesApiUsage {
 
 	/** Constants the module reads by name. */
 	public const CONSTANTS = [
-		'OCA\\Tables\\AppInfo\\Application' => ['NODE_TYPE_VIEW'],
+		'OCA\\Tables\\AppInfo\\Application' => ['NODE_TYPE_TABLE', 'NODE_TYPE_VIEW'],
 	];
 
 	/**

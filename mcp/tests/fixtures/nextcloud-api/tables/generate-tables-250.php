@@ -41,7 +41,7 @@ final class Tables250Generator {
 			$root = $tree . '/2.5.0/apps/tables';
 			$info = simplexml_load_file($root . '/appinfo/info.xml');
 			if ($info === false || (string)$info->version !== '2.5.0') throw new RuntimeException('Unexpected Tables app manifest.');
-			$files = array_unique([...array_keys($manifest['sources']['2.4.0']['files']), ...array_keys($previous['identicalRowSources']), 'Constants/UsergroupType.php', 'Service/ContextService.php', 'Db/Context.php', 'Db/RowSleeveMapper.php', 'Db/RowSleeve.php', 'Db/Row2.php']);
+			$files = array_unique([...array_keys($manifest['sources']['2.4.0']['files']), ...array_keys($previous['identicalRowSources']), 'Constants/UsergroupType.php', 'Service/ContextService.php', 'Db/Context.php', 'Db/ContextNodeRelationMapper.php', 'Db/RowSleeveMapper.php', 'Db/RowSleeve.php', 'Db/Row2.php']);
 			sort($files);
 			$hashes = ['appinfo/info.xml' => hash_file('sha256', $root . '/appinfo/info.xml')];
 			foreach ($files as $file) $hashes['lib/' . $file] = hash_file('sha256', $root . '/lib/' . $file);

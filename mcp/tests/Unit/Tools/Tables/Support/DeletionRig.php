@@ -55,16 +55,17 @@ final class DeletionRig {
 				'permissions' => 'Service\\PermissionsService',
 				'tableMapper' => 'Db\\TableMapper',
 				'viewMapper' => 'Db\\ViewMapper',
-				'contextMapper' => 'Db\\ContextMapper',
+				'contextNodeMapper' => 'Db\\ContextNodeRelationMapper',
 			}, $uid);
 		});
+		$schema->method('nodeType')->willReturnCallback(static fn (string $type): int => $type === 'view' ? 1 : 0);
 		$parents = new NativeTableParents($metadata);
 		$references = new TableReferences(TableScopeScene::scope($test, $scope, $user), $parents);
 		$columns = new ColumnLookup($app);
 		$reader = new RowReader($app, $columns, $session, $states);
 		$uses = new RelationUses(new TablesDiscovery($app), new NativeViewCandidates($app, $metadata), $columns, $reader, $references, $parents);
 		$targets = new ScopedSchemaTargetReader(new SchemaTargetReader($schema), $references, new TableQueryScope($references, $metadata));
-		$audience = new NodeAudience($schema, $app);
+		$audience = new NodeAudience($schema);
 		$rows = new RowDeletionPlan($part($flow, 'preflight'), $part($flow, 'plans'), new RowBatchReader($app), $uses, $audience, new RowFingerprint($app, $session), $states);
 		$views = new ViewDeletionPlan(new ViewDefinition($targets, new SavedViewFilter($columns)), $schema, $audience, new ViewDependents($targets, $app), $uses, TablesScene::links($test), $states);
 		$this->row = new DeleteRowHandler($rows, new RowRemover($app, $session, $references, $parents));

@@ -15,8 +15,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * the account counts without being described.
  */
 final class NodeAudience {
-	/** @param SchemaServices $services tables, views, shares and applications @param TablesServices $tables node type of a view in an application */
-	public function __construct(private SchemaServices $services, private TablesServices $tables) {
+	/** @param SchemaServices $services tables, views, shares and applications */
+	public function __construct(private SchemaServices $services) {
 	}
 
 	/**
@@ -58,13 +58,12 @@ final class NodeAudience {
 		return false;
 	}
 
-	/** @param int $tableId table @param list<int> $views views of it @param string $userId authenticated user UID @return bool whether any application, seen by the user or not, shows one of them */
+	/** @param int $tableId table @param list<int> $views views of it @param string $userId authenticated user UID @return bool whether any application, seen by the user or not, has one of them; only the places of these nodes are read */
 	private function inApplication(int $tableId, array $views, string $userId): bool {
-		$viewType = SchemaNativeCalls::run(fn (): int => $this->tables->viewNodeType($userId));
-		foreach (SchemaNativeCalls::run(fn (): array => (array)$this->services->get('contextMapper', $userId)->findAll(null)) as $context) {
-			foreach ((array)$context->getNodes() as $node) {
-				$id = (int)($node['node_id'] ?? 0);
-				if ((int)($node['node_type'] ?? -1) === $viewType ? in_array($id, $views, true) : $id === $tableId) {
+		foreach (['table' => [$tableId], 'view' => $views] as $type => $ids) {
+			$nodeType = SchemaNativeCalls::run(fn (): int => $this->services->nodeType($type, $userId));
+			foreach ($ids as $id) {
+				if (SchemaNativeCalls::run(fn (): array => $this->services->get('contextNodeMapper', $userId)->getRelIdsForNode($id, $nodeType)) !== []) {
 					return true;
 				}
 			}

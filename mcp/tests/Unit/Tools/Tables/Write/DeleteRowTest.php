@@ -138,6 +138,16 @@ final class DeleteRowTest extends TestCase {
 		$this->assertArrayNotHasKey('shared', DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice'));
 	}
 
+	/** @return void however many applications the server has, only the places of the table and its views are read */
+	public function testOnlyTheApplicationsOfTheTableAreRead(): void {
+		for ($id = 100; $id < 400; $id++) {
+			$this->app->withApplication($id, "Other $id", ['alice', 'bob'], [$id], [$id]);
+		}
+		$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+		$this->assertArrayNotHasKey('shared', $plan);
+		$this->assertSame([[1, 0], [41, 1]], $this->app->callsOf('ContextNodeRelationMapper', 'getRelIdsForNode'));
+	}
+
 	/** @return void shares or applications that cannot be read never refuse the row: the plan asks the shared confirmation and says why */
 	public function testAnUnknownAudienceCountsAsShared(): void {
 		foreach (['shares', 'applications'] as $unknown) {
@@ -183,6 +193,17 @@ final class DeleteRowTest extends TestCase {
 		$this->assertSame([['view', 43, 1]], $used(), 'create does not replace the view');
 		$this->app->grant('alice', 'table', 3, 'read');
 		$this->assertSame([['table', 3, 1]], $used(), 'the whole table does');
+	}
+
+	/** @return void a permission of the parent table that cannot be read does not stop the plan: the view is asked and the search is said to be incomplete */
+	public function testAnUnknownPermissionOfTheParentKeepsThePlan(): void {
+		$this->app->withTable(3, 'bob')->withColumn($this->relation(51, 3))->withRow(3, 9, [51 => 5])
+			->withView(43, 3, [51])->withView(44, 3, [51])->grant('alice', 'view', 43, 'read')->grant('alice', 'view', 44, 'read');
+		$this->app->unknownRowsOf = 3;
+		$plan = DeletionRig::of($this, $this->app)->rowPreview->preview(['table_id' => 1, 'row_id' => 5], 'alice');
+		$this->assertSame([['view', 43], ['view', 44]], array_map(static fn (array $use): array => [$use['type'], $use['id']], $plan['usedBy']));
+		$this->assertContains(DeletionMessages::usesIncomplete(), $plan['notes']);
+		$this->assertNotContains(DeletionMessages::usesVisibleOnly(), $plan['notes']);
 	}
 
 	/** @return void a column the view hides, changed in the same second as the last edit, still voids the plan and is never shown */

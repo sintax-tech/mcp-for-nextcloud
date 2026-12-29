@@ -91,7 +91,15 @@ final class RelationUses {
 		foreach ($this->views->views($userId, $tables) as $entry) {
 			$tableId = (int)$entry['view']->getTableId();
 			// A view shows nothing more than a table whose rows the user reads. Permission to create opens the columns of a table, not its rows.
-			$whole[$tableId] ??= $this->tables->readsRows($tableId, $userId);
+			if (!isset($whole[$tableId])) {
+				try {
+					$whole[$tableId] = $this->tables->readsRows($tableId, $userId);
+				} catch (ToolFailure) {
+					// Not known: the view is asked, and the answer says something may be missing.
+					$whole[$tableId] = false;
+					$complete = false;
+				}
+			}
 			if (!$whole[$tableId] && $this->references->allows($userId, 'table', $tableId)) {
 				$nodes[] = ['view', $entry['view']];
 			}

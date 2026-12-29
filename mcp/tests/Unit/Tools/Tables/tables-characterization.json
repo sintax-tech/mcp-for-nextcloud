@@ -12803,7 +12803,7 @@
                 "message": "Invalid argument: plan_state"
             },
             "execute": {
-                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
+                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
                 "message": "Tables did not confirm the new row: it may not have been saved, or may have been saved in part. Check the table or view in Tables before repeating, since repeating can make a second row."
             },
             "after": [
@@ -13666,7 +13666,7 @@
                 "message": "Invalid argument: plan_state"
             },
             "execute": {
-                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
+                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
                 "message": "Tables did not confirm the new row: it may not have been saved, or may have been saved in part. Check the table or view in Tables before repeating, since repeating can make a second row."
             },
             "after": [
@@ -15540,7 +15540,7 @@
                 "message": "Invalid argument: plan_state"
             },
             "execute": {
-                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
+                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
                 "message": "Tables did not confirm the change of row 5: it may not have been saved, or may have been saved in part. Read the row again with tables_list_rows if you can, before repeating."
             },
             "after": [
@@ -16062,7 +16062,7 @@
                 "message": "Invalid argument: plan_state"
             },
             "execute": {
-                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
+                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
                 "message": "Tables did not confirm the change of row 5: it may not have been saved, or may have been saved in part. Read the row again with tables_list_rows if you can, before repeating."
             },
             "after": [
@@ -17123,7 +17123,7 @@
                 "message": "Invalid argument: plan_state"
             },
             "execute": {
-                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
+                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
                 "message": "Tables did not confirm the change of row 5: it may not have been saved, or may have been saved in part. Read the row again with tables_list_rows if you can, before repeating."
             },
             "after": [
@@ -17648,7 +17648,7 @@
                 "message": "Invalid argument: plan_state"
             },
             "execute": {
-                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
+                "error": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
                 "message": "Tables did not confirm the change of row 5: it may not have been saved, or may have been saved in part. Read the row again with tables_list_rows if you can, before repeating."
             },
             "after": [

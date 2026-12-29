@@ -15,6 +15,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Tests\Unit\InMemoryAppConfig;
 use OCP\Activity\IEvent;
 use OCP\Activity\IManager;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -73,15 +74,45 @@ final class WriteActivityTest extends TestCase {
 		$this->activity($manager, true, $logger)->record(self::TOOL, 'alice', ToolResult::json(['id' => 7, 'title' => 'Secret title']));
 	}
 
+	/** Without the Activity app the answer is not even read: a value that breaks when encoded proves it. */
+	public function testNothingIsReadOrPublishedWithoutTheActivityApp(): void {
+		$manager = $this->createMock(IManager::class);
+		$manager->expects($this->never())->method('generateEvent');
+		$read = false;
+		$answer = ['structuredContent' => new class($read) implements \JsonSerializable {
+			public function __construct(private bool &$read) {}
+			public function jsonSerialize(): array {
+				$this->read = true;
+				return [];
+			}
+		}];
+
+		$this->activity($manager, installed: false)->record(self::TOOL, 'alice', $answer);
+		self::assertFalse($read);
+		$this->activity($this->createMock(IManager::class))->record(self::TOOL, 'alice', $answer);
+		self::assertTrue($read);
+	}
+
+	public function testALogThatFailsTooNeverReachesTheCaller(): void {
+		$manager = $this->createMock(IManager::class);
+		$manager->method('generateEvent')->willThrowException(new \RuntimeException('Activity is broken'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->willThrowException(new \RuntimeException('The log is broken'));
+
+		$this->activity($manager, true, $logger)->record(self::TOOL, 'alice', ToolResult::json(['id' => 7]));
+	}
+
 	/** @param bool|null $enabled state of the switch, or null for an installation that never touched it */
-	private function activity(IManager $manager, ?bool $enabled = true, ?LoggerInterface $logger = null): WriteActivity {
+	private function activity(IManager $manager, ?bool $enabled = true, ?LoggerInterface $logger = null, bool $installed = true): WriteActivity {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->with('activity')->willReturn($installed);
 		$setting = new WriteActivitySetting((new InMemoryAppConfig())->worker($this));
 		if ($enabled !== null) {
 			$setting->setEnabled($enabled);
 		}
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1700000000);
-		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $time, $logger ?? $this->createMock(LoggerInterface::class));
+		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $apps, $time, $logger ?? $this->createMock(LoggerInterface::class));
 	}
 
 	/**

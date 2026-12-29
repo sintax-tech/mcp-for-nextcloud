@@ -133,7 +133,13 @@ final class WritePublicationTest extends TestCase {
 			});
 			return $event;
 		});
-		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $this->createMock(ITimeFactory::class), $this->createMock(LoggerInterface::class));
+		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $this->appsWithActivity(), $this->createMock(ITimeFactory::class), $this->createMock(LoggerInterface::class));
+	}
+
+	private function appsWithActivity(): IAppManager {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		return $apps;
 	}
 
 	private function refused(callable $call): void {

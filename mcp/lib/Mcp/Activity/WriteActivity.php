@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Activity;
 
+use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use OCP\Activity\IManager;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
 
@@ -26,7 +28,8 @@ final class WriteActivity {
 	/**
 	 * @param WriteActivitySetting $setting administrator's switch
 	 * @param WriteOutcomeReader $outcomes reads what a call left behind
-	 * @param IManager $activity native Activity manager; without the Activity app nothing consumes the event
+	 * @param IManager $activity native Activity manager
+	 * @param IAppManager $apps tells whether the Activity app is there to keep the event
 	 * @param ITimeFactory $time clock of the event
 	 * @param LoggerInterface $logger receives only the tool and the exception class of a failed publication
 	 */
@@ -34,6 +37,7 @@ final class WriteActivity {
 		private WriteActivitySetting $setting,
 		private WriteOutcomeReader $outcomes,
 		private IManager $activity,
+		private IAppManager $apps,
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
 	) {
@@ -46,7 +50,7 @@ final class WriteActivity {
 	 */
 	public function record(array $definition, string $userId, #[\SensitiveParameter] array|\Throwable $answer): void {
 		try {
-			if (!$this->setting->enabled()) {
+			if (!$this->setting->enabled() || !AppEnablement::forAnyone($this->apps, 'activity')) {
 				return;
 			}
 			$outcome = $answer instanceof \Throwable ? $this->outcomes->failure($answer) : $this->outcomes->result($answer);
@@ -63,9 +67,13 @@ final class WriteActivity {
 				->setGenerateNotification(false);
 			$this->activity->publish($event);
 		} catch (\Throwable $error) {
-			$this->logger->warning('MCP write not published to Activity: {tool}: {exception}', [
-				'app' => self::APP, 'tool' => $definition['name'], 'exception' => ExceptionDetails::describe($error),
-			]);
+			try {
+				$this->logger->warning('MCP write not published to Activity: {tool}: {exception}', [
+					'app' => self::APP, 'tool' => $definition['name'], 'exception' => ExceptionDetails::describe($error),
+				]);
+			} catch (\Throwable) {
+				// Even the logger can fail; the receipt of the write still goes out.
+			}
 		}
 	}
 }

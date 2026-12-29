@@ -908,7 +908,8 @@
                                         "labels": false,
                                         "comments.read": false,
                                         "comments.write": false,
-                                        "share": false
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -1135,6 +1136,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1551,7 +1556,8 @@
                                         "labels": false,
                                         "comments.read": false,
                                         "comments.write": false,
-                                        "share": false
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -1778,6 +1784,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2521,7 +2531,8 @@
                                         "labels": false,
                                         "comments.read": false,
                                         "comments.write": false,
-                                        "share": false
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -2748,6 +2759,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3164,7 +3179,8 @@
                                         "labels": false,
                                         "comments.read": false,
                                         "comments.write": false,
-                                        "share": false
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -3391,6 +3407,10 @@
                                                 "groupIds": []
                                             },
                                             "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

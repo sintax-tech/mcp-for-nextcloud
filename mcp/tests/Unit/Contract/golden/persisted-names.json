@@ -2,7 +2,8 @@
     "persisted": {
         "background-jobs (oc_jobs.class)": [
             "OCA\\Mcp\\BackgroundJob\\PolicyCleanupJob",
-            "OCA\\Mcp\\BackgroundJob\\ReconcileJob"
+            "OCA\\Mcp\\BackgroundJob\\ReconcileJob",
+            "OCA\\Mcp\\BackgroundJob\\ImportCopyJob"
         ],
         "repair-steps": [
             "OCA\\Mcp\\Migration\\PolicyStateSeedStep",
@@ -37,6 +38,9 @@
             "OCA\\Mcp\\Migration\\Version001800Date20261228000000"
         ]
     },
+    "preferences": [
+        "tables_import_runs_"
+    ],
     "di": {
         "registerService": [
             "OCA\\Mcp\\Platform\\FileAccess\\WriteVisibility",

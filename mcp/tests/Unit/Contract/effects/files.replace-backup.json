@@ -263,7 +263,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"size\": 11,\n    \"etag\": \"e102+\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320.bak\",\n    \"diff\": \"--- antes\\n+++ depois\\n@@ -1,2 +1,2 @@\\n # Ata\\n-olá\\n\\\\ No newline at end of file\\n+mundo\\n\\\\ No newline at end of file\\n\"\n}"
+                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"size\": 11,\n    \"fileId\": 102,\n    \"etag\": \"e102+\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320.bak\",\n    \"diff\": \"--- antes\\n+++ depois\\n@@ -1,2 +1,2 @@\\n # Ata\\n-olá\\n\\\\ No newline at end of file\\n+mundo\\n\\\\ No newline at end of file\\n\"\n}"
                             }
                         ]
                     }
@@ -426,7 +426,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"size\": 10,\n    \"etag\": \"e102++\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320-2.bak\",\n    \"diff\": \"--- antes\\n+++ depois\\n@@ -1,2 +1,2 @@\\n # Ata\\n-mundo\\n\\\\ No newline at end of file\\n+olá\\n\\\\ No newline at end of file\\n\"\n}"
+                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"size\": 10,\n    \"fileId\": 102,\n    \"etag\": \"e102++\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320-2.bak\",\n    \"diff\": \"--- antes\\n+++ depois\\n@@ -1,2 +1,2 @@\\n # Ata\\n-mundo\\n\\\\ No newline at end of file\\n+olá\\n\\\\ No newline at end of file\\n\"\n}"
                             }
                         ]
                     }

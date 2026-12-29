@@ -200,7 +200,8 @@
             "OCP\\App\\Events\\AppUpdateEvent -> OCA\\Mcp\\Settings\\Integration\\AppReadAvailabilityListener @0"
         ],
         "registerMiddleware": [
-            "OCA\\Mcp\\Middleware\\DeferredFlushMiddleware"
+            "OCA\\Mcp\\Middleware\\DeferredFlushMiddleware",
+            "OCA\\Mcp\\Modules\\Activity\\Integration\\ActivityFeedCache (global)"
         ],
         "MODULES": [
             "OCA\\Mcp\\Modules\\Files\\FilesModule",

@@ -96,7 +96,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Docs/old.md\",\n    \"size\": 3,\n    \"etag\": \"e102+\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"backup\": \"/MCP backups/Docs/old.md.20260921-141320.bak\",\n    \"diff\": \"--- antes\\n+++ depois\\n@@ -1,1 +1,1 @@\\n-old\\n\\\\ No newline at end of file\\n+new\\n\\\\ No newline at end of file\\n\"\n}"
+                                "text": "{\n    \"path\": \"/Docs/old.md\",\n    \"size\": 3,\n    \"fileId\": 102,\n    \"etag\": \"e102+\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"backup\": \"/MCP backups/Docs/old.md.20260921-141320.bak\",\n    \"diff\": \"--- antes\\n+++ depois\\n@@ -1,1 +1,1 @@\\n-old\\n\\\\ No newline at end of file\\n+new\\n\\\\ No newline at end of file\\n\"\n}"
                             }
                         ]
                     }

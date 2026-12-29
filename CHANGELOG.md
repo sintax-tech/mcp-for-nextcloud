@@ -16,6 +16,10 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 - Users with Deck board management rights and the new opt-in `deck.boards` permission can edit board titles and colors, archive or reactivate boards, and rename or reorder lists after confirmation. The upgrade keeps the new permission denied for existing Full access policies.
 - Deck lists archived cards and trashed items with their restoration deadline. Restore cards, lists and your own boards with their original IDs after confirmation. Deletion plans and receipts use the retention configured in Deck.
 
+### Changed
+
+- The tool guide and session instructions prefer available batch tools for compatible requests, including moving several Files items or sending several Talk messages with one approval.
+
 ## 1.7.2 — 2026-12-19
 
 MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, restores support for recent Collectives releases, protects calendar subscription URLs, and clarifies when the connector blocks folder operations.

@@ -112,11 +112,11 @@ class ToolRegistry {
 					continue;
 				}
 				if ($allowed) {
-					$tools[] = $this->present($definition, $chatApps);
+					$tools[] = $definition;
 				}
 			}
 		}
-		return $tools;
+		return array_map(fn (array $definition): array => $this->present($definition, $chatApps), ToolPresentation::visibleDescriptions($tools));
 	}
 
 	/**

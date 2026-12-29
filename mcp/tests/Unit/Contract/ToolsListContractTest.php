@@ -112,6 +112,38 @@ final class ToolsListContractTest extends TestCase {
 		return json_encode($out['body'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 	}
 
+	/** @return void Singular tools disclose a compatible batch only after it survives discovery. */
+	public function testBatchHintsUseTheVisibleCatalog(): void {
+		$list = json_decode($this->toolsListJson(), true, 512, JSON_THROW_ON_ERROR)['result']['tools'];
+		$tools = array_column($list, null, 'name');
+		foreach (['files_move' => 'files_move_batch', 'talk_reply' => 'talk_send_batch'] as $single => $batch) {
+			self::assertStringContainsString($batch, $tools[$single]['description']);
+			self::assertArrayNotHasKey('descriptionHints', $tools[$single]);
+		}
+		$raw = \OCA\Mcp\Modules\Files\Tools\MoveFile::definition()->toArray();
+		[$without] = ToolPresentation::visibleDescriptions([$raw]);
+		self::assertSame($raw['description'], $without['description']);
+		self::assertArrayNotHasKey('descriptionHints', $without);
+	}
+
+	/** @return void A role without move or reply has no batch references in discovery or the module guides. */
+	public function testDeniedBatchToolsAreNotMentioned(): void {
+		$grants = static fn (string $module, string $operation): bool =>
+			!in_array($module . '.' . $operation, ['files.move', 'talk.reply'], true);
+		$list = $this->handle('{"jsonrpc":"2.0","id":1,"method":"tools/list"}', McpProtocol::VERSION, grants: $grants);
+		self::assertStringNotContainsString('files_move_batch', $list);
+		self::assertStringNotContainsString('talk_send_batch', $list);
+		foreach (['files' => 'files_move_batch', 'talk' => 'talk_send_batch'] as $module => $batch) {
+			$request = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+				'params' => ['name' => 'mcp_guide', 'arguments' => ['module' => $module]]], JSON_THROW_ON_ERROR);
+			$available = $this->handle($request, McpProtocol::VERSION);
+			self::assertStringContainsString('Use ' . $batch, $available);
+			$denied = $this->handle($request, McpProtocol::VERSION, grants: $grants);
+			self::assertArrayHasKey('structuredContent', json_decode($denied, true, 512, JSON_THROW_ON_ERROR)['result']);
+			self::assertStringNotContainsString($batch, $denied);
+		}
+	}
+
 	/** @return void Discovery explains that mixed imported recurrence follows native extra dates rather than the rule. */
 	public function testCalendarListingPublishesTheMixedRecurrenceLimitation(): void {
 		$expected = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.';

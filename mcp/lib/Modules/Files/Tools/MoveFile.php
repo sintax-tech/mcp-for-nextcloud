@@ -28,6 +28,7 @@ final class MoveFile implements WriteTool {
 		$confirmShared = ['type' => 'boolean', 'description' => FilesMessages::confirmShared()];
 		return FilesSchema::definition(['name' => 'files_move', 'module' => 'files', 'operation' => 'move',
 				'description' => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveTool(),
+				'descriptionHints' => ['files_move_batch' => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::PREFER_BATCH],
 				'inputSchema' => FilesSchema::schema([
 					'from' => ['type' => 'string', 'minLength' => 1, 'description' => FilesMessages::path()],
 					'to' => ['type' => 'string', 'minLength' => 1, 'description' => 'Destination path, e.g. /2026/plan.md'],

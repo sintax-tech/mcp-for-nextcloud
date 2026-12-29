@@ -20,7 +20,8 @@ final class FilesSchema {
 	 */
 	public static function definition(array $row): ToolDefinition {
 		return new ToolDefinition($row['name'], $row['module'], $row['operation'], $row['description'], $row['inputSchema'], $row['app'] ?? null, $row['grantAnyOf'] ?? null, $row['destructiveHint'] ?? false,
-			requires: $row['requires'] ?? [], grantAllOf: $row['grantAllOf'] ?? [], meta: $row['meta'] ?? [], ui: $row['ui'] ?? null);
+			requires: $row['requires'] ?? [], grantAllOf: $row['grantAllOf'] ?? [], meta: $row['meta'] ?? [], ui: $row['ui'] ?? null,
+			descriptionHints: $row['descriptionHints'] ?? []);
 	}
 	/**
 	 * @param int $maximum largest page a call may ask for

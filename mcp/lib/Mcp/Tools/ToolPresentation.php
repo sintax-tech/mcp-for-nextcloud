@@ -35,7 +35,25 @@ final class ToolPresentation {
 		. "English, translate what you show them into their language. Before acting on a person (inviting, mentioning, "
 		. "messaging), if the user did not give the account ID, look the person up with the \"Search people\" tool and confirm "
 		. "with the user when more than one account matches. Never invent an ID. "
+		. "For multiple items that need the same operation and have a compatible common target, prefer a batch tool available to you. "
+		. "Use the single-item tool for one item or when no compatible batch tool is available. Keep the requested order, show the batch plan, and repeat the exact same arguments in the same order with the required confirmation only after explicit approval. "
 		. self::CHAT_PLAN_REPLY;
+
+	/**
+	 * @param list<array<string,mixed>> $tools Definitions already admitted for this caller.
+	 * @return list<array<string,mixed>> Definitions with only relevant description hints added to the text.
+	 */
+	public static function visibleDescriptions(array $tools): array {
+		$available = array_fill_keys(array_column($tools, 'name'), true);
+		foreach ($tools as &$tool) {
+			foreach (array_intersect_key($tool['descriptionHints'] ?? [], $available) as $sentence) {
+				$tool['description'] .= ' ' . $sentence;
+			}
+			unset($tool['descriptionHints']);
+		}
+		unset($tool);
+		return $tools;
+	}
 
 	/** Operations that only read; every other operation may change data. */
 	private const READ_OPERATION = 'read';

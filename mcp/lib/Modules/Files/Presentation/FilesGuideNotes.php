@@ -36,8 +36,7 @@ final class FilesGuideNotes {
 			new ToolGuideNote(['files_list', 'files_search', 'files_tree'], 'Compatible chats can browse folders, preview images or text, and select '
 				. 'a file by sending a visible chat message when the client supports it, with model context as a fallback. The browser uses the same file access checks and preview limits as the tools.', requiresChatApps: true),
 			'Reorganization is the only way files change places: a copy is capped at ' . ReorganizationLimits::NODES
-				. ' items and ' . intdiv(ReorganizationLimits::BYTES, 1024 ** 3) . ' GiB, a batch takes at most '
-				. ReorganizationLimits::BATCH_ITEMS . ' moves. Copy, move and undo refuse if a destination becomes occupied before the write.',
+				. ' items and ' . intdiv(ReorganizationLimits::BYTES, 1024 ** 3) . ' GiB. Copy and move refuse if a destination becomes occupied before the write.',
 			'Pass `etag` when changing what was just read: a different etag aborts the write instead of dropping '
 				. 'the change someone else made in the meantime.',
 			'Anything outside the personal folder is refused on a write until the user has been asked and the call '
@@ -85,8 +84,12 @@ final class FilesGuideNotes {
 				. 'the like) in the package relationships of DOCX, XLSX and PPTX is not supported: such a document is not read '
 				. '(lossless_reason extraction_failed, with a notice saying so).',
 			Deletion\DeleteMessages::tool(),
-			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
-				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting. '
+			new ToolGuideNote(['files_move_batch'], 'Use files_move_batch for several coordinated moves, with up to '
+				. ReorganizationLimits::BATCH_ITEMS . ' moves and ' . ReorganizationLimits::BATCH_ITEMS . ' folders to create. '
+				. 'An eligible same-storage batch with a batch ID can be undone for 30 days, after a separate plan and approval. Batches with cross-storage moves cannot be undone. '
+				. 'The receipt lists moves and folders already made, the failure and any moves not attempted. Check anything uncertain by reading the source and destination. '
+				. 'Make a fresh plan for confirmed pending work only, without resending the whole list.'),
+			'files_version_restore writes the content of a stored version back over the file, following the administrator MCP backup setting. '
 				. 'The file then shows the date of the restore, not the date of the version.',
 			'files_share shares a file or folder of yours with a person (with: user:<uid>) or a group (group:<gid>); '
 				. 'find the id with users_search (include_groups: true for groups) and never guess it. Sharing again '

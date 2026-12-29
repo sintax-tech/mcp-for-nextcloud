@@ -37,6 +37,7 @@ final readonly class ToolDefinition {
 	 * @param ToolUi|null $ui presentation and visibility for MCP Apps, kept out of the generic metadata
 	 * @param array<string, string> $moduleGrantsAnyOf cross-module grant alternatives (`module => operation`), at least
 	 *     one granted, allowed by Guests and enabled for the user; empty by default
+	 * @param array<string,string> $descriptionHints English sentences keyed by another tool the caller must see.
 	 * @throws \LogicException when an argument grant names an argument the schema lacks or an operation outside the catalog,
 	 *     or a conjunct or cross-module grant names a pair outside the catalog
 	 */
@@ -56,6 +57,7 @@ final readonly class ToolDefinition {
 		public array $meta = [],
 		public ?ToolUi $ui = null,
 		public array $moduleGrantsAnyOf = [],
+		public array $descriptionHints = [],
 	) {
 		$properties = (array)($inputSchema['properties'] ?? []);
 		foreach ($argumentGrants as $argument => $operation) {
@@ -87,7 +89,7 @@ final readonly class ToolDefinition {
 	 * The definition in the array shape of a legacy {@see ToolModule}, which the registry and the guide read.
 	 * Optional fields appear only when set, as a legacy module writes them.
 	 *
-	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, _meta?:array<string, mixed>, ui?:ToolUi}
+	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, _meta?:array<string, mixed>, ui?:ToolUi, descriptionHints?:array<string,string>}
 	 */
 	public function toArray(): array {
 		return [
@@ -105,6 +107,7 @@ final readonly class ToolDefinition {
 			+ ($this->grantAllOf !== [] ? ['grantAllOf' => $this->grantAllOf] : [])
 			+ ($this->moduleGrantsAnyOf !== [] ? ['moduleGrantsAnyOf' => $this->moduleGrantsAnyOf] : [])
 			+ ($this->meta !== [] ? ['_meta' => $this->meta] : [])
+			+ ($this->descriptionHints !== [] ? ['descriptionHints' => $this->descriptionHints] : [])
 			+ ($this->ui !== null ? ['ui' => $this->ui] : []);
 	}
 }

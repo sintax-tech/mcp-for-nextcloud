@@ -11,6 +11,9 @@ use OCA\Mcp\L10n\Translator;
 
 /** Tool descriptions, parameter descriptions and user messages for Files reorganization. */
 final class ReorganizationMessages {
+	/** Published on the single move only if the caller can use the batch. */
+	public const PREFER_BATCH = 'For several moves in one reorganization, prefer files_move_batch and keep the requested order.';
+
 	/** @param list<string> $paths Visible user-relative folders created before the operation stopped. */
 	public static function foldersCreatedBeforeFailure(array $paths): string {
 		return Translator::t('Folders created before the operation stopped: %s.', [implode(', ', $paths)]);
@@ -18,7 +21,8 @@ final class ReorganizationMessages {
 
 	/** @return string description of files_move_batch */
 	public static function batchTool(): string {
-		return 'Move several files and create folders, in the given order. Without confirm: true writes nothing '
+		return 'Use this for several coordinated file or folder moves, optionally creating destination folders. Keep them in the requested order. '
+			. 'For a single move, use the single-item tool. Without confirm: true writes nothing '
 			. 'and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs '
 			. 'to someone else, and which folders would be created. With confirm: true it executes in order, '
 			. 'creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item '

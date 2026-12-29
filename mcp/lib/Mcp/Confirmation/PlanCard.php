@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Confirmation;
 
-use OCA\Mcp\Mcp\Batch\BatchPlan;
 use OCA\Mcp\Platform\Text\VisibleText;
 
 /** The card projection carries only values that were already rendered for the person. */
@@ -38,7 +37,8 @@ final class PlanCard {
 				$omitted++;
 				continue;
 			}
-			$identifies = $mode === 'plan' && (($row['kind'] ?? '') === 'target' || BatchPlan::isItem($row['text'] ?? ''));
+			$identifies = $mode === 'plan' && (($row['kind'] ?? '') === 'target' || isset($row[PlanText::ITEM]));
+			unset($row[PlanText::ITEM]);
 			foreach ($row as &$value) {
 				$value = VisibleText::markControls($value, multiline: true);
 				if (strlen($value) > self::MAX_CELL_BYTES) {

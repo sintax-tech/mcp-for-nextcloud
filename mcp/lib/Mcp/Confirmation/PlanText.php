@@ -22,6 +22,8 @@ final class PlanText {
 	public const INLINE_MAX = 200;
 	/** Characters the Markdown inline syntax gives a meaning to, and the HTML and entity openers. */
 	private const SPECIAL = ['\\', '`', '*', '_', '[', ']', '<', '>', '#', '|', '~', '&'];
+	/** Marks a list item of the plan while a card is rendered; {@see PlanCard} takes it out again and never shows it. */
+	public const ITEM = "\x02";
 	private static bool $renderingCard = false;
 
 	/** @param \Closure(): string $render renders the body from the original plan data */
@@ -33,6 +35,17 @@ final class PlanText {
 		} finally {
 			self::$renderingCard = $previous;
 		}
+	}
+
+	/**
+	 * A line that names one of the things the person approves, such as a file of a list. The text is the same everywhere;
+	 * the card only learns that it may not be approved from there once this line is cut.
+	 *
+	 * @param string $line inert Markdown, without its bullet
+	 * @return string the line to put after the bullet
+	 */
+	public static function item(string $line): string {
+		return (self::$renderingCard ? self::ITEM : '') . $line;
 	}
 
 	/**

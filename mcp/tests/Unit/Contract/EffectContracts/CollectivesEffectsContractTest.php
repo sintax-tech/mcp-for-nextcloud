@@ -197,7 +197,7 @@ final class CollectivesEffectsContractTest extends TestCase {
 				throw new ToolFailure(CommonMessages::notFound());
 			}
 			$node = $tree->nodes[$source];
-			return [['name' => 'sample.png', 'size' => strlen($node['content']), 'id' => $sourceId, 'etag' => $node['etag']]];
+			return [['path' => '/sample.png', 'name' => 'sample.png', 'size' => strlen($node['content']), 'id' => $sourceId, 'etag' => $node['etag']]];
 		});
 		$files->method('contents')->willReturnCallback(static fn (): array => [$tree->nodes[$source]['content']]);
 

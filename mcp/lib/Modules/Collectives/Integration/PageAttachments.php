@@ -109,15 +109,19 @@ final class PageAttachments {
 	 * @param array{parent:Folder,folder:?Folder,directory:string,path:string,name:string} $target approved destination
 	 * @param string $bytes revalidated source content
 	 * @param string $pageEtag approved page revision
-	 * @param (\Closure(): void)|null $admit last look at the source under the page lock, right before Nextcloud is asked to write; it throws to refuse
+	 * @param \Closure(): void $admit last look at the source under the page lock, right before Nextcloud is asked for the folder or the file; it throws to refuse
 	 * @return array<string,mixed> attachment receipt, with Markdown and the id of the copy only after verified creation
 	 */
-	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag, ?\Closure $admit = null): array {
+	public function create(string $uid, File $page, array $target, string $bytes, string $pageEtag, \Closure $admit): array {
 		return $this->underPage($page, function () use ($uid, $page, $target, $bytes, $pageEtag, $admit): array {
 			$current = $this->unchanged($uid, $page, $target, $pageEtag);
-			$folder = $current['folder'] ?? AttachmentFolder::make($current, $this->visibility);
+			$folder = $current['folder'];
+			if ($folder === null) {
+				$admit();
+				$folder = AttachmentFolder::make($current, $this->visibility);
+			}
 			$this->assertCreatable($folder);
-			$admit === null || $admit();
+			$admit();
 			return $this->write($uid, $folder, $current['path'], $current['name'], $current['directory'], $bytes);
 		});
 	}

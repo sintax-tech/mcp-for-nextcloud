@@ -9,20 +9,19 @@ namespace OCA\Mcp\Modules\Collectives\Attaching;
 
 use OCA\Mcp\Modules\Collectives\Integration\PageAttachments;
 use OCA\Mcp\Modules\Collectives\Writing\PlanConfirmation;
-use OCA\Mcp\Platform\FileAccess\AttachmentFiles;
 
 /** Performs one approved attachment copy after reading both the source and destination again. */
 final class AttachFileHandler {
 	/**
 	 * @param AttachFilePlan $plans fresh, scoped source and destination
 	 * @param PlanConfirmation $confirmation approved state
-	 * @param AttachmentFiles $files Files-read gate and source read-back
+	 * @param AttachmentSources $sources Files-read gate and last look at the source
 	 * @param PageAttachments $attachments guarded native destination
 	 */
 	public function __construct(
 		private AttachFilePlan $plans,
 		private PlanConfirmation $confirmation,
-		private AttachmentFiles $files,
+		private AttachmentSources $sources,
 		private PageAttachments $attachments,
 	) {
 	}
@@ -31,10 +30,11 @@ final class AttachFileHandler {
 	public function handle(string $uid, array $arguments): array {
 		$initial = $this->plans->build($uid, $arguments);
 		$this->confirmation->confirm($arguments, $initial['plan']);
-		[$bytes] = $this->files->contents($uid, [$initial['source']], $initial['limit']);
+		$bytes = $this->sources->content($uid, $initial['source'], $initial['limit']);
 		$current = $this->plans->build($uid, $arguments);
 		$this->confirmation->confirm($arguments, $current['plan']);
-		$receipt = $this->attachments->create($uid, $current['page'], $current['target'], $bytes, $current['pageEtag']);
+		$receipt = $this->attachments->create($uid, $current['page'], $current['target'], $bytes, $current['pageEtag'],
+			fn () => $this->sources->assertUnchanged($uid, $current['source']));
 		unset($receipt['fileId']);
 		return $receipt;
 	}

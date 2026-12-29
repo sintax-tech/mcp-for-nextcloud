@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract;
 
-use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, WriteCardResult};
+use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, PlanText, WriteCardResult};
 use OCA\Mcp\Mcp\Tools\{PreviewsWrites, RendersPlans, RendersReceiptFields, ToolModule, ToolRegistry};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
@@ -178,11 +178,17 @@ final class WriteCardContractTest extends TestCase {
 			[$collectives, 'collectives_attach_files', $list($long), true, true],
 			[$collectives, 'collectives_attach_files', $list('/a.png'), false, false],
 			[$files, 'files_mkdir', ['path' => $long, 'created' => [$long], 'createdIn' => '/'], true, true],
+			[$files, 'files_move_batch', ['order' => [['from' => $long, 'to' => '/b.png']]], true, true],
+			[$files, 'files_move_batch', ['order' => [['from' => '/a.png', 'to' => '/b.png']], 'mkdirs' => [['path' => $long, 'willCreate' => true]]], true, false],
+			[$files, 'files_undo_batch', ['undo' => [['from' => $long, 'to' => '/b.png']]], true, true],
 		] as [$module, $tool, $plan, $truncated, $chat]) {
 			$card = PlanRenderer::result($module, $tool, $plan, true, false)['structuredContent'][PlanCard::KEY];
 			self::assertSame([$truncated, $chat], [$card['truncated'], $card['replyInChat'] ?? false], $tool);
-			self::assertSame($chat, str_contains(self::rows($card, 'target'), '…') || str_contains(implode("\n",
-				preg_grep('/^1: /', array_column($card['rows'], 'text'))), '…'), 'the cut row is one the person approves');
+			self::assertStringNotContainsString("\u{FFFD}", json_encode($card, JSON_UNESCAPED_UNICODE), 'the mark of an item is never shown');
+			foreach ($card['rows'] as $row) {
+				self::assertSame([], array_diff(array_keys($row), ['kind', 'text']));
+			}
+			self::assertStringNotContainsString(PlanText::ITEM, PlanRenderer::result($module, $tool, $plan, true, false)['content'][0]['text']);
 		}
 	}
 

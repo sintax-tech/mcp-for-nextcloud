@@ -33,7 +33,8 @@ final class AttachmentRig {
 	public ?\Closure $onLook = null;
 	/** What every look at a source ends in instead of its facts. */
 	public ?\Throwable $sourceFailure = null;
-	private int $looks = 0;
+	/** Looks since the last read; null before the first one, when a plan is still being built. */
+	private ?int $looks = null;
 	/** Node the Files guard hides, by id. */
 	public ?int $hidden = null;
 	/** The real page destination. */
@@ -94,8 +95,10 @@ final class AttachmentRig {
 		});
 		$locks = $mock(LockAwareWrite::class);
 		$locks->method('assertWritable')->willReturnCallback(function (): void {
-			$this->looks++;
-			$this->onLook === null || ($this->onLook)($this->looks);
+			if ($this->looks !== null) {
+				$this->looks++;
+				$this->onLook === null || ($this->onLook)($this->looks);
+			}
 		});
 		$rig->bind(AttachmentFiles::class, $files);
 		$this->attachments = new PageAttachments(new ActorRoot($tree->filesystemRoot(), $session), $visibility,

@@ -16,7 +16,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Integration\{AttachmentFolderUnconfirmed, AttachmentTargetChanged, PageAttachments};
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
 use OCA\Mcp\Modules\Collectives\Writing\PlanConfirmation;
-use OCA\Mcp\Platform\FileAccess\{AttachmentFiles, CommonMessages, FileNameTaken, NodeAccess};
+use OCA\Mcp\Platform\FileAccess\{CommonMessages, FileNameTaken, NodeAccess};
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
@@ -29,7 +29,7 @@ final class AttachFilesHandler {
 	/**
 	 * @param AttachFilesPlan $plans fresh, scoped sources and destination
 	 * @param PlanConfirmation $confirmation approved state
-	 * @param AttachmentFiles $files Files-read gate and source read-back
+	 * @param AttachmentSources $sources Files-read gate and last look at a source
 	 * @param PageAttachments $attachments guarded native destination
 	 * @param AttachFilesDestination $destination the approved page, admitted again for every item
 	 * @param AttachmentBudget $budget byte ceiling of one copy, read again for every item
@@ -39,7 +39,7 @@ final class AttachFilesHandler {
 	public function __construct(
 		private AttachFilesPlan $plans,
 		private PlanConfirmation $confirmation,
-		private AttachmentFiles $files,
+		private AttachmentSources $sources,
 		private PageAttachments $attachments,
 		private AttachFilesDestination $destination,
 		private AttachmentBudget $budget,
@@ -89,7 +89,7 @@ final class AttachFilesHandler {
 			if ($item['source']['size'] > $limit) {
 				throw new ToolFailure(AttachmentMessages::noRoomInMemory());
 			}
-			$bytes = $this->read(fn (): array => $this->files->contents($uid, [$item['source']], $limit))[0];
+			$bytes = $this->sources->content($uid, $item['source'], $limit);
 			$ready = $this->place($uid, $approved, $item, $outcome);
 		} catch (FileNameTaken|FileTypeDenied|SourceUnavailable $failure) {
 			$outcome->receipt->failed($index, $failure->getMessage());
@@ -101,34 +101,6 @@ final class AttachFilesHandler {
 			return $outcome->stop($failure, $this->reason($failure));
 		}
 		return $this->write($uid, $approved, $index, $item['source'], $ready, $bytes, $outcome);
-	}
-
-	/**
-	 * @template T
-	 * @param \Closure(): T $read one protected read of a source
-	 * @return T
-	 * @throws SourceUnavailable when the source refuses it
-	 */
-	private function read(\Closure $read): mixed {
-		try {
-			return NodeAccess::run($read);
-		} catch (ToolFailure $failure) {
-			throw new SourceUnavailable($failure->getMessage());
-		}
-	}
-
-	/**
-	 * The last look at a source, under the page lock and right before something is written because of it: grant, scope,
-	 * exclusions, download permission and revision.
-	 *
-	 * @param string $uid authenticated actor
-	 * @param array<string,mixed> $source approved source
-	 * @throws SourceUnavailable when it is no longer the approved one
-	 */
-	private function assertSource(string $uid, array $source): void {
-		if ($this->read(fn (): array => $this->files->inspect($uid, [$source['path']])) !== [$source]) {
-			throw new SourceUnavailable(CommonMessages::notFound());
-		}
 	}
 
 	/**
@@ -145,7 +117,7 @@ final class AttachFilesHandler {
 		}
 		try {
 			$outcome->folderRequested($this->attachments->createFolder($uid, $ready['page'], $ready['target'], $approved['page_etag'],
-				fn () => $this->assertSource($uid, $item['source'])));
+				fn () => $this->sources->assertUnchanged($uid, $item['source'])));
 		} catch (AttachmentFolderUnconfirmed $failure) {
 			$outcome->folderRequested(null);
 			throw $failure;
@@ -168,7 +140,7 @@ final class AttachFilesHandler {
 		try {
 			$copy = $this->attachments->create($uid, $ready['page'], $ready['target'], $bytes, $approved['page_etag'],
 				function () use ($uid, $source, &$asked): void {
-					$this->assertSource($uid, $source);
+					$this->sources->assertUnchanged($uid, $source);
 					$asked = true;
 				});
 		} catch (FileNameTaken|FileTypeDenied|SourceUnavailable $failure) {

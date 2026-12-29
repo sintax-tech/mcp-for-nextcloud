@@ -82,6 +82,7 @@
 		{"path":"lib/Modules/Collectives/Attaching/AttachFilesDestination.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachFilesDestination","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Modules/Collectives/Attaching/AttachFilesOutcome.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachFilesOutcome","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Modules/Collectives/Attaching/AttachmentBudget.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachmentBudget","target":"stays","owner":"Collectives","ticket":null},
+		{"path":"lib/Modules/Collectives/Attaching/AttachmentSources.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachmentSources","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Modules/Collectives/Attaching/SourceUnavailable.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\SourceUnavailable","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Modules/Collectives/Integration/AttachmentTargetChanged.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Integration\\AttachmentTargetChanged","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Modules/Collectives/Integration/AttachmentFolderUnconfirmed.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Integration\\AttachmentFolderUnconfirmed","target":"stays","owner":"Collectives","ticket":null},

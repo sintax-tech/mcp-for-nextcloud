@@ -11,7 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchPlan};
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
-use OCA\Mcp\Modules\Collectives\Attaching\{AttachFilesDestination, AttachFilesHandler, AttachFilesPlan, AttachmentBudget};
+use OCA\Mcp\Modules\Collectives\Attaching\{AttachFilesDestination, AttachFilesHandler, AttachFilesPlan, AttachmentBudget, AttachmentSources};
 use OCA\Mcp\Modules\Collectives\Integration\PageAttachments;
 use OCA\Mcp\Modules\Collectives\Writing\PlanConfirmation;
 use OCA\Mcp\Platform\FileAccess\AttachmentFiles;
@@ -305,7 +305,7 @@ final class McpCollectivesAttachFilesTest extends IntegrationTestCase {
 	private function attached(array $arguments, AttachmentFiles $files, ?BatchClock $clock = null): array {
 		return NativeActorContext::run($this->owner(), fn (): array => Server::get(GrantPolicy::class)->within($this->owner(), function () use ($arguments, $files, $clock): array {
 			$plan = Server::get(AttachFilesPlan::class)->build($this->owner(), $arguments)['plan'];
-			$handler = new AttachFilesHandler(Server::get(AttachFilesPlan::class), Server::get(PlanConfirmation::class), $files, Server::get(PageAttachments::class),
+			$handler = new AttachFilesHandler(Server::get(AttachFilesPlan::class), Server::get(PlanConfirmation::class), new AttachmentSources($files), Server::get(PageAttachments::class),
 				Server::get(AttachFilesDestination::class), Server::get(AttachmentBudget::class), $clock ?? Server::get(BatchClock::class), Server::get(LoggerInterface::class));
 			return $handler->handle($this->owner(), $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
 		}));

@@ -67,9 +67,13 @@ final class PlanCardRows {
 		$lead = true;
 		$pending = null;
 		foreach (explode("\n", $body) as $line) {
-			$row = self::line($line, $lead, $tool, $patterns, $before, $after, $cell);
+			$plain = preg_replace('/\A(\s*(?:- )?)' . PlanText::ITEM . '/', '$1', $line, count: $item);
+			$row = self::line($plain ?? $line, $lead, $tool, $patterns, $before, $after, $cell);
 			if ($row === null) {
 				continue;
+			}
+			if ($item > 0) {
+				$row[PlanText::ITEM] = '';
 			}
 			$lead = false;
 			if (isset($pending['before'], $row['after']) && !isset($row['before'])) {

@@ -277,6 +277,31 @@ final class AttachFilesTest extends TestCase {
 		}
 	}
 
+	/** @return void the single attachment looks at its source under the page lock too, before the folder and before the copy */
+	public function testASingleSourceRevokedUnderThePageLockIsNotWritten(): void {
+		foreach ([false, true] as $folder) {
+			$this->setUp();
+			$this->ports->photos(1);
+			$folder && CollectivesScene::$tree->addFolder($this->directory);
+			$arguments = ['collective_id' => 7, 'page_id' => CollectivesScene::$ids['Guide.md'], 'source_path' => '/Photos/photo-1.png'];
+			$plan = $this->rig->module()->preview('collectives_attach_file', $arguments, 'alice');
+			// The first look after the read is the plan built again, the second one is under the lock.
+			$this->ports->onLook = function (int $at): void {
+				if ($at === 2) {
+					$this->ports->unreadable = ['/Photos/photo-1.png'];
+				}
+			};
+			try {
+				$this->rig->module()->call('collectives_attach_file', $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+				$this->fail('A revoked source was attached');
+			} catch (ToolFailure $refusal) {
+				$this->assertSame(CommonMessages::notFound(), $refusal->getMessage());
+			}
+			$this->assertSame(['/Photos/photo-1.png'], $this->ports->unreadable);
+			$this->assertSame([[], $folder], [$this->ports->written, isset(CollectivesScene::$tree->nodes[$this->directory])]);
+		}
+	}
+
 	/** @return void a source that cannot be checked under the lock ends the call; its item was never written, so it is not uncertain */
 	public function testAFailedLastLookIsNotAnUncertainCopy(): void {
 		$arguments = $this->arguments($this->ports->photos(3));
@@ -349,7 +374,7 @@ final class AttachFilesTest extends TestCase {
 			$tree->nodes[$guide]['etag'] = 'saved';
 		});
 		$target = $this->ports->attachments->inspect('alice', $page, 'a.png');
-		foreach ([fn (): array => $this->ports->attachments->create('alice', $page, $target, 'bytes', $etag),
+		foreach ([fn (): array => $this->ports->attachments->create('alice', $page, $target, 'bytes', $etag, static fn () => null),
 			fn (): int => $this->ports->attachments->createFolder('alice', $page, $target, $etag, static fn () => null)] as $write) {
 			try {
 				$write();

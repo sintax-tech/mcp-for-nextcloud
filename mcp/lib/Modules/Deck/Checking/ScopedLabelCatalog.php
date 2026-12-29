@@ -24,6 +24,12 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 	public function __construct(private DeckLabelCatalog $inner, private BoardScope $scope, private ParentBoards $parents) {}
 
 	/** {@inheritDoc} */
+	public function readBoardLabels(string $userId, int $boardId): array {
+		$this->scope->require($userId, $boardId);
+		return $this->inner->readBoardLabels($userId, $boardId);
+	}
+
+	/** {@inheritDoc} */
 	public function boardLabelState(string $userId, int $boardId): array {
 		$this->scope->require($userId, $boardId);
 		return $this->inner->boardLabelState($userId, $boardId);

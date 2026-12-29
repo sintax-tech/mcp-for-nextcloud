@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Board;
+use OCA\Deck\Db\BoardMapper;
 use OCA\Deck\Db\LabelMapper;
 use OCA\Deck\Db\StackMapper;
 use OCA\Deck\NoPermissionException;
@@ -31,6 +32,16 @@ use OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages;
 final class DeckBoardLabels implements DeckLabelCatalog {
 	/** @param DeckServiceContext $services Lazily resolved services bound to the caller. */
 	public function __construct(private DeckServiceContext $services) {
+	}
+
+	/** {@inheritDoc} */
+	public function readBoardLabels(string $userId, int $boardId): array {
+		$this->services->bindUser($userId);
+		$boards = $this->services->get(BoardMapper::class);
+		if (!$this->services->get(PermissionService::class)->checkPermission($boards, $boardId, Acl::PERMISSION_READ)) {
+			throw new NoPermissionException('Permission denied');
+		}
+		return $this->catalog($boardId);
 	}
 
 	/**
@@ -200,7 +211,7 @@ final class DeckBoardLabels implements DeckLabelCatalog {
 	 * @param int $boardId Board whose own labels are read, sorted by id.
 	 * @return list<array{id: int, boardId: int, title: string, color: string}>
 	 */
-	public function catalog(int $boardId): array {
+	private function catalog(int $boardId): array {
 		$labels = [];
 		foreach ($this->services->get(LabelMapper::class)->findAll($boardId) as $label) {
 			if ((int)$label->getBoardId() === $boardId) {

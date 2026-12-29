@@ -11,6 +11,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Batch\BatchPlan;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Deck\Alignment\{LabelBoardRequest, LabelDifferences};
 use OCA\Mcp\Modules\Deck\Integration\AlignmentBoards;
 use OCA\Mcp\Modules\Deck\Labels\LabelInput;
@@ -36,7 +37,7 @@ final class AlignLabelsPreview {
 		[$reference, $ids] = LabelBoardRequest::read($arguments);
 		$source = $this->boards->read($actor, $reference, false)
 			?? throw new ToolFailure(DeckRefusalMessages::errorNotFoundOrForbidden());
-		$targets = $items = $skipped = $review = $visible = [];
+		$targets = $items = $skipped = $review = $visible = $shared = [];
 		foreach ($ids as $id) {
 			$target = $this->boards->read($actor, $id, true);
 			if ($target === null) {
@@ -46,7 +47,7 @@ final class AlignLabelsPreview {
 			$targets[$id] = $target;
 			foreach (LabelDifferences::between($source['labels'], $target['labels']) as $diff) {
 				if ($diff['status'] === 'similar') {
-					$review[] = ['board_id' => $id, 'label' => AlignmentText::difference($diff)];
+					$review[] = ['board_id' => $id, 'board' => AlignmentText::board($target), 'label' => AlignmentText::difference($diff)];
 				}
 				if (!in_array($diff['status'], ['missing', 'different_color'], true)) {
 					continue;
@@ -57,12 +58,14 @@ final class AlignLabelsPreview {
 				}
 				$items[] = $item;
 				$visible[] = AlignmentText::item($item, $target);
+				if ($target['board']['owner'] !== $actor) {
+					$shared[$id] = AlignmentText::board($target);
+				}
 			}
 		}
-		$shared = array_filter($items, static fn (array $item): bool => $targets[$item['board_id']]['board']['owner'] !== $actor) !== [];
 		$plan = BatchPlan::fields($visible) + [
 			'reference' => AlignmentText::board($source), 'not_changed' => $skipped, 'review' => $review,
-			'requiresSharedConfirmation' => $shared, 'untrusted_content' => true,
+			'shared' => array_values($shared), 'requiresSharedConfirmation' => $shared !== [], 'untrusted_content' => true,
 			PlanState::ARGUMENT => $this->signatures->of(self::TOOL, $actor, [$ids, $source, $targets, $items]),
 		];
 		return compact('source', 'targets', 'items', 'plan');
@@ -72,10 +75,17 @@ final class AlignLabelsPreview {
 	 * @return array<string,mixed> Validated native title and color. */
 	private static function item(array $diff, int $id): array {
 		$title = $diff['reference']['title'];
-		if (LabelInput::title($title) !== $title || LabelInput::color($diff['reference']['color']) === null) {
-			throw new ToolFailure(Translator::t('The reference has a label that cannot be copied with its exact title and color.'));
+		try {
+			$exact = LabelInput::title($title) === $title;
+			$color = LabelInput::color($diff['reference']['color']);
+		} catch (ArgumentValidationException) {
+			$exact = false;
+			$color = null;
 		}
-		return ['board_id' => $id, 'title' => $title, 'color' => LabelInput::color($diff['reference']['color']),
+		if (!$exact || $color === null) {
+			throw new ToolFailure(AlignmentText::invalidReference($diff['reference']));
+		}
+		return ['board_id' => $id, 'title' => $title, 'color' => $color,
 			'before' => $diff['matches'][0] ?? null];
 	}
 }

@@ -24,7 +24,7 @@ final class LabelAlignmentApi {
 	 * @param callable(string,string):bool $probe Native method check.
 	 * @return bool Whether the selected operations exist. */
 	public static function supports(bool $write, callable $probe): bool {
-		$read = [BoardMapper::class => ['find'], BoardService::class => ['setUserId'],
+		$read = [BoardMapper::class => ['findAllForUser'], BoardService::class => ['setUserId'],
 			LabelMapper::class => ['findAll'], PermissionService::class => ['checkPermission']];
 		$effects = [LabelService::class => ['create', 'update', 'delete'], CardService::class => ['assignLabel']];
 		if ($write && (!$probe(LabelMapper::class, 'findBoardId') || !$probe(LabelMapper::class, 'findAssignedLabelsForBoard')

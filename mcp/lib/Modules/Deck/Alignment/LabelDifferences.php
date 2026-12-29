@@ -57,8 +57,8 @@ final class LabelDifferences {
 		if (class_exists(\Normalizer::class)) {
 			$lower = \Normalizer::normalize($lower, \Normalizer::FORM_D) ?: $lower;
 		} else {
-			$lower = strtr($lower, ['á'=>'a','à'=>'a','â'=>'a','ä'=>'a','ã'=>'a','å'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e',
-				'í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ñ'=>'n','ó'=>'o','ò'=>'o','ô'=>'o','ö'=>'o','õ'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ý'=>'y']);
+			$lower = strtr($lower, ["\u{00E1}"=>"a","\u{00E0}"=>"a","\u{00E2}"=>"a","\u{00E4}"=>"a","\u{00E3}"=>"a","\u{00E5}"=>"a","\u{00E7}"=>"c","\u{00E9}"=>"e","\u{00E8}"=>"e","\u{00EA}"=>"e","\u{00EB}"=>"e",
+				"\u{00ED}"=>"i","\u{00EC}"=>"i","\u{00EE}"=>"i","\u{00EF}"=>"i","\u{00F1}"=>"n","\u{00F3}"=>"o","\u{00F2}"=>"o","\u{00F4}"=>"o","\u{00F6}"=>"o","\u{00F5}"=>"o","\u{00FA}"=>"u","\u{00F9}"=>"u","\u{00FB}"=>"u","\u{00FC}"=>"u","\u{00FD}"=>"y"]);
 		}
 		return ':' . preg_replace('/[\p{M}\p{Z}\s]+/u', '', $lower);
 	}

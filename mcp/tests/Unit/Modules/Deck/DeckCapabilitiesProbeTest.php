@@ -175,6 +175,10 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		self::assertTrue($probe->supports('deck.label-compare'));
 		self::assertFalse($probe->supports('deck.label-align'));
 		self::assertSame(['code' => 'deck_label_alignment_api', 'operations' => [], 'tools' => ['deck_align_labels']], $probe->capabilityReason());
+		$withoutFreshRead = new DeckCapabilities($this->apps('1.19.4'), 35, static fn (string $class, string $method): bool =>
+			$class !== \OCA\Deck\Db\BoardMapper::class || $method !== 'findAllForUser');
+		self::assertFalse($withoutFreshRead->supports('deck.label-compare'));
+		self::assertFalse($withoutFreshRead->supports('deck.label-align'));
 	}
 
 	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
@@ -237,6 +241,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class,
 			\OCA\Mcp\Access\Excluding\DeckCollections::class,
 			\OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface::class,
+			\OCA\Mcp\Modules\Deck\Integration\AlignmentBoards::class,
 			\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class,
 			\OCA\Mcp\Access\References\ReadableDeckCard::class,
 			\OCA\Mcp\Platform\Meetings\MeetingDeckRead::class,

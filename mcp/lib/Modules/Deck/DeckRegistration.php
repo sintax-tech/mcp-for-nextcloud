@@ -60,6 +60,9 @@ final class DeckRegistration implements ModuleRegistration {
 			new UserTimezone($c->get(IConfig::class)),
 			$c->get(\OCP\ISession::class),
 		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));
+		$context->registerService(Integration\AlignmentBoards::class, static fn (ContainerInterface $c): Integration\AlignmentBoards => new Integration\AlignmentBoards(
+			$c->get(DeckServiceContext::class), $c->get(Checking\BoardScope::class), $c->get(DeckGatewayInterface::class)->boardLabels(),
+		));
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => new \OCA\Mcp\Modules\Deck\Checking\ScopedCardStatusGateway(new \OCA\Mcp\Modules\Deck\Integration\CardStatusGateway(
 			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)), $c->get(IConfig::class),
 		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));

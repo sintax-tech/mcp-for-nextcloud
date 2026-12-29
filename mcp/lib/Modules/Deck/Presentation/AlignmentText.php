@@ -18,7 +18,7 @@ final class AlignmentText {
 	public static function board(array $state): array {
 		$board = $state['board'];
 		return VisibleText::fields(['id' => $state['boardId'], 'title' => $board['name'], 'owner' => $board['owner'],
-			'owner_name' => $board['ownerDisplayName'], 'inexact' => VisibleText::markControls($board['name']) !== $board['name']], ['title', 'owner_name']);
+			'owner_name' => $board['ownerDisplayName']], ['title', 'owner', 'owner_name']);
 	}
 
 	/** @param array<string,mixed> $diff A raw comparison. @return array<string,mixed> Safe comparisons with exact handles. */
@@ -35,7 +35,6 @@ final class AlignmentText {
 		return VisibleText::fields([
 			'title' => $item['title'], 'color' => $item['color'], 'before_color' => $item['before']['color'] ?? null,
 			'label_id' => $item['before']['id'] ?? null, 'board' => self::board($target),
-			'inexact' => VisibleText::markControls($item['title']) !== $item['title'],
 		], ['title']);
 	}
 
@@ -47,16 +46,27 @@ final class AlignmentText {
 	/** @param array<string,mixed> $plan Display-safe alignment proposal. @return string One confirmation for the batch. */
 	public static function render(array $plan): string {
 		$reference = $plan['reference'];
-		$lines = [Translator::t('Align Deck labels to %1$s (#%2$s).', [self::name($reference['title'], $reference['inexact']), (string)$reference['id']])];
+		$lines = [Translator::t('Align Deck labels to %1$s (#%2$s).', [self::name($reference['title']), (string)$reference['id']])];
 		if ($plan['items'] === []) {
 			$lines[] = Translator::t('There are no Deck label changes to apply.');
 		}
 		array_push($lines, ...BatchPlan::lines($plan, self::describe(...)));
+		foreach ($plan['shared'] as $board) {
+			$lines[] = Translator::t('- Shared board of %s.', [self::name($board['owner_name']) . ': ' . self::place($board)]);
+		}
+		$lines[] = '';
 		foreach ($plan['not_changed'] as $id) {
 			$lines[] = Translator::t('Board #%s will not be changed because it is unavailable for management.', [(string)$id]);
 		}
-		if ($plan['review'] !== []) {
-			$lines[] = Translator::t('Similar label names left for review: %s.', [(string)count($plan['review'])]);
+		foreach ($plan['review'] as $review) {
+			$label = $review['label'];
+			$names = array_unique([$label['reference']['title'], ...array_column($label['matches'], 'title')]);
+			$lines[] = '- ' . Translator::t('On %1$s, check similar label names: %2$s.', [
+				self::place($review['board']), implode(', ', array_map(self::name(...), $names)),
+			]);
+		}
+		if ($plan['not_changed'] !== [] || $plan['review'] !== []) {
+			$lines[] = '';
 		}
 		$lines[] = Translator::t('Existing card labels stay assigned. Extra and similar names are kept.');
 		$lines[] = BatchMessages::notAtomic();
@@ -69,8 +79,8 @@ final class AlignmentText {
 	/** @param array<string,mixed> $item Visible item. @return string Inert item names and proposed colors. */
 	private static function describe(array $item): string {
 		$board = $item['board'];
-		$label = self::name($item['title'], $item['inexact']);
-		$place = self::name($board['title'], $board['inexact']) . ' (#' . $board['id'] . ')';
+		$label = self::name($item['title']);
+		$place = self::place($board);
 		return $item['before_color'] === null
 			? Translator::t('On %1$s, create %2$s with color %3$s.', [$place, $label, PlanText::inline('#' . $item['color'])])
 			: Translator::t('On %1$s, change %2$s (#%3$s) from %4$s to %5$s.', [
@@ -78,10 +88,22 @@ final class AlignmentText {
 			]);
 	}
 
-	/** @param string $value Safe display name. @param bool $marked Whether any hidden characters were replaced.
+	/** @param array<string,mixed> $board Display-safe board. @return string Board name and ID in inert Markdown. */
+	private static function place(array $board): string {
+		return self::name($board['title']) . ' (#' . $board['id'] . ')';
+	}
+
+	/** @param array<string,mixed> $label Native reference label. @return string Refusal with the label identified. */
+	public static function invalidReference(array $label): string {
+		return Translator::t('Reference label %1$s (#%2$s) cannot be copied with its exact title and color.', [
+			self::name(VisibleText::markControls($label['title'])), (string)$label['id'],
+		]);
+	}
+
+	/** @param string $value Safe display name.
 	 * @return string Escaped name, marking inexact card values. */
-	private static function name(string $value, bool $marked): string {
-		if ($marked || !PlanText::isPlain($value) || mb_strlen($value) > PlanText::INLINE_MAX) {
+	private static function name(string $value): string {
+		if (str_contains($value, VisibleText::MARKER) || !PlanText::isPlain($value) || mb_strlen($value) > PlanText::INLINE_MAX) {
 			return PlanText::inexact(PlanText::inline($value));
 		}
 		return PlanText::identifier($value);

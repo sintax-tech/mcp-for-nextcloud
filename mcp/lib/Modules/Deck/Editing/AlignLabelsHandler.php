@@ -13,7 +13,8 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Batch\{BatchClock, BatchMessages, BatchReceipt};
 use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState, WriteGate};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
-use OCA\Mcp\Modules\Deck\Failures\DeckConflictException;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
+use OCA\Mcp\Modules\Deck\Failures\{DeckConflictException, DeckRefusalException};
 use OCA\Mcp\Modules\Deck\Integration\{AlignmentBoards, LabelAlignmentLock};
 use OCA\Mcp\Modules\Deck\Presentation\AlignmentText;
 
@@ -103,11 +104,18 @@ final class AlignLabelsHandler {
 		if (!$this->admission->admits($actor, 'deck', 'labels', [(string)$reference, (string)$id])
 			|| $source !== $this->boards->read($actor, $reference, false)
 			|| $target !== $this->boards->read($actor, $id, true)) {
-			$receipt->stop(Translator::t('A Deck board or its labels changed. Make a new plan before continuing.'));
-			return false;
+			return self::changed($index, $receipt);
 		}
 		try {
 			$result = $this->boards->apply($actor, $target, $item);
+		} catch (ArgumentValidationException|DeckConflictException|DeckRefusalException|ToolFailure) {
+			return self::changed($index, $receipt);
+		} catch (PolicyUnavailable $error) {
+			throw $error;
+		} catch (\Throwable) {
+			return self::unverified($index, $receipt);
+		}
+		try {
 			$actual = $this->boards->read($actor, $id, true);
 			$verified = $actual === null ? null : (array_column($actual['labels'], null, 'id')[$result['id']] ?? null);
 			$labels = array_column($target['labels'], null, 'id');
@@ -119,14 +127,22 @@ final class AlignLabelsHandler {
 				$receipt->applied($index, ['label_id' => $verified['id']]);
 				return true;
 			}
-		} catch (DeckConflictException) {
-			$message = Translator::t('A Deck board or its labels changed. Make a new plan before continuing.');
-			$receipt->failed($index, $message);
-			$receipt->stop($message);
-			return false;
 		} catch (\Throwable) {
-			// A native exception cannot establish whether it wrote. Leave the remaining items pending.
+			// The native call ran, so a failed readback cannot establish whether it wrote.
 		}
+		return self::unverified($index, $receipt);
+	}
+
+	/** @param int $index Item position. @param BatchReceipt $receipt Item ledger. @return false Refused before the native write. */
+	private static function changed(int $index, BatchReceipt $receipt): false {
+		$message = Translator::t('A Deck board or its labels changed. Make a new plan before continuing.');
+		$receipt->failed($index, $message);
+		$receipt->stop($message);
+		return false;
+	}
+
+	/** @param int $index Item position. @param BatchReceipt $receipt Item ledger. @return false Native effect could not be verified. */
+	private static function unverified(int $index, BatchReceipt $receipt): false {
 		$message = Translator::t('Deck could not verify a label change. Check the label before trying again.');
 		$receipt->uncertain($index, $message);
 		$receipt->stop($message);

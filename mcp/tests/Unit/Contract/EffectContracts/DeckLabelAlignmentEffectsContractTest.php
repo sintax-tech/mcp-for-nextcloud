@@ -16,10 +16,10 @@ use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Deck\Alignment\CompareLabelsHandler;
-use OCA\Mcp\Modules\Deck\Checking\BoardScope;
+use OCA\Mcp\Modules\Deck\Checking\{BoardScope, ScopedLabelCatalog};
 use OCA\Mcp\Modules\Deck\DeckModule;
 use OCA\Mcp\Modules\Deck\Editing\{AlignLabelsHandler, AlignLabelsPreview};
-use OCA\Mcp\Modules\Deck\Integration\{AlignmentBoards, DeckBoardLabels, DeckCapabilities, DeckServiceContext, LabelAlignmentLock};
+use OCA\Mcp\Modules\Deck\Integration\{AlignmentBoards, DeckBoardLabels, DeckCapabilities, DeckServiceContext, LabelAlignmentLock, ParentBoards};
 use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
 use OCA\Mcp\Modules\Deck\Tools\{AlignLabels, CompareLabels};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
@@ -40,6 +40,7 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 	private bool $locked = true;
 	private bool $fail = false;
 	private bool $revokeDuringWrite = false;
+	private bool $changeOwnerDuringWrite = false;
 	private array $writes = [];
 	private array $rows = [
 		1 => [10 => ['Due', 'aa0000'], 11 => ['Open', 'aabbcc'], 12 => ['Réview', '111111']],
@@ -83,6 +84,50 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 		$repeat = $this->confirm($this->preview());
 		self::assertTrue($repeat->noop);
 		self::assertCount(3, $this->writes);
+	}
+
+	/** @return void Recolor the exact match while leaving its case variant in place. */
+	public function testRecolorKeepsCaseVariant(): void {
+		$this->rows[2][23] = ['due', '123456'];
+		$receipt = $this->confirm($this->preview());
+		self::assertSame(3, $receipt->batch->applied);
+		self::assertSame(['Due', 'aa0000'], $this->rows[2][20]);
+		self::assertSame(['due', '123456'], $this->rows[2][23]);
+	}
+
+	/** @return void Detect a new owner on a later board despite stale find() data. */
+	public function testFreshOwnerIsCheckedBeforeFollowingWrite(): void {
+		$plan = $this->preview();
+		$this->changeOwnerDuringWrite = true;
+		$receipt = $this->confirm($plan);
+		self::assertSame(2, $receipt->batch->applied);
+		self::assertSame(1, $receipt->batch->failed);
+		self::assertSame(0, $receipt->batch->uncertain);
+		self::assertSame(3, $receipt->failed[0]->board_id);
+		self::assertCount(2, $this->writes);
+	}
+
+	/** @return void A named native label with an invalid color gets a tool refusal. */
+	public function testInvalidReferenceColorNamesTheLabel(): void {
+		$this->rows[1][11][1] = 'invalid';
+		$result = $this->gate->call('deck_align_labels', self::REQUEST)['body']->result;
+		self::assertTrue($result->isError);
+		self::assertStringContainsString('Reference label Open (#11)', $result->content[0]->text);
+		self::assertSame([], $this->writes);
+	}
+
+	/** @return void A plan identifies shared targets once and names the variants that need review. */
+	public function testPlanNamesSharedBoardAndSimilarLabels(): void {
+		$result = $this->gate->call('deck_align_labels', self::REQUEST)['body']->result;
+		$text = $result->content[0]->text;
+		self::assertSame(1, substr_count($text, '- Shared board of bob: Board 2 (#2).'));
+		self::assertStringContainsString('On Board 2 (#2), check similar label names: Réview, re view.', $text);
+		self::assertStringContainsString("\n\nExisting card labels", $text);
+		$plan = $result->structuredContent;
+		self::assertSame([2], array_column($plan->shared, 'id'));
+		self::assertObjectNotHasProperty('inexact', $plan->reference);
+		self::assertObjectNotHasProperty('inexact', $plan->items[0]);
+		self::assertObjectNotHasProperty('inexact', $plan->items[0]->board);
 	}
 
 	/** @return void A write with an uncertain outcome leaves later labels pending and records native state. */
@@ -162,7 +207,8 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 		$exclusions->method('snapshot')->willReturn($this->hidden ? ['deck.board:1' => true] : []);
 		$scope = new BoardScope($this->gate->policy(), $exclusions, $this->createStub(CardProtections::class));
 		$services = new DeckServiceContext($native);
-		$boards = new AlignmentBoards($services, $scope, new DeckBoardLabels($services));
+		$boards = new AlignmentBoards($services, $scope,
+			new ScopedLabelCatalog(new DeckBoardLabels($services), $scope, $this->createStub(ParentBoards::class)));
 		$plans = new AlignLabelsPreview($boards, new PlanState($this->gate->config()));
 		$locks = $this->createStub(ILockingProvider::class);
 		$locks->method('isLocked')->willReturn($this->locked);
@@ -176,12 +222,17 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 	/** @return list<array{class-string,object}> Native stubs with real single-label write bridge. */
 	private function native(): array {
 		$board = $this->createStub(BoardMapper::class);
-		$board->method('find')->willReturnCallback(self::board(...));
+		$cached = [];
+		$board->method('find')->willReturnCallback(function (int $id) use (&$cached): Board {
+			return $cached[$id] ??= $this->board($id);
+		});
+		$inventory = fn (): array => array_map($this->board(...), range(1, 5));
+		$board->method('findAllForUser')->willReturnCallback($inventory);
 		$service = $this->createStub(BoardService::class);
-		$service->method('findAll')->willReturn(array_map(self::board(...), range(1, 5)));
+		$service->method('findAll')->willReturnCallback($inventory);
 		$permission = $this->createStub(PermissionService::class);
 		$permission->method('checkPermission')->willReturnCallback(fn ($mapper, int $id, int $level): bool =>
-			$id !== 4 && !($this->revokeDuringWrite && $this->writes !== [] && $id === 2));
+			$board->find($id)->getId() !== 4 && !($this->revokeDuringWrite && $this->writes !== [] && $id === 2));
 		$labels = $this->createStub(LabelMapper::class);
 		$labels->method('findAll')->willReturnCallback(function (int $board): array {
 			$entities = [];
@@ -206,8 +257,9 @@ final class DeckLabelAlignmentEffectsContractTest extends TestCase {
 	}
 
 	/** @param int $id Native identity. @return Board Fixture board owned by Alice or another user. */
-	private static function board(int $id): Board {
-		return new Board(['id' => $id, 'title' => 'Board ' . $id, 'owner' => $id === 2 ? 'bob' : 'alice']);
+	private function board(int $id): Board {
+		$shared = $id === 2 || ($id === 3 && $this->changeOwnerDuringWrite && $this->writes !== []);
+		return new Board(['id' => $id, 'title' => 'Board ' . $id, 'owner' => $shared ? 'bob' : 'alice']);
 	}
 
 	/** @param int $id Native label id. @param string $title Label name. @param string $color Color. @param int $boardId Owner board.

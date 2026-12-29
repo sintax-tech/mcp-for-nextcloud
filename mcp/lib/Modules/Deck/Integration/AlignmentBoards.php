@@ -17,8 +17,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
 /** Reads fresh scoped native catalogs and uses the existing single-label write boundaries. */
 final class AlignmentBoards {
 	/** @param DeckServiceContext $services Request-bound native services. @param BoardScope $scope Board policy.
-	 * @param DeckBoardLabels $labels Existing native label paths. */
-	public function __construct(private DeckServiceContext $services, private BoardScope $scope, private DeckBoardLabels $labels) {}
+	 * @param DeckLabelCatalog $labels Scoped label paths. */
+	public function __construct(private DeckServiceContext $services, private BoardScope $scope, private DeckLabelCatalog $labels) {}
 
 	/** @param string $actor Authenticated caller. @param int $id Requested board.
 	 * @param bool $manage Whether the caller must manage this active board.
@@ -30,20 +30,26 @@ final class AlignmentBoards {
 		$this->services->bindUser($actor);
 		$boards = $this->services->get(BoardMapper::class);
 		try {
-			if (!$this->services->get(PermissionService::class)->checkPermission($boards, $id,
-				$manage ? Acl::PERMISSION_MANAGE : Acl::PERMISSION_READ)) {
-				return null;
+			// find() caches boards for the request. The inventory refreshes the board and its ACLs.
+			foreach ($boards->findAllForUser($actor, null, true) as $board) {
+				if ((int)$board->getId() !== $id) {
+					continue;
+				}
+				if ((int)$board->getDeletedAt() !== 0 || $board->getExternalId() !== null || ($manage && $board->getArchived())) {
+					return null;
+				}
+				if (!$this->services->get(PermissionService::class)->checkPermission($boards, $id,
+					$manage ? Acl::PERMISSION_MANAGE : Acl::PERMISSION_READ)) {
+					return null;
+				}
+				$owner = (string)$board->getOwner();
+				return ['boardId' => $id, 'board' => ['owner' => $owner, 'ownerDisplayName' => $this->services->displayName($owner),
+					'name' => $board->getTitle()], 'labels' => $this->labels->readBoardLabels($actor, $id)];
 			}
-			$board = $boards->find($id);
 		} catch (NoPermissionException|DoesNotExistException) {
 			return null;
 		}
-		if ((int)$board->getDeletedAt() !== 0 || $board->getExternalId() !== null || ($manage && $board->getArchived())) {
-			return null;
-		}
-		$owner = (string)$board->getOwner();
-		return ['boardId' => $id, 'board' => ['owner' => $owner, 'ownerDisplayName' => $this->services->displayName($owner),
-			'name' => $board->getTitle()], 'labels' => $this->labels->catalog($id)];
+		return null;
 	}
 
 	/** @param string $actor Authenticated caller. @param array<string,mixed> $target Revalidated managed catalog.

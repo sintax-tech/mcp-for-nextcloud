@@ -22,10 +22,11 @@ use Psr\Log\LoggerInterface;
 /** MCP writes in the real Activity app: opt-in, one event per write, only for the actor, and without private text. */
 final class WriteActivityHttpTest extends IntegrationTestCase {
 	use AdminWebSession;
+	use WriteActivityAppTargets;
 
 	/** Text present in everything the test writes, and forbidden in every event. */
 	private const PRIVATE = 'Segredo';
-	private const MODULES = ['deck', 'forms', 'tables', 'files', 'notes'];
+	private const MODULES = ['deck', 'forms', 'tables', 'files', 'notes', 'calendar'];
 
 	/** @var list<IUser> disposable accounts */
 	private array $actors = [];
@@ -238,7 +239,7 @@ final class WriteActivityHttpTest extends IntegrationTestCase {
 		self::assertSame(['enabled' => $enabled], json_decode($reply['body'], true, flags: JSON_THROW_ON_ERROR));
 	}
 
-	/** @return array{status:int, body:string} the filter of the MCP writes, read through the Activity API */
+	/** @return array{status:int, headers:string, body:string} the filter of the MCP writes, read through the Activity API */
 	private function feed(Credential $reader): array {
 		return Http::request('GET', Http::BASE . '/ocs/v2.php/apps/activity/api/v2/activity/' . WriteActivity::TYPE . '?format=json',
 			['Authorization: ' . $reader->authorization(), 'Accept: application/json', 'OCS-APIRequest: true']);

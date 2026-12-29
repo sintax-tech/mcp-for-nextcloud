@@ -60,14 +60,9 @@ final class WriteActivity {
 				return;
 			}
 			$parameters = ['tool' => $definition['name'], 'module' => $definition['module']];
-			if ($outcome === WriteOutcome::Written && is_array($answer) && is_array($definition['activityTarget'] ?? null)) {
-				$receipt = WriteOutcomeReader::receipt($answer) ?? [];
-				$target = null;
-				foreach (($receipt['attemptFailed'] ?? false) === true ? [] : $definition['activityTarget'] as $mapping) {
-					$target = ActivityTarget::select($mapping, $receipt);
-					if ($target !== null) break;
-				}
-				if ($target !== null && $this->references !== null) {
+			if ($outcome === WriteOutcome::Written && is_array($answer) && $this->references !== null) {
+				$target = ActivityTarget::fromAnswer($definition, $answer);
+				if ($target !== null) {
 					try {
 						$parameters[ActivityReference::PARAMETER] = $this->references->seal($target, $userId, $definition['name']);
 					} catch (\Throwable) {

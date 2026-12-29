@@ -65,6 +65,9 @@ final class RowWriteFlowTest extends TestCase {
 		$arguments = ['view_id' => 41, 'cells' => [['column_id' => 11, 'value' => 'From bob']]];
 		$plan = $this->preview($app, 'bob', self::CREATE, $arguments);
 		$answer = $this->confirm($app, 'bob', self::CREATE, $arguments + ['confirm_shared' => true], $plan);
+		\OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile::assertMatches($this,
+			__DIR__ . '/../../../Contract/effects/activity.tables-create-row-in-view.json',
+			['tool' => self::CREATE, 'receipt' => $answer]);
 		$this->assertSame([], $app->callsOf('Row2Mapper', 'findAll'), 'no row read');
 		$this->assertSame([], $app->callsOf('PermissionsService', 'canReadRowsByElementId'), 'no read permission asked');
 		$this->assertSame([[null, 41, [['columnId' => 11, 'value' => 'From bob']]]], $app->callsOf('RowService', 'create'));
@@ -92,6 +95,9 @@ final class RowWriteFlowTest extends TestCase {
 		$this->assertSame([['columnId' => 12, 'column' => 'Amount', 'before' => 10.0, 'after' => 25.0]], $plan['cells']);
 		$this->assertSame([RowWriteMessages::shared()], $plan['notes'], 'Amount is not in the filter; the table is alice\'s');
 		$answer = $this->confirm($app, 'erin', self::UPDATE, $arguments + ['confirm_shared' => true], $plan);
+		\OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile::assertMatches($this,
+			__DIR__ . '/../../../Contract/effects/activity.tables-update-row-in-view.json',
+			['tool' => self::UPDATE, 'receipt' => $answer]);
 		$this->assertSame([[5, 41, [['columnId' => 12, 'value' => 25]], 'erin', null]], $app->callsOf('RowService', 'updateSet'));
 		$this->assertSame(25.0, $app->row(1, 5)['data'][12]);
 		$this->assertSame(5, $answer['target']['rowId']);

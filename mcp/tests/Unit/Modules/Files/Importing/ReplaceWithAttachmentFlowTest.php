@@ -61,6 +61,9 @@ final class ReplaceWithAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertSame(hash('sha256', self::BYTES), $receipt['sha256']);
 		self::assertCount(1, $this->copies());
 		self::assertSame('old content', $this->tree->nodes[$this->copies()[0]]['content']);
+		\OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile::assertMatches($this,
+			__DIR__ . '/../../../Contract/effects/activity.files-replace-with-attachment.json',
+			['tool' => 'files_replace_with_attachment', 'receipt' => $receipt]);
 		$this->assertNoLink($receipt);
 	}
 

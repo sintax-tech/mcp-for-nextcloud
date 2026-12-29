@@ -44,6 +44,22 @@ final class WriteAuditTest extends TestCase {
 		self::assertStringNotContainsString('Secret', serialize($this->events));
 	}
 
+	public function testOnlyAConfirmedMappedTargetAddsItsTypeAndId(): void {
+		$audit = $this->audit();
+		$event = ['name' => 'calendar_update_event', 'module' => 'calendar', 'activityTarget' => [['kind' => 'event', 'id' => 'uid', 'calendar' => 'calendar']]];
+		$receipt = ['uid' => 'event-42', 'calendar' => '/private/calendar', 'title' => 'Secret', 'url' => 'https://cloud.test/Secret'];
+		$audit->record($event, 'alice', ToolResult::json($receipt));
+		$audit->record($event, 'alice', ToolResult::json(['partial' => true] + $receipt));
+		$audit->record($event, 'alice', ToolResult::json(['uid' => '/private/file'] + $receipt));
+		self::assertSame([
+			'MCP write finished for alice: tool=calendar_update_event module=calendar result=written item_type=event item_id=event-42',
+			'MCP write finished for alice: tool=calendar_update_event module=calendar result=incomplete',
+			'MCP write finished for alice: tool=calendar_update_event module=calendar result=written',
+		], $this->lines());
+		self::assertStringNotContainsString('private', serialize($this->events));
+		self::assertStringNotContainsString('Secret', serialize($this->events));
+	}
+
 	/** The rules of the Activity events decide here too, so the two records never disagree on what was written. */
 	public function testEverySignalOfAWriteIsRecordedAsTheActivityReadsIt(): void {
 		foreach (WriteSignals::SIGNALS as $signal => [$outcome, $receipt]) {

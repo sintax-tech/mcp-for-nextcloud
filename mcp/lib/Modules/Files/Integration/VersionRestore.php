@@ -126,6 +126,7 @@ final class VersionRestore {
 			return [
 				'path' => $path,
 				'size' => (int)$node->getSize(),
+				'fileId' => $holds && $node->getId() === $expected->fileId ? $expected->fileId : null,
 				'etag' => (string)$node->getEtag(),
 				'access' => $this->access->describe($node, $viewerUid),
 				'backup' => $copy,

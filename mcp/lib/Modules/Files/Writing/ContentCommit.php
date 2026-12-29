@@ -90,6 +90,7 @@ final class ContentCommit {
 			return [
 				'path' => $path,
 				'size' => strlen($content),
+				'fileId' => $node->getId() === $expected->fileId ? $expected->fileId : null,
 				'etag' => (string)$node->getEtag(),
 				'access' => $this->access->describe($node, $userId),
 				'backup' => $copy,

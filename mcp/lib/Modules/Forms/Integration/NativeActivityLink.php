@@ -22,6 +22,6 @@ final class NativeActivityLink implements FormsActivityLink {
 		$form = NativeFormReader::read($service, $id);
 		$permissions = $service->getPermissions($form);
 		return in_array(Constants::PERMISSION_EDIT, $permissions, true)
-			? ($this->links->of($form, $service, $permissions)['edit'] ?? null) : null;
+			? $this->links->forView($form, 'edit') : null;
 	}
 }

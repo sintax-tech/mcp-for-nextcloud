@@ -52,6 +52,31 @@ final readonly class ActivityTarget {
 			isset($mapping['calendar']) ? self::field($receipt, $mapping['calendar']) : null);
 	}
 
+	/**
+	 * @param array $definition Catalog with approved receipt paths, or an explicit omission.
+	 * @param array $answer Server-produced MCP result.
+	 * @return self|null Unique identity of the confirmed effect.
+	 */
+	public static function fromAnswer(array $definition, array $answer): ?self {
+		$mappings = $definition['activityTarget'] ?? false;
+		if (!is_array($mappings)) return null;
+		$receipt = WriteOutcomeReader::receipt($answer) ?? [];
+		if (($receipt['attemptFailed'] ?? false) === true || ($receipt['deleted'] ?? false) === true) return null;
+		$selected = null;
+		foreach ($mappings as $mapping) {
+			$target = self::select($mapping, $receipt);
+			if ($target === null) continue;
+			if ($selected !== null) return null;
+			$selected = $target;
+		}
+		return $selected;
+	}
+
+	/** @return int|string|null Numeric identity or an iCalendar UID in plain identifier form. */
+	public function auditId(): int|string|null {
+		return is_int($this->id) || preg_match('/\A[A-Za-z0-9][A-Za-z0-9._@+\-]{0,254}\z/D', $this->id) === 1 ? $this->id : null;
+	}
+
 	/** @param mixed $value Calendar locator. @param int $limit Maximum bytes. @return bool Admitted string. */
 	private static function bounded(mixed $value, int $limit): bool {
 		return is_string($value) && $value !== '' && strlen($value) <= $limit && preg_match('/[\x00-\x1F\x7F]/', $value) === 0;

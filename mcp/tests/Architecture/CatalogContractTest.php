@@ -89,7 +89,10 @@ final class CatalogContractTest extends ArchitectureCase {
 }
 
 final class PortlessWork { public function run(): string { return ''; } }
-final class PortWork implements \OCA\Mcp\Mcp\Resources\NoteResource { public function read(string $userId, int $id): string { return ''; } }
+final class PortWork implements \OCA\Mcp\Mcp\Resources\NoteResource {
+	public function read(string $userId, int $id): string { return ''; }
+	public function assertReadable(string $userId, int $id): void {}
+}
 final class RestrictedCatalogFixture extends \OCA\Mcp\Mcp\Tools\CatalogModule implements \OCA\Mcp\Mcp\Tools\RestrictedModule {
 	public static function catalog(): array { return []; }
 	public function permits(string $userId): bool { return true; }

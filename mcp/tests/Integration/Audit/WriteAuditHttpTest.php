@@ -83,11 +83,11 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 
 		$this->logLevel(1);
 		self::assertNull($this->warning(null));
-		$this->write($alices, 'first');
-		$this->write($bobs, 'second');
+		$first = $this->write($alices, 'first')->json()['fileId'];
+		$second = $this->write($bobs, 'second')->json()['fileId'];
 		$expected = [
-			self::WRITE . $alice . ': tool=files_create module=files result=written',
-			self::WRITE . $bob . ': tool=files_create module=files result=written',
+			self::WRITE . $alice . ': tool=files_create module=files result=written item_type=file item_id=' . $first,
+			self::WRITE . $bob . ': tool=files_create module=files result=written item_type=file item_id=' . $second,
 		];
 		self::assertSame($expected, $this->entries());
 
@@ -110,6 +110,7 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 		$this->enableAuditing();
 		$this->turn(true);
 		$kept = [];
+		$ids = [];
 		// The plain level says the opposite of what each rule does.
 		foreach ([[2, 1, 'kept'], [1, 2, 'dropped']] as [$plain, $rule, $name]) {
 			$this->rules(null);
@@ -119,11 +120,11 @@ final class WriteAuditHttpTest extends IntegrationTestCase {
 			$warning = (string)$this->warning('settings/admin/logging', $rules);
 			self::assertStringContainsString($rules, $warning);
 			self::assertStringNotContainsStringIgnoringCase('nothing is recorded', $warning);
-			$this->write($client, $name);
+			$ids[$name] = $this->write($client, $name)->json()['fileId'];
 			$kept[$name] = count($this->entries());
 		}
 		self::assertSame(['kept' => 1, 'dropped' => 1], $kept);
-		self::assertSame([self::WRITE . $alice . ': tool=files_create module=files result=written'], $this->entries());
+		self::assertSame([self::WRITE . $alice . ': tool=files_create module=files result=written item_type=file item_id=' . $ids['kept']], $this->entries());
 	}
 
 	/** The entry of a waived confirmation needs the same app and level, but not the switch, and never reads like a write. */

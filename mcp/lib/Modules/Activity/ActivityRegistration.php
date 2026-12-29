@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Activity;
 use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Mcp\Activity\{ActivityEventLink, ActivityReference, WriteActivity, WriteActivityProvider, WriteActivitySetting, WriteOutcomeReader};
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
-use OCA\Mcp\Modules\Activity\Integration\ActivityCapabilities;
+use OCA\Mcp\Modules\Activity\Integration\{ActivityCapabilities, ActivityFeedCache};
 use OCP\Activity\IManager;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -24,6 +24,7 @@ use Psr\Container\ContainerInterface;
 final class ActivityRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerMiddleware(ActivityFeedCache::class, true);
 		$context->registerService(ActivityAvailability::class, static fn (ContainerInterface $c): ActivityAvailability => $c->get(ActivityCapabilities::class));
 		$context->registerService(WriteActivity::class, static fn (ContainerInterface $c): WriteActivity => new WriteActivity(
 			$c->get(WriteActivitySetting::class), $c->get(WriteOutcomeReader::class), $c->get(IManager::class),

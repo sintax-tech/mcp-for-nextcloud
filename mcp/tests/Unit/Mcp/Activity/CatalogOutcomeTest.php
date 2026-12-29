@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Mcp\Activity;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\AppInfo\Application;
-use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\{ActivityTarget, WriteOutcome};
 use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
@@ -29,6 +29,7 @@ final class CatalogOutcomeTest extends TestCase {
 
 	/** Writes that never leave a change behind: they answer a one-time link, and the file changes when it is used. */
 	private const ONLY_LINKS = ['files_checkout', 'files_upload'];
+
 
 	public function testEveryWriteToolIsClassifiedAndNothingElseIs(): void {
 		$tools = array_keys(self::writes());
@@ -50,9 +51,45 @@ final class CatalogOutcomeTest extends TestCase {
 			self::assertDoesNotMatchRegularExpression('/_(delete|remove|revoke)(_|$)/', $tool);
 			foreach ($rules as $rule) {
 				self::assertMatchesRegularExpression('/\A[a-zA-Z][a-zA-Z0-9_.]*\z/D', $rule['id'], $tool);
-				self::assertNotNull(\OCA\Mcp\Mcp\Activity\ActivityTarget::of($rule['kind'],
+				self::assertNotNull(ActivityTarget::of($rule['kind'],
 					$rule['kind'] === 'event' ? 'event-uid' : 5, $rule['kind'] === 'event' ? '/calendars/a/a' : null), $tool);
 			}
+		}
+	}
+
+	/** A catalog path is useful only when it resolves uniquely from the successful response of its own tool. */
+	public function testActivityTargetsComeFromConfirmedEffects(): void {
+		$definitions = [];
+		foreach (self::definitions() as [, $definition]) {
+			if (is_array($definition['activityTarget'] ?? false)) {
+				$definitions[$definition['name']] = $definition;
+			}
+		}
+		$reader = new WriteOutcomeReader();
+		$witnessed = [];
+		foreach (ActivityTargetReceipts::CASES as [$file, $step, $kind, $id, $calendar]) {
+			$effect = json_decode((string)file_get_contents(__DIR__ . '/../../Contract/effects/' . $file), true, flags: JSON_THROW_ON_ERROR);
+			$tool = $effect['tool'];
+			self::assertArrayHasKey($tool, $definitions, $file);
+			$answer = $step === null ? ToolResult::json($effect['receipt']) : array_column($effect['steps'], 'response', 'step')[$step]['body']['result'];
+			// The effect recorder replaces dynamic integers with unquoted markers after recording.
+			if (isset($answer['content'][0]['text'])) {
+				$answer['content'][0]['text'] = preg_replace('/(:\s*)<[a-zA-Z][a-zA-Z0-9_-]*#[0-9]+>(?=\s*[,}\]])/', '$1null', $answer['content'][0]['text']);
+			}
+			self::assertSame(WriteOutcome::Written, $reader->result($answer), $file);
+			$definition = $definitions[$tool];
+			$expected = ActivityTarget::of($kind, $id, $calendar);
+			self::assertNotNull($expected, $file);
+			self::assertEquals($expected, ActivityTarget::fromAnswer($definition, $answer), $file);
+			$receipt = WriteOutcomeReader::receipt($answer);
+			foreach ($definition['activityTarget'] as $index => $rule) {
+				if (ActivityTarget::select($rule, $receipt) !== null) {
+					$witnessed[$tool][$index] = true;
+				}
+			}
+		}
+		foreach ($definitions as $tool => $definition) {
+			self::assertCount(count($definition['activityTarget']), $witnessed[$tool] ?? [], $tool);
 		}
 	}
 

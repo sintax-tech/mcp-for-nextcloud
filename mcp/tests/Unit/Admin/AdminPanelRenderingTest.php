@@ -148,7 +148,7 @@ final class AdminPanelRenderingTest extends TestCase {
 					                    <label for="mcp-write-audit">Record actions through MCP in the audit log</label>
 					                    <span class="mcp-status" id="mcp-write-audit-status" role="status"></span>
 					                </span>
-					                <span class="mcp-hint" id="mcp-write-audit-hint">Records the actions of all users, with the account, the tool, the app and the result, never titles or content. The Auditing / Logging app decides where the log is and how long it is kept.</span>
+					                <span class="mcp-hint" id="mcp-write-audit-hint">Records the account, tool, app and result of each action. When an item is confirmed, the log also includes its type and ID. Titles, paths and content are omitted. The Auditing / Logging app decides where the log is and how long it is kept.</span>
 					$missing            </div>
 					HTML;
 					$before = str_replace($anchor, $chatViewsCard . "\n" . $activityCard . "\n" . $auditCard . "\n" . $anchor, $before);

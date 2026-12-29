@@ -24,4 +24,12 @@ interface NoteResource {
 	 * @throws ToolFailure when the note is missing, hidden or over the read limit
 	 */
 	public function read(string $userId, int $id): string;
+	/**
+	 * Checks the same note and visibility without loading its content.
+	 * @param string $userId Authenticated reader.
+	 * @param int $id Native note ID.
+	 * @return void
+	 * @throws ToolFailure When the note is missing or hidden.
+	 */
+	public function assertReadable(string $userId, int $id): void;
 }

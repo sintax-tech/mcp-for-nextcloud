@@ -51,6 +51,9 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertSame(hash('sha256', self::BYTES), $receipt['sha256']);
 		self::assertSame($this->tree->nodes[self::NODE]['id'], $receipt['fileId']);
 		self::assertSame($this->tree->nodes[self::NODE]['etag'], $receipt['etag']);
+		\OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile::assertMatches($this,
+			__DIR__ . '/../../../Contract/effects/activity.files-import-attachment.json',
+			['tool' => 'files_import_attachment', 'receipt' => $receipt]);
 		$this->assertNoLink($receipt);
 	}
 

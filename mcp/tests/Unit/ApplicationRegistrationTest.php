@@ -92,7 +92,10 @@ final class ApplicationRegistrationTest extends TestCase {
 			[\OCA\Mcp\Listener\GroupLifecycleListener::class, 0],
 		], $events[\OCP\Group\Events\GroupDeletedEvent::class]);
 		// The opportunistic flush of deferred facts runs at the entry of the app's own routes only.
-		$this->assertSame([[\OCA\Mcp\Middleware\DeferredFlushMiddleware::class, false]], $middlewares);
+		$this->assertSame([
+			[\OCA\Mcp\Middleware\DeferredFlushMiddleware::class, false],
+			[\OCA\Mcp\Modules\Activity\Integration\ActivityFeedCache::class, true],
+		], $middlewares);
 	}
 
 	/**

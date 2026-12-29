@@ -111,7 +111,8 @@ final class WriteReceiptLinksContractTest extends TestCase {
 		$cards->method('read')->with('alice', 12, null)
 			->willReturn(new ReferenceRead(['title' => 'Example', 'boardId' => 3]));
 		$notes = $this->createMock(NoteResource::class);
-		$notes->method('read')->with('alice', 8)->willReturn('Example');
+		$notes->expects(self::never())->method('read');
+		$notes->method('assertReadable')->with('alice', 8);
 		$links = new WriteReceiptLinks($urls, FilesActorRootFixture::create($this, $folder), $guard, $events, $cards, $notes);
 		$module = $this->createMockForIntersectionOfInterfaces([ToolModule::class, PreviewsWrites::class]);
 		$module->method('definitions')->willReturn([['name' => $tool, 'module' => $app, 'operation' => 'edit', 'description' => 'Test write',

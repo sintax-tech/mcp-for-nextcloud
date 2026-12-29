@@ -190,7 +190,7 @@ final class WriteReceiptLinks {
 		if (!self::isId($id)) {
 			return null;
 		}
-		$this->notes->read($actor, $id);
+		$this->notes->assertReadable($actor, $id);
 		return $this->urls->linkToRouteAbsolute('notes.page.indexnote', ['id' => $id]);
 	}
 

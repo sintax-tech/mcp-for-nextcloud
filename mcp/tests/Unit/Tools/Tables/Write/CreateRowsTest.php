@@ -73,7 +73,12 @@ final class CreateRowsTest extends TestCase {
 			$flow->handle('tables_create_row', $target + ['cells' => $cells, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice', false);
 			$this->setUp();
 			$arguments = $target + ['rows' => [['cells' => $cells]]];
-			$this->confirm($arguments, $this->rig->preview->preview($arguments, 'alice'));
+			$receipt = $this->confirm($arguments, $this->rig->preview->preview($arguments, 'alice'));
+			if (isset($target['view_id'])) {
+				\OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile::assertMatches($this,
+					__DIR__ . '/../../../Contract/effects/activity.tables-create-rows-in-view.json',
+					['tool' => 'tables_create_rows', 'receipt' => $receipt]);
+			}
 			$this->assertSame($single->callsOf('RowService', 'create'), $this->app->callsOf('RowService', 'create'));
 			$this->assertSame($single->row(1, 1002), $this->app->row(1, 1002));
 		}

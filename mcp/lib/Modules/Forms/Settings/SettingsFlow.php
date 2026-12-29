@@ -74,7 +74,7 @@ final class SettingsFlow {
 			if ($folderVerified && $observed['known'] === $state['after']) {
 				$notes = $state['count'] !== null && $state['changes']['maxSubmissions'] <= $state['count']
 					? [SettingsMessages::limitReached()] : [];
-				return $this->receipt('applied', true, SettingsPlan::visible(array_intersect_key($observed['known'], $state['changes'])), $notes);
+				return $this->receipt('applied', true, SettingsPlan::visible(array_intersect_key($observed['known'], $state['changes'])), $notes, $id);
 			}
 		} catch (\Throwable $error) {
 			if (!$attempted) {
@@ -126,8 +126,9 @@ final class SettingsFlow {
 	}
 
 	/** @return array<string,mixed> Finished tool result without raw native errors. */
-	private function receipt(string $status, bool $attempted, array $observed, array $notes = []): array {
+	private function receipt(string $status, bool $attempted, array $observed, array $notes = [], ?int $id = null): array {
 		return ToolResult::json(['status' => $status, 'nativeCallAttempted' => $attempted, 'observed' => $observed,
-			'notice' => $status === 'uncertain' ? SettingsMessages::uncertain() : FormsMessages::NOTICE] + ($notes === [] ? [] : ['notes' => $notes]));
+			'notice' => $status === 'uncertain' ? SettingsMessages::uncertain() : FormsMessages::NOTICE] + ($notes === [] ? [] : ['notes' => $notes])
+			+ ($id === null ? [] : ['formId' => $id]));
 	}
 }

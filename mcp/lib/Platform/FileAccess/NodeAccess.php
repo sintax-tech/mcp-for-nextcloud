@@ -115,11 +115,12 @@ final class NodeAccess {
 	 * @param Folder $root base folder
 	 * @param string $relative path below $root ('' or '/' returns $root)
 	 * @param WriteVisibility|null $guard the gate of the caller's module; null checks nothing
+	 * @param \Closure():void|null $made told each time a newFolder() of this call returned its folder
 	 * @return Folder existing or newly created folder
 	 * @throws InvalidArgumentException for traversal or control characters
 	 * @throws ToolFailure when a file already uses one of the folder names, or not found for a refused path
 	 */
-	public static function ensureFolder(Folder $root, string $relative, ?WriteVisibility $guard = null): Folder {
+	public static function ensureFolder(Folder $root, string $relative, ?WriteVisibility $guard = null, ?\Closure $made = null): Folder {
 		$guard?->assertTraversable($root);
 		$folder = $root;
 		$missing = [];
@@ -140,6 +141,7 @@ final class NodeAccess {
 		$guard?->assertVisible($folder);
 		foreach ($missing as $segment) {
 			$folder = self::mutate(fn () => $folder->newFolder($segment), $guard);
+			$made?->__invoke();
 			$guard?->assertVisible($folder);
 		}
 		return $folder;

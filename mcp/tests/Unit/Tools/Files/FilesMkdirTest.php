@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCP\Files\NotPermittedException;
 use OCP\Lock\LockedException;
 
 /**
@@ -112,25 +113,52 @@ final class FilesMkdirTest extends FilesToolsTestCase {
 	}
 
 	/**
-	 * The first folder is there when the rest fails: the answer stays the same, marked as coming after a write. The same
-	 * failure before any folder exists stays a plain refusal.
+	 * The first folder was made by this call when the second fails: the answer stays the same, marked as coming after a
+	 * write. The same failure on the first folder stays a plain refusal.
 	 */
 	public function testAFailureAfterTheFirstFolderIsAnUncertainWrite(): void {
-		$outcomes = new WriteOutcomeReader();
 		foreach ([new ToolFailure(CommonMessages::notFound()), new LockedException('/a'), new PolicyUnavailable()] as $error) {
-			foreach (['beforeDestination' => WriteOutcome::Nothing, 'afterCreateDirectory' => WriteOutcome::Incomplete] as $hook => $outcome) {
+			foreach (['/2026' => WriteOutcome::Nothing, '/2026/Q1' => WriteOutcome::Incomplete] as $failing => $outcome) {
 				$this->setUp();
-				$this->tree->{$hook} = static fn () => throw $error;
-				try {
-					$this->tool('files_mkdir', ['path' => '/2026/Q1']);
-					$this->fail('the failure was lost');
-				} catch (ToolFailure|PolicyUnavailable $failure) {
-					$this->assertSame($outcome, $outcomes->failure($failure), $hook . ' ' . $error::class);
-					$this->assertSame($error instanceof LockedException ? CommonMessages::locked() : $error->getMessage(), $failure->getMessage());
+				$this->tree->beforeDestination = static function (string $target) use ($failing, $error): void {
+					if ($target === '/alice/files' . $failing) {
+						throw $error;
+					}
+				};
+				$failure = $this->mkdirFailure('/2026/Q1');
+				$this->assertSame($outcome, (new WriteOutcomeReader())->failure($failure), $failing . ' ' . $error::class);
+				if (!$error instanceof LockedException) {
+					$this->assertSame($error->getMessage(), $failure->getMessage());
 				}
-				$this->assertSame($hook === 'afterCreateDirectory', isset($this->tree->nodes['/alice/files/2026']));
+				$this->assertSame($failing !== '/2026', isset($this->tree->nodes['/alice/files/2026']));
 			}
 		}
+	}
+
+	/** What another client put there meanwhile is not a write of this call, whether a file or a folder. */
+	public function testWhatAnotherClientCreatesMeanwhileIsNotOurWrite(): void {
+		foreach (['addFile', 'addFolder'] as $create) {
+			$this->setUp();
+			$this->tree->beforeDestination = function (string $target) use ($create): void {
+				$create === 'addFile' ? $this->tree->addFile($target, 'theirs') : $this->tree->addFolder($target);
+				// The native mkdir fails on a name taken in between.
+				throw new NotPermittedException();
+			};
+			$failure = $this->mkdirFailure('/2026/Q1');
+			$this->assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->failure($failure));
+			$this->assertArrayHasKey('/alice/files/2026', $this->tree->nodes);
+			$this->assertSame([], $this->tree->ops);
+		}
+	}
+
+	/** @return \Throwable what a confirmed files_mkdir ends in */
+	private function mkdirFailure(string $path): \Throwable {
+		try {
+			$this->tool('files_mkdir', ['path' => $path]);
+		} catch (\Throwable $failure) {
+			return $failure;
+		}
+		$this->fail('the failure was lost');
 	}
 
 	/** The root is a folder that already exists, so it is refused like any other. */

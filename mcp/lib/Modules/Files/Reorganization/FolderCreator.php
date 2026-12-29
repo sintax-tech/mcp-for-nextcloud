@@ -89,26 +89,17 @@ final class FolderCreator {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
 		$created = $this->folderLevels->missingLevels($root, $path);
+		// Only a folder this call made counts: one that exists now may be somebody else's.
+		$made = false;
 		try {
-			$folder = NodeAccess::ensureFolder($root, $path, $this->visibilityGuard);
+			$folder = NodeAccess::ensureFolder($root, $path, $this->visibilityGuard, static function () use (&$made): void {
+				$made = true;
+			});
 			$this->visibilityGuard?->assertVisible($folder);
 		} catch (\Throwable $e) {
-			return self::made($root, $created) ? UncertainWriteFailure::after(static fn (): array => throw $e) : throw $e;
+			return $made ? UncertainWriteFailure::after(static fn (): array => throw $e) : throw $e;
 		}
 		return ['path' => $path, 'created' => true, 'created_paths' => $created];
-	}
-
-	/**
-	 * @param Folder $root the user's folder
-	 * @param list<string> $levels folders that did not exist before the call, shallowest first
-	 * @return bool whether the first of them exists now; one that cannot be read may exist
-	 */
-	private static function made(Folder $root, array $levels): bool {
-		try {
-			return $levels !== [] && $root->nodeExists(ltrim($levels[0], '/'));
-		} catch (\Throwable) {
-			return true;
-		}
 	}
 
 	/**

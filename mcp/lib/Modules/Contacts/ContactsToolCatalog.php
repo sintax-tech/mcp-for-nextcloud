@@ -34,6 +34,15 @@ final class ContactsToolCatalog {
 		FormatPhone::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'contacts_create_contact' => false,
+		'contacts_edit_contact' => false,
+		'contacts_delete_contact' => false,
+		'contacts_move_contact' => false,
+		'contacts_import_contact' => false,
+	];
+
 	/** Constant holder only; never instantiated. */
 	private function __construct() {
 	}

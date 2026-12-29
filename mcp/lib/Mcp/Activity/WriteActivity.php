@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
  * Publishes one Activity event per MCP write, to the account that made it and to nobody else.
  *
  * The event stores the tool, its module and whether the result was complete: never a title, a path, an argument or a
- * recipient. Publishing comes after the write, so a failure here is logged once and never reaches the caller.
+ * recipient in public fields. A confirmed target can be kept as a sealed parameter. Publishing comes after the write, so a failure here is logged once and never reaches the caller.
  */
 final class WriteActivity {
 	/** App and type of the events; the type is stored with every event and must not change. */
@@ -32,6 +32,7 @@ final class WriteActivity {
 	 * @param IAppManager $apps tells whether the Activity app is there to keep the event
 	 * @param ITimeFactory $time clock of the event
 	 * @param LoggerInterface $logger receives only the tool and the exception class of a failed publication
+	 * @param ActivityReference|null $references seals optional target identities
 	 */
 	public function __construct(
 		private WriteActivitySetting $setting,
@@ -40,11 +41,12 @@ final class WriteActivity {
 		private IAppManager $apps,
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
+		private ?ActivityReference $references = null,
 	) {
 	}
 
 	/**
-	 * @param array{name:string, module:string} $definition definition of the write tool that ran
+	 * @param array{name:string, module:string, activityTarget?:array|false} $definition definition of the write tool that ran
 	 * @param string $userId account that made the call
 	 * @param array<string, mixed>|\Throwable $answer its result, or what ended it after it started
 	 */
@@ -57,13 +59,29 @@ final class WriteActivity {
 			if ($outcome === WriteOutcome::Nothing) {
 				return;
 			}
+			$parameters = ['tool' => $definition['name'], 'module' => $definition['module']];
+			if ($outcome === WriteOutcome::Written && is_array($answer) && is_array($definition['activityTarget'] ?? null)) {
+				$receipt = WriteOutcomeReader::receipt($answer) ?? [];
+				$target = null;
+				foreach (($receipt['attemptFailed'] ?? false) === true ? [] : $definition['activityTarget'] as $mapping) {
+					$target = ActivityTarget::select($mapping, $receipt);
+					if ($target !== null) break;
+				}
+				if ($target !== null && $this->references !== null) {
+					try {
+						$parameters[ActivityReference::PARAMETER] = $this->references->seal($target, $userId, $definition['name']);
+					} catch (\Throwable) {
+						// A missing reference must not prevent publishing the sentence.
+					}
+				}
+			}
 			$event = $this->activity->generateEvent();
 			$event->setApp(self::APP)
 				->setType(self::TYPE)
 				->setAuthor($userId)
 				->setAffectedUser($userId)
 				->setTimestamp($this->time->getTime())
-				->setSubject($outcome->value, ['tool' => $definition['name'], 'module' => $definition['module']])
+				->setSubject($outcome->value, $parameters)
 				->setGenerateNotification(false);
 			$this->activity->publish($event);
 		} catch (\Throwable $error) {

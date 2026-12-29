@@ -24,6 +24,11 @@ final class ContactsModule extends CatalogModule {
 		return ContactsToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return ContactsToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/**
 	 * @return class-string<ContactsRegistration> the DI of this module
 	 */

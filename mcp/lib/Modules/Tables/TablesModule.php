@@ -76,6 +76,11 @@ final class TablesModule extends CatalogModule implements RendersReceiptFields, 
 		return TablesToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return TablesToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return class-string<\OCA\Mcp\Mcp\Tools\ModuleRegistration> Native capabilities. */
 	public static function registration(): ?string { return TablesRegistration::class; }
 

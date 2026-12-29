@@ -145,7 +145,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/ApplicationNative.php', 'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/ApplicationNative.php', 'Integration/NativeActivityLink.php', 'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
 			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RelationTargets.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',

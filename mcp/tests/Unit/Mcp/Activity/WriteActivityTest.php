@@ -7,7 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Mcp\Activity;
 
-use OCA\Mcp\Mcp\Activity\WriteActivity;
+use OCA\Mcp\Mcp\Activity\{ActivityReference, WriteActivity};
+use OCP\Security\ICrypto;
 use OCA\Mcp\Mcp\Activity\WriteActivitySetting;
 use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -17,6 +18,7 @@ use OCP\Activity\IEvent;
 use OCP\Activity\IManager;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -37,6 +39,40 @@ final class WriteActivityTest extends TestCase {
 			'setApp' => ['mcp'], 'setType' => ['mcp_write'], 'setAuthor' => ['alice'], 'setAffectedUser' => ['alice'], 'setTimestamp' => [1700000000],
 			'setSubject' => ['written', ['tool' => 'deck_edit_card', 'module' => 'deck']], 'setGenerateNotification' => [false],
 		], $calls);
+	}
+
+	#[DataProvider('references')]
+	public function testPublicationSealsOnlyTheMappedConfirmedIdentity(array $receipt, bool $encrypts, bool $fails = false): void {
+		$calls = [];
+		$event = $this->event($calls);
+		$manager = $this->createMock(IManager::class);
+		$manager->method('generateEvent')->willReturn($event);
+		$manager->expects($this->once())->method('publish')->with($event);
+		$crypto = $this->createMock(ICrypto::class);
+		$seal = $crypto->expects($encrypts ? $this->once() : $this->never())->method('encrypt');
+		if ($encrypts) {
+			$seal->with('["mcp_activity_v1","alice","deck_edit_card","card",7,null]');
+			if ($fails) $seal->willThrowException(new \RuntimeException('Encryption unavailable'));
+			else $seal->willReturn('sealed');
+		}
+		$definition = self::TOOL + ['activityTarget' => [['kind' => 'card', 'id' => 'item.id']]];
+		$this->activity($manager, references: new ActivityReference($crypto))->record($definition, 'alice',
+			ToolResult::json($receipt + ['title' => 'Secret title', 'url' => 'https://cloud.test/credential', 'id' => 99]));
+		$params = ['tool' => 'deck_edit_card', 'module' => 'deck'];
+		if ($encrypts && !$fails) $params[ActivityReference::PARAMETER] = 'sealed';
+		self::assertSame([isset($receipt['partial']) ? 'incomplete' : 'written', $params], $calls['setSubject']);
+		self::assertArrayNotHasKey('setObject', $calls);
+		self::assertArrayNotHasKey('setLink', $calls);
+	}
+
+	/** @return iterable<string,array{array,bool,bool?}> Receipt evidence and failure cases. */
+	public static function references(): iterable {
+		yield 'confirmed' => [['item' => ['id' => 7]], true];
+		yield 'encryption failure' => [['item' => ['id' => 7]], true, true];
+		yield 'incomplete' => [['item' => ['id' => 7], 'partial' => true], false];
+		yield 'missing exact field' => [[], false];
+		yield 'invalid ID' => [['item' => ['id' => 'https://cloud.test/share']], false];
+		yield 'native call failed' => [['item' => ['id' => 7], 'attemptFailed' => true], false];
 	}
 
 	public function testAnUnexpectedFailureIsPublishedAsIncomplete(): void {
@@ -103,7 +139,7 @@ final class WriteActivityTest extends TestCase {
 	}
 
 	/** @param bool|null $enabled state of the switch, or null for an installation that never touched it */
-	private function activity(IManager $manager, ?bool $enabled = true, ?LoggerInterface $logger = null, bool $installed = true): WriteActivity {
+	private function activity(IManager $manager, ?bool $enabled = true, ?LoggerInterface $logger = null, bool $installed = true, ?ActivityReference $references = null): WriteActivity {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->with('activity')->willReturn($installed);
 		$setting = new WriteActivitySetting((new InMemoryAppConfig())->worker($this));
@@ -112,7 +148,7 @@ final class WriteActivityTest extends TestCase {
 		}
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1700000000);
-		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $apps, $time, $logger ?? $this->createMock(LoggerInterface::class));
+		return new WriteActivity($setting, new WriteOutcomeReader(), $manager, $apps, $time, $logger ?? $this->createMock(LoggerInterface::class), $references);
 	}
 
 	/**

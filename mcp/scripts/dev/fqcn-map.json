@@ -2,6 +2,13 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Mcp/Activity/ActivityEventLink.php","fqcn":"OCA\\Mcp\\Mcp\\Activity\\ActivityEventLink","target":"stays","owner":"Mcp","ticket":null},
+		{"path":"lib/Mcp/Activity/ActivityReference.php","fqcn":"OCA\\Mcp\\Mcp\\Activity\\ActivityReference","target":"stays","owner":"Mcp","ticket":null},
+		{"path":"lib/Mcp/Activity/ActivityTarget.php","fqcn":"OCA\\Mcp\\Mcp\\Activity\\ActivityTarget","target":"stays","owner":"Mcp","ticket":null},
+		{"path":"lib/Mcp/Activity/FormsActivityLink.php","fqcn":"OCA\\Mcp\\Mcp\\Activity\\FormsActivityLink","target":"stays","owner":"Mcp","ticket":null},
+		{"path":"lib/Mcp/Activity/TablesActivityLink.php","fqcn":"OCA\\Mcp\\Mcp\\Activity\\TablesActivityLink","target":"stays","owner":"Mcp","ticket":null},
+		{"path":"lib/Modules/Forms/Integration/NativeActivityLink.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Integration\\NativeActivityLink","target":"stays","owner":"Modules\\Forms","ticket":null},
+		{"path":"lib/Modules/Tables/Integration/NativeActivityLink.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\NativeActivityLink","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Access/Grants/Migration/FormsDeleteGrantFold.php","fqcn":"OCA\\Mcp\\Access\\Grants\\Migration\\FormsDeleteGrantFold","target":"stays","owner":"Access\\Grants","ticket":null},
 		{"path":"lib/Modules/Forms/Deletion/DeleteFormFlow.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Deletion\\DeleteFormFlow","target":"stays","owner":"Modules\\Forms","ticket":null},
 		{"path":"lib/Modules/Forms/Deletion/DeleteFormHandler.php","fqcn":"OCA\\Mcp\\Modules\\Forms\\Deletion\\DeleteFormHandler","target":"stays","owner":"Modules\\Forms","ticket":null},

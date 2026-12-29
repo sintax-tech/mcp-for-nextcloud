@@ -46,6 +46,21 @@ final class PollsToolCatalog {
 		InviteShare::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'polls_create_poll' => false,
+		'polls_update_poll' => false,
+		'polls_set_poll_state' => false,
+		'polls_add_option' => false,
+		'polls_update_option' => false,
+		'polls_reorder_options' => false,
+		'polls_remove_option' => false,
+		'polls_restore_option' => false,
+		'polls_add_share' => false,
+		'polls_update_share' => false,
+		'polls_invite_share' => false,
+	];
+
 	/** Constant holder only; never instantiated. */
 	private function __construct() {
 	}

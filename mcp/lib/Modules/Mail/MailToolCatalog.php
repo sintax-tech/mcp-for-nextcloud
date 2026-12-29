@@ -47,6 +47,19 @@ final class MailToolCatalog {
 		SetFlagsBatch::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'mail_set_flags' => false,
+		'mail_move_message' => false,
+		'mail_create_draft' => false,
+		'mail_send_message' => false,
+		'mail_save_attachment' => false,
+		'mail_reply_message' => false,
+		'mail_set_tags' => false,
+		'mail_send_draft' => false,
+		'mail_set_flags_batch' => false,
+	];
+
 	/** Static ordered catalog only. */
 	private function __construct() {}
 }

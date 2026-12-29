@@ -18,6 +18,11 @@ final class MailModule extends CatalogModule implements RendersReceiptFields {
 	public static function catalog(): array { return MailToolCatalog::TOOLS; }
 
 	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return MailToolCatalog::ACTIVITY_TARGETS;
+	}
+
+	/** {@inheritDoc} */
 	public static function registration(): ?string { return MailRegistration::class; }
 
 	/** {@inheritDoc} */

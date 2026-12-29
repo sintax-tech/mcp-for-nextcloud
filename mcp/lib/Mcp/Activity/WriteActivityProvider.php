@@ -21,8 +21,9 @@ final class WriteActivityProvider implements IProvider {
 	/**
 	 * @param IFactory $languages translations of the app
 	 * @param IURLGenerator $urls icon of the app
+	 * @param ActivityEventLink|null $links Native link at read time
 	 */
-	public function __construct(private IFactory $languages, private IURLGenerator $urls) {
+	public function __construct(private IFactory $languages, private IURLGenerator $urls, private ?ActivityEventLink $links = null) {
 	}
 
 	/**
@@ -41,6 +42,9 @@ final class WriteActivityProvider implements IProvider {
 		$parameters = $event->getSubjectParameters();
 		$sentence = Translator::with($this->languages->get(WriteActivity::APP, $language),
 			static fn (): string => self::sentence($outcome, $parameters['tool'] ?? null, $parameters['module'] ?? null));
+		$link = $outcome === WriteOutcome::Written ? $this->links?->forEvent($event, $parameters) : null;
+		if ($link !== null) $event->setLink($link);
+		elseif ($event->getLink() !== '') $event->setLink('');
 		return $event->setParsedSubject($sentence)
 			->setIcon($this->urls->getAbsoluteURL($this->urls->imagePath(WriteActivity::APP, 'app-dark.svg')));
 	}

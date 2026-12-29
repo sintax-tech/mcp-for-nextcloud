@@ -10,6 +10,7 @@ namespace OCA\Mcp\Mcp\Confirmation;
 use OCA\Mcp\Access\References\ReadableCalendarEvent;
 use OCA\Mcp\Access\References\ReadableDeckCard;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Activity\ActivityTarget;
 use OCA\Mcp\Mcp\Resources\NoteResource;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
@@ -75,9 +76,27 @@ final class WriteReceiptLinks {
 			'deck' => $this->card($actor, $receipt),
 			'notes' => $this->note($actor, $receipt),
 		};
-		if ($url === null) {
-			return null;
-		}
+		return $this->sameOrigin($url);
+	}
+
+	/**
+	 * @param ActivityTarget $target Validated historical identity.
+	 * @param string $actor Authenticated reader whose module access has been checked.
+	 * @return string|null Current link, known only after authorization against native state.
+	 */
+	public function fromActivity(ActivityTarget $target, string $actor): ?string {
+		return match ($target->kind) {
+			'file' => $this->readableFileRoute($actor, (int)$target->id),
+			'event' => $this->event($actor, ['uid' => $target->id, 'calendar' => $target->calendar]),
+			'card' => $this->card($actor, ['id' => $target->id]),
+			'note' => $this->note($actor, ['id' => $target->id]),
+			default => null,
+		};
+	}
+
+	/** @param string|null $url A native route. @return string|null Installation-local HTTP(S) route. */
+	public function sameOrigin(?string $url): ?string {
+		if ($url === null) return null;
 		$origin = self::origin($url);
 		$base = $this->urls->getAbsoluteURL('/');
 		$webroot = rtrim((string)parse_url($base, PHP_URL_PATH), '/');
@@ -106,8 +125,13 @@ final class WriteReceiptLinks {
 		if (is_string($etag)) {
 			NodeAccess::checkEtag($file, $etag);
 		}
-		$id = $file->getId();
-		$aliases = $root->getById($id);
+		return $this->readableFileRoute($actor, $file->getId());
+	}
+
+	/** @param string $actor Authenticated reader. @param int $id Native file ID. @return string|null A readable file in every current mount. */
+	private function readableFileRoute(string $actor, int $id): ?string {
+		$this->files->clearCache();
+		$aliases = $this->roots->get($actor)->getById($id);
 		if (!self::isId($id) || $aliases === [] || count($aliases) > 50) {
 			return null;
 		}

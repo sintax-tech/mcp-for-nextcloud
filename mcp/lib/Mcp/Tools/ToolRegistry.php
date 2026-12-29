@@ -168,10 +168,10 @@ class ToolRegistry {
 				}
 				// Only a write that started is published: one confirmed by the person, or waived by a policy.
 				$started = false;
-				$publish = function (array|\Throwable $answer) use ($definition, $userId, &$started): void {
-					if ($started) {
-						$this->records?->record($definition, $userId, $answer);
-					}
+				$publish = function (array|\Throwable $answer) use ($module, $definition, $name, $userId, &$started): void {
+					if (!$started || $this->records === null) return;
+					$target = $module instanceof CatalogModule ? $module::activityTarget($name) : null;
+					$this->records->record(['activityTarget' => $target] + $definition, $userId, $answer);
 				};
 				try {
 					$invoke = function () use ($module, $definition, $name, $arguments, $userId, $chatApps, &$started): array {

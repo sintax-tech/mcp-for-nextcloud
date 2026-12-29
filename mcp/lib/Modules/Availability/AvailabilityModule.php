@@ -15,6 +15,11 @@ use OCA\Mcp\Modules\Availability\Presentation\AvailabilityPlanRenderer;
 final class AvailabilityModule extends CatalogModule {
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> published tools */
 	public static function catalog(): array { return AvailabilityToolCatalog::TOOLS; }
+
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return AvailabilityToolCatalog::ACTIVITY_TARGETS;
+	}
 	/** @return class-string<AvailabilityRegistration> capability registration only */
 	public static function registration(): ?string { return AvailabilityRegistration::class; }
 	/** @return list<string> fixed absence guidance */

@@ -90,7 +90,7 @@ final class WriteOutcomeReader {
 	 * @param array<string, mixed> $result MCP result
 	 * @return array<string, mixed>|null the receipt it carries, or null when it carries only a sentence
 	 */
-	private static function receipt(array $result): ?array {
+	public static function receipt(array $result): ?array {
 		$text = $result['content'][0]['text'] ?? null;
 		$data = is_string($text) ? json_decode($text, true) : null;
 		$structured = json_decode((string)json_encode($result['structuredContent'] ?? null, JSON_INVALID_UTF8_SUBSTITUTE), true);

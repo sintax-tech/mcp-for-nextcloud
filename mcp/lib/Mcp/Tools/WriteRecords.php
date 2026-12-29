@@ -20,7 +20,7 @@ final class WriteRecords {
 	}
 
 	/**
-	 * @param array{name: string, module: string} $definition tool that ran
+	 * @param array{name: string, module: string, activityTarget?:array|false} $definition tool that ran
 	 * @param string $userId account that made the write
 	 * @param array<string, mixed>|\Throwable $answer result of the write, or what ended it
 	 */

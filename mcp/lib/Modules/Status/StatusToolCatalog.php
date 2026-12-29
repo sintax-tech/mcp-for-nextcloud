@@ -17,6 +17,12 @@ final class StatusToolCatalog {
 	/** Ordered tools; new tools append here. */
 	public const TOOLS = [ReadOwnStatus::class, SetOwnStatusType::class, SetOwnStatusMessage::class];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'status_set_type' => false,
+		'status_set_message' => false,
+	];
+
 	/** Static catalog only. */
 	private function __construct() {
 	}

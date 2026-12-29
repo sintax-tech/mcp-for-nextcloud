@@ -19,6 +19,11 @@ final class RoutinesModule extends CatalogModule {
 		return RoutinesToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return RoutinesToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return null nothing to bind and no capability probe: the ports are bound by the modules that own them */
 	public static function registration(): ?string {
 		return null;

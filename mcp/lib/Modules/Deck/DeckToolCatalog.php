@@ -58,6 +58,42 @@ final class DeckToolCatalog {
 		\OCA\Mcp\Modules\Deck\Tools\AlignLabels::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'deck_unlink_card_file' => false,
+		'deck_link_card_file' => false,
+		'deck_edit_card_labels' => [['kind' => 'card', 'id' => 'id']],
+		'deck_create_card' => [['kind' => 'card', 'id' => 'id']],
+		'deck_edit_card' => [['kind' => 'card', 'id' => 'id']],
+		'deck_move_card' => [['kind' => 'card', 'id' => 'id']],
+		'deck_delete_card' => false,
+		'deck_create_board' => false,
+		'deck_create_stack' => false,
+		'deck_delete_stack' => false,
+		'deck_delete_board' => false,
+		'deck_add_card_dependency' => [['kind' => 'card', 'id' => 'origin.id']],
+		'deck_remove_card_dependency' => false,
+		'deck_set_card_done' => [['kind' => 'card', 'id' => 'id']],
+		'deck_set_card_archived' => [['kind' => 'card', 'id' => 'id']],
+		'deck_create_label' => false,
+		'deck_update_label' => false,
+		'deck_delete_label' => false,
+		'deck_clone_card' => [['kind' => 'card', 'id' => 'id']],
+		'deck_create_comment' => [['kind' => 'card', 'id' => 'card_id']],
+		'deck_edit_comment' => [['kind' => 'card', 'id' => 'card_id']],
+		'deck_delete_comment' => false,
+		'deck_add_member' => false,
+		'deck_set_member_permissions' => false,
+		'deck_remove_member' => false,
+		'deck_restore_item' => false,
+		'deck_edit_board' => false,
+		'deck_set_board_archived' => false,
+		'deck_edit_stack' => false,
+		'deck_reorder_stacks' => false,
+		'deck_clone_board' => false,
+		'deck_align_labels' => false,
+	];
+
 	/** Constant holder. */
 	private function __construct() {
 	}

@@ -20,6 +20,14 @@ final class TasksToolCatalog {
 		\OCA\Mcp\Modules\Tasks\Tools\DeleteTask::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'tasks_create_task' => false,
+		'tasks_edit_task' => false,
+		'tasks_complete_task' => false,
+		'tasks_delete_task' => false,
+	];
+
 	/** Constant holder only. */
 	private function __construct() {
 	}

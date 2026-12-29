@@ -57,6 +57,16 @@ abstract class CatalogModule implements ToolModule, PreviewsWrites, RendersPlans
 		return null;
 	}
 
+	/** @return array<string,list<array{kind:string,id:string,calendar?:string}>|false> Internal Activity target declarations. */
+	protected static function activityTargets(): array {
+		return [];
+	}
+
+	/** @param string $tool Catalog tool. @return list<array{kind:string,id:string,calendar?:string}>|false|null Internal link rule or missing declaration. */
+	final public static function activityTarget(string $tool): array|false|null {
+		return static::activityTargets()[$tool] ?? null;
+	}
+
 	/**
 	 * The definitions of the catalog, checked, without building any tool.
 	 *

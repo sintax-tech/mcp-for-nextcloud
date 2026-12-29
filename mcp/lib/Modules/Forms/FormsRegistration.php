@@ -18,6 +18,8 @@ use Psr\Container\ContainerInterface;
 final class FormsRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\Mcp\Mcp\Activity\FormsActivityLink::class,
+			static fn (ContainerInterface $c): \OCA\Mcp\Mcp\Activity\FormsActivityLink => $c->get(\OCA\Mcp\Modules\Forms\Integration\NativeActivityLink::class));
 		$context->registerService(FormsModule::class, static fn (ContainerInterface $c): FormsModule => new FormsModule($c, $c->get(IAppManager::class)));
 		$context->registerService(FormsAvailability::class, static fn (ContainerInterface $c): FormsAvailability => $c->get(StructureCapabilities::class));
 	}

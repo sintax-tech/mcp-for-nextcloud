@@ -24,6 +24,8 @@ use Psr\Container\ContainerInterface;
 final class TablesRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\Mcp\Mcp\Activity\TablesActivityLink::class,
+			static fn (ContainerInterface $c): \OCA\Mcp\Mcp\Activity\TablesActivityLink => $c->get(\OCA\Mcp\Modules\Tables\Integration\NativeActivityLink::class));
 		$context->registerService(TablesAvailability::class, static fn (ContainerInterface $c): TablesAvailability => $c->get(Native\TablesWriteCapabilities::class));
 		$context->registerService(Native\TableMetadataServices::class, static fn (ContainerInterface $c): Native\TableMetadataServices => $c->get(Native\ScopeNativeServices::class));
 		$context->registerService(TableParents::class, static fn (ContainerInterface $c): TableParents => $c->get(Native\NativeTableParents::class));

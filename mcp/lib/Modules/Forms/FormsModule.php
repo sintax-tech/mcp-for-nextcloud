@@ -52,6 +52,11 @@ final class FormsModule extends CatalogModule {
 		return FormsToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return FormsToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return class-string<FormsRegistration> the capability probe of the structure tools */
 	public static function registration(): ?string {
 		return FormsRegistration::class;

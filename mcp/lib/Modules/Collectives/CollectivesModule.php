@@ -24,6 +24,11 @@ final class CollectivesModule extends CatalogModule {
 		return CollectivesToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return CollectivesToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/**
 	 * @return class-string<CollectivesRegistration> the DI of this module
 	 */

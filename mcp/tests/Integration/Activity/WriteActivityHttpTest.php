@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Activity;
 
 use OCA\Mcp\Access\Grants\{GrantCatalog, GrantPolicy};
-use OCA\Mcp\Mcp\Activity\{WriteActivity, WriteActivitySetting};
+use OCA\Mcp\Mcp\Activity\{ActivityEventLink, ActivityReference, WriteActivity, WriteActivitySetting};
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, UncertainWriteFailure};
 use OCA\Mcp\Mcp\Tools\{ToolModule, ToolRegistry, WriteRecords};
 use OCA\Mcp\Tests\Integration\Forms\OAuthFormsFixture;
@@ -109,6 +109,47 @@ final class WriteActivityHttpTest extends IntegrationTestCase {
 		self::assertCount($count, $this->events($feed), 'off again');
 	}
 
+	/** Activity rechecks the object after native deletion or revocation of a collaboration. */
+	public function testFileAndFormLinksDisappearWhenNativeAccessIsLost(): void {
+		$actor = $this->actor();
+		$owner = $this->actor();
+		$reader = LoginFactory::basic($actor);
+		$client = new McpClient($reader);
+		$this->forms = new OAuthFormsFixture([$actor, $owner]);
+		$this->turn(true);
+
+		self::assertInstanceOf(ActivityEventLink::class, Server::get(ActivityEventLink::class));
+		$file = $this->write($client, 'files_create', ['path' => '/activity-reference.md', 'content' => self::PRIVATE])->json();
+		$parameters = json_decode($this->rows('activity', 'app')[0]['subjectparams'], true, flags: JSON_THROW_ON_ERROR);
+		self::assertTrue(isset($parameters[ActivityReference::PARAMETER]), 'Files reference was sealed at publication');
+		$headers = ['Authorization' => $reader->authorization(), 'OCS-APIRequest' => true, 'Accept' => 'application/json'];
+		$fileEvent = $this->events($reader)[0];
+		self::assertStringEndsWith('/f/' . $file['fileId'], (string)parse_url($fileEvent['link'], PHP_URL_PATH));
+		$dav = Http::BASE . '/remote.php/dav/files/' . rawurlencode($actor) . '/activity-reference.md';
+		self::assertSame(200, Http::request('GET', $dav, $headers)['status']);
+		self::assertSame(204, Http::request('DELETE', $dav, $headers)['status']);
+		self::assertSame(404, Http::request('GET', $dav, $headers)['status']);
+		self::assertSame(array_replace($fileEvent, ['link' => '']), $this->events($reader)[0]);
+
+		$created = $this->forms->api($owner, 'POST', 'forms');
+		$id = $created['id'];
+		$shareId = $this->forms->api($owner, 'POST', "forms/$id/shares",
+			['shareType' => 0, 'shareWith' => $actor, 'permissions' => ['submit', 'edit']]);
+		$this->write($client, 'forms_add_question', ['form_id' => $id, 'type' => 'short', 'text' => 'Activity question'], shared: true);
+		$formEvent = $this->events($reader)[0];
+		self::assertStringEndsWith('/apps/forms/' . $created['hash'] . '/edit', (string)parse_url($formEvent['link'], PHP_URL_PATH));
+		$native = Http::BASE . '/ocs/v2.php/apps/forms/api/v3/forms/' . $id;
+		self::assertSame(200, Http::request('GET', $native, $headers)['status']);
+		$this->forms->api($owner, 'DELETE', "forms/$id/shares/" . $shareId);
+		self::assertContains(Http::request('GET', $native, $headers)['status'], [403, 404]);
+		self::assertSame(array_replace($formEvent, ['link' => '']), $this->events($reader)[0]);
+		foreach ($this->rows('activity', 'app') as $row) {
+			self::assertSame(0, (int)$row['object_id']);
+			self::assertSame('', $row['file']);
+			self::assertSame('', $row['link']);
+		}
+	}
+
 	/** A reservation and an unexpected failure say so in the feed, through the real publisher and provider. */
 	public function testAPartialWriteIsShownAsIncomplete(): void {
 		$actor = $this->actor();
@@ -168,11 +209,11 @@ final class WriteActivityHttpTest extends IntegrationTestCase {
 	}
 
 	/** Plans, then confirms with the state of the plan, as a client does. */
-	private function write(McpClient $client, string $tool, array $arguments): ToolReply {
+	private function write(McpClient $client, string $tool, array $arguments, bool $shared = false): ToolReply {
 		$plan = $client->tool($tool, $arguments);
 		self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $tool . ': ' . $plan->describe());
 		$state = isset($plan->structured()['plan_state']) ? ['plan_state' => $plan->structured()['plan_state']] : [];
-		$reply = $client->tool($tool, $arguments + ['confirm' => true] + $state);
+		$reply = $client->tool($tool, $arguments + ['confirm' => true] + $state + ($shared ? ['confirm_shared' => true] : []));
 		self::assertTrue($reply->ok(), $tool . ': ' . $reply->describe());
 		self::assertArrayNotHasKey('requiresConfirmation', $reply->structured(), $tool);
 		return $reply;

@@ -33,6 +33,16 @@ final class CalendarToolCatalog {
 		\OCA\Mcp\Modules\Calendar\Tools\CancelOccurrence::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'calendar_create_event' => [['kind' => 'event', 'id' => 'uid', 'calendar' => 'calendar']],
+		'calendar_update_event' => [['kind' => 'event', 'id' => 'uid', 'calendar' => 'calendar']],
+		'calendar_move_event' => [['kind' => 'event', 'id' => 'uid', 'calendar' => 'to']],
+		'calendar_delete_event' => false,
+		'calendar_transfer_event' => [['kind' => 'event', 'id' => 'uid', 'calendar' => 'to']],
+		'calendar_cancel_occurrence' => false,
+	];
+
 	/** Constant holder only; never instantiated. */
 	private function __construct() {
 	}

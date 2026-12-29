@@ -18,6 +18,11 @@ final class TasksModule extends CatalogModule implements RendersReceiptFields {
 		return TasksToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return TasksToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return class-string<TasksRegistration> Tasks query-port registration */
 	public static function registration(): ?string {
 		return TasksRegistration::class;

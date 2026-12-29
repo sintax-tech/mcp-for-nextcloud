@@ -28,6 +28,14 @@ final class NotesToolCatalog {
 		DeleteNote::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'notes_create' => [['kind' => 'note', 'id' => 'id']],
+		'notes_edit' => [['kind' => 'note', 'id' => 'id']],
+		'notes_move' => [['kind' => 'note', 'id' => 'id']],
+		'notes_delete' => false,
+	];
+
 	/** Constant holder only; never instantiated. */
 	private function __construct() {
 	}

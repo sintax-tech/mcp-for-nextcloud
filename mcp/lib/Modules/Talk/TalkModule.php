@@ -31,6 +31,11 @@ final class TalkModule extends CatalogModule {
 		return TalkToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return TalkToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return class-string<TalkRegistration> lazy native-service resolver construction */
 	public static function registration(): ?string {
 		return TalkRegistration::class;

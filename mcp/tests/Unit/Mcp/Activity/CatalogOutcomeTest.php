@@ -40,6 +40,22 @@ final class CatalogOutcomeTest extends TestCase {
 		}
 	}
 
+	public function testEveryWriteDeclaresAnActivityTargetOrExplicitlyOmitsIt(): void {
+		foreach (self::definitions() as [, $definition]) {
+			$tool = $definition['name'];
+			self::assertArrayHasKey('activityTarget', $definition, $tool);
+			$rules = $definition['activityTarget'];
+			if ($rules === false) continue;
+			self::assertNotEmpty($rules, $tool);
+			self::assertDoesNotMatchRegularExpression('/_(delete|remove|revoke)(_|$)/', $tool);
+			foreach ($rules as $rule) {
+				self::assertMatchesRegularExpression('/\A[a-zA-Z][a-zA-Z0-9_.]*\z/D', $rule['id'], $tool);
+				self::assertNotNull(\OCA\Mcp\Mcp\Activity\ActivityTarget::of($rule['kind'],
+					$rule['kind'] === 'event' ? 'event-uid' : 5, $rule['kind'] === 'event' ? '/calendars/a/a' : null), $tool);
+			}
+		}
+	}
+
 	public function testEachSignalOfEachToolIsReadAsItsOutcome(): void {
 		$reader = new WriteOutcomeReader();
 		foreach (WriteSignals::TOOLS as $tool => $signals) {
@@ -170,7 +186,8 @@ final class CatalogOutcomeTest extends TestCase {
 			$module = explode('\\', substr($class, strlen('OCA\\Mcp\\Modules\\')))[0];
 			foreach ((new \ReflectionClass($class))->newInstanceWithoutConstructor()->definitions() as $definition) {
 				if (WriteGate::isWrite($definition)) {
-					$writes[] = [$module, $definition];
+					$target = $class::activityTarget($definition['name']);
+					$writes[] = [$module, $target === null ? $definition : $definition + ['activityTarget' => $target]];
 				}
 			}
 		}

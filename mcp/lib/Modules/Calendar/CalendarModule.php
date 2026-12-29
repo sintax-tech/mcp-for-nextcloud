@@ -25,6 +25,11 @@ final class CalendarModule extends CatalogModule implements RendersReceiptFields
 		return CalendarToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return CalendarToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/**
 	 * @return class-string<CalendarRegistration> the DI of this module
 	 */

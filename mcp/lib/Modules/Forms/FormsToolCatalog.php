@@ -42,6 +42,33 @@ final class FormsToolCatalog {
 		Tools\DeleteForm::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'forms_create_form' => [['kind' => 'form', 'id' => 'applied.formId']],
+		'forms_update_question' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_update_option' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_add_question' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_reorder_questions' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_add_option' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_reorder_options' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_delete_question' => false,
+		'forms_delete_option' => false,
+		'forms_change_question_type' => [['kind' => 'form', 'id' => 'target.formId']],
+		'forms_configure' => false,
+		'forms_set_state' => false,
+		'forms_set_confirmation_email' => false,
+		'forms_share' => false,
+		'forms_update_share' => false,
+		'forms_unshare' => false,
+		'forms_set_instance_access' => false,
+		'forms_create_link' => false,
+		'forms_revoke_link' => false,
+		'forms_export_submissions' => false,
+		'forms_clone_form' => [['kind' => 'form', 'id' => 'formId']],
+		'forms_clone_question' => [['kind' => 'form', 'id' => 'formId']],
+		'forms_delete_form' => false,
+	];
+
 	/** Prevents construction of the ordered catalog. */
 	private function __construct() {
 	}

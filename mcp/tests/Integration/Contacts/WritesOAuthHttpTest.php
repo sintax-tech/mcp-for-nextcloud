@@ -319,7 +319,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 		$call = ['addressbook' => $targetPath, 'vcard' => $card];
 		$plan = $client->tool('contacts_import_contact', $call);
 		self::assertTrue($plan->ok(), $plan->describe());
-		$state = json_decode($plan->text(), true, 512, JSON_THROW_ON_ERROR)['plan_state'];
+		$state = $plan->structured()['plan_state'];
 		$locks = Server::get(ILockingProvider::class);
 		$locks->acquireLock(ImportLock::key($uid), ILockingProvider::LOCK_EXCLUSIVE);
 		try {

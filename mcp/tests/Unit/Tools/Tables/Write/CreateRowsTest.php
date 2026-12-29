@@ -464,6 +464,20 @@ final class CreateRowsTest extends TestCase {
 		}
 	}
 
+	/** @return void a column name the card cuts asks for the answer in the chat, which has it whole */
+	public function testALongColumnNameGoesToTheChat(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		foreach ([[200, false], [201, true]] as [$length, $chat]) {
+			$title = str_repeat('n', $length - 3) . 'END';
+			$this->app->withColumn(['id' => 22, 'tableId' => 1, 'title' => $title]);
+			$arguments = $this->rows([1]);
+			$arguments['rows'][] = ['cells' => [['column_id' => 11, 'value' => 'T'], ['column_id' => 22, 'value' => 'v']]];
+			$result = PlanRenderer::result($module, self::TOOL, $this->rig->preview->preview($arguments, 'alice'), true, false);
+			$this->assertSame($chat, $result['structuredContent'][PlanCard::KEY]['replyInChat'] ?? false, (string)$length);
+			$this->assertStringContainsString("**$title** v", $result['content'][0]['text']);
+		}
+	}
+
 	/** @return void the text of the chat has every value whole, however long; only the card cuts, and then asks for the answer in the chat */
 	public function testTheTextOfTheChatHasEveryValueWhole(): void {
 		$module = TablesHandlers::module($this, TablesScene::app());

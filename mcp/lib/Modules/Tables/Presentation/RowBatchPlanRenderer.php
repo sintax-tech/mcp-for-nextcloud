@@ -36,7 +36,7 @@ final class RowBatchPlanRenderer {
 	/** @param array<string, mixed> $item one row of the plan @return string its cells, inert, on one line */
 	private static function row(array $item): string {
 		return implode('; ', array_map(static function (array $cell): string {
-			$column = PlanText::strong($cell['column'] === '' ? '#' . $cell['columnId'] : $cell['column']);
+			$column = CellPlanText::name($cell['column'] === '' ? '#' . $cell['columnId'] : $cell['column']);
 			return $column . ' ' . CellPlanText::value($cell['after']);
 		}, $item['cells']));
 	}

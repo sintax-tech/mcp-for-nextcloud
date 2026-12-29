@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
+use OCA\Mcp\Mcp\Confirmation\PlanCard;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -15,6 +16,8 @@ use OCA\Mcp\Mcp\Tools\RendersPlans;
 use OCA\Mcp\Modules\Tables\Editing\UpdateRowHandler;
 use OCA\Mcp\Modules\Tables\Presentation\RowWritePlanRenderer;
 use OCA\Mcp\Mcp\Tools\ToolModule;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesHandlers;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesScene;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesWriteWiring;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\WriteScene;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +54,20 @@ final class RowWritePlanNoticeTest extends TestCase {
 			$this->assertStringContainsString('2000', $text);
 			$this->assertNotSame($before, $text);
 			$this->assertSame([], $app->callsOf('RowService', 'updateSet'));
+		}
+	}
+
+	/** @return void a column name the card cuts asks for the answer in the chat, which has it whole */
+	public function testALongColumnNameGoesToTheChat(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		foreach ([[200, false], [201, true]] as [$length, $chat]) {
+			$title = str_repeat('n', $length - 3) . 'END';
+			$app = WriteScene::app()->withColumn(['id' => 12, 'tableId' => 1, 'title' => $title, 'type' => 'number', 'subtype' => '']);
+			$plan = TablesWriteWiring::flow($this, $app, 'alice')->preview(UpdateRowHandler::TOOL,
+				['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 12, 'value' => 20]]], 'alice', true);
+			$result = PlanRenderer::result($module, UpdateRowHandler::TOOL, $plan, true, false);
+			$this->assertSame($chat, $result['structuredContent'][PlanCard::KEY]['replyInChat'] ?? false, (string)$length);
+			$this->assertStringContainsString("**$title**", $result['content'][0]['text']);
 		}
 	}
 

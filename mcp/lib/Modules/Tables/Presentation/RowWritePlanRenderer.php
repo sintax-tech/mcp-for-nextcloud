@@ -16,7 +16,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
  * then one line per cell with its column and the value before and after. When the plan changed, each numeric limit
  * follows on its own line. Every column title and value is text somebody else wrote and goes through {@see PlanText},
  * so none of it reads as Markdown or HTML or opens a line; a long value is shortened with its length, while the
- * structured plan keeps it whole.
+ * structured plan keeps it whole. The chat has every column name exactly; the card marks one it cuts or flattens.
  */
 final class RowWritePlanRenderer {
 	/** Characters of a value shown inline. */
@@ -42,9 +42,9 @@ final class RowWritePlanRenderer {
 			if (!is_array($cell)) {
 				continue;
 			}
-			$column = PlanText::strong((string)($cell['column'] ?? '') === '' ? '#' . (int)($cell['columnId'] ?? 0) : (string)$cell['column']);
+			$column = CellPlanText::name((string)($cell['column'] ?? '') === '' ? '#' . (int)($cell['columnId'] ?? 0) : (string)$cell['column']);
 			$before = array_key_exists('before', $cell) ? self::value($cell['before']) : '—';
-			$lines[] = '- ' . RowWriteMessages::planCell($column, $before, self::value($cell['after'] ?? null));
+			$lines[] = '- ' . PlanText::item(RowWriteMessages::planCell($column, $before, self::value($cell['after'] ?? null)));
 		}
 		foreach ((array)($plan['notes'] ?? []) as $note) {
 			if (is_string($note)) {

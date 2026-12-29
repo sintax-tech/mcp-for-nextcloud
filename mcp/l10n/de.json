@@ -3658,6 +3658,7 @@
     "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** aus %2$s (%3$d Byte)",
     "Incomplete" : "Unvollständig",
     "The page has no attachment folder yet. It will be created." : "Die Seite hat noch keinen Anhangsordner. Er wird erstellt.",
+    "An Activity entry can link to a single confirmed item while you still have access. The entry keeps the same description when access is lost." : "Ein Aktivitätseintrag kann auf ein bestätigtes Element verweisen, solange Sie Zugriff darauf haben. Nach dem Verlust des Zugriffs bleibt die Beschreibung gleich.",
     "Actions through MCP for Cloud" : "Aktionen über MCP for Cloud",
     "You used MCP for Cloud: %s" : "Du hast MCP for Cloud verwendet: %s",
     "You used MCP for Cloud: %s, but the result is incomplete. Check it." : "Du hast MCP for Cloud verwendet: %s, aber das Ergebnis ist unvollständig. Prüfe es.",

@@ -3709,6 +3709,7 @@ OC.L10N.register(
     "**%1$s** from %2$s (%3$d bytes)" : "**%1$s** de %2$s (%3$d bytes)",
     "Incomplete" : "Incompleto",
     "The page has no attachment folder yet. It will be created." : "La página todavía no tiene carpeta de adjuntos. Se creará.",
+    "An Activity entry can link to a single confirmed item while you still have access. The entry keeps the same description when access is lost." : "Una entrada de Actividad puede enlazar a un elemento confirmado mientras tengas acceso. Si pierdes el acceso, la descripción de la entrada se mantiene.",
     "Actions through MCP for Cloud" : "Acciones con MCP for Cloud",
     "You used MCP for Cloud: %s" : "Usaste MCP for Cloud: %s",
     "You used MCP for Cloud: %s, but the result is incomplete. Check it." : "Usaste MCP for Cloud: %s, pero el resultado quedó incompleto. Compruébalo.",

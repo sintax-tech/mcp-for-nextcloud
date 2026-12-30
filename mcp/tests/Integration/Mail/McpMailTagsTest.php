@@ -56,6 +56,7 @@ final class McpMailTagsTest extends IntegrationTestCase {
 			$plan = $this->call('mail_set_tags', $args)['structuredContent'];
 			self::assertSame([], array_values(array_filter($plan['before'], static fn (array $t): bool => $t['id'] === $tag['id'])));
 			self::assertContains(MailTagMessages::copies(), array_column($plan['warnings'], 'message'));
+			self::assertContains(MailTagMessages::keywordPlan(), array_column($plan['warnings'], 'message'));
 			self::assertSame($before, $imap->state(), 'preview sends no STORE');
 			$confirmed = $args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]];
 			$modern = getenv('MCP_IT_MAIL_VERSION') === '6.0.1';
@@ -64,6 +65,7 @@ final class McpMailTagsTest extends IntegrationTestCase {
 				try {
 					$refused = $this->call('mail_set_tags', $confirmed);
 					self::assertTrue($refused['isError'] ?? false);
+					self::assertStringContainsString(MailTagMessages::readOnly(), $refused['content'][0]['text']);
 					self::assertSame(0, $readOnly->count('store'));
 				} finally { $readOnly->close(); }
 			}

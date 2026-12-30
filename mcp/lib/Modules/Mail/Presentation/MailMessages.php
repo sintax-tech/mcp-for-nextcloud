@@ -249,7 +249,6 @@ final class MailMessages {
 		return Translator::t('The Mail app has not synchronized the folders of this account yet; open the account in Mail once and try again.');
 	}
 
-
 	/** @return string Reason an IMAP-only operation cannot use this account. */
 	public static function jmapUnsupported(): string {
 		return Translator::t('This operation requires an IMAP account. The selected Mail account uses JMAP.');

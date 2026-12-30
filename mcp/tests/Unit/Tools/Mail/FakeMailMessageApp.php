@@ -94,6 +94,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 
 	/** Whether a read-write SELECT throws a server error. */
 	public bool $selectFails = false;
+	/** The first server STATUS fails while authenticating. */
+	public bool $loginFails = false;
 
 	/** Mode Horde reports of the selection: OPEN_READWRITE, or OPEN_READONLY (1) when the server answered READ-ONLY. */
 	public int $openMode = 2;
@@ -850,6 +852,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 		$double = null;
 		return $double = new RecordingDouble('Client', [
 			'status' => function (string $mailbox, int $item) use (&$selected): array {
+				if ($this->loginFails) { throw new \RuntimeException('private authentication error'); }
 				if ($item === \Horde_Imap_Client::STATUS_PERMFLAGS) {
 					$this->journal[] = 'imap:permflags';
 					return ['permflags' => isset($selected[$mailbox]) && $this->permanentKeywords ? ['\\*'] : []];

@@ -38,19 +38,22 @@ final class MailTagKeywordWriter {
 		$changes = [];
 		foreach ([...$remove, ...$add] as $id) {
 			$keyword = (string)$tags[$id]->getImapLabel();
-			if (preg_match('~^[^(){}%*"\\\\\]\x00-\x20\x7f-\xff]+$~D', $keyword) !== 1
-				|| in_array(strtolower($keyword), ['$junk', '$notjunk', '$mdnsent', '$forwarded', 'junk', 'notjunk'], true)) {
-				throw new ToolFailure(MailTagMessages::unavailable());
+			if (preg_match('~^[^(){}%*"\\\\\]\x00-\x20\x7f-\xff]+$~D', $keyword) !== 1) {
+				throw new ToolFailure(MailTagMessages::invalidKeyword());
+			}
+			if (in_array(strtolower($keyword), ['$junk', '$notjunk', '$mdnsent', '$forwarded', 'junk', 'notjunk'], true)) {
+				throw new ToolFailure(MailTagMessages::reservedKeyword());
 			}
 			$key = strtolower($keyword);
 			if (isset($changes[$key])) {
-				throw new ToolFailure(MailTagMessages::invalid());
+				throw new ToolFailure(MailTagMessages::duplicateKeyword());
 			}
 			$changes[$key] = in_array($id, $add, true);
 		}
 		$mapper = $this->services->messageMapper($userId);
-		$session = (new MailFlagStore($this->services))->open($userId, $account, $mailbox);
+		$session = null;
 		try {
+			$session = (new MailFlagStore($this->services))->open($userId, $account, $mailbox);
 			$session->changeKeywords($message, $changes, $generation);
 			try {
 				// The native link is shared by the user's copies of this Message-ID. Preserve unrelated links.
@@ -73,12 +76,19 @@ final class MailTagKeywordWriter {
 			} catch (\Throwable $error) {
 				throw new MailTagWriteFailure('Native tag cache could not be confirmed', 0, $error);
 			}
+		} catch (MailFlagRefusal $error) {
+			$message = match ($error->about) {
+				MailFlagRefusal::FOLDER => MailMessages::messageChanged(),
+				MailFlagRefusal::READ_ONLY => MailTagMessages::readOnly(),
+				default => MailTagMessages::unavailable(),
+			};
+			throw new ToolFailure($message, 0, $error);
 		} catch (ToolFailure|MailTagWriteFailure $error) {
 			throw $error;
 		} catch (\Throwable $error) {
 			throw new ToolFailure(MailTagMessages::unavailable(), 0, $error);
 		} finally {
-			$session->close();
+			$session?->close();
 		}
 	}
 }

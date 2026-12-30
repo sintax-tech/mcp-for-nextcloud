@@ -27,7 +27,7 @@ final class MailTagPlan {
 			'target' => ['messageId' => (int)$found['message']->getId(), 'accountId' => (int)$found['account']->getId(), 'mailboxId' => (int)$found['mailbox']->getId(), 'subject' => MailRows::text((string)$found['message']->getSubject())],
 			'before' => $selection['before'], 'after' => $selection['after'],
 			'message' => CommonMessages::planNothingChanged(),
-			'warnings' => array_map(static fn (string $message): array => ['message' => $message], [...($changed ? [MailTagMessages::changed()] : []), MailTagMessages::copies(), MailTagMessages::local()]),
+			'warnings' => array_map(static fn (string $message): array => ['message' => $message], [...($changed ? [MailTagMessages::changed()] : []), MailTagMessages::copies(), MailTagMessages::keywordPlan()]),
 			'untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE,
 			PlanState::ARGUMENT => $this->state($userId, $selection),
 		];

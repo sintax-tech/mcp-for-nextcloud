@@ -44,6 +44,13 @@ final class MailProfileAvailabilityTest extends TestCase {
 		}
 	}
 
+	/** @return void Matching native signatures never admit a different Mail 6 release. */
+	public function testUnpinnedVersionWithMatchingSignaturesIsClosed(): void {
+		[$module, $availability] = $this->module('6.0.2', true);
+		self::assertSame([], $module->definitions());
+		self::assertContains('mail_set_tags', $availability->capabilityReason()['tools']);
+	}
+
 	/** @return void Mail 6 exposes body search and tag writes while the deferred tools stay closed. */
 	public function testPinnedProfilePublishesOnlyVerifiedPaths(): void {
 		[$module, $availability] = $this->module('6.0.1', true);

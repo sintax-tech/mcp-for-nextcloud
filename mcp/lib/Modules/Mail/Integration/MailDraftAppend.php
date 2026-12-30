@@ -25,7 +25,7 @@ final class MailDraftAppend {
 		$service = $this->services->draftsService($userId);
 		$message = $this->services->newOutgoingMessage($userId, (int)$account->getId(), $draft->subject, $draft->body);
 		$message->setType($message::TYPE_DRAFT);
-		// A retained record goes to the user's Drafts, where they can inspect it. Exclude it from the background mover.
+		// A retained local record is not listed in Drafts. Keep it out of the background mover after an interruption.
 		$message->setFailed(true);
 		if ($draft->html) {
 			$message->setBodyPlain(null);

@@ -177,6 +177,45 @@ final class McpMailReplyTest extends IntegrationTestCase {
 		}
 	}
 
+	/** @return void Mail 6 can accept the reply and deliberately skip the copy to Sent. */
+	public function testReplyWhenSentCopyIsDisabled(): void {
+		if (getenv('MCP_IT_MAIL_VERSION') !== '6.0.1') {
+			$this->markTestSkipped('Configurable Sent copy requires Mail 6.0.1.');
+		}
+		$fixture = MailActor::run(MailActor::ALICE, 'reply-fixture');
+		$account = $fixture['accountId'];
+		$original = (bool)$this->select('mail_accounts', 'id', $account, 'id')[0]['save_sent_copy'];
+		$imap = $this->imap();
+		try {
+			$this->setSaveSentCopy($account, false);
+			$sentBefore = $imap->state()['Sent'];
+			$sessions = count($this->sinkSessions());
+			$args = ['message_id' => $fixture['messages'][$fixture['source']]['id'], 'body' => 'Accepted without a Sent copy.'];
+			$plan = $this->call($args);
+			$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
+			$done = $this->decoded($this->call($args + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]));
+			$this->assertSame(['sent', true, false], [$done['outcome'], $done['sent'], $done['copiedToSent']]);
+			$this->assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailSendMessages::sentWithoutCopy(), $done['message']);
+			$this->assertArrayNotHasKey('outboxId', $done);
+			$this->assertSame($sentBefore, $imap->state()['Sent']);
+			$attempts = $this->newSinkSessions($sessions, 1);
+			$this->assertCount(1, $attempts);
+			$this->assertTrue($attempts[0]['answered']);
+		} finally {
+			$this->setSaveSentCopy($account, $original);
+			$imap->close();
+		}
+	}
+
+	/** @param int $account Synthetic account. @param bool $enabled Native setting. @return void */
+	private function setSaveSentCopy(int $account, bool $enabled): void {
+		$qb = $this->official()->getQueryBuilder();
+		$qb->update('mail_accounts')
+			->set('save_sent_copy', $qb->createNamedParameter($enabled, IQueryBuilder::PARAM_BOOL))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($account, IQueryBuilder::PARAM_INT)))
+			->executeStatement();
+	}
+
 	/** @param int $account Synthetic account. @param int $mailbox Cell's Sent mailbox. @return void */
 	private function setSent(int $account, int $mailbox): void {
 		$qb = $this->official()->getQueryBuilder();

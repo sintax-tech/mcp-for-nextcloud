@@ -103,6 +103,7 @@ final class Mail6DraftFlowTest extends TestCase {
 		$account = $mail->accountService('alice')->find('alice', 11);
 		$services = $this->createStub(MailServices::class);
 		$local = new FakeLocalMessage(0, 11, 'Example', '<p>Body</p>', null);
+		$local->plain = 'Must not appear in the HTML draft';
 		$services->method('newOutgoingMessage')->willReturn($local);
 		$services->method('draftsService')->willReturn(new RecordingDouble('DraftsService', [
 			'saveMessage' => static function (object $owner, FakeLocalMessage $message, array $to, array $cc, array $bcc, array $files): object {
@@ -129,6 +130,43 @@ final class Mail6DraftFlowTest extends TestCase {
 		self::assertSame([true, false], [$receipt['sent'], $receipt['copiedToSent']]);
 		self::assertSame(['outbox:save', 'outbox:send'], array_values(array_filter($mail->journal->getArrayCopy(),
 			static fn (string $call): bool => str_starts_with($call, 'outbox:'))));
+	}
+
+	/** @return void The configured skip is an ordinary successful SMTP receipt. */
+	public function testReplyWithSentCopyDisabled(): void {
+		$mail = $this->accountFixture();
+		$mail->accountSettings[11]['saveSentCopy'] = false;
+		$mail->sendOutcome = ['status' => 12, 'built' => true];
+		$account = $mail->accountService('alice')->find('alice', 11);
+		$request = MailSendRequest::from(['to' => ['desk@example.com'], 'body' => 'Body']);
+		$result = (new MailSendOutbox($mail))->send('alice', $account, $request, '<parent@example.com>');
+		$receipt = MailSendOutcome::of($result, $mail->localMessageStatuses('alice', MailSendOutcome::STATUSES));
+		self::assertSame(['sent', true, false], [$receipt['outcome'], $receipt['sent'], $receipt['copiedToSent']]);
+		self::assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailSendMessages::sentWithoutCopy(), $receipt['message']);
+		self::assertArrayHasKey('messageIdHeader', $receipt);
+		self::assertArrayNotHasKey('outboxId', $receipt);
+	}
+
+	/** @return void A JMAP account can neither stage an Outbox message nor obtain a draft plan. */
+	public function testJmapStopsOutboxBeforeStagingAndDraftBeforeFolderLookup(): void {
+		$mail = $this->accountFixture();
+		$mail->accountSettings[11]['imap'] = false;
+		$account = $mail->accountService('alice')->find('alice', 11);
+		$request = MailSendRequest::from(['to' => ['desk@example.com'], 'body' => 'Body']);
+		try {
+			(new MailSendOutbox($mail))->stage('alice', $account, $request);
+			self::fail('Outbox staging proceeded');
+		} catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $e) {
+			self::assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::jmapUnsupported(), $e->getMessage());
+		}
+		self::assertSame([], $mail->outbox);
+		$draft = new \OCA\Mcp\Modules\Mail\Creation\MailDraftAccount(
+			new \OCA\Mcp\Modules\Mail\Integration\MailGateway($mail),
+			new \OCA\Mcp\Modules\Mail\Creation\MailDraftFolder(new \OCA\Mcp\Modules\Mail\Integration\MailMessageGateway($mail)),
+			$mail->versionProfile(),
+		);
+		$this->expectExceptionMessage(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::jmapUnsupported());
+		$draft->resolve('alice', 11);
 	}
 
 	/** @return FakeMailMessageApp IMAP account with the verified Mail 6 contract. */

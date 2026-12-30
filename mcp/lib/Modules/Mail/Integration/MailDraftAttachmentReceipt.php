@@ -55,7 +55,7 @@ final class MailDraftAttachmentReceipt {
 			$imap = $profiled
 				? $this->services->imapMessageMapper($userId)->find($client, $name, $before['next'], $userId, $files !== [])
 				: $this->services->mailManager($userId)->getImapMessage($client, $account, $mailbox, $before['next'], true);
-			if ($profiled && (($imap->getFlags()['draft'] ?? false) !== true || $imap->getSubject() !== $subject)) { return false; }
+			if ($profiled && (($imap->getFlags()['draft'] ?? false) !== true || self::subject($imap->getSubject()) !== self::subject($subject ?? ''))) { return false; }
 			$attachments = $files === [] && $profiled ? [] : $imap->getAttachments();
 			if (!is_array($attachments) || count($attachments) !== count($files)) { return false; }
 			$remaining = $files;
@@ -77,6 +77,16 @@ final class MailDraftAttachmentReceipt {
 			return $remaining === [] && (!$profiled || $client->currentMailbox() !== null) && $this->boundary($client, $name) === $after;
 		} finally { $client->logout(); }
 	}
+	/** @param string $subject Approved or read-back subject. @return string Canonical IMAP subject. */
+	private static function subject(string $subject): string {
+		$words = '/=\?[^?\s]+\?[bq]\?[^?\s]*\?=(?:[ \t]*=\?[^?\s]+\?[bq]\?[^?\s]*\?=)*/i';
+		$decoded = preg_replace_callback($words, static function (array $match): string {
+			$value = iconv_mime_decode($match[0], ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+			return $value === false ? $match[0] : $value;
+		}, $subject);
+		return trim($decoded ?? $subject);
+	}
+
 	/** @param object $client Native IMAP client. @param string $name Folder name. @return array{next:int,validity:string} Valid native generation and next UID. */
 	private function boundary(object $client, string $name): array {
 		$status = $client->status($name, constant('Horde_Imap_Client::STATUS_UIDNEXT') | constant('Horde_Imap_Client::STATUS_UIDVALIDITY'));

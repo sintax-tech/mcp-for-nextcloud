@@ -12,7 +12,7 @@ use OCA\Mcp\Modules\Mail\Presentation\MailSendMessages;
 /**
  * What the status the Mail app's send chain recorded says about a send, without claiming more than the Mail app knows.
  *
- * - STATUS_PROCESSED with the built message: the SMTP server accepted it and the copy to Sent was saved (sent).
+ * - STATUS_PROCESSED with the built message: the SMTP server accepted it (sent). Mail 6 can skip the copy when disabled for the account.
  * - STATUS_IMAP_SENT_MAILBOX_FAIL with the built message: accepted, but the copy to Sent failed; it stays in the Outbox
  *   (sent, not copied).
  * - STATUS_SMPT_SEND_FAIL: the SMTP error was one of MailTransmission::RETRIABLE_CODES (insufficient storage, over quota,
@@ -40,7 +40,7 @@ final class MailSendOutcome {
 	/**
 	 * The answer of a send.
 	 *
-	 * @param array{status:int|null, raw:string|null, outboxId:int|null} $result what the send chain recorded
+	 * @param array{status:int|null, raw:string|null, outboxId:int|null, saveSentCopy?:bool} $result what the send chain recorded
 	 * @param array<string, int> $statuses value of each name of STATUSES in the installed Mail; a name the installed Mail
 	 *     lacks never matches
 	 * @return array{outcome:string, sent:bool|null, copiedToSent:bool|null, message:string, messageIdHeader?:string, outboxId?:int} the answer
@@ -48,8 +48,9 @@ final class MailSendOutcome {
 	public static function of(array $result, array $statuses): array {
 		$is = static fn (string $name): bool => $result['status'] !== null && isset($statuses[$name]) && $result['status'] === $statuses[$name];
 		$built = $result['raw'] !== null;
+		$saveSentCopy = $result['saveSentCopy'] ?? true;
 		[$outcome, $sent, $copied, $message] = match (true) {
-			$is('STATUS_PROCESSED') && $built => ['sent', true, true, MailSendMessages::sent()],
+			$is('STATUS_PROCESSED') && $built => ['sent', true, $saveSentCopy, $saveSentCopy ? MailSendMessages::sent() : MailSendMessages::sentWithoutCopy()],
 			$is('STATUS_IMAP_SENT_MAILBOX_FAIL') && $built => ['sentNotCopied', true, false, MailSendMessages::sentNotCopied()],
 			$is('STATUS_SMPT_SEND_FAIL') => ['refused', false, false, MailSendMessages::refused()],
 			$is('STATUS_NO_SENT_MAILBOX') => ['notSent', false, false, MailSendMessages::notSent()],

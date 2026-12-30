@@ -50,7 +50,7 @@ class MailSendOutbox {
 	 * @param MailSendRequest $message the message asked for
 	 * @param string|null $inReplyToMessageId the Message-ID of the message a reply answers, null for a new message; the
 	 *     Mail app's send sets In-Reply-To and References from it and flags the answered message (mail-reply-path.json)
-	 * @return array{status:int|null, raw:string|null, outboxId:int|null} the status the send chain recorded, the message
+	 * @return array{status:int|null, raw:string|null, outboxId:int|null, saveSentCopy?:bool} the status the send chain recorded, the message
 	 *     as the Mail app built it (null when it did not), and the id of the message in the Outbox
 	 * @throws ToolFailure when the save failed (not sent) or the send failed (outcome unknown)
 	 * @throws MailUnavailableException when Mail is not available for the user
@@ -92,10 +92,12 @@ class MailSendOutbox {
 	 * @param string $userId Authenticated actor.
 	 * @param object $account Owned native account.
 	 * @param object $saved Unscheduled Outbox record.
-	 * @return array{status:int|null, raw:string|null, outboxId:int|null} Native result.
+	 * @return array{status:int|null, raw:string|null, outboxId:int|null, saveSentCopy?:bool} Native result.
 	 * @throws ToolFailure When the outcome is uncertain.
 	 */
 	public function sendSaved(string $userId, object $account, object $saved): array {
+		$profiled = $this->services->versionProfile()->forImap($account);
+		$saveSentCopy = !$profiled || (bool)$account->getMailAccount()->getSaveSentCopy();
 		try {
 			$result = $this->services->outboxService($userId)->sendMessage($saved, $account);
 		} catch (\Throwable $e) {
@@ -108,6 +110,6 @@ class MailSendOutbox {
 			'status' => $status === null ? null : (int)$status,
 			'raw' => is_string($raw) && $raw !== '' ? $raw : null,
 			'outboxId' => $id === null ? null : (int)$id,
-		];
+		] + ($profiled ? ['saveSentCopy' => $saveSentCopy] : []);
 	}
 }

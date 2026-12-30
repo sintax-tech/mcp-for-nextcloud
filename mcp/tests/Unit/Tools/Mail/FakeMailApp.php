@@ -163,6 +163,7 @@ class FakeMailApp extends MailServices {
 			'getUserId' => static fn (): string => $row['owner'],
 			'getMailAccount' => fn (): object => new RecordingDouble('MailAccount', [
 				'isImap' => static fn (): bool => $settings['imap'] ?? true,
+				'getSaveSentCopy' => static fn (): bool => $settings['saveSentCopy'] ?? true,
 				'getTrashMailboxId' => static fn (): ?int => $settings['trash'] ?? null,
 				'getJunkMailboxId' => static fn (): ?int => $settings['junk'] ?? null,
 				'getTrashRetentionDays' => static fn (): ?int => $settings['retention'] ?? null,

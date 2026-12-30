@@ -29,7 +29,7 @@ final class MailTestModule {
 		$reads = new Reading\MailMessageReading($services, $accounts, $messages, $timezones, $links);
 		$flags = new Editing\FlagMessageContext($services, $accounts, $messages, $timezones, $links, $states, $grants, $events);
 		$moves = new Moving\MoveMessageContext($services, $accounts, $messages, $timezones, $links, $states, $grants, $events);
-		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages));
+		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages), $services->versionProfile());
 		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
 		$source = $fileSource ?? new class implements \OCA\Mcp\Platform\FileAccess\AttachmentFiles {
 			public function inspect(string $userId, array $paths): array { throw new \LogicException('Configure the Files fixture before attaching files'); }

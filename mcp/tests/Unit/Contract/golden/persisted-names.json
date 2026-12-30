@@ -39,7 +39,8 @@
         ]
     },
     "preferences": [
-        "tables_import_runs_"
+        "tables_import_runs_",
+        "mail_sync_state"
     ],
     "di": {
         "registerService": [

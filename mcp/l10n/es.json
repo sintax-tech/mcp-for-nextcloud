@@ -1,4 +1,8 @@
 { "translations": {
+    "Refresh Mail cache" : "Actualizar la caché de Mail",
+    "Use mailbox with mailbox_id, or folders or account with account_id." : "Usa mailbox con mailbox_id, o folders o account con account_id.",
+    "sync_before and live must agree when both are supplied." : "sync_before y live deben tener el mismo valor si se proporcionan ambos.",
+    "Pass draft_id or message_id. Both must identify the same draft when supplied together." : "Indica draft_id o message_id. Si indicas ambos, deben identificar el mismo borrador.",
     "The application owner has full access to items included in the application." : "El propietario de la aplicación tiene acceso total a los elementos incluidos.",
     "People with a direct share keep the permissions of that share." : "Las personas con un acceso directo conservan los permisos de ese acceso.",
     "Manage permits changing the structure and sharing the item with others." : "Gestionar permite modificar la estructura y compartir el elemento con otras personas.",

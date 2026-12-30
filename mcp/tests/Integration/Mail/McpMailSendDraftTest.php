@@ -172,7 +172,7 @@ final class McpMailSendDraftTest extends IntegrationTestCase {
 			self::assertSame($parent, $api['draft']['inReplyTo']);
 			self::assertSame([$parent], $api['draft']['references']);
 			self::assertSame(200, $api['threadStatus']);
-			self::assertContains($id, array_column($api['thread'], 'id'));
+			self::assertContains($id, array_column($api['thread'], 'databaseId'));
 
 			$send = ['draft_id' => $id];
 			$preview = $this->call('mail_send_draft', $send);

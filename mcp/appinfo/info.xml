@@ -7,10 +7,6 @@
     <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
     <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
-## What's new in 1.8.0
-
-- On Mail 6.0.1, you can review and send a threaded reply as a draft. Both headers use the original message’s Message-ID ([#89](https://github.com/sintax-tech/mcp-for-nextcloud/issues/89)).
-
 ## What's new in 1.7.2
 
 - Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the attachment in the page.
@@ -187,10 +183,6 @@ Claude (claude.ai and Claude Desktop), ChatGPT and Gemini CLI sign in with OAuth
 Nextcloud 32–35 and PHP 8.2 or later; 1.7.2 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
     ]]></description>
     <description lang="pt-br"><![CDATA[
-## Novidades da 1.8.0
-
-- No Mail 6.0.1, você pode revisar e enviar um rascunho de resposta na conversa original. Os dois cabeçalhos usam o Message-ID da mensagem original ([#89](https://github.com/sintax-tech/mcp-for-nextcloud/issues/89)).
-
 ## Novidades da 1.7.2
 
 - Anexe um arquivo do Nextcloud a uma página do Collectives. Depois de confirmar a cópia, use o Markdown retornado para inserir o anexo na página.
@@ -367,10 +359,6 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.2 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
-## Novedades de la 1.8.0
-
-- En Mail 6.0.1 puedes revisar y enviar un borrador de respuesta en la conversación original. Ambas cabeceras usan el Message-ID del mensaje original ([#89](https://github.com/sintax-tech/mcp-for-nextcloud/issues/89)).
-
 ## Novedades de la 1.7.2
 
 - Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar el adjunto en la página.
@@ -547,10 +535,6 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.2 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
-## Neu in 1.8.0
-
-- Mit Mail 6.0.1 kannst du einen Antwortentwurf prüfen und im ursprünglichen Thread senden. Beide Kopfzeilen verwenden die Message-ID der ursprünglichen Nachricht ([#89](https://github.com/sintax-tech/mcp-for-nextcloud/issues/89)).
-
 ## Neu in 1.7.2
 
 - Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um den Anhang auf der Seite einzufügen.

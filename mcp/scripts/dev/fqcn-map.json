@@ -223,6 +223,7 @@
 		{"path":"lib/Platform/Text/VisibleText.php","fqcn":"OCA\\Mcp\\Platform\\Text\\VisibleText","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Mail/Presentation/MailBodyLinks.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailBodyLinks","target":"stays","owner":"Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailMoveCache.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailMoveCache","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Mail/Creation/MailDraftReply.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Creation\\MailDraftReply","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailProfileAvailability.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailProfileAvailability","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailSyncProfile.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailSyncProfile","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailSyncNative.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailSyncNative","target":"stays","owner":"Modules\\Mail","ticket":null},

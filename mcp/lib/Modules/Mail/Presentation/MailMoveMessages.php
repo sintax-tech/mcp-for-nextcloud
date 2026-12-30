@@ -148,4 +148,9 @@ final class MailMoveMessages {
 	public static function cacheBehind(): string {
 		return Translator::t('The mail server moved the message; the Mail app shows it in its new folder after its next synchronization.');
 	}
+
+	/** @return string Reason a server-side read-only selection cannot be moved from. */
+	public static function sourceReadOnly(): string {
+		return Translator::t('The mail server opened the source folder as read-only. The message was not moved.');
+	}
 }

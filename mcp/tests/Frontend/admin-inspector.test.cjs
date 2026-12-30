@@ -507,7 +507,7 @@ test('Mail without the list of messages names that tool and blocks no operation'
 })
 
 test('The Mail 6 profile names deferred tools and keeps message reads allowed', async () => {
-	const capabilityReasons = { mail: { code: 'mail_profile_deferred', operations: ['draft'], tools: ['mail_create_draft', 'mail_search_messages'] } }
+	const capabilityReasons = { mail: { code: 'mail_profile_deferred', operations: ['draft'], tools: ['mail_create_draft', 'mail_read_attachment'] } }
 	const operations = [
 		row('mail', 'read', true, null, 'default'),
 		row('mail', 'draft', false, 'mail_profile_deferred', 'default'),
@@ -516,7 +516,7 @@ test('The Mail 6 profile names deferred tools and keeps message reads allowed', 
 	ui.ids['mcp-inspector-user'].value = 'alice'
 	await ui.submit('mcp-inspector-form')
 	const access = ui.ids['mcp-inspector-access']
-	assert.match(access.textContent, /Unavailable tools: mail_create_draft, mail_search_messages/)
+	assert.match(access.textContent, /Unavailable tools: mail_create_draft, mail_read_attachment/)
 	assert.match(access.textContent, /These tools are not yet available with Mail 6\.0\.1\./)
 	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
 })

@@ -92,13 +92,18 @@ class MailMoveStore {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
 			$client->openMailbox($name, constant(self::CLIENT_CLASS . '::OPEN_READWRITE'));
+			if ($profiled) {
+				$this->requireWritable($client);
+			}
 			if ($this->uidValidity($client, $name) !== $cached) {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
 			$this->assertSameMessage($client, $name, $uid, $message->getMessageId() === null ? null : (string)$message->getMessageId(), $profiled);
-			if ($profiled && (($client->currentMailbox()['mode'] ?? null) !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')
-				|| $this->uidValidity($client, $name) !== $cached)) {
-				throw new ToolFailure(MailMessages::messageChanged());
+			if ($profiled) {
+				$this->requireWritable($client);
+				if ($this->uidValidity($client, $name) !== $cached) {
+					throw new ToolFailure(MailMessages::messageChanged());
+				}
 			}
 			MailMoveCapability::assertMoveTouchesOnlyTheMessage($client);
 		} catch (ToolFailure $e) {
@@ -146,6 +151,17 @@ class MailMoveStore {
 		}
 		if (!MailBodyPreflight::sameMessage($messageId, (string)($fetch->getEnvelope()->message_id ?? ''))) {
 			throw new ToolFailure(MailMessages::messageChanged());
+		}
+	}
+
+	/** @param object $client Selected IMAP client. @return void */
+	private function requireWritable(object $client): void {
+		$mode = $client->currentMailbox()['mode'] ?? null;
+		if ($mode === constant(self::CLIENT_CLASS . '::OPEN_READONLY')) {
+			throw new ToolFailure(MailMoveMessages::sourceReadOnly());
+		}
+		if ($mode !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')) {
+			throw new ToolFailure(MailMoveMessages::notMoved());
 		}
 	}
 

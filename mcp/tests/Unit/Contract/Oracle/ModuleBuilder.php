@@ -103,7 +103,7 @@ final class ModuleBuilder {
 		foreach ($constructor?->getParameters() ?? [] as $parameter) {
 			$type = $parameter->getType();
 			$name = $type instanceof ReflectionNamedType ? $type->getName() : null;
-			if ($name === null || $type->isBuiltin()) {
+			if ($name === null || $type->isBuiltin() || ($name === \Closure::class && $parameter->isDefaultValueAvailable())) {
 				$args[] = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : ($name === 'string' ? 'mcp' : null);
 				continue;
 			}

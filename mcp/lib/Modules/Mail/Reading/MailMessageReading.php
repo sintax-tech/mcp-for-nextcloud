@@ -66,6 +66,9 @@ final class MailMessageReading implements MailSearchListing {
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
 	public function searchMessages(array $arguments, string $userId, bool $chatApps = false): array {
+		if (array_key_exists('body', $arguments) && $this->services->versionProfile()->needsProfile()) {
+			throw new \OCA\Mcp\Mcp\Tools\Results\ToolFailure(MailMessages::bodySearchUnavailable());
+		}
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
 		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId, $chatApps);
 	}

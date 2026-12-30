@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 use OCA\Mail\Exception\ClientException;
+use OCA\Mcp\Modules\Mail\Integration\MailVersionProfile;
 use OCP\AppFramework\Db\DoesNotExistException;
 
 require_once __DIR__ . '/../../../stubs/OCA/Mail/Exception/ClientException.php';
@@ -28,6 +29,17 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * last one handed out is recorded as `imap:attachment:<part>(other client)`.
  */
 final class FakeMailMessageApp extends FakeMailApp {
+	public ?MailVersionProfile $profile = null;
+	public bool $loseSelectionAfterBody = false;
+	public bool $cacheWriteFails = false;
+	public bool $omitMoveUid = false;
+	public bool $loseMoveReply = false;
+
+	/** {@inheritDoc} */
+	public function versionProfile(): MailVersionProfile {
+		return $this->profile ?? parent::versionProfile();
+	}
+
 	/** Native tag fixture, initialized lazily. */
 	private ?FakeMailTags $tagStore = null;
 	/** @return FakeMailTags Native tag associations and attempts. */
@@ -218,6 +230,12 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function messageMapper(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MessageMapper', [
+			'update' => function (object $message): void {
+				if ($this->cacheWriteFails) {
+					throw new \RuntimeException('Cache write failed');
+				}
+			},
+			'updateBulk' => static fn (object $account, bool $permflagsEnabled, object ...$messages): array => $messages,
 			'findIdsByQuery' => fn (object $mailbox, FakeSearchQuery $query, string $sort, ?int $limit, ?array $uids = null): array => $this->ids($mailbox->getId(), $query, $sort, $limit, $uids),
 			'findByIds' => fn (string $uid, array $ids, string $sort): array => array_values(array_map($this->message(...),
 				array_filter($this->messages, static fn (array $m): bool => in_array($m['id'], $ids, true)))),
@@ -326,7 +344,31 @@ final class FakeMailMessageApp extends FakeMailApp {
 				}
 				throw new DoesNotExistException('Unable to load the attachment.');
 			},
-			'move' => fn (object $client, string $source, int $uid, string $destination): ?int => $this->moveOnServer($client, $source, $uid, $destination),
+			'move' => function (object $client, string $source, array|int $uid, string $destination): array|int {
+				if ($this->profile !== null && !is_array($uid)) {
+					throw new \TypeError('Mail 6 expects a list of UIDs');
+				}
+				if (is_int($uid)) {
+					return $this->moveOnServer($client, $source, $uid, $destination);
+				}
+				$newUid = $this->moveOnServer($client, $source, $uid[0], $destination);
+				return $this->omitMoveUid ? [] : [$uid[0] => $newUid];
+			},
+			'find' => function (object $client, string $mailbox, int $uid, string $owner, bool $loadBody): object {
+				if ($client !== $this->lastClient || $client->currentMailbox()['mailbox'] !== $mailbox) {
+					throw new \RuntimeException('Unexpected IMAP session');
+				}
+				$this->journal[] = $loadBody ? 'imap:body' : 'imap:envelope';
+				if ($this->loseSelectionAfterBody) {
+					$client->dropSelection();
+				}
+				foreach ($this->messages as $row) {
+					if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid) {
+						return $this->imapMessage($row);
+					}
+				}
+				throw new \RuntimeException('gone');
+			},
 			'addFlag' => fn (object $client, object $mailbox, array $uids, string $flag) => $this->store($client, $mailbox, $uids, '+', $flag),
 			'removeFlag' => fn (object $client, object $mailbox, array $uids, string $flag) => $this->store($client, $mailbox, $uids, '-', $flag),
 		], $this->journal);
@@ -485,6 +527,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->messages[$id]['onServer'] = false;
 				$newUid = 1000 + count($this->moved);
 				$this->moved[] = ['id' => $id, 'mailbox' => $destination, 'uid' => $newUid];
+				if ($this->loseMoveReply) {
+					throw new \RuntimeException('IMAP connection lost after MOVE');
+				}
 				return $newUid;
 			}
 		}
@@ -691,6 +736,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	private function message(array $row): object {
 		$list = fn (array $addresses): object => $this->addressList($addresses);
 		return new RecordingDouble('Message', [
+			'setFlag' => static function (string $flag, bool $set): void {},
+			'setUid' => static function (int $uid): void {},
+			'setMailboxId' => static function (int $id): void {},
 			'getId' => static fn (): int => $row['id'],
 			'getUid' => static fn (): int => $row['uid'],
 			'getMailboxId' => static fn (): int => $row['mailboxId'],
@@ -822,6 +870,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$there = array_column(array_filter($this->messages, fn (array $row): bool => $this->folders[$row['mailboxId']]['name'] === $mailbox && ($row['onServer'] ?? true)), 'uid');
 				return ['match' => new \Horde_Imap_Client_Ids(array_values(array_intersect($query->uids, $there)))];
 			},
+			'dropSelection' => static function () use (&$selected): void { $selected = []; },
 			'currentMailbox' => function () use (&$selected, &$examined): ?array {
 				return $selected === [] ? null : ['mailbox' => array_key_last($selected), 'mode' => $examined ? \Horde_Imap_Client::OPEN_READONLY : $this->openMode];
 			},

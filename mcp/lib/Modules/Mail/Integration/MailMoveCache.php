@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Integration;
 
+use OCA\Mcp\Modules\Mail\Locating\MailCacheGeneration;
 use Psr\Container\ContainerInterface;
 
 /** Reconciles the Mail 6 cache after the server has acknowledged a move. */
@@ -21,21 +22,25 @@ final class MailMoveCache {
 	 * @param object $message Native cached message.
 	 * @param object $destination Native destination mailbox.
 	 * @param int|null $newUid UID returned by the server, when known.
-	 * @return void
+	 * @return bool Whether this move needs no further destination synchronization.
 	 */
-	public function reconcile(string $userId, object $account, object $source, object $message, object $destination, ?int $newUid): void {
+	public function reconcile(string $userId, object $account, object $source, object $message, object $destination, ?int $newUid): bool {
 		if (!$this->services->versionProfile()->needsProfile()) {
-			return;
+			return true;
 		}
 		if ($newUid !== null) {
 			$updated = clone $message;
 			$updated->setUid($newUid);
 			$updated->setMailboxId((int)$destination->getId());
 			$this->services->messageMapper($userId)->update($updated);
-			return;
+			return true;
 		}
 		$sync = $this->container->get(\OCA\Mail\Service\Sync\SyncService::class);
 		$sync->syncMailbox($account, $source, \Horde_Imap_Client::SYNC_VANISHEDUIDS, false, null);
+		if (MailCacheGeneration::of($destination) === null) {
+			return false;
+		}
 		$sync->syncMailbox($account, $destination, \Horde_Imap_Client::SYNC_NEWMSGSUIDS, false, null);
+		return true;
 	}
 }

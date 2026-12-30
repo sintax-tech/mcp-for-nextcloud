@@ -135,7 +135,15 @@ final class McpMailMessagesTest extends IntegrationTestCase {
 		]]);
 		$results = array_column($calls, 'result');
 
-		$this->assertSame(['Batch older', 'Venue booking'], $this->sortedSubjects($this->decoded($results[0])['messages']), 'the body search');
+		$bodySupported = getenv('MCP_IT_MAIL_VERSION') !== '6.0.1';
+		if ($bodySupported) {
+			$this->assertSame(['Batch older', 'Venue booking'], $this->sortedSubjects($this->decoded($results[0])['messages']), 'the body search');
+		} else {
+			foreach ([0, 13, 14] as $index) {
+				$this->assertTrue($results[$index]['isError'] ?? false);
+				$this->assertSame(MailMessages::bodySearchUnavailable(), $results[$index]['content'][0]['text']);
+			}
+		}
 		$this->assertSame(['Re: Thread start'], array_column($this->decoded($results[1])['messages'], 'subject'));
 
 		$html = $this->decoded($results[2])['message']['body'];
@@ -162,8 +170,10 @@ final class McpMailMessagesTest extends IntegrationTestCase {
 			$this->assertSame(['content' => [['type' => 'text', 'text' => MailMessages::messageChanged()]], 'isError' => true], $results[$index],
 				'a cached UID of an older UID generation, with the same Message-ID or none, is never read');
 		}
-		$this->assertSame(['Batch older'], array_column($this->decoded($results[13])['messages'], 'subject'), 'the subject matches when the body search finds nothing');
-		$this->assertSame([], $this->decoded($results[14])['messages']);
+		if ($bodySupported) {
+			$this->assertSame(['Batch older'], array_column($this->decoded($results[13])['messages'], 'subject'), 'the subject matches when the body search finds nothing');
+			$this->assertSame([], $this->decoded($results[14])['messages']);
+		}
 		self::markCell(sprintf('ml2-refused-reads started=%.3f ended=%.3f', $calls[7]['started'], $calls[12]['ended']));
 
 		$fragments = MailActor::run(MailActor::ALICE, 'calls', ['calls' => array_map(static fn (array $filter): array => ['mail_search_messages', ['mailbox_id' => $reading] + $filter], [

@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Integration;
 
+use Closure;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
+use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCP\App\IAppManager;
 use ReflectionMethod;
 use Throwable;
@@ -48,8 +51,8 @@ final class MailVersionProfile {
 
 	private ?bool $matches = null;
 
-	/** @param IAppManager $apps Native app versions. */
-	public function __construct(private readonly IAppManager $apps) {}
+	/** @param IAppManager $apps Native app versions. @param (Closure(): bool)|null $nativeCheck Signature check in tests. */
+	public function __construct(private readonly IAppManager $apps, private readonly ?Closure $nativeCheck = null) {}
 
 	/** @return bool Whether the installation needs a profile distinct from the established 5.x path. */
 	public function needsProfile(): bool {
@@ -66,8 +69,11 @@ final class MailVersionProfile {
 		if (!$this->needsProfile()) {
 			return false;
 		}
-		if (!$this->supported() || !$account->getMailAccount()->isImap()) {
+		if (!$this->supported()) {
 			throw new MailUnavailableException();
+		}
+		if (!$account->getMailAccount()->isImap()) {
+			throw new ToolFailure(MailMessages::jmapUnsupported());
 		}
 		return true;
 	}
@@ -78,6 +84,9 @@ final class MailVersionProfile {
 			return false;
 		}
 		try {
+			if ($this->nativeCheck !== null) {
+				return ($this->nativeCheck)();
+			}
 			foreach (self::SIGNATURES as $class => $methods) {
 				foreach ($methods as $name => $signature) {
 					$method = new ReflectionMethod($class, $name);

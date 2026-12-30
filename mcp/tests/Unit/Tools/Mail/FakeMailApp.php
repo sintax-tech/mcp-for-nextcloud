@@ -162,6 +162,7 @@ class FakeMailApp extends MailServices {
 			'getEMailAddress' => static fn (): string => $settings['address'] ?? $row['email'],
 			'getUserId' => static fn (): string => $row['owner'],
 			'getMailAccount' => fn (): object => new RecordingDouble('MailAccount', [
+				'isImap' => static fn (): bool => $settings['imap'] ?? true,
 				'getTrashMailboxId' => static fn (): ?int => $settings['trash'] ?? null,
 				'getJunkMailboxId' => static fn (): ?int => $settings['junk'] ?? null,
 				'getTrashRetentionDays' => static fn (): ?int => $settings['retention'] ?? null,

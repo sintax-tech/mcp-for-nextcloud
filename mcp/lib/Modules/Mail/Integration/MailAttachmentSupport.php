@@ -16,7 +16,7 @@ use OCP\App\IAppManager;
  * (and in every release line before 5.10) that method fetches the part with BODY[part], which sets the \Seen flag on
  * the server; from 5.10.11 on, and in every 5.11 and later release, it fetches with BODY.PEEK[part]. Marking the
  * message unread again afterwards would be a write, and fetching the part outside the Mail app a parallel IMAP stack,
- * so the attachment tool exists only from that release on. Fail-closed: a version the server cannot tell counts as
+ * so the attachment tools use the verified Mail 5.x path. Mail 6 attachment access is deferred. An unknown version counts as
  * too old, as for the Deck dependency tools ({@see \OCA\Mcp\Tools\Deck\DeckCapabilities}).
  */
 final class MailAttachmentSupport {
@@ -35,10 +35,10 @@ final class MailAttachmentSupport {
 	 * Whether the installed Mail app is recent enough for the attachment tool.
 	 *
 	 * @param IAppManager $apps the server's app manager
-	 * @return bool true from Mail 5.10.11 on; false for an older or unknown version
+	 * @return bool true for Mail 5.10.11 and later 5.x releases
 	 */
 	public static function available(IAppManager $apps): bool {
 		$version = (string)$apps->getAppVersion(MailServices::APP_ID);
-		return preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/D', $version) === 1 && version_compare($version, self::MINIMUM_VERSION, '>=');
+		return preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/D', $version) === 1 && (int)$version < 6 && version_compare($version, self::MINIMUM_VERSION, '>=');
 	}
 }

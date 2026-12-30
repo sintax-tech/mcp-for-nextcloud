@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   integration:
-    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || format(' · {0}/{1}', matrix.shard, matrix.cell.shards[matrix.mode] || 2) }}
+    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || matrix.cell.mail_profile && format(' · Mail {0}', matrix.cell.mail_profile) || format(' · {0}/{1}', matrix.shard, matrix.cell.shards[matrix.mode] || 2) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -98,6 +98,22 @@ jobs:
               db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
               probe: calendar-fold
             shard: 0
+          - mode: fresh
+            shard: 0
+            cell:
+              nc: '35'
+              db: sqlite
+              nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
+              db_image: ''
+              mail_profile: '6.0.1'
+          - mode: fresh
+            shard: 0
+            cell:
+              nc: '35'
+              db: sqlite
+              nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
+              db_image: ''
+              mail_profile: 'upgrade'
     env:
       MCP_IT_NC: ${{ matrix.cell.nc }}
       MCP_IT_NC_IMAGE: ${{ matrix.cell.nc_image }}
@@ -105,7 +121,7 @@ jobs:
       MCP_IT_DB_IMAGE: ${{ matrix.cell.db_image }}
       MCP_IT_MODE: ${{ matrix.mode }}
       MCP_IT_BASELINE: v1.2.5
-      MCP_IT_CI_REPORTS: '1'
+      MCP_IT_CI_REPORTS: ${{ matrix.cell.mail_profile && '0' || '1' }}
       MCP_IT_SHARD: ${{ matrix.shard }}
       MCP_IT_SHARDS: ${{ matrix.cell.shards[matrix.mode] || 2 }}
       # Official archives are SHA-256 checked by harness.sh and each app cell.
@@ -114,6 +130,7 @@ jobs:
       # and the application tools.
       MCP_IT_WITH_DECK: '1'
       MCP_IT_WITH_MAIL: '1'
+      MCP_IT_MAIL_PROFILE: ${{ matrix.cell.mail_profile || '5.12.5' }}
       MCP_IT_WITH_TABLES: '1'
       MCP_IT_TABLES_RELEASE: ${{ matrix.cell.nc == '35' && matrix.cell.db == 'mariadb' && matrix.mode == 'fresh' && '2.5.0' || '' }}
       MCP_IT_WITH_FORMS: '1'
@@ -123,7 +140,7 @@ jobs:
       MCP_IT_WITH_NEWS: '1'
       MCP_IT_NEWS_RELEASE: ${{ matrix.cell.nc == '34' && matrix.mode == 'upgrade' && '29.0.0' || '' }}
       # Also read by the provisioning, which only fails for the apps the selected tests use.
-      MCP_IT_PHPUNIT_ARGS: ${{ matrix.cell.probe == 'calendar-fold' && '--filter ReleaseUpgradeTest' || '' }}
+      MCP_IT_PHPUNIT_ARGS: ${{ matrix.cell.probe == 'calendar-fold' && '--filter ReleaseUpgradeTest' || matrix.cell.mail_profile && '--filter McpMail(Profile|Move|Flags|FlagsBatch|Messages)Test' || '' }}
       HARNESS: mcp/tests/Integration/ci/harness.sh
     steps:
       - name: Check out the repository with its tags
@@ -165,7 +182,7 @@ jobs:
         if: always()
         run: sh "$HARNESS" collect
       - name: Upload integration inventory and report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !matrix.cell.mail_profile }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: integration-reports-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || format('-shard-{0}', matrix.shard) }}
@@ -177,7 +194,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || format('-shard-{0}', matrix.shard) }}
+          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || matrix.cell.mail_profile && format('-mail-{0}', matrix.cell.mail_profile) || format('-shard-{0}', matrix.shard) }}
           path: ${{ runner.temp }}/mcp-it/artifacts
           if-no-files-found: ignore
           overwrite: true

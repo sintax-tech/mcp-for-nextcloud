@@ -13,7 +13,7 @@
 #   collect    copies the IMAP server log into the artifacts
 #   cleanup    removes the IMAP container and its volume, proves the removal, and with PRUNE_IMAGES=1 the image too
 # Environment: the harness variables (MCP_IT_NC, MCP_IT_NET, MCP_IT_NC_NAME, RUNNER_TEMP) and MCP_IT_IMAP_NAME, the name
-# run-local.sh gives this run's IMAP container.
+# run-local.sh gives this run's IMAP container. MCP_IT_MAIL_PROFILE selects the SHA-pinned 5.12.5, 6.0.1, or upgrade cell.
 set -eu
 
 # Smallest multi-architecture IMAP server image with a pinned index digest: dovecot/dovecot 2.4.5, about 70 MB compressed.

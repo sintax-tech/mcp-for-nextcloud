@@ -44,12 +44,27 @@ final class MailProfileAvailabilityTest extends TestCase {
 		}
 	}
 
-	/** @param string $version Installed Mail version. @return array{MailModule, MailProfileAvailability} Discovery and inspector. */
-	private function module(string $version): array {
+	/** @return void Mail 6 exposes cache search and tag listing, but no native body search or attachments. */
+	public function testPinnedProfilePublishesOnlyVerifiedPaths(): void {
+		[$module, $availability] = $this->module('6.0.1', true);
+		$definitions = array_column($module->definitions(), null, 'name');
+		self::assertArrayHasKey('mail_list_tags', $definitions);
+		self::assertArrayHasKey('subject', $definitions['mail_search_messages']['inputSchema']['properties']);
+		self::assertArrayNotHasKey('body', $definitions['mail_search_messages']['inputSchema']['properties']);
+		self::assertNull($module->unsupportedArgument('mail_search_messages', ['subject' => 'Example']));
+		self::assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::bodySearchUnavailable(), $module->unsupportedArgument('mail_search_messages', ['body' => 'Example']));
+		foreach (['mail_read_attachment', 'mail_save_attachment', 'mail_set_tags'] as $hidden) {
+			self::assertArrayNotHasKey($hidden, $definitions);
+			self::assertContains($hidden, $availability->capabilityReason()['tools']);
+		}
+	}
+
+	/** @param string $version Installed Mail version. @param bool $native Whether to provide the Mail 6 native shapes. @return array{MailModule, MailProfileAvailability} Discovery and inspector. */
+	private function module(string $version, bool $native = false): array {
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->with('mail')->willReturn($version);
 		$apps->method('isEnabledForAnyone')->with('mail')->willReturn(true);
-		$availability = new MailProfileAvailability(new MailVersionProfile($apps), new MailFlagBatchSupport($apps, static fn (): bool => true), $apps);
+		$availability = new MailProfileAvailability(new MailVersionProfile($apps, $native ? static fn (): bool => true : null), new MailFlagBatchSupport($apps, static fn (): bool => true), $apps);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects(self::never())->method('get');
 		return [new MailModule($container, $availability), $availability];

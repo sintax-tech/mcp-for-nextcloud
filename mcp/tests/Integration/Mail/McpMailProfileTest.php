@@ -37,14 +37,21 @@ final class McpMailProfileTest extends IntegrationTestCase {
 		try {
 			$tools = array_column(MailActor::run(MailActor::ALICE, 'tools'), 'name');
 			self::assertContains('mail_read_message', $tools);
-			self::assertSame(!$modern, in_array('mail_search_messages', $tools, true));
+			self::assertContains('mail_search_messages', $tools);
+			self::assertContains('mail_list_tags', $tools);
 			$reason = Server::get(MailProfileAvailability::class)->capabilityReason();
 			if ($modern) {
 				self::assertSame('mail_profile_deferred', $reason['code']);
-				self::assertContains('mail_search_messages', $reason['tools']);
+				self::assertContains('mail_read_attachment', $reason['tools']);
+				self::assertContains('mail_save_attachment', $reason['tools']);
+				self::assertContains('mail_set_tags', $reason['tools']);
+				self::assertNotContains('mail_search_messages', $reason['tools']);
+				self::assertNotContains('mail_list_tags', $reason['tools']);
 			}
 			$account = $this->account(MailActor::ALICE);
 			$subjects = $this->subjects($this->mailbox($account, 'Reading'));
+			$tags = MailActor::run(MailActor::ALICE, 'calls', ['calls' => [['mail_list_tags', ['account_id' => $account]]]]);
+			self::assertArrayHasKey('tags', json_decode($tags[0]['result']['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR));
 			self::assertArrayHasKey('HTML only', $subjects);
 			self::assertArrayHasKey('With attachment', $subjects);
 			$proxy = new ImapProxy($account);

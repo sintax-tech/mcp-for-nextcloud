@@ -28,7 +28,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  *    STATUS of step 1 and that EXAMINE opens a new generation, and its message at the cached UID is another one even
  *    with the same Message-ID or none. The client answers this from the state of the selected folder, which the
  *    EXAMINE response set, without another command;
- * 4. `MailManager::getImapMessage()` with the body, on that same selection: the Mail fetcher reads with BODY.PEEK, so
+ * 4. Mail 5 uses `MailManager::getImapMessage()`. Mail 6 uses the IMAP mapper's `find()` on its verified,
+ *    read-only selection and validates the selection again after the fetch. Both use BODY.PEEK, so
  *    no \Seen flag is set;
  * 5. the Message-ID of the message read must still be the cached one.
  * Within one selection of a folder a UID keeps its message (RFC 3501 §2.3.1.1). A reconnection of the client between

@@ -118,7 +118,7 @@
                     {
                         "name": "files_search",
                         "title": "Search files",
-                        "description": "Search files by name or content in the user folder on Nextcloud.",
+                        "description": "Search files by name or content in the user folder on Nextcloud. Every answer says what was searched: searched_on is \"name\" or \"content\", full_text_active says whether content search is available, and searched_scope gives the folder. Continue with next_cursor until it is null. truncated=true means that the call stopped at its ceiling before the end, so the results are not complete yet.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -138,10 +138,31 @@
                                     "type": "string",
                                     "enum": [
                                         "auto",
-                                        "name"
+                                        "name",
+                                        "content"
                                     ],
                                     "default": "auto",
-                                    "description": "Search mode: \"auto\" uses full-text content search when available, falling back to name search; \"name\" searches only file names."
+                                    "description": "Search mode: \"auto\" uses full-text content search when available, falling back to name search and saying so in searched_on and notice; \"name\" searches only file names; \"content\" searches only the content and returns an error, never results by name, when full-text search is not available."
+                                },
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Folder to search in, with its subfolders; the whole of the user's files when omitted."
+                                },
+                                "match": {
+                                    "type": "string",
+                                    "enum": [
+                                        "substring",
+                                        "prefix",
+                                        "exact"
+                                    ],
+                                    "description": "How a file name matches the query, ignoring case: \"substring\" (default), \"prefix\" or \"exact\" (the whole name, extension included). Name search only: with mode \"auto\" it selects the name search, and mode \"content\" refuses it."
+                                },
+                                "cursor": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 512,
+                                    "description": "The next_cursor of the previous page of the same search, with the same query, path and match; omit it for the first page."
                                 }
                             },
                             "additionalProperties": false,

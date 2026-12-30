@@ -15,15 +15,18 @@ use OCP\Files\Node;
 use OCP\Util;
 
 /**
- * Asks whether the mounts are still the ones of the operation at the two last points where other code runs in a native move.
+ * Asks whether the mounts are still the ones of the operation at the last points where other code runs in a native move.
  *
  * Read in Nextcloud 34.0.4 and 35.0.1: Node::move ends its own hooks with the `\OCP\Files::preWrite` event and calls
  * View::rename, which locks both paths, emits the `rename` signal and resolves both mounts right after it. No listener
  * runs from there to the storage call, so mounts that are right at the end of the signal are the ones that move the folder.
  *
- * Both listeners run last. The one of the event is registered with the lowest priority. Slots of a signal run in the
- * order they were connected, so its own is connected in that event, when nothing but the View is left to run. A signal
- * slot cannot be removed: this one does nothing after {@see self::during()} ends.
+ * A listener can stop `preWrite`, and Node::move goes on without telling anyone. So the gate is in the signal before the
+ * native move starts, and vetoes there a move whose event did not come here. Slots of a signal run in the order they were
+ * connected: the event, which has the lowest priority, connects a second one to run after any slot connected meanwhile.
+ * Only the event and both slots together open the gate, and the wrapper refuses a move that finds it closed.
+ *
+ * A signal slot cannot be removed: these do nothing after {@see self::during()} ends.
  */
 final class FolderMoveGate {
 	/** Last event of Node::move before it calls the View. */
@@ -33,7 +36,9 @@ final class FolderMoveGate {
 	private bool $active = false;
 	/** Whether the event found the mounts in place. */
 	private bool $entered = false;
-	/** Whether the signal found them too. */
+	/** Whether the first slot of the signal found them too, after the event. */
+	private bool $checked = false;
+	/** Whether the last slot found them as well. */
 	private bool $open = false;
 	/** Whether the move was stopped here, always before the View locked or changed anything exclusively. */
 	private bool $refused = false;
@@ -54,6 +59,9 @@ final class FolderMoveGate {
 	 * @throws FolderMoveRefused before any change, when the mounts are other ones or the server cannot be asked
 	 */
 	public function during(callable $move): mixed {
+		if (!$this->connect('beforeMounts')) {
+			throw FolderMoveRefused::unproved();
+		}
 		$this->active = true;
 		$listener = $this->beforeView(...);
 		$this->events->addListener(self::EVENT, $listener, PHP_INT_MIN);
@@ -68,7 +76,7 @@ final class FolderMoveGate {
 		}
 	}
 
-	/** @return bool whether both points were passed with the mounts in place */
+	/** @return bool whether every point was passed with the mounts in place */
 	public function isOpen(): bool {
 		return $this->open;
 	}
@@ -80,20 +88,42 @@ final class FolderMoveGate {
 			return;
 		}
 		$this->entered = true;
-		if (!$this->holds() || !Util::connectHook('OC_Filesystem', 'rename', $this, 'beforeMounts')) {
+		if (!$this->holds() || !$this->connect('lastBeforeMounts')) {
 			$this->refused = true;
 			throw FolderMoveRefused::unproved();
 		}
 	}
 
-	/** Slot of the native signal. It cannot throw, because Nextcloud only logs that: the flag stops the move. @param array<string, mixed> $signal paths relative to the filesystem root and a referenced run flag @return void */
+	/** First slot of the native signal, there even when the event was stopped on its way here. @param array<string, mixed> $signal paths relative to the filesystem root and a referenced run flag @return void */
 	public function beforeMounts(array $signal): void {
-		$root = (string)Filesystem::getRoot();
-		if (!$this->active || $this->open || $root . ($signal['oldpath'] ?? '') !== $this->from || $root . ($signal['newpath'] ?? '') !== $this->to) {
-			return;
+		if ($this->concerns($signal)) {
+			$this->checked = $this->entered && $this->holds();
+			$this->veto($signal, $this->checked);
 		}
-		$this->open = $this->holds();
-		if (!$this->open) {
+	}
+
+	/** Last slot of the native signal. @param array<string, mixed> $signal paths relative to the filesystem root and a referenced run flag @return void */
+	public function lastBeforeMounts(array $signal): void {
+		if ($this->concerns($signal)) {
+			$this->open = $this->checked && !$this->refused && $this->holds();
+			$this->veto($signal, $this->open);
+		}
+	}
+
+	/** @param string $slot method of this class to run last among the slots connected so far @return bool whether the signal has it */
+	private function connect(string $slot): bool {
+		return Util::connectHook('OC_Filesystem', 'rename', $this, $slot);
+	}
+
+	/** @param array<string, mixed> $signal paths of the native signal @return bool whether it is the move of this operation */
+	private function concerns(array $signal): bool {
+		$root = (string)Filesystem::getRoot();
+		return $this->active && $root . ($signal['oldpath'] ?? '') === $this->from && $root . ($signal['newpath'] ?? '') === $this->to;
+	}
+
+	/** A slot cannot throw, because Nextcloud only logs that: the flag stops the move. @param array<string, mixed> $signal its run flag is a reference @param bool $passed whether the move may go on @return void */
+	private function veto(array $signal, bool $passed): void {
+		if (!$passed) {
 			$this->refused = true;
 			$signal['run'] = false;
 		}

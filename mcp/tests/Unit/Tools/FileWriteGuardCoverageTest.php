@@ -116,7 +116,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:move:1' => 'guarded: OCA\Mcp\Tests\Unit\Modules\Files\DestinationConcurrencyTest::testNativeTransferRefusesLateCollision',
 			'Modules/Files/Integration/ExclusiveMoveWrapper.php#rename:rename:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FolderMoveExclusionTest::testAnExcludedItemCreatedBeforeTheExclusiveLockStopsTheMove',
 			'Modules/Files/Integration/ExclusiveMoveWrapper.php#moveFromStorage:movefromstorage:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FolderMoveExclusionTest::testAnExcludedItemCreatedBeforeTheExclusiveLockStopsTheMove',
-			'Modules/Files/Integration/FolderMoveGate.php#beforeView:literal-rename:1' => 'label: name of the native signal the gate listens to',
+			'Modules/Files/Integration/FolderMoveGate.php#connect:literal-rename:1' => 'label: name of the native signal the gate listens to',
 			'Modules/Files/Integration/MoveWrapperProbe.php#<global>:literal-rename:1' => 'label: native method names compared by reflection, never called',
 			'Modules/Files/Integration/MoveWrapperProbe.php#<global>:literal-movefromstorage:1' => 'label: native method names compared by reflection, never called',
 			'Modules/Files/Reorganization/ListedCopyDirectories.php#create:newfolder:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\TreeBatchPolicyTest::testListedCopyRefusesRootTakenBeforeMkdir',

@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Files\Presentation\FolderMoveMessages;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OC\Files\Storage\Wrapper\Wrapper;
@@ -200,6 +201,44 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame(0, $this->tree->mounts->listening(), 'no listener is left behind');
 	}
 
+	/** @return iterable<string, array{\Closure(FakeMounts): void}> what else a listener does while another one stops the event */
+	public static function interruptions(): iterable {
+		yield 'nothing else' => [static function (): void {
+		}];
+		yield 'mounts built again over other storages' => [static fn (FakeMounts $mounts) => $mounts->rebuild('#2')];
+	}
+
+	/** Any listener can stop `preWrite`, and Node::move goes on: the signal alone must then stop the move. @dataProvider interruptions */
+	public function testAMoveWhosePreWriteEventIsStoppedIsRefusedBeforeAnyEffect(\Closure $also): void {
+		$this->tree->mounts->events()->addListener('\OCP\Files::preWrite', static fn (\OCP\EventDispatcher\Event $event) => $event->stopPropagation());
+		$this->tree->beforeRename = fn () => $also($this->tree->mounts);
+		$promoted = [];
+		$this->tree->beforeExclusive = static function (string $path) use (&$promoted): void {
+			$promoted[] = $path;
+		};
+		$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move', self::CLEAN));
+		$this->assertSame([], $promoted, 'the signal stopped it, before the View asked for an exclusive lock');
+		$this->assertSame([], $this->tree->mounts->calls, 'no storage was asked to move');
+		$this->assertArrayHasKey('/alice/files/Documentos/ata.md', $this->tree->nodes);
+		$this->assertNotContains(-1, $this->tree->locking->locks);
+		$this->assertNativeStorageRestored();
+	}
+
+	/** A slot connected during the move runs after the first check of the signal, and before the last one. */
+	public function testAMountReplacedByALateSlotOfTheSignalIsRefused(): void {
+		$late = new class($this->tree->mounts) {
+			public function __construct(private FakeMounts $mounts) {
+			}
+
+			public function remap(): void {
+				$this->mounts->rebuild('#2');
+			}
+		};
+		$this->tree->beforeRename = static fn () => \OCP\Util::connectHook('OC_Filesystem', 'rename', $late, 'remap');
+		$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move', self::CLEAN));
+		$this->assertSame([], $this->tree->mounts->calls);
+	}
+
 	/** Nextcloud may create the missing parent of a mount while it lists a folder, so a refused plan must not list it. */
 	public function testAFolderWithAMountInsideIsRefusedWithoutListingIt(): void {
 		foreach (['/alice/files/Documentos/missing/received', '/alice/files/Destination/Documentos/received'] as $nested) {
@@ -221,8 +260,24 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 	/** @dataProvider listenerFailures */
 	public function testAFailureAfterTheEffectMakesTheReceiptUncertain(\Throwable $failure): void {
 		$this->tree->afterMove = static fn () => throw $failure;
-		$this->assertSame(FolderMoveMessages::unconfirmed(), $this->uncertain('files_move', self::CLEAN)->getMessage());
+		$this->assertSame(ReorganizationMessages::moveUncertain(), $this->uncertain('files_move', self::CLEAN)->getMessage());
 		$this->assertNativeStorageRestored();
+	}
+
+	/** The storage failed and neither path can be read: the receipt may say neither that it moved nor that it did not. */
+	public function testAFailedMoveThatCannotBeReadAfterwardsDoesNotSayThatTheFolderMoved(): void {
+		$this->tree->mounts->onNative = function (): void {
+			$this->tree->beforeGet = static fn () => throw new \RuntimeException('storage gone');
+			throw new NotPermittedException('private');
+		};
+		$this->assertSame(ReorganizationMessages::moveUncertain(), $this->uncertain('files_move', self::CLEAN)->getMessage());
+	}
+
+	/** The storage failed and both paths still show the folder where it was: the failure is the answer. */
+	public function testAFailedMoveThatChangedNothingKeepsItsOwnAnswer(): void {
+		$this->tree->mounts->onNative = static fn () => throw new \RuntimeException('native failure');
+		$this->expectExceptionMessage('native failure');
+		$this->tool('files_move', self::CLEAN);
 	}
 
 	/** The path of the approved folder now holds another one, while the node read before the lock still shows the old content. */
@@ -275,7 +330,7 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame([], $this->tree->ops);
 	}
 
-	/** The refusal reads the same folders and asks the same tags wherever the excluded item is. */
+	/** The scan does not stop at the first excluded item. Within one call the caches of the policy change the work, so nothing promises this. */
 	public function testTheRefusalTakesTheSameWorkWhereverTheExcludedItemIs(): void {
 		foreach (['a', 'b', 'c'] as $folder) {
 			for ($i = 0; $i < 3; $i++) {

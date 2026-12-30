@@ -64,7 +64,7 @@ final class MoveHandler {
 		} catch (\Throwable $e) {
 			// The content was proved, so the storage was asked: the type of the failure does not tell whether the folder moved.
 			if ($operation->content() !== null && !$check->crossStorage && !$e instanceof PartialWriteFailure && !MoveAttempt::kept($root, $receipt, $check->to, $idBefore)) {
-				throw new UncertainWriteFailure(FolderMoveMessages::unconfirmed(), 0, $e);
+				throw new UncertainWriteFailure(ReorganizationMessages::moveUncertain(), 0, $e);
 			}
 			if ($e instanceof ToolFailure || $e instanceof \OCA\Mcp\Access\Policy\PolicyUnavailable) {
 				throw $e;

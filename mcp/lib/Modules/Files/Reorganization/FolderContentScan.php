@@ -19,9 +19,9 @@ use OCP\Lock\LockedException;
 /**
  * Reads everything inside a folder and refuses it when one item is excluded or cannot be checked.
  *
- * It does not stop at the first such item: the refusal comes after every folder that can be read was read, or at the
- * ceiling, so the same folders are listed wherever the item is. That is all it evens out. The time of a refusal is not
- * constant: an unreadable folder is not listed, and the visibility policy does more or less work from item to item.
+ * The refusal has the same text for every cause, and that is all it promises. Not stopping at the first such item only
+ * makes the position of the item harder to tell. The work and the time of a refusal still vary, with the content, with
+ * what the visibility policy asks for each item and with what an earlier scan of the same call left in its caches.
  */
 final class FolderContentScan {
 	/**
@@ -80,7 +80,7 @@ final class FolderContentScan {
 		return $proved ? new FolderContent($ids) : throw FolderMoveRefused::unproved(count($ids));
 	}
 
-	/** Below an excluded folder the policy answers without a tag query. This one keeps their number the same; the rest of the policy is not repeated. @param int $id file id @return false the item stays excluded */
+	/** Below an excluded folder the policy answers without a tag query. This one asks it all the same, as a best effort: a warm cache can still skip it. @param int $id file id @return false the item stays excluded */
 	private function askAnyway(int $id): bool {
 		$this->assignments->any([$id], $this->guard?->getHiddenTagIds() ?? []);
 		return false;

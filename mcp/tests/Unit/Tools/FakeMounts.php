@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools;
 
+use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Mount\IMountManager;
 use OCP\Files\Mount\IMountPoint;
@@ -43,6 +44,8 @@ final class FakeMounts {
 	public string $generation = '';
 	/** Times the mounts were built, so an old mount keeps its own storage. */
 	private int $builds = 0;
+	/** @var (\Closure(): void)|null runs when a storage is asked to move something, before it does; throws for a storage that fails */
+	public ?\Closure $onNative = null;
 	/** @var array<string, list<callable>> listeners of the native events, in the order they run */
 	private array $listeners = [];
 
@@ -86,9 +89,12 @@ final class FakeMounts {
 		return $events;
 	}
 
-	/** @param string $name native event @param object $event what its listeners receive @return void */
-	public function dispatch(string $name, object $event): void {
+	/** @param string $name native event @param Event $event what its listeners receive, until one stops it @return void */
+	public function dispatch(string $name, Event $event): void {
 		foreach ($this->listeners[$name] ?? [] as $listener) {
+			if ($event->isPropagationStopped()) {
+				return;
+			}
 			$listener($event);
 		}
 	}
@@ -156,6 +162,7 @@ final class FakeMounts {
 		}
 		$storage->method('rename')->willReturnCallback(function (string $from, string $to): bool {
 			$this->calls[] = "rename $from $to";
+			($this->onNative)?->__invoke();
 			return ($this->relocate)('/' . $from, '/' . $to);
 		});
 		$storage->method('moveFromStorage')->willReturnCallback(function (object $source, string $from, string $to): bool {

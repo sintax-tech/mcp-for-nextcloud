@@ -48,12 +48,15 @@ not moved. Anything else is uncertain: an undo records it as `uncertain`, apart 
 tries it. Between storages every such failure is uncertain.
 
 **A move cannot miss the check.** `FolderMoveGate` compares both mounts, their storages and both internal paths with the
-ones checked and locked, at the two last points where other code runs: the end of `\OCP\Files::preWrite`, right before
-Node::move calls the View, and the end of the `rename` signal, right before `View::rename` resolves the mounts. Any
-difference, a storage with other lock keys included, stops the move there, before an exclusive lock of the View or an
-effect. The wrapper asks again when the View promotes the target, runs only for a move that passed the gate, and refuses
-any other move onto the target, the same internal paths coming from another storage included. The target path is locked
-exclusively from before the native move, and only the wrapper answers for that lock.
+ones checked and locked, at the last points where other code runs: the end of `\OCP\Files::preWrite`, right before
+Node::move calls the View, and the `rename` signal, right before `View::rename` resolves the mounts. A listener can stop
+`preWrite`, and Node::move goes on. So the first slot of the signal is connected before the native move starts, and it
+vetoes a move whose event did not reach the gate. The event connects a second slot, which runs after any slot connected
+meanwhile. Only the event and both slots together open the gate. Any difference, a storage with other lock keys included,
+stops the move there, before an exclusive lock of the View or an effect. The wrapper asks again when the View promotes the
+target, runs only for a move that passed the gate, and refuses any other move onto the target, the same internal paths
+coming from another storage included. The target path is locked exclusively from before the native move, and only the
+wrapper answers for that lock.
 
 The wrapper lives in the mounts of the current request. `finally` first gives the mount its storage back and then releases
 the target, if the View did not take the lock over; a failure to release it does not prevent the first. `MoveWrapperProbe`
@@ -64,11 +67,9 @@ Team folder with advanced permissions, a server or storage without native lockin
 which one applies, and one refused folder refuses its batch. An exclusion activated after a plan that checked no folder
 stops the move the same way.
 
-**What the refusal evens out.** The text is the same for every cause. The scan does not stop at the first excluded or
-unreadable item, and a batch reads every folder: the same folders are listed, with the same number of tag queries,
-wherever an excluded item is. This is not constant time. A mount, a mount root or a filtered storage refuses before
-anything is listed, an unreadable folder is not listed, and the visibility policy (scope, guests, ancestors, caches) does
-more or less work from item to item. No promise is made about the duration of a refusal.
+**What the refusal promises.** The same text for every cause, and nothing else. How much is read and asked before it, and
+how long it takes, are not constant: they vary with the content, with the visibility policy and with what an earlier scan
+of the same call left in its caches. The scan goes on after the first excluded or unreadable item only as a best effort.
 
 **What remains:** assigning a tag takes no file lock, so a tag added after the last check is not noticed. Direct writes to
 the disk, apps that bypass the native View and `occ files:scan` do not respect the lock either. Plan and receipt say so.

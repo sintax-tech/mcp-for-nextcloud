@@ -19,6 +19,7 @@ use OCA\Mcp\Tests\Integration\Support\Http;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Tests\Integration\Support\ToolReply;
+use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Events\Node\BeforeNodeRenamedEvent;
 use OCP\Files\Events\Node\NodeRenamedEvent;
@@ -330,13 +331,15 @@ final class FolderMoveTest extends ExclusionTestCase {
 		$this->assertFile($move['from'] . '/late.txt', 'late');
 	}
 
-	/** @return array<string, array{string, string}> the last hook of Node::move before the View and the signal of the View, over the destination alone and over both ends */
+	/** @return array<string, array{string, string, bool}> the last hook of Node::move before the View and the signal of the View, over the destination alone and over both ends */
 	public static function remaps(): array {
 		$events = ['before the View' => '\OCP\Files::preRename', 'in the signal of the View' => BeforeNodeRenamedEvent::class];
 		$cases = [];
 		foreach ($events as $when => $event) {
-			$cases["destination, $when"] = [$event, 'elsewhere'];
-			$cases["both ends, $when"] = [$event, ''];
+			foreach (['destination' => 'elsewhere', 'both ends' => ''] as $where => $below) {
+				$cases["$where, $when"] = [$event, $below, false];
+				$cases["$where, $when, with preWrite stopped"] = [$event, $below, true];
+			}
 		}
 		return $cases;
 	}
@@ -346,7 +349,7 @@ final class FolderMoveTest extends ExclusionTestCase {
 	 * first one. Its lock keys are other ones, so no lock of this operation protects it: the move must stop before it.
 	 */
 	#[DataProvider('remaps')]
-	public function testAMountWithOtherLockKeysDuringTheMoveStopsItBeforeAnyEffect(string $event, string $below): void {
+	public function testAMountWithOtherLockKeysDuringTheMoveStopsItBeforeAnyEffect(string $event, string $below, bool $stopped): void {
 		$this->scene();
 		$this->makeFolder('home', 'empty');
 		$move = $this->away('empty');
@@ -359,22 +362,23 @@ final class FolderMoveTest extends ExclusionTestCase {
 		$other->getScanner()->scan('');
 		$point = '/' . self::ALICE . '/files' . dirname($move['from']) . ($below === '' ? '' : "/$below") . '/';
 		$mounts = Server::get(IMountManager::class);
-		$this->asAlice(function () use ($move, $event, $other, $point, $mounts): void {
+		$this->asAlice(function () use ($move, $event, $stopped, $other, $point, $mounts): void {
 			$seen = 0;
 			$remap = static function () use ($other, $point, $mounts, &$seen): void {
 				if ($seen++ === 0) {
 					$mounts->addMount(new \OC\Files\Mount\MountPoint($other, $point));
 				}
 			};
+			$refused = function () use ($move): void {
+				try {
+					$this->moveHere($move);
+					$this->fail('The move must be refused');
+				} catch (ToolFailure $failure) {
+					$this->assertSame(FolderMoveMessages::refused(), $failure->getMessage());
+				}
+			};
 			try {
-				$this->listening($event, $remap, function () use ($move): void {
-					try {
-						$this->moveHere($move);
-						$this->fail('The move must be refused');
-					} catch (ToolFailure $failure) {
-						$this->assertSame(FolderMoveMessages::refused(), $failure->getMessage());
-					}
-				});
+				$this->listening($event, $remap, fn () => $stopped ? $this->withoutPreWrite($refused) : $refused());
 			} finally {
 				$mounts->removeMount($point);
 				// The View releases its shared locks through the mounts it finds last, so the first ones stay until the request ends.
@@ -387,6 +391,20 @@ final class FolderMoveTest extends ExclusionTestCase {
 		$this->assertFalse($other->file_exists($below === '' ? 'elsewhere/empty' : 'empty'), 'and received nothing');
 		$this->assertTrue($this->exists(self::ALICE, $move['from']));
 		$this->assertFalse($this->exists(self::ALICE, $move['to']));
+	}
+
+	/** Another app may stop `preWrite` for good, and Node::move still calls the View. @param callable(): void $work what runs meanwhile */
+	private function withoutPreWrite(callable $work): void {
+		$this->listening('\OCP\Files::preWrite', static fn (Event $event) => $event->stopPropagation(), $work);
+	}
+
+	public function testAMoveWhosePreWriteEventIsStoppedIsRefused(): void {
+		$this->scene();
+		$this->makeFile('home', 'clean/inner.txt', 'inside');
+		$move = $this->away('clean');
+		$this->withoutPreWrite(fn () => $this->assertStoppedBy($move, static function (): void {
+		}, FolderMoveMessages::refused()));
+		$this->assertFile($move['from'] . '/inner.txt', 'inside');
 	}
 
 	/** Listing a folder with a mount in a missing subfolder creates that subfolder, so the plan must refuse without listing. */

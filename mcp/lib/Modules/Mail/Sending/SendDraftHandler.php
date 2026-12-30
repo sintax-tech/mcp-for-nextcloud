@@ -39,7 +39,7 @@ final class SendDraftHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		PlanState::require($arguments);
-		$id = (int)$arguments['draft_id'];
+		$id = SendDraftId::from($arguments);
 		// Keep the complete lock identity inside the native 64-character key.
 		$key = hash('sha256', 'mcp/mail/send-draft/' . $userId . '/' . $id);
 		try {

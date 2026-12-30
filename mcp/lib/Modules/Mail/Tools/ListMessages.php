@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Tools;
 
 use OCA\Mcp\Mcp\Tools\{Tool, ToolContext, ToolDefinition};
-use OCA\Mcp\Modules\Mail\Presentation\MailSchema;
+use OCA\Mcp\Modules\Mail\Presentation\{MailSchema, MailSyncMessages};
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailView;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
@@ -25,7 +25,7 @@ final class ListMessages implements Tool {
 			'mailbox_id' => MailSchema::id('Id of the folder, as mail_list_mailboxes returns it.'),
 			'limit' => MailSchema::messageLimit(),
 			'cursor' => MailSchema::cursor(),
-		], ['mailbox_id'], requiredLast: true, ui: MailView::ui());
+		] + MailSyncMessages::properties(), ['mailbox_id'], requiredLast: true, ui: MailView::ui());
 	}
 
 	/** {@inheritDoc} */

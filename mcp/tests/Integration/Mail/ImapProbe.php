@@ -71,6 +71,18 @@ final class ImapProbe {
 		$this->command('CREATE ' . self::quote($name));
 	}
 
+	/** @param string $name Folder. @param string $message Complete RFC 5322 message. @return void Append from outside MCP. */
+	public function append(string $name, string $message): void {
+		$tag = 'a' . ++$this->tag;
+		fwrite($this->socket, $tag . ' APPEND ' . self::quote($name) . ' {' . strlen($message) . "}\r\n");
+		if (!str_starts_with($this->line(), '+')) {
+			throw new RuntimeException('IMAP APPEND literal refused');
+		}
+		fwrite($this->socket, $message . "\r\n");
+		do { $line = $this->line(); } while (!str_starts_with($line, $tag . ' '));
+		if (!str_starts_with($line, $tag . ' OK')) { throw new RuntimeException('IMAP APPEND refused'); }
+	}
+
 	/**
 	 * Deletes a folder.
 	 *

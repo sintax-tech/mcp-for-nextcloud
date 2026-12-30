@@ -18,6 +18,6 @@ final class SendDraftPreview {
 	 * @return array<string,mixed> Plan for the draft.
 	 */
 	public function plan(array $arguments, string $userId): array {
-		return $this->plans->resolve($userId, (int)$arguments['draft_id'])['plan'];
+		return $this->plans->resolve($userId, SendDraftId::from($arguments))['plan'];
 	}
 }

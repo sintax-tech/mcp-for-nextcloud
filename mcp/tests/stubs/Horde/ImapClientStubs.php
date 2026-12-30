@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 class Horde_Imap_Client {
 	public const SYNC_NEWMSGSUIDS = 1;
+	public const SYNC_FLAGSUIDS = 2;
 	public const SYNC_VANISHEDUIDS = 4;
 	/** STATUS_UIDNEXT in bytestream/Imap_Client v2.34.1, Client.php:42 (Mail 5.12.5). */
 	public const STATUS_UIDNEXT = 4;

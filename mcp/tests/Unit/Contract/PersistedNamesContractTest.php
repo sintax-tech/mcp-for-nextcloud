@@ -42,7 +42,7 @@ final class PersistedNamesContractTest extends TestCase {
 				$this->assertTrue(class_exists($class), $kind . ': ' . $class . ' does not exist');
 			}
 		}
-		GoldenFile::assertMatches($this, self::GOLDEN, ['persisted' => $persisted, 'preferences' => [ImportRuns::KEY], 'di' => $this->registrations()]);
+		GoldenFile::assertMatches($this, self::GOLDEN, ['persisted' => $persisted, 'preferences' => [ImportRuns::KEY, \OCA\Mcp\Modules\Mail\Reading\MailSyncState::KEY], 'di' => $this->registrations()]);
 	}
 
 	/** @return void an import writes the inventoried preference, and no other key */

@@ -60,7 +60,7 @@ final class McpMailSendDraftTest extends IntegrationTestCase {
 			$this->decoded($this->call('mail_create_draft', $create + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]]));
 			MailActor::run($actor, 'sync-drafts', ['accountId' => $account]);
 			$id = $this->subjects($this->mailbox($account, 'Drafts'))[$subject];
-			$args = ['draft_id' => $id];
+			$args = [$html ? 'message_id' : 'draft_id' => $id];
 
 			$policy->setGrant($actor, 'mail', 'send', false);
 			self::assertSame(['refused' => true], $this->call('mail_send_draft', $args));
@@ -82,7 +82,7 @@ final class McpMailSendDraftTest extends IntegrationTestCase {
 			self::assertSame($outboxBefore, $this->select('mail_local_messages', 'account_id', $account, 'id'));
 			self::assertSame($before, count($this->sinkSessions()));
 
-			$confirmed = $args + ['confirm' => true, PlanState::ARGUMENT => $preview[PlanState::ARGUMENT]];
+			$confirmed = [$html ? 'draft_id' : 'message_id' => $id, 'confirm' => true, PlanState::ARGUMENT => $preview[PlanState::ARGUMENT]];
 			$policy->setGrant($actor, 'mail', 'read', false);
 			$refusal = $this->call('mail_send_draft', $confirmed);
 			self::assertTrue(isset($refusal['refused']) || ($refusal['isError'] ?? false));

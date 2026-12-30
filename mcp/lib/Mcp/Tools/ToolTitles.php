@@ -139,6 +139,7 @@ final class ToolTitles {
 			// Mail
 			'mail_list_accounts' => Translator::t('List mail accounts'),
 			'mail_list_mailboxes' => Translator::t('List mail folders'),
+			'mail_sync' => Translator::t('Refresh Mail cache'),
 			'mail_list_messages' => Translator::t('List mail messages'),
 			'mail_search_messages' => Translator::t('Search mail messages'),
 			'mail_read_message' => Translator::t('Read a mail message'),

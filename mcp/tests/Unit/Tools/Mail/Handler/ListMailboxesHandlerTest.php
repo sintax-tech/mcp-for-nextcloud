@@ -47,12 +47,14 @@ final class ListMailboxesHandlerTest extends TestCase {
 
 		$answer = $this->answer($app, ['account_id' => 3]);
 
+		$this->assertTrue($answer['from_cache']);
+		$this->assertNull($answer['folder_tree_sync_age_seconds']);
 		$this->assertSame(['id' => 3, 'name' => 'Work', 'email' => 'alice@example.com'], $answer['account']);
 		$this->assertSame([
-			['id' => 10, 'path' => 'INBOX', 'name' => 'INBOX', 'delimiter' => '.', 'special' => 'inbox', 'unread' => 2, 'total' => 3, 'selectable' => true, 'url' => FakeMailLinks::BASE . '/box/10'],
-			['id' => 13, 'path' => 'Projects', 'name' => 'Projects', 'delimiter' => '.', 'special' => 'archive', 'unread' => null, 'total' => null, 'selectable' => false, 'url' => FakeMailLinks::BASE . '/box/13'],
-			['id' => 12, 'path' => 'Projects.2026', 'name' => '2026', 'delimiter' => '.', 'special' => null, 'unread' => 0, 'total' => 2, 'selectable' => true, 'url' => FakeMailLinks::BASE . '/box/12'],
-			['id' => 11, 'path' => 'Sent', 'name' => 'Sent', 'delimiter' => '.', 'special' => 'sent', 'unread' => 0, 'total' => 5, 'selectable' => true, 'url' => FakeMailLinks::BASE . '/box/11'],
+			['id' => 10, 'path' => 'INBOX', 'name' => 'INBOX', 'delimiter' => '.', 'special' => 'inbox', 'unread' => 2, 'total' => 3, 'selectable' => true, 'url' => FakeMailLinks::BASE . '/box/10', 'message_sync_age_seconds' => null, 'message_sync_reason' => 'no_native_timestamp_or_verified_mcp_sync'],
+			['id' => 13, 'path' => 'Projects', 'name' => 'Projects', 'delimiter' => '.', 'special' => 'archive', 'unread' => null, 'total' => null, 'selectable' => false, 'url' => FakeMailLinks::BASE . '/box/13', 'message_sync_age_seconds' => null, 'message_sync_reason' => 'no_native_timestamp_or_verified_mcp_sync'],
+			['id' => 12, 'path' => 'Projects.2026', 'name' => '2026', 'delimiter' => '.', 'special' => null, 'unread' => 0, 'total' => 2, 'selectable' => true, 'url' => FakeMailLinks::BASE . '/box/12', 'message_sync_age_seconds' => null, 'message_sync_reason' => 'no_native_timestamp_or_verified_mcp_sync'],
+			['id' => 11, 'path' => 'Sent', 'name' => 'Sent', 'delimiter' => '.', 'special' => 'sent', 'unread' => 0, 'total' => 5, 'selectable' => true, 'url' => FakeMailLinks::BASE . '/box/11', 'message_sync_age_seconds' => null, 'message_sync_reason' => 'no_native_timestamp_or_verified_mcp_sync'],
 		], $answer['mailboxes']);
 		$this->assertSame(4, $answer['mailboxCount']);
 		$this->assertFalse($answer['hasMore']);
@@ -70,7 +72,7 @@ final class ListMailboxesHandlerTest extends TestCase {
 
 		$this->answer($app, ['account_id' => 3]);
 
-		$this->assertSame(['AccountService::find', 'MailboxMapper::findAll'], $app->serviceCalls());
+		$this->assertSame(['AccountService::find', 'MailboxMapper::findAll', 'MailAccount::getLastMailboxSync'], $app->serviceCalls());
 	}
 
 	/**
@@ -103,7 +105,7 @@ final class ListMailboxesHandlerTest extends TestCase {
 
 		$this->assertSame([], $answer['mailboxes']);
 		$this->assertSame('The Mail app has not synchronized the folders of this account yet; open the account in Mail once and try again.', $answer['note']);
-		$this->assertSame(['AccountService::find', 'MailboxMapper::findAll'], $app->serviceCalls());
+		$this->assertSame(['AccountService::find', 'MailboxMapper::findAll', 'MailAccount::getLastMailboxSync'], $app->serviceCalls());
 	}
 
 	/**

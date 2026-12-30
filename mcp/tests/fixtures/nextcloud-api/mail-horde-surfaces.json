@@ -17,6 +17,7 @@
                     "FETCH_ENVELOPE",
                     "FETCH_FLAGS",
                     "SYNC_NEWMSGSUIDS",
+                    "SYNC_FLAGSUIDS",
                     "SYNC_VANISHEDUIDS"
                 ],
                 "properties": []
@@ -196,6 +197,7 @@
                     "FETCH_ENVELOPE",
                     "FETCH_FLAGS",
                     "SYNC_NEWMSGSUIDS",
+                    "SYNC_FLAGSUIDS",
                     "SYNC_VANISHEDUIDS"
                 ],
                 "properties": []
@@ -375,6 +377,7 @@
                     "FETCH_ENVELOPE",
                     "FETCH_FLAGS",
                     "SYNC_NEWMSGSUIDS",
+                    "SYNC_FLAGSUIDS",
                     "SYNC_VANISHEDUIDS"
                 ],
                 "properties": []

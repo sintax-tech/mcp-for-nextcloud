@@ -23,6 +23,7 @@ use OCA\Mcp\Modules\Mail\Tools\ListTags;
 use OCA\Mcp\Modules\Mail\Tools\SetTags;
 use OCA\Mcp\Modules\Mail\Tools\SendDraft;
 use OCA\Mcp\Modules\Mail\Tools\SetFlagsBatch;
+use OCA\Mcp\Modules\Mail\Tools\Sync;
 
 /** The Mail tools in their published order, including the conditional attachment read and the conditional reply. */
 final class MailToolCatalog {
@@ -45,6 +46,7 @@ final class MailToolCatalog {
 		SetTags::class,
 		SendDraft::class,
 		SetFlagsBatch::class,
+		Sync::class,
 	];
 
 	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */

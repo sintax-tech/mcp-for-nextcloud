@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Tools;
 
 use OCA\Mcp\Mcp\Tools\{Tool, ToolContext, ToolDefinition};
-use OCA\Mcp\Modules\Mail\Presentation\MailSchema;
+use OCA\Mcp\Modules\Mail\Presentation\{MailSchema, MailSyncMessages};
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailView;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
@@ -37,7 +37,7 @@ final class SearchMessages implements Tool {
 			'limit' => MailSchema::messageLimit(),
 			'cursor' => MailSchema::cursor(),
 			'tag' => MailSchema::id('Only messages with this existing tag id, from mail_list_tags; uses the Mail app native tag search.'),
-		], ui: MailView::ui());
+		] + MailSyncMessages::properties(), ui: MailView::ui());
 	}
 
 	/** {@inheritDoc} */

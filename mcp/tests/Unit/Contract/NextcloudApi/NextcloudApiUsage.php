@@ -526,7 +526,7 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{methods?:array<string, list<string>>, trailing?:array<string, string>, constants?:list<string>, properties?:list<string>}>
 	 */
 	public const HORDE = [
-		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'STATUS_PERMFLAGS', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS', 'SYNC_NEWMSGSUIDS', 'SYNC_VANISHEDUIDS']],
+		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'STATUS_PERMFLAGS', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS', 'SYNC_NEWMSGSUIDS', 'SYNC_FLAGSUIDS', 'SYNC_VANISHEDUIDS']],
 		'Horde_Imap_Client_Socket' => [
 			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => [],
 				'search' => ['mailbox', 'query']],

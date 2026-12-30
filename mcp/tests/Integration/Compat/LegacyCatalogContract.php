@@ -60,7 +60,11 @@ final class LegacyCatalogContract {
 	public const TABLES_LIST_ROWS_1_8_0 = ['include_total'];
 
 	/** @var array<string,string> LT-5 adds marking a list of messages of one folder under the existing Mail flags operation; no new grant cell. */
-	public const MAIL_TOOLS_1_8_0 = ['mail_set_flags_batch' => 'flags'];
+	public const MAIL_TOOLS_1_8_0 = ['mail_set_flags_batch' => 'flags', 'mail_sync' => 'read'];
+
+	/** @var array<string,list<string>> Mail freshness and draft alias additions. */
+	public const MAIL_ARGUMENTS_1_8_0 = ['mail_list_mailboxes' => ['sync_before', 'live'], 'mail_list_messages' => ['sync_before', 'live'],
+		'mail_search_messages' => ['sync_before', 'live'], 'mail_send_draft' => ['message_id']];
 
 	/** @var array<string,string> CT-82 (#82) adds moving a contact under the existing edit operation, which also requires create. */
 	public const CONTACTS_TOOLS_1_8_0 = ['contacts_move_contact' => 'edit'];

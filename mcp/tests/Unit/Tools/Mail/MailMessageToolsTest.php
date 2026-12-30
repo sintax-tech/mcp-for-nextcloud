@@ -526,7 +526,8 @@ final class MailMessageToolsTest extends TestCase {
 		$base = FakeMailLinks::BASE;
 		$page = $this->call('mail_list_messages', ['mailbox_id' => 2]);
 		$this->assertSame([63 => null, 62 => "$base/box/2/thread/62", 61 => "$base/box/2/thread/61"], array_column($page['messages'], 'url', 'id'));
-		$this->assertSame([['accountId' => self::OWN, 'mailboxId' => 2, 'path' => 'Archive', 'url' => "$base/box/2"]], $page['folders']);
+		$this->assertSame([['accountId' => self::OWN, 'mailboxId' => 2, 'path' => 'Archive', 'url' => "$base/box/2",
+			'message_sync_age_seconds' => null, 'message_sync_reason' => 'no_native_timestamp_or_verified_mcp_sync']], $page['folders']);
 		$this->assertSame("$base/box/2/thread/62", $this->call('mail_search_messages', ['mailbox_id' => 2, 'subject' => 'Subject 62'])['messages'][0]['url']);
 		$this->assertSame("$base/box/2/thread/61", $this->call('mail_read_message', ['message_id' => 61])['message']['url']);
 		$this->assertSame(["$base/box/2/thread/62", "$base/box/2/thread/61"], array_column($this->call('mail_read_thread', ['message_id' => 61])['messages'], 'url'));

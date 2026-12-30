@@ -44,6 +44,8 @@ final class MailMessageReading implements MailSearchListing {
 		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
+		private ?MailSynchronize $sync = null,
+		private ?MailSyncState $syncState = null,
 	) {
 	}
 
@@ -54,8 +56,9 @@ final class MailMessageReading implements MailSearchListing {
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
 	public function listMessages(array $arguments, string $userId, bool $chatApps = false): array {
+		$sync = MailSynchronize::requested($arguments) ? $this->sync?->run($userId, 'mailbox', null, (int)$arguments['mailbox_id']) : null;
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ListMessagesHandler($this->accounts, $messages, $search, $answer, $now))->handle($arguments, $userId, $chatApps);
+		return (new ListMessagesHandler($this->accounts, $messages, $search, $answer, $now))->handle($arguments, $userId, $chatApps, $sync);
 	}
 
 	/**
@@ -65,8 +68,9 @@ final class MailMessageReading implements MailSearchListing {
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
 	public function searchMessages(array $arguments, string $userId, bool $chatApps = false): array {
+		$sync = MailSynchronize::requested($arguments) ? $this->sync?->beforeSearch($userId, $arguments) : null;
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId, $chatApps);
+		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId, $chatApps, $sync);
 	}
 
 	/**
@@ -99,7 +103,7 @@ final class MailMessageReading implements MailSearchListing {
 		$zone = $this->timezones->forUser($userId);
 		$messages = $this->messages;
 		$rows = new MailMessageRows($zone, $this->links);
-		$answer = new MailMessageAnswer($rows);
+		$answer = new MailMessageAnswer($rows, $this->syncState?->read($userId) ?? []);
 		$search = new MailMessageSearch($this->services, $messages);
 		$locator = new MailMessageLocator($this->accounts, $messages);
 		$now = time();

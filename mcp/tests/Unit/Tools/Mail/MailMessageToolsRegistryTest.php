@@ -74,7 +74,7 @@ final class MailMessageToolsRegistryTest extends TestCase {
 	 */
 	public function testTheMessageToolsAreReadToolsOfTheMessagesGrant(): void {
 		$definitions = self::module($this, new FakeMailMessageApp())->definitions();
-		$this->assertSame([...self::FOLDER_TOOLS, ...self::MESSAGE_TOOLS, 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft', 'mail_set_flags_batch'], array_column($definitions, 'name'));
+		$this->assertSame([...self::FOLDER_TOOLS, ...self::MESSAGE_TOOLS, 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft', 'mail_set_flags_batch', 'mail_sync'], array_column($definitions, 'name'));
 		// The module's writes are covered by MailFlagToolsRegistryTest, MailMoveToolsRegistryTest, MailDraftToolsRegistryTest,
 		// MailSendToolsRegistryTest and, for the reply, Unit/Modules/Mail/MailReplyToolTest.
 		$definitions = array_values(array_filter($definitions, static fn (array $definition): bool => !in_array($definition['name'], ['mail_list_tags', 'mail_set_tags', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft', 'mail_set_flags_batch'], true)));

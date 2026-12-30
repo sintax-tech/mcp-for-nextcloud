@@ -22,6 +22,7 @@ use ReflectionNamedType;
 final class MailScopeInventoryTest extends TestCase {
 	/** @var list<array{class-string,string,class-string}> point, public method, work responsible for its scoped context */
 	private const POINTS = [
+		[Mail\Reading\MailSynchronize::class, 'run', Mail\Reading\MailSynchronize::class],
 		[Mail\Reading\ListAccountsHandler::class, 'handle', Mail\Reading\ListAccountsHandler::class],
 		[Mail\Reading\ListMailboxesHandler::class, 'handle', Mail\Reading\ListMailboxesHandler::class],
 		[Mail\Reading\ListMessagesHandler::class, 'handle', Mail\Reading\ListMessagesHandler::class],
@@ -121,14 +122,14 @@ final class MailScopeInventoryTest extends TestCase {
 	public function testEveryPublishedToolHasAnExplicitInventoriedScopePath(): void {
 		$expected = ['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message',
 			'mail_read_thread', 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message',
-			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft', 'mail_set_flags_batch'];
+			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft', 'mail_set_flags_batch', 'mail_sync'];
 		$actual = [];
 		foreach (Mail\MailModule::catalog() as $class) {
 			$actual[] = $class::definition()->name;
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(77, self::POINTS);
+		self::assertCount(78, self::POINTS);
 	}
 
 	/**

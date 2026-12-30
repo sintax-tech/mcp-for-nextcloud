@@ -74,7 +74,7 @@ final class SetFlagsBatchTest extends TestCase {
 	/** @return void the tool needs the grant of the single one, its capability and these arguments */
 	public function testTheToolUsesTheExistingFlagsGrant(): void {
 		$definition = SetFlagsBatch::definition();
-		$this->assertSame([$definition->name => $definition->operation], LegacyCatalogContract::MAIL_TOOLS_1_8_0);
+		$this->assertSame($definition->operation, LegacyCatalogContract::MAIL_TOOLS_1_8_0[$definition->name]);
 		$this->assertSame(['mail.flags_batch'], $definition->requires);
 		$properties = (array)$definition->toArray()['inputSchema']['properties'];
 		$this->assertSame(['message_ids', 'seen', 'flagged', 'plan_state'], array_keys($properties));

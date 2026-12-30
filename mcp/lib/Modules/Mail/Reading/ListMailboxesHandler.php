@@ -8,7 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Reading;
 
 use OCA\Mcp\Modules\Mail\MailLinks;
-use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway};
+use OCA\Mcp\Modules\Mail\Presentation\MailFreshness;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailRows;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
@@ -44,6 +45,9 @@ final class ListMailboxesHandler {
 		private MailGateway $gateway,
 		private MailLinks $links,
 		private MailRows $rows = new MailRows(),
+		private ?MailSynchronize $sync = null,
+		private ?MailSyncState $syncState = null,
+		private ?MailMessageGateway $messages = null,
 	) {
 	}
 
@@ -61,13 +65,25 @@ final class ListMailboxesHandler {
 		if ($account === null) {
 			throw new ToolFailure(MailMessages::accountNotFound());
 		}
+		$sync = null;
+		if (MailSynchronize::requested($arguments) && $this->sync !== null) {
+			$sync = $this->sync->run($userId, 'folders', (int)$arguments['account_id'], null);
+			$account = $this->gateway->ownedAccount($userId, (int)$arguments['account_id']) ?? throw new ToolFailure(MailMessages::accountNotFound());
+		}
 		$limit = (int)($arguments['limit'] ?? self::DEFAULT_LIMIT);
 		$offset = (int)($arguments['offset'] ?? 0);
 		$all = $this->rows->sorted(array_map($this->rows->mailbox(...), $this->gateway->mailboxes($userId, $account)));
-		$page = array_map(fn (array $row): array => $row + ['url' => $this->links->mailbox($row['id'])], array_slice($all, $offset, $limit));
+		$state = $this->syncState?->read($userId) ?? [];
+		$now = time();
+		$page = array_map(fn (array $row): array => $row + ['url' => $this->links->mailbox($row['id'])]
+			+ MailFreshness::messages(isset($state[$arguments['account_id'] . ':' . $row['id']]) ? $this->messages?->mailbox($userId, $row['id']) : null, $state, $now), array_slice($all, $offset, $limit));
 		$more = $offset + count($page) < count($all);
 		$answer = [
 			'account' => $this->rows->account($this->gateway->accountRow($account)),
+			'from_cache' => true,
+			...MailFreshness::tree($account, $now),
+			...MailFreshness::mcpTree((int)$account->getId(), $state),
+			...($sync === null ? [] : ['sync' => $sync]),
 			'mailboxes' => $page,
 			'mailboxCount' => count($all),
 			'hasMore' => $more,

@@ -27,7 +27,7 @@ final class MailDraftAttachmentReceipt {
 	 * @param string|null $subject Approved subject to check on Mail 6.
 	 * @return bool Exact attachment set read back; false includes concurrency and missing content.
 	 */
-	public function verify(string $userId, object $account, object $mailbox, array $before, array $files, string $body = '', ?string $subject = null): bool {
+	public function verify(string $userId, object $account, object $mailbox, array $before, array $files, string $body = '', ?string $subject = null, ?string $parent = null): bool {
 		$profiled = $this->services->versionProfile()->forImap($account);
 		$factory = $this->services->clientFactory($userId);
 		$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
@@ -56,6 +56,12 @@ final class MailDraftAttachmentReceipt {
 				? $this->services->imapMessageMapper($userId)->find($client, $name, $before['next'], $userId, $files !== [])
 				: $this->services->mailManager($userId)->getImapMessage($client, $account, $mailbox, $before['next'], true);
 			if ($profiled && (($imap->getFlags()['draft'] ?? false) !== true || self::subject($imap->getSubject()) !== self::subject($subject ?? ''))) { return false; }
+			if ($parent !== null) {
+				$raw = $this->services->imapMessageMapper($userId)->getFullText($client, $name, $before['next'], $userId, false);
+				if (!is_string($raw) || strlen($raw) > $size || MailDraftMime::parent(preg_split('/\r?\n\r?\n/', $raw, 2)[0], $profiled) !== $parent) {
+					return false;
+				}
+			}
 			$attachments = $files === [] && $profiled ? [] : $imap->getAttachments();
 			if (!is_array($attachments) || count($attachments) !== count($files)) { return false; }
 			$remaining = $files;

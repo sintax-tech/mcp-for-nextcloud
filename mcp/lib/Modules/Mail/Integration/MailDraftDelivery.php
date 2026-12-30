@@ -37,7 +37,10 @@ final class MailDraftDelivery {
 	 * @param list<array{name:string,mime:string,bytes:string}> $attachments Approved native draft attachments.
 	 * @return array<string,mixed> Outcome from the native send chain and Outbox.
 	 */
-	public function deliver(string $userId, int $draftId, object $account, MailSendRequest $message, bool $html, ?string $plainAlternative, array $attachments): array {
+	public function deliver(string $userId, int $draftId, object $account, MailSendRequest $message, bool $html, ?string $plainAlternative, array $attachments, ?string $parent = null): array {
+		if ($parent !== null && !$this->services->versionProfile()->supported()) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages::threadUnsupported());
+		}
 		$native = $this->services->outboxService($userId);
 		$statuses = $this->services->localMessageStatuses($userId, MailSendOutcome::STATUSES);
 		$files = [];
@@ -60,7 +63,7 @@ final class MailDraftDelivery {
 			throw new ToolFailure(MailSendDraftMessages::attachmentFailed(), 0, $failure);
 		}
 
-		$saved = $this->outbox->stage($userId, $account, $message, html: $html, attachments: $files, plainAlternative: $plainAlternative);
+		$saved = $this->outbox->stage($userId, $account, $message, $parent, html: $html, attachments: $files, plainAlternative: $plainAlternative);
 		$outboxId = (int)$saved->getId();
 		try {
 			$stored = $native->getMessage($outboxId, $userId);
@@ -68,7 +71,8 @@ final class MailDraftDelivery {
 			sort($ids);
 			$expected = array_column($files, 'id');
 			sort($expected);
-			if ((int)$stored->getAccountId() !== (int)$account->getId() || $stored->getSendAt() !== null || $ids !== $expected) {
+			if ((int)$stored->getAccountId() !== (int)$account->getId() || $stored->getSendAt() !== null || $ids !== $expected
+				|| ($parent !== null && $stored->getInReplyToMessageId() !== $parent)) {
 				throw new ToolFailure(MailSendDraftMessages::outboxUnverified());
 			}
 			$native->handleDraft($account, $draftId);

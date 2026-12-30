@@ -60,6 +60,7 @@ final class CreateDraftHandler {
 		private IAppManager $apps,
 		private MailDraftHtml $html,
 		private \OCA\Mcp\Modules\Mail\Integration\MailAttachedDraftStore $attached,
+		private MailDraftReply $replies,
 	) {
 	}
 
@@ -79,7 +80,7 @@ final class CreateDraftHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		PlanState::require($arguments);
-		$draft = MailDraftRequest::from($arguments);
+		$draft = $this->replies->prepare($arguments, $userId);
 		// Checked again: Mail may have been replaced by an older release since the plan.
 		MailDraftBcc::assertKept($draft, $this->apps);
 		[$account, $drafts] = $this->accounts->resolve($userId, (int)$arguments['account_id']);

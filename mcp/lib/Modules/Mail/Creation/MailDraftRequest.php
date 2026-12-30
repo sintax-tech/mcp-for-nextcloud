@@ -52,6 +52,7 @@ final class MailDraftRequest {
 		public readonly array $htmlDetails = [],
 		public readonly array $attachmentPaths = [],
 		public readonly array $attachmentFiles = [],
+		public readonly array $thread = [],
 	) {
 	}
 
@@ -105,12 +106,17 @@ final class MailDraftRequest {
 		}
 		$result = $sanitizer->sanitize($this->body);
 		return new self($this->recipients, $this->subject, $result['body'], true,
-			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->attachmentPaths, $this->attachmentFiles);
+			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->attachmentPaths, $this->attachmentFiles, $this->thread);
 	}
 
 	/** @param list<array<string,mixed>> $files Authorized attachment snapshots. @return self Draft with the exact files covered by confirmation. */
 	public function withFiles(array $files): self {
-		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $files);
+		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $files, $this->thread);
+	}
+
+	/** @param array<string,mixed> $thread Verified parent identity. @return self Draft bound to that parent. */
+	public function withThread(array $thread): self {
+		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $this->attachmentFiles, $thread);
 	}
 
 	/**

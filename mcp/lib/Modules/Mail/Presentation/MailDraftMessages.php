@@ -27,11 +27,22 @@ final class MailDraftMessages {
 
 	/** Guide note of the draft tool. */
 	public const GUIDE_NOTES = [
+		'On Mail 6.0.1, reply_to_message_id creates a threaded draft from a readable message in the same account, using Reply-To or the sender and optionally reply_all. Omit to and review the derived recipients before confirming. Mail writes the parent Message-ID in both thread headers.',
 		'Creating a mail draft needs the separate Mail draft permission, which an administrator grants and which starts off; it '
 			. 'is a write: a plan first, then the same call with confirm: true once the user agreed. The draft only goes to the '
 			. 'Drafts folder and is never sent; it appears in the listings of Drafts after the Mail app synchronizes it again.',
 		'Optional html: true sanitizes the draft body, forbids images, and shows the complete saved HTML, a text preview and all link destinations. The default is plain text; no signature is added.',
 	];
+
+	/** @return string Version refusal for reply drafts. */
+	public static function threadUnsupported(): string {
+		return Translator::t('Threaded drafts require the supported Mail 6.0.1 profile.');
+	}
+
+	/** @return string Explanation of derived recipients. */
+	public static function threadRecipients(): string {
+		return Translator::t('Omit To when creating a reply draft. The recipients come from the original message.');
+	}
 
 	/**
 	 * Constructor of a class with static members only.

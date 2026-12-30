@@ -45,7 +45,7 @@ final class MailAttachedDraftStore {
 				$attempted = true;
 				$transmission->saveLocalDraft($account, $local);
 			}
-			if (!$this->receipt->verify($userId, $account, $mailbox, $boundary, $prepared, $draft->body, $profiled ? $draft->subject : null)) { throw new \RuntimeException('Unverified native draft'); }
+			if (!$this->receipt->verify($userId, $account, $mailbox, $boundary, $prepared, $draft->body, $profiled ? $draft->subject : null, $draft->thread['inReplyTo'] ?? null)) { throw new \RuntimeException('Unverified native draft'); }
 			$verified = true;
 		} catch (\Throwable $error) { $failure = $error; }
 		$cleaned = $this->files->cleanup($userId, $ids);

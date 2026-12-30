@@ -69,7 +69,7 @@ class MailDraftStore {
 			}
 			try {
 				(new MailDraftAppend($this->services))->append($userId, $account, $draft);
-				if (!$receipt->verify($userId, $account, $mailbox, $before, [], $draft->body, $draft->subject)) {
+				if (!$receipt->verify($userId, $account, $mailbox, $before, [], $draft->body, $draft->subject, $draft->thread['inReplyTo'] ?? null)) {
 					throw new \RuntimeException('Unverified native APPEND');
 				}
 			} catch (\Throwable $e) {

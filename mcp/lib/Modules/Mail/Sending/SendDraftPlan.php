@@ -63,6 +63,7 @@ final class SendDraftPlan {
 		$html = $native['fields']['html'];
 		$plainAlternative = $native['plainAlternative'];
 		$attachments = $native['attachments'];
+		$parent = $native['inReplyTo'] ?? null;
 		$target = [
 			'draftId' => $draftId,
 			'accountId' => (int)$account->getId(),
@@ -76,6 +77,7 @@ final class SendDraftPlan {
 			'uid' => (int)$found['message']->getUid(),
 			'generation' => $native['generation'],
 			'digest' => $native['digest'],
+			...($parent === null ? [] : ['inReplyTo' => $parent]),
 			'account' => $target['accountId'],
 			'drafts' => $mailboxId,
 			'draftsPath' => (string)$mailbox->getName(),
@@ -90,6 +92,7 @@ final class SendDraftPlan {
 			'mail' => $message->recipients + ['subject' => VisibleText::markControls($message->subject),
 				'body' => VisibleText::markControls($message->body, multiline: true), 'html' => $html]
 				+ ($plainAlternative === null ? [] : ['plainAlternative' => VisibleText::markControls($plainAlternative, multiline: true)]),
+			...($parent === null ? [] : ['inReplyTo' => $parent]),
 			'attachments' => array_map(static fn (array $file): array => [
 				'name' => VisibleText::markControls($file['name']), 'mime' => $file['mime'], 'size' => strlen($file['bytes']),
 			], $attachments),
@@ -99,9 +102,10 @@ final class SendDraftPlan {
 			'notes' => array_values(array_filter([
 				MailSendMessages::mayLeave(), MailSendDraftMessages::movesToOutbox(),
 				MailSendMessages::acceptedNotDelivered(), MailSendBccCopy::note($bcc),
+				$parent === null ? null : \OCA\Mcp\Modules\Mail\Presentation\MailReplyMessages::answeredCopies(),
 			])),
 			PlanState::ARGUMENT => $state,
 		];
-		return compact('account', 'message', 'html', 'plainAlternative', 'attachments', 'plan');
+		return compact('account', 'message', 'html', 'plainAlternative', 'attachments', 'parent', 'plan');
 	}
 }

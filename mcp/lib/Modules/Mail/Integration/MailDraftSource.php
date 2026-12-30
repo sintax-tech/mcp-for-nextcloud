@@ -24,6 +24,7 @@ final class MailDraftSource implements MailDraftSnapshot {
 		private MailServices $services,
 		private MailBodyPreflight $preflight,
 		private MailDraftMime $mime,
+		private ?\OCA\Mcp\Modules\Mail\Locating\MailMessageLocator $parents = null,
 	) {}
 
 	/** {@inheritDoc} */
@@ -71,7 +72,10 @@ final class MailDraftSource implements MailDraftSnapshot {
 				|| $this->preflight->uidValidity($client, $name) !== $generation) {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}
-			$decoded = $this->mime->decode($raw, $messageId);
+			$decoded = $this->mime->decode($raw, $messageId, $profiled);
+			if ($decoded['inReplyTo'] !== null) {
+				$this->requireParent($userId, $account, (int)$message->getId(), $decoded['inReplyTo']);
+			}
 			return [
 				'generation' => $generation,
 				'digest' => hash('sha256', $raw),
@@ -85,7 +89,10 @@ final class MailDraftSource implements MailDraftSnapshot {
 				],
 				'plainAlternative' => $decoded['plainAlternative'],
 				'attachments' => $decoded['attachments'],
+				'inReplyTo' => $decoded['inReplyTo'],
 			];
+		} catch (ToolFailure $failure) {
+			throw $failure;
 		} catch (\Throwable $failure) {
 			throw new ToolFailure(MailSendDraftMessages::unavailable(), 0, $failure);
 		} finally {
@@ -95,6 +102,27 @@ final class MailDraftSource implements MailDraftSnapshot {
 				// The native connection may already be gone.
 			}
 		}
+	}
+
+	/** @param string $userId Actor. @param object $account Native account. @param int $draftId Cached draft. @param string $parent RFC Message-ID. @return void */
+	private function requireParent(string $userId, object $account, int $draftId, string $parent): void {
+		$mapper = $this->services->messageMapper($userId);
+		foreach ($mapper->findByMessageId($account, $parent) as $candidate) {
+			$id = (int)$candidate->getId();
+			if ($id === $draftId || $this->parents === null) {
+				continue;
+			}
+			try {
+				$found = $this->parents->locate($userId, $id);
+			} catch (ToolFailure) {
+				continue;
+			}
+			if ((int)$found['account']->getId() === (int)$account->getId()
+				&& $found['message']->getMessageId() === $parent) {
+				return;
+			}
+		}
+		throw new ToolFailure(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::messageNotFound());
 	}
 
 	/** @param object $addresses Native address list. @return list<string> SMTP addresses. */

@@ -49,18 +49,32 @@ final class MailReplySource {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function read(string $userId, int $messageId): array {
+		$source = $this->readOriginal($userId, $messageId);
+		$source['from'] = $this->accounts->resolve($userId, (int)$source['found']['account']->getId());
+		return $source;
+	}
+
+	/**
+	 * @param string $userId Actor with Mail read permission.
+	 * @param int $messageId Cached message ID.
+	 * @param int|null $accountId Required account when creating a draft.
+	 * @return array{found:array{message:object,mailbox:object,account:object},inReplyTo:string,original:array{from:list<string>,replyTo:list<string>,to:list<string>,cc:list<string>,subject:string}}
+	 */
+	public function readOriginal(string $userId, int $messageId, ?int $accountId = null): array {
 		if (!$this->grants->granted($userId, MailModule::MODULE, 'read')) {
 			throw new ToolFailure(MailReplyMessages::needsMessages());
 		}
 		$found = $this->locator->locate($userId, $messageId);
+		if ($accountId !== null && (int)$found['account']->getId() !== $accountId) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::messageNotFound());
+		}
 		$message = $found['message'];
 		$inReplyTo = (string)($message->getMessageId() ?? '');
 		if (!MailReplyMessageId::isOne($inReplyTo)) {
 			throw new ToolFailure(MailReplyMessages::noMessageId());
 		}
-		$from = $this->accounts->resolve($userId, (int)$found['account']->getId());
 		$envelope = $this->reader->envelope($userId, $found['account'], $found['mailbox'], $message);
-		return ['found' => $found, 'from' => $from, 'inReplyTo' => $inReplyTo, 'original' => [
+		return ['found' => $found, 'inReplyTo' => $inReplyTo, 'original' => [
 			'from' => self::emails($message->getFrom()),
 			'replyTo' => self::emails($envelope->getReplyTo()),
 			'to' => self::emails($message->getTo()),

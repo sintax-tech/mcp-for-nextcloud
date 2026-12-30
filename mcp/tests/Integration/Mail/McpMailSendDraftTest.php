@@ -120,6 +120,88 @@ final class McpMailSendDraftTest extends IntegrationTestCase {
 		}
 	}
 
+	/** @return void The pinned profile preserves the same parent through IMAP, Mail's API and SMTP. */
+	public function testThreadedDraftRoundTripOrExplicitRefusal(): void {
+		if (getenv('MCP_IT_WITH_MAIL') !== '1') {
+			$this->markTestSkipped('Opt-in disposable Mail cell only');
+		}
+		$policy = Server::get(GrantPolicy::class);
+		$actor = MailActor::ALICE;
+		$fixture = MailActor::run($actor, 'reply-fixture');
+		$account = $fixture['accountId'];
+		$original = $fixture['messages'][$fixture['source']];
+		$parent = $fixture['parent'];
+		$args = ['account_id' => $account, 'reply_to_message_id' => $original['id'], 'reply_all' => true,
+			'body' => 'Reply written as a draft.'];
+		$imap = $this->imap();
+		try {
+			foreach (['read', 'draft', 'send'] as $grant) {
+				$policy->setGrant($actor, 'mail', $grant, true);
+			}
+			$before = count($this->sinkSessions());
+			$old = $imap->messageIds('Drafts');
+			$plan = $this->call('mail_create_draft', $args);
+			if (getenv('MCP_IT_MAIL_VERSION') !== '6.0.1') {
+				$refusal = \OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages::threadUnsupported();
+				self::assertSame($refusal, $plan['content'][0]['text']);
+				self::assertSame($old, $imap->messageIds('Drafts'));
+				$uid = $imap->append('Drafts', "From: alice@example.com\r\nTo: desk@example.com\r\nMessage-ID: <threaded-legacy@mcp-it.example>\r\n"
+					. "In-Reply-To: $parent\r\nReferences: $parent\r\nSubject: Imported reply draft\r\n\r\nImported text.\r\n");
+				$imap->store('Drafts', (string)$uid, '+FLAGS (\\Draft)');
+				MailActor::run($actor, 'sync-drafts', ['accountId' => $account]);
+				$id = $this->subjects($this->mailbox($account, 'Drafts'))['Imported reply draft'];
+				self::assertSame($refusal, $this->call('mail_send_draft', ['draft_id' => $id])['content'][0]['text']);
+				self::assertSame($before, count($this->sinkSessions()));
+				return;
+			}
+			self::assertFalse($plan['isError'] ?? false, json_encode($plan));
+			$plan = $plan['structuredContent'];
+			self::assertSame($original['id'], $plan['answers']['messageId']);
+			self::assertSame(['desk@example.com', 'team@example.org'], $plan['draft']['to']);
+			self::assertSame(['carol@example.com', 'copy@example.com'], $plan['draft']['cc']);
+			self::assertSame('Re: Reply native fixture', $plan['draft']['subject']);
+			$this->decoded($this->call('mail_create_draft', $args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]]));
+			$created = array_diff_key($imap->messageIds('Drafts'), $old);
+			self::assertCount(1, $created);
+			$this->assertThreadHeaders($parent, $imap->raw('Drafts', (int)array_key_first($created)));
+
+			MailActor::run($actor, 'sync-drafts', ['accountId' => $account]);
+			$id = $this->subjects($this->mailbox($account, 'Drafts'))[$plan['draft']['subject']];
+			$api = MailActor::run($actor, 'reopen-reply-draft', ['draftId' => $id, 'parentId' => $original['id']]);
+			self::assertSame(200, $api['draftStatus']);
+			self::assertSame($parent, $api['draft']['inReplyTo']);
+			self::assertSame([$parent], $api['draft']['references']);
+			self::assertSame(200, $api['threadStatus']);
+			self::assertContains($id, array_column($api['thread'], 'id'));
+
+			$send = ['draft_id' => $id];
+			$preview = $this->call('mail_send_draft', $send);
+			self::assertFalse($preview['isError'] ?? false, json_encode($preview));
+			self::assertSame($parent, $preview['structuredContent']['inReplyTo']);
+			self::assertSame($before, count($this->sinkSessions()));
+			$receipt = $this->decoded($this->call('mail_send_draft', $send + ['confirm' => true,
+				PlanState::ARGUMENT => $preview['structuredContent'][PlanState::ARGUMENT]]));
+			self::assertTrue($receipt['sent']);
+			$sessions = $this->newSinkSessions($before, 1);
+			self::assertCount(1, $sessions);
+			$this->assertThreadHeaders($parent, $sessions[0]['message']);
+			self::assertContains('\\Answered', $imap->state()[$fixture['source']]['flags'][$original['uid']]);
+		} finally {
+			$imap->close();
+			foreach (['read', 'draft', 'send'] as $grant) {
+				$policy->setGrant($actor, 'mail', $grant, false);
+			}
+		}
+	}
+
+	/** @param string $parent Expected RFC Message-ID. @param string $raw Independent IMAP or SMTP source. @return void */
+	private function assertThreadHeaders(string $parent, string $raw): void {
+		$headers = \Horde_Mime_Headers::parseHeaders(preg_split('/\r?\n\r?\n/', $raw, 2)[0]);
+		foreach (['In-Reply-To', 'References'] as $name) {
+			self::assertSame($parent, (string)$headers->getHeader($name)?->value, $name);
+		}
+	}
+
 	/** @param string $tool MCP tool. @param array<string,mixed> $arguments Tool inputs. @return array<string,mixed> One tool result. */
 	private function call(string $tool, array $arguments): array {
 		return MailActor::run(MailActor::ALICE, 'calls', ['calls' => [[$tool, $arguments]]])[0]['result'];

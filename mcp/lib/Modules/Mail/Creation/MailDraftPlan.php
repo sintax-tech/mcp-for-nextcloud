@@ -77,7 +77,11 @@ class MailDraftPlan {
 			'notes' => [MailDraftMessages::notSent(), MailDraftMessages::eachConfirmCreates(),
 				...($draft->html ? [MailDraftMessages::htmlAlternative(), MailDraftMessages::htmlSignature()] : [])],
 			PlanState::ARGUMENT => $this->state($userId, $account, $drafts, $draft),
-		] + ($changed ? ['warnings' => [['message' => MailDraftMessages::planChanged()]]] : []);
+		] + ($draft->thread === [] ? [] : [
+			'answers' => array_intersect_key($draft->thread, array_flip(['messageId', 'mailboxId'])),
+			'untrustedMailData' => true,
+			'notice' => \OCA\Mcp\Modules\Mail\Presentation\MailMessages::UNTRUSTED_NOTICE,
+		]) + ($changed ? ['warnings' => [['message' => MailDraftMessages::planChanged()]]] : []);
 	}
 
 	/**
@@ -98,6 +102,7 @@ class MailDraftPlan {
 			'subject' => $draft->subject,
 			'body' => hash('sha256', $draft->body),
 			'html' => $draft->html,
+			...($draft->thread === [] ? [] : ['thread' => $draft->thread]),
 			...($draft->attachmentFiles === [] ? [] : ['attachments' => $draft->attachmentFiles]),
 		]);
 	}

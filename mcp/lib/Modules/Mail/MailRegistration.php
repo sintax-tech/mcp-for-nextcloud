@@ -58,7 +58,10 @@ final class MailRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Platform\MailCards\MailCardSource::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\MailCards\MailCardSource => $c->get(MailCardSourceSteps::class));
 		$context->registerService(\OCA\Mcp\Platform\MailCards\MailAttachmentSave::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\MailCards\MailAttachmentSave => $c->get(MailAttachmentSaveSteps::class));
 		$context->registerService(Sending\MailDraftSnapshot::class,
-			static fn (ContainerInterface $c): Sending\MailDraftSnapshot => $c->get(Integration\MailDraftSource::class));
+			static fn (ContainerInterface $c): Sending\MailDraftSnapshot => new Integration\MailDraftSource(
+				$c->get(MailServices::class), $c->get(Reading\MailBodyPreflight::class), $c->get(Integration\MailDraftMime::class),
+				$c->get(Locating\MailMessageLocator::class),
+			));
 		$context->registerService(MyDayMailRead::class, static fn (ContainerInterface $c): MyDayMailRead => $c->get(MailMyDay::class));
 	}
 

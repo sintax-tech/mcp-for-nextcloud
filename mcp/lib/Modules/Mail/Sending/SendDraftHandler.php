@@ -55,7 +55,7 @@ final class SendDraftHandler {
 			if (!PlanState::matches($draft['plan'][PlanState::ARGUMENT], $arguments)) {
 				throw new PlanChanged($draft['plan'] + ['warnings' => [['message' => MailSendMessages::planChanged()]]]);
 			}
-			return ToolResult::json($this->delivery->deliver($userId, $id, $draft['account'], $draft['message'], $draft['html'], $draft['plainAlternative'], $draft['attachments']));
+			return ToolResult::json($this->delivery->deliver($userId, $id, $draft['account'], $draft['message'], $draft['html'], $draft['plainAlternative'], $draft['attachments'], $draft['parent']));
 		} finally {
 			$this->locks->releaseLock($key, ILockingProvider::LOCK_EXCLUSIVE);
 		}

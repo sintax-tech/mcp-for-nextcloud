@@ -33,7 +33,7 @@ final class FilesGuideNotes {
 			new ToolGuideNote(['files_search'], 'files_search says in every answer what it searched: read searched_on before telling the user that a content was or was not found. '
 				. 'When the user asks about the content of files, use mode "content": without full-text search it returns status full_text_search_unavailable and no results, and only then offer a search by name. '
 				. 'Use path to stay inside a folder and match "prefix" or "exact" for names. While next_cursor is not null, repeat the same call with it as cursor. A null next_cursor with more_results "not_known" is no proof that nothing else exists: say that nothing else was found, or narrow the search. '
-				. 'title_included=true means that a result may match by its title only. inspected counts only items of the searched folder this user can see here, never what was hidden.'),
+				. 'title_included=true means that a result may match by its title only. A content search covers its ' . \OCA\Mcp\Modules\Files\Searching\FileSearchCursor::LISTED . ' best matches: when truncated is true and next_cursor is null, narrow the query. inspected counts only items of the searched folder this user can see here, never what was hidden.'),
 			new ToolGuideNote(['files_list'], 'files_list returns the complete directory as text when limit is omitted. Use limit (1–'
 				. FilesBrowserResult::MAX_PAGE_SIZE . ') and offset to page through visible entries, folders first, then by name and ID. '
 				. 'The JSON result contains path, offset, limit, entries, hasMore and nextOffset. Use nextOffset while hasMore is true. Changes to the folder can shift offsets.'),

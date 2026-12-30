@@ -177,6 +177,10 @@
       "lib/public/FullTextSearch/Model/ISearchRequest.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/FullTextSearch/Model/ISearchRequest.php",
         "sha256": "79b9a340fbd38af19882aa14ab2f1e215bf1ba6a1c42c00c94c02c0734f2a66e"
+      },
+      "lib/public/Files/StorageNotAvailableException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/StorageNotAvailableException.php",
+        "sha256": "2d10d5f294f28c43fa45e74d6216c2cee915ffef82f0d5b074bc163e74b6a787"
       }
     }
   },
@@ -358,6 +362,10 @@
       "lib/public/FullTextSearch/Model/ISearchRequest.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/FullTextSearch/Model/ISearchRequest.php",
         "sha256": "aad4fabe2f7bd5745dc9574c0ceb6d371aaa92d7cc75e8d0ece4e25753244f10"
+      },
+      "lib/public/Files/StorageNotAvailableException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/StorageNotAvailableException.php",
+        "sha256": "2d10d5f294f28c43fa45e74d6216c2cee915ffef82f0d5b074bc163e74b6a787"
       }
     }
   }

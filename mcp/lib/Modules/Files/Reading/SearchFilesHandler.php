@@ -17,10 +17,12 @@ use OCA\Mcp\Modules\Files\Presentation\SearchMessages;
 use OCA\Mcp\Modules\Files\Presentation\SearchReport;
 use OCA\Mcp\Modules\Files\Searching\FileSearch;
 use OCA\Mcp\Modules\Files\Searching\FileSearchCursor;
+use OCA\Mcp\Modules\Files\Searching\FileSearchPage;
 use OCA\Mcp\Modules\Files\Searching\FullTextSearchFailed;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCP\Files\Folder;
+use OCP\Files\StorageNotAvailableException;
 
 /**
  * Searches file contents or names inside the actor view, and says in every answer which of the two ran.
@@ -121,7 +123,7 @@ final class SearchFilesHandler {
 				// The automatic mode keeps the search it always made, over contents and titles, on every page.
 				$backend = $wanted === self::AUTO ? FileSearchCursor::CONTENT_AND_TITLE : $wanted;
 				try {
-					$page = $this->contents->page($search, $backend === FileSearchCursor::CONTENT, $position);
+					$page = $this->page($search, true, fn (): FileSearchPage => $this->contents->page($search, $backend === FileSearchCursor::CONTENT, $position));
 					return $this->answer($search, SearchReport::content($search, $page, $this->cursors->issue($search, $backend, $page->next)), $page->entries);
 				} catch (\Throwable $failure) {
 					if ($wanted !== self::AUTO) {
@@ -134,8 +136,26 @@ final class SearchFilesHandler {
 			$notice = $active ? SearchMessages::fallbackNotice() : SearchMessages::nameOnlyNotice();
 			$active = false;
 		}
-		$page = $this->names->page($search, $position);
+		$page = $this->page($search, $active, fn (): FileSearchPage => $this->names->page($search, $position));
 		return $this->answer($search, SearchReport::name($search, $page, $this->cursors->issue($search, FileSearchCursor::NAME, $page->next), $active, $notice), $page->entries);
+	}
+
+	/**
+	 * @param FileSearch $search the search
+	 * @param bool $active whether the full-text search is active, for the report
+	 * @param callable(): FileSearchPage $read reads one page
+	 * @return FileSearchPage the page
+	 * @throws ToolFailure the report, when the files could not be read; an unexpected failure keeps its type, for the server log
+	 */
+	private function page(FileSearch $search, bool $active, callable $read): FileSearchPage {
+		try {
+			return NodeAccess::run($read);
+		} catch (StorageNotAvailableException) {
+			$refusal = SearchMessages::filesUnavailable();
+		} catch (ToolFailure $failure) {
+			$refusal = $failure->getMessage();
+		}
+		throw SearchReport::refusal(SearchReport::FILES_FAILED, $refusal, $search->path, $active);
 	}
 
 	/** @param FileSearch $search the search @param array<string,mixed> $report what was searched @param list<array<string,mixed>> $entries admitted entries @return array<string,mixed> the report and the files, with the browser data beside them */

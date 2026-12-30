@@ -15,16 +15,20 @@ final class FileSearchPage {
 	/**
 	 * @param list<array<string, mixed>> $entries admitted entries with their native IDs
 	 * @param int $inspected visible items of the searched folder this page examined: the returned ones and, when another page follows, the one that proves it
-	 * @param list<int>|null $next where the search goes on, null when no other visible result was met
-	 * @param bool $truncated whether the page stopped before it was full, with more to search; only visible items decide it
-	 * @param bool $title whether titles were searched too, which only a search by content can tell
+	 * @param list<int>|null $next where the search goes on, null when there is no page to ask for
+	 * @param bool $more whether another visible result was met; a page to ask for after a failure does not prove one
+	 * @param bool $truncated whether the search stopped, at a failure or at its ceiling, before it looked at everything; only visible items decide it
+	 * @param bool $title whether a search by content looked in titles
+	 * @param bool $content whether a search by content looked in contents
 	 */
 	public function __construct(
 		public readonly array $entries,
 		public readonly int $inspected,
 		public readonly ?array $next,
+		public readonly bool $more = false,
 		public readonly bool $truncated = false,
 		public readonly bool $title = true,
+		public readonly bool $content = true,
 	) {
 	}
 }

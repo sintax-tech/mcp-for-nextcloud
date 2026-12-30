@@ -17,11 +17,14 @@ use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
 use OCP\Files\Search\ISearchQuery;
+use OCP\Files\StorageNotAvailableException;
 use OCP\FullTextSearch\IFullTextSearchManager;
 use OCP\FullTextSearch\Model\IIndexDocument;
 use OCP\FullTextSearch\Model\ISearchRequest;
 use OCP\FullTextSearch\Model\ISearchResult;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -224,7 +227,8 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 			self::assertSame(['content', true, $page['returned'], false], [$page['searched_on'], $page['full_text_active'], $page['inspected'] - ($page['next_cursor'] === null ? 0 : 1), $page['truncated']]);
 			self::assertArrayNotHasKey('match', $page);
 		}
-		self::assertSame([50], array_values(array_unique(array_column($this->asked, 'size'))));
+		self::assertSame([[1], [14, 18, 22]], [array_values(array_unique(array_column($this->asked, 'page'))), array_values(array_diff(array_unique(array_slice(array_column($this->asked, 'size'), 0, 5)), [500]))],
+			'no later index page is ever asked for, and each page asks for the listed files and its own');
 	}
 
 	/** @return void A folder narrows the content search; visible documents outside it are neither returned nor counted. */
@@ -258,68 +262,184 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 		$this->index([]);
 		$none = $this->json('files_search', $search);
 		self::assertSame([0, 0, false, 'not_known', null], [$none['inspected'], $none['returned'], $none['truncated'], $none['more_results'], $none['next_cursor']]);
-		self::assertCount(5, $this->asked);
+		self::assertSame([110, 500], array_column($this->asked, 'size'));
 		$this->index(range(100000, 100599));
 		self::assertSame($none, $this->json('files_search', $search));
-		self::assertCount(10, $this->asked);
+		self::assertCount(4, $this->asked);
 	}
 
-	/** @return void An index page whose documents were all dropped after it was cut is not the end. */
-	public function testAnEmptyIndexPageIsNotTheEnd(): void {
+	/** @return void A short answer whose documents were all dropped after it was cut is not the end. */
+	public function testAnEmptyIndexAnswerIsNotTheEnd(): void {
 		$this->index([...range(100000, 100049), $this->tree->nodes['/alice/files/Documentos/ata.md']['id']], dropped: range(0, 49));
 		$answer = $this->json('files_search', ['query' => 'words', 'mode' => 'content', 'limit' => 1]);
 		self::assertSame(['/Documentos/ata.md'], array_column($answer['files'], 'path'));
 	}
 
-	/** @return void Many visible documents outside the folder stop the call with a cursor, and nothing in the folder is lost. */
-	public function testAFolderBehindManyOtherDocumentsIsReachedByTheCursor(): void {
-		$ids = [];
-		for ($i = 0; $i < 270; $i++) {
-			$ids[] = $this->tree->addFile("/alice/files/out-$i.txt", 'x');
-		}
-		$this->index([...$ids, $this->tree->nodes['/alice/files/Documentos/ata.md']['id']]);
-		[$found, $pages] = $this->walk(['query' => 'words', 'mode' => 'content', 'path' => '/Documentos']);
-		self::assertSame(['/Documentos/ata.md'], $found);
-		self::assertSame([0, 0, true, 'yes'], [$pages[0]['inspected'], $pages[0]['returned'], $pages[0]['truncated'], $pages[0]['more_results']]);
+	/** @return void A match behind many visible ones outside the folder is found in the same call; past the ceiling the report says that it stopped, and proves no other result. */
+	public function testAFolderBehindManyOtherDocuments(): void {
+		$inside = $this->tree->nodes['/alice/files/Documentos/ata.md']['id'];
+		$ids = $this->many(500, 'out');
+		$search = ['query' => 'words', 'mode' => 'content', 'path' => '/Documentos'];
+		$this->index([...array_slice($ids, 0, 499), $inside]);
+		$answer = $this->json('files_search', $search);
+		self::assertSame([['/Documentos/ata.md'], 1, true, 'not_known'], [array_column($answer['files'], 'path'), $answer['inspected'], $answer['truncated'], $answer['more_results']]);
+		$this->index([...$ids, $inside]);
+		$answer = $this->json('files_search', $search);
+		self::assertSame([[], 0, true, 'not_known', null], [$answer['files'], $answer['inspected'], $answer['truncated'], $answer['more_results'], $answer['next_cursor']]);
+		// One hidden match among them, and the answer no longer tells how many there are.
+		$this->index([...array_slice($ids, 0, 499), 100000]);
+		self::assertFalse($this->json('files_search', $search)['truncated']);
 	}
 
-	/** @return void Equal matches that come back in another order, as from another replica, are neither repeated nor lost inside an index page. */
-	public function testAnIndexThatChangesItsOrderRepeatsAndLosesNothing(): void {
-		$ids = [];
-		for ($i = 0; $i < 12; $i++) {
-			$ids[] = $this->tree->addFile("/alice/files/tie-$i.txt", 'x');
-		}
-		$this->index($ids, reversing: true);
-		foreach ([1, 5] as $limit) {
+	/** @return iterable<string, array{int, int}> how many equal matches, and the page size */
+	public static function ties(): iterable {
+		yield 'two matches, one a page' => [2, 1];
+		yield '51 matches on two pages' => [51, 50];
+		yield '51 matches on many pages' => [51, 7];
+		yield '120 matches, the largest page' => [120, 100];
+		yield 'as many as the ceiling' => [500, 100];
+	}
+
+	/** @param int $count equal matches @param int $limit page size @return void Equal matches that come back in the opposite order, or in any other, are neither repeated nor lost, across index pages too. */
+	#[DataProvider('ties')]
+	public function testAnIndexThatChangesItsOrderRepeatsAndLosesNothing(int $count, int $limit): void {
+		$ids = $this->many($count, 'tie');
+		foreach (['reverse', 'shuffle'] as $order) {
+			$this->index($ids, order: $order);
 			[$found, $pages] = $this->walk(['query' => 'words', 'mode' => 'content', 'limit' => $limit]);
-			self::assertCount(12, $found);
-			self::assertCount(12, array_unique($found));
-			self::assertSame(['may_repeat_or_omit'], array_values(array_unique(array_column($pages, 'pagination'))));
+			self::assertCount($count, $found);
+			self::assertCount($count, array_unique($found));
+			self::assertCount((int)ceil($count / $limit), $pages);
+			self::assertSame(['excludes_listed_files'], array_values(array_unique(array_column($pages, 'pagination'))));
 		}
 	}
 
-	/** @return void Only the explicit mode leaves titles out, on every page, and the report says when the provider searched them anyway. */
-	public function testOnlyTheExplicitContentSearchLeavesTitlesOut(): void {
-		$ids = [$this->tree->addFile('/alice/files/t1.txt', 'x'), $this->tree->addFile('/alice/files/t2.txt', 'x')];
-		$this->index($ids);
-		[, $pages] = $this->walk(['query' => 'words', 'mode' => 'content', 'limit' => 1]);
-		self::assertSame([false, false], array_column($pages, 'title_included'));
-		self::assertSame([['in' => ['content']]], array_values(array_unique(array_map(static fn (array $request): array => $request['options'] ?? [], $this->asked), SORT_REGULAR)));
-		$this->asked = [];
-		[, $pages] = $this->walk(['query' => 'words', 'limit' => 1]);
-		self::assertSame([true, true], array_column($pages, 'title_included'));
+	/** @return void Past the ceiling the last page says that another result was seen and that the search stopped, without a page to ask for. */
+	public function testAContentSearchEndsAtItsCeiling(): void {
+		$this->index($this->many(510, 'deep'));
+		[$found, $pages] = $this->walk(['query' => 'words', 'mode' => 'content', 'limit' => 100]);
+		self::assertCount(500, array_unique($found));
+		$last = $pages[4];
+		self::assertSame([100, true, 'not_known', null], [$last['returned'], $last['truncated'], $last['more_results'], $last['next_cursor']]);
+		self::assertSame([false, 'yes'], [$pages[3]['truncated'], $pages[3]['more_results']]);
+		self::assertSame(500, max(array_column($this->asked, 'size')));
+		// Another order can bring matches that were past the ceiling before: seen, but with no page left to ask for.
+		$this->index($this->many(510, 'other'), order: 'reverse');
+		[$found, $pages] = $this->walk(['query' => 'words', 'mode' => 'content', 'limit' => 100]);
+		self::assertCount(500, array_unique($found));
+		self::assertCount(5, $pages);
+		self::assertSame([true, 'yes', null], [$pages[4]['truncated'], $pages[4]['more_results'], $pages[4]['next_cursor']]);
+	}
+
+	/** @return iterable<string, array{string, string, string, bool}> mode, query, what was searched and whether titles were */
+	public static function fields(): iterable {
+		yield 'auto searches both' => ['auto', 'words', 'content', true];
+		yield 'auto limited to the content by the query' => ['auto', 'words in:content', 'content', false];
+		yield 'auto limited to titles by the query' => ['auto', 'words in:filename', 'title', true];
+		yield 'auto with both' => ['auto', 'words in:content in:filename', 'content', true];
+		yield 'content' => ['content', 'words', 'content', false];
+		yield 'content, never widened by the query' => ['content', 'words in:filename', 'content', false];
+		yield 'content, in the first word' => ['content', 'in:filename', 'content', false];
+	}
+
+	/** @param string $mode mode @param string $query query @param string $searched expected searched_on @param bool $title expected title_included @return void The report tells the fields the provider really searched, on every page. */
+	#[DataProvider('fields')]
+	public function testTheReportTellsTheFieldsSearched(string $mode, string $query, string $searched, bool $title): void {
+		$this->index($this->many(2, 'field'));
+		[$found, $pages] = $this->walk(['query' => $query, 'mode' => $mode, 'limit' => 1]);
+		self::assertCount(2, $found);
+		self::assertSame([[$searched, $title], [$searched, $title]], array_map(static fn (array $page): array => [$page['searched_on'], $page['title_included']], $pages));
+	}
+
+	/** @return void The automatic mode sends the query as it always did; each kind of content search continues only its own cursor. */
+	public function testTheAutomaticModeKeepsItsRequest(): void {
+		$this->index($this->many(2, 'auto'));
+		$cursor = $this->json('files_search', ['query' => 'words in:content', 'limit' => 1])['next_cursor'];
+		self::assertSame(['words in:content'], array_values(array_unique(array_column($this->asked, 'search'))));
 		self::assertSame([], array_filter(array_column($this->asked, 'options')));
-		// Each kind of content search continues only its own cursor.
-		self::assertSame('invalid_cursor', $this->refusal(['query' => 'words', 'mode' => 'content', 'cursor' => $pages[0]['next_cursor']])['status']);
-		$this->index($ids, limits: false);
-		self::assertTrue($this->json('files_search', ['query' => 'words', 'mode' => 'content'])['title_included']);
+		self::assertSame('invalid_cursor', $this->refusal(['query' => 'words in:content', 'mode' => 'content', 'cursor' => $cursor])['status']);
+	}
+
+	/** @return void A provider that searches more than the contents gives an explicit content search no result at all. */
+	public function testAProviderThatSearchesTitlesAnywayIsRefused(): void {
+		$this->index($this->many(2, 'wide'), limits: false);
+		$refused = $this->refusal(['query' => 'words', 'mode' => 'content']);
+		self::assertSame(['full_text_search_failed', 'none', []], [$refused['status'], $refused['searched_on'], $refused['files']]);
+		self::assertCount(2, $this->json('files_search', ['query' => 'words'])['files']);
+	}
+
+	/** @return iterable<string, array{string}> the searches that read files */
+	public static function backends(): iterable {
+		yield 'content' => ['content'];
+		yield 'name' => ['name'];
+	}
+
+	/** @param string $mode mode @return void A file that goes away while the search runs is left out, like one that is not there. */
+	#[DataProvider('backends')]
+	public function testAFileThatGoesAwayIsLeftOut(string $mode): void {
+		$this->index($this->many(3, 'gone'));
+		$this->guard(static fn (Node $node): bool => $node->getName() !== 'gone-0.txt' || throw new NotFoundException('gone-0.txt'));
+		$answer = $this->json('files_search', ['query' => 'gone-', 'mode' => $mode]);
+		self::assertSame([['/gone-1.txt', '/gone-2.txt'], 2, false, 'not_known', null], [array_column($answer['files'], 'path'), $answer['inspected'], $answer['truncated'], $answer['more_results'], $answer['next_cursor']]);
+	}
+
+	/** @return iterable<string, array{string, \Exception, string}> mode, failure of the files and the message of the report */
+	public static function fileFailures(): iterable {
+		foreach (['content', 'name'] as $mode) {
+			yield "$mode: not permitted" => [$mode, new NotPermittedException('secret.txt'), CommonMessages::forbidden()];
+			yield "$mode: locked" => [$mode, new LockedException('secret.txt'), CommonMessages::locked()];
+			yield "$mode: storage" => [$mode, (new \ReflectionClass(StorageNotAvailableException::class))->newInstanceWithoutConstructor(), SearchMessages::filesUnavailable()];
+		}
+	}
+
+	/** @param string $mode mode @param \Exception $failure failure of the files @param string $message message of the report @return void Files that cannot be read give the report as an error, or what was found with a cursor to the rest; more is never claimed. */
+	#[DataProvider('fileFailures')]
+	public function testAFailureOfTheFilesCarriesTheReport(string $mode, \Exception $failure, string $message): void {
+		$this->index($this->many(3, 'part'));
+		$fails = 'part-0.txt';
+		$this->guard(static function (Node $node) use (&$fails, $failure): bool {
+			return $node->getName() === $fails ? throw $failure : true;
+		});
+		$refused = $this->refusal(['query' => 'part-', 'mode' => $mode]);
+		self::assertSame(['search_failed', $message, 'none', 'none', null, []], [$refused['status'], $refused['message'], $refused['searched_on'], $refused['more_results'], $refused['next_cursor'], $refused['files']]);
+		self::assertStringNotContainsString('secret', json_encode($refused, JSON_THROW_ON_ERROR));
+		$fails = 'part-2.txt';
+		$answer = $this->json('files_search', ['query' => 'part-', 'mode' => $mode]);
+		self::assertSame([['/part-0.txt', '/part-1.txt'], true, 'not_known'], [array_column($answer['files'], 'path'), $answer['truncated'], $answer['more_results']]);
+		$fails = '';
+		$rest = $this->json('files_search', ['query' => 'part-', 'mode' => $mode, 'cursor' => $answer['next_cursor']]);
+		self::assertSame([['/part-2.txt'], null], [array_column($rest['files'], 'path'), $rest['next_cursor']]);
+	}
+
+	/** @return void A name search that the storage itself refuses answers with the report. */
+	public function testAMissingStorageCarriesTheReport(): void {
+		$root = $this->createStub(Folder::class);
+		$root->method('getPath')->willReturn('/alice/files');
+		$root->method('search')->willThrowException(new NotFoundException('secret'));
+		$roots = $this->createStub(IRootFolder::class);
+		$roots->method('getUserFolder')->willReturn($root);
+		$this->module = FilesCatalogWiring::replacing($this->module, [IRootFolder::class => $roots]);
+		$refused = $this->refusal(['query' => 'ata', 'mode' => 'name']);
+		self::assertSame(['search_failed', CommonMessages::notFound(), 'none'], [$refused['status'], $refused['message'], $refused['searched_on']]);
+		// Gone after the first window: what it brought stays.
+		$tree = $this->tree->rootFolder();
+		$root = $this->createStub(Folder::class);
+		$root->method('getPath')->willReturn('/alice/files');
+		$root->method('getRelativePath')->willReturnCallback(static fn (string $path): string => substr($path, strlen('/alice/files')));
+		$root->method('search')->willReturnCallback(static fn (ISearchQuery $query): array => $query->getOffset() === 0 ? $tree->search($query) : throw new NotFoundException('secret'));
+		$roots = $this->createStub(IRootFolder::class);
+		$roots->method('getUserFolder')->willReturn($root);
+		$this->module = FilesCatalogWiring::replacing($this->module, [IRootFolder::class => $roots]);
+		$answer = $this->json('files_search', ['query' => 'ata', 'mode' => 'name']);
+		self::assertSame([['/Documentos/ata.md'], true, 'not_known'], [array_column($answer['files'], 'path'), $answer['truncated'], $answer['more_results']]);
+		self::assertNotNull($answer['next_cursor']);
 	}
 
 	/** @return void Results already found survive an index that fails while the call looks for the next page; the cursor meets the failure. */
 	public function testAFailureAfterResultsKeepsThem(): void {
 		$this->index([$this->tree->nodes['/alice/files/Documentos/ata.md']['id']], failsFrom: 2);
 		$answer = $this->json('files_search', ['query' => 'words']);
-		self::assertSame(['content', ['/Documentos/ata.md'], true, 'yes'], [$answer['searched_on'], array_column($answer['files'], 'path'), $answer['truncated'], $answer['more_results']]);
+		self::assertSame(['content', ['/Documentos/ata.md'], true, 'not_known'], [$answer['searched_on'], array_column($answer['files'], 'path'), $answer['truncated'], $answer['more_results']]);
 		self::assertSame('full_text_search_failed', $this->refusal(['query' => 'words', 'cursor' => $answer['next_cursor']])['status']);
 	}
 
@@ -339,6 +459,11 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 		}
 		$this->enabled = ['files_versions'];
 		self::assertSame('full_text_search_unavailable', $this->refusal(['query' => 'ata', 'cursor' => $content])['status']);
+	}
+
+	/** @param int $count files @param string $name start of their names @return list<int> their IDs, in order */
+	private function many(int $count, string $name): array {
+		return array_map(fn (int $i): int => $this->tree->addFile("/alice/files/$name-$i.txt", 'x'), range(0, $count - 1));
 	}
 
 	/** @param array<string, mixed> $arguments the search @return array<string, mixed> the report a refused search answers with */
@@ -366,26 +491,29 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 	 *
 	 * @param list<int>|null $ids file ids of the index, best match first; null for an index that fails
 	 * @param list<int> $dropped positions the Files provider drops
-	 * @param bool $reversing whether every other request answers in the opposite order, as another replica may for equal matches
-	 * @param bool $limits whether the provider takes the limit to the content
-	 * @param int $failsFrom first index page that fails
+	 * @param string $order "kept", or how every other request changes it, as another replica may for equal matches: "reverse" or "shuffle"
+	 * @param bool $limits whether the provider takes the limit to some fields
+	 * @param int $failsFrom first request that fails
 	 * @return void
 	 */
-	private function index(?array $ids, array $dropped = [], bool $reversing = false, bool $limits = true, int $failsFrom = PHP_INT_MAX): void {
-		array_push($this->enabled, 'fulltextsearch', 'files_fulltextsearch');
+	private function index(?array $ids, array $dropped = [], string $order = 'kept', bool $limits = true, int $failsFrom = PHP_INT_MAX): void {
+		$this->enabled = [...array_diff($this->enabled, ['fulltextsearch', 'files_fulltextsearch']), 'fulltextsearch', 'files_fulltextsearch'];
+		$before = count($this->asked);
 		$manager = $this->createStub(IFullTextSearchManager::class);
 		$manager->method('isAvailable')->willReturn(true);
 		$manager->method('isProviderIndexed')->willReturn(true);
-		$manager->method('search')->willReturnCallback(function (array $request, string $userId) use ($ids, $dropped, $reversing, $limits, $failsFrom): array {
+		$manager->method('search')->willReturnCallback(function (array $request, string $userId) use ($ids, $dropped, $order, $limits, $failsFrom, $before): array {
 			self::assertSame(['alice', ['files']], [$userId, $request['providers']]);
 			$this->asked[] = $request;
-			if ($ids === null || $request['page'] >= $failsFrom) {
+			if ($ids === null || count($this->asked) - $before >= $failsFrom) {
 				throw new \RuntimeException('cluster down');
 			}
-			$ids = $reversing && count($this->asked) % 2 === 0 ? array_reverse($ids) : $ids;
+			if ($order !== 'kept' && count($this->asked) % 2 === 0) {
+				$ids = $order === 'reverse' ? array_reverse($ids) : (new \Random\Randomizer(new \Random\Engine\Mt19937(count($this->asked))))->shuffleArray($ids);
+			}
 			$page = array_slice($ids, ($request['page'] - 1) * $request['size'], $request['size'], true);
 			$native = $this->createStub(ISearchRequest::class);
-			$native->method('getLimitFields')->willReturn($limits ? $request['options']['in'] ?? [] : []);
+			$native->method('getLimitFields')->willReturn($limits ? self::limitFields($request) : []);
 			$result = $this->createStub(ISearchResult::class);
 			$result->method('getRequest')->willReturn($native);
 			$result->method('getDocuments')->willReturn(array_values(array_map(function (int $id): IIndexDocument {
@@ -397,6 +525,18 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 			return [$result];
 		});
 		$this->module = FilesCatalogWiring::replacing($this->module, [IFullTextSearchManager::class => $manager, IAppManager::class => $this->apps]);
+	}
+
+	/** @param array<string, mixed> $request request sent to the index @return list<string> the fields it is limited to, read like the native request and the Files provider do, the text of the query included */
+	private static function limitFields(array $request): array {
+		$in = $request['options']['in'] ?? [];
+		preg_match_all('/[^?]"(?:\\\\.|[^\\\\"])*"|\S+/', ' ' . $request['search'] . ' ', $words);
+		foreach ($words[0] as $word) {
+			if (str_starts_with($word, 'in:')) {
+				$in[] = substr($word, 3);
+			}
+		}
+		return [...(in_array('filename', $in, true) ? ['title'] : []), ...(in_array('content', $in, true) ? ['content'] : [])];
 	}
 
 	/** @param \Closure(Node): bool $visible what the actor sees through MCP @return void Every read of the module goes through the guard. */

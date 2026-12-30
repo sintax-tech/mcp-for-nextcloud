@@ -25,13 +25,15 @@ final class SearchReport {
 	public const INVALID_CURSOR = 'invalid_cursor';
 	/** The server has no active full-text search. */
 	public const UNAVAILABLE = 'full_text_search_unavailable';
+	/** The files could not be read. */
+	public const FILES_FAILED = 'search_failed';
 	/** The full-text search is active and failed. */
 	public const FAILED = 'full_text_search_failed';
 
 	/** @param FileSearch $search the search @param FileSearchPage $page its page @param string|null $cursor sealed cursor of the next one @return array<string, mixed> report of a search by content */
 	public static function content(FileSearch $search, FileSearchPage $page, ?string $cursor): array {
-		return ['search_mode' => 'content', 'full_text_active' => true, 'searched_on' => 'content', 'title_included' => $page->title]
-			+ self::common($search->path, $page, $cursor, 'may_repeat_or_omit');
+		return ['search_mode' => 'content', 'full_text_active' => true, 'searched_on' => $page->content ? 'content' : 'title', 'title_included' => $page->title]
+			+ self::common($search->path, $page, $cursor, 'excludes_listed_files');
 	}
 
 	/** @param FileSearch $search the search @param FileSearchPage $page its page @param string|null $cursor sealed cursor of the next one @param bool $active whether the content could have been searched @param string|null $notice why names were searched instead of the content @return array<string, mixed> report of a search by name */
@@ -60,7 +62,7 @@ final class SearchReport {
 			'inspected' => $page->inspected,
 			'returned' => count($page->entries),
 			'truncated' => $page->truncated,
-			'more_results' => $cursor === null ? 'not_known' : 'yes',
+			'more_results' => $page->more ? 'yes' : 'not_known',
 			'pagination' => $order,
 			'next_cursor' => $cursor,
 		];

@@ -14,9 +14,14 @@ use OCA\Mcp\Modules\Files\Searching\FileSearchPage;
 use OCA\Mcp\Modules\Files\Searching\NameLikeComparison;
 use OCA\Mcp\Modules\Files\Searching\NameSearchQuery;
 use OCA\Mcp\Modules\Files\Searching\SearchOrder;
+use OCP\Files\ForbiddenException;
+use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
 use OCP\Files\Search\ISearchOrder;
+use OCP\Files\StorageNotAvailableException;
 use OCP\IDBConnection;
 use OCP\IUserManager;
+use OCP\Lock\LockedException;
 
 /**
  * Searches file names in the database and formats only visible matches.
@@ -48,6 +53,7 @@ final class NameSearch {
 	 * @param FileSearch $search the search
 	 * @param list<int>|null $position first row of the window to start at and ID of the last entry listed, null to start
 	 * @return FileSearchPage one page, ordered by file ID; it looks one visible match ahead to know whether another follows
+	 * @throws \Exception a failure to read the files, before anything was found
 	 */
 	public function page(FileSearch $search, ?array $position): FileSearchPage {
 		[$offset, $last] = $position ?? [0, 0];
@@ -60,25 +66,36 @@ final class NameSearch {
 		};
 		$found = $seen = [];
 		$window = $search->limit + FilesModule::SEARCH_OVERFETCH;
-		for ($rows = 0; $rows < self::CEILING; $rows += $size, $offset += $size, $window = self::CEILING) {
-			$size = min($window, self::CEILING - $rows);
-			$nodes = $search->scope->search(new NameSearchQuery(new NameLikeComparison($pattern), $size, $this->userManager->get($search->userId),
-				[new SearchOrder('fileid', ISearchOrder::DIRECTION_ASCENDING)], $offset));
-			foreach ($nodes as $node) {
-				$id = (int)$node->getId();
-				if ($id > 0 && ($id <= ($position[1] ?? 0) || isset($seen[$id]))) {
-					continue;
+		try {
+			for ($rows = 0; $rows < self::CEILING; $rows += $size, $offset += $size, $window = self::CEILING) {
+				$size = min($window, self::CEILING - $rows);
+				$nodes = $search->scope->search(new NameSearchQuery(new NameLikeComparison($pattern), $size, $this->userManager->get($search->userId),
+					[new SearchOrder('fileid', ISearchOrder::DIRECTION_ASCENDING)], $offset));
+				foreach ($nodes as $node) {
+					$id = (int)$node->getId();
+					if ($id > 0 && ($id <= ($position[1] ?? 0) || isset($seen[$id]))) {
+						continue;
+					}
+					$seen[$id] = true;
+					try {
+						if ($node->getPath() === $search->root->getPath() || !$node->isReadable() || !($this->visibilityGuard?->isVisible($node) ?? true)) {
+							continue;
+						}
+						$entry = $this->entries->describe($search->root, $search->userId, $node) + ['id' => $id];
+					} catch (NotFoundException) {
+						// The file went away while the search ran.
+						continue;
+					}
+					if (count($found) === $search->limit) {
+						return new FileSearchPage($found, count($found) + 1, [$offset, $last], true);
+					}
+					$found[] = $entry;
+					$last = $id;
 				}
-				$seen[$id] = true;
-				if ($node->getPath() === $search->root->getPath() || !$node->isReadable() || !($this->visibilityGuard?->isVisible($node) ?? true)) {
-					continue;
-				}
-				if (count($found) === $search->limit) {
-					return new FileSearchPage($found, count($found) + 1, [$offset, $last]);
-				}
-				$found[] = $this->entries->describe($search->root, $search->userId, $node) + ['id' => $id];
-				$last = $id;
 			}
+		} catch (NotFoundException|NotPermittedException|ForbiddenException|LockedException|StorageNotAvailableException $failure) {
+			// What was found stays valid: the next page reports the failure if it is still there.
+			return $found === [] ? throw $failure : new FileSearchPage($found, count($found), [$offset, $last], false, true);
 		}
 		return new FileSearchPage($found, count($found), null);
 	}

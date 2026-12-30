@@ -8,34 +8,36 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Reading;
 
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Modules\Files\FilesModule;
+use OCA\Mcp\Modules\Files\Searching\ContentOnlyQuery;
 use OCA\Mcp\Modules\Files\Searching\FileSearch;
 use OCA\Mcp\Modules\Files\Searching\FileSearchCursor;
 use OCA\Mcp\Modules\Files\Searching\FileSearchPage;
 use OCA\Mcp\Modules\Files\Searching\FullTextSearchFailed;
 use OCA\Mcp\Platform\FileAccess\DownloadPermission;
+use OCP\Files\ForbiddenException;
 use OCP\Files\Node;
+use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
+use OCP\Files\StorageNotAvailableException;
 use OCP\FullTextSearch\IFullTextSearchManager;
 use OCP\FullTextSearch\Model\IIndexDocument;
-use OCP\FullTextSearch\Model\ISearchRequest;
 use OCP\FullTextSearch\Model\ISearchResult;
+use OCP\Lock\LockedException;
 
 /**
  * Searches the full-text index and keeps the documents the actor reaches through MCP, inside the requested folder.
  *
- * The index pages by number and size, best match first, and its own page may come back short or empty: the Files
- * provider drops what the actor lost access to. The public API gives no total and promises no order between equal
- * matches. So a call goes through a fixed number of index pages while the page is not full, whatever they bring, and
- * what it could not settle is reported the same way with hidden documents and without them. A page goes on from the
- * index page it stopped in and leaves out the IDs already listed, also when that index page comes back in another
- * order; a document that moves between two index pages may still be missed or, much later, repeated.
+ * The public API pages by number, promises no order between equal matches and lets no caller ask for one, so what is on
+ * index page 2 depends on the order page 1 had. No call asks for it: each one takes the best matches from the first, as
+ * many as could already be listed and a page more, then up to the ceiling, and leaves out the IDs listed before. While a
+ * search has no more matches than the ceiling, its pages are disjoint and complete in any order the index answers. The
+ * Files provider drops what the actor lost access to after the index answered, so a short answer is never taken for the
+ * end, and what a call cannot settle is reported the same way with hidden documents and without them.
  */
 final class ContentSearch {
-	/** Documents of one index page. */
-	private const SIZE = 50;
-	/** Index pages one call goes through. */
-	private const PAGES = 5;
-	/** Visible documents after which a call that found too few in the folder stops and gives a cursor. */
-	private const VISIBLE = 100;
+	/** Best matches a search goes through, over all its pages. */
+	private const CEILING = FileSearchCursor::LISTED;
 
 	/**
 	 * @param FileEntry $entries node listing entry formatter
@@ -48,83 +50,89 @@ final class ContentSearch {
 	/**
 	 * @param FileSearch $search the search
 	 * @param bool $contentOnly whether titles are left out, as an explicit content search asks
-	 * @param list<int>|null $position index page and the IDs listed last, null to start
+	 * @param list<int>|null $listed IDs of the files listed before, null to start
 	 * @return FileSearchPage one page, best match first
 	 * @throws FullTextSearchFailed when the native search fails before anything was found
+	 * @throws \Exception a failure to read the files, before anything was found
 	 */
-	public function page(FileSearch $search, bool $contentOnly, ?array $position): FileSearchPage {
-		$listed = array_slice($position ?? [], 1);
-		$seen = array_fill_keys($listed, true);
+	public function page(FileSearch $search, bool $contentOnly, ?array $listed): FileSearchPage {
+		$listed ??= [];
+		$admitted = $seen = array_fill_keys($listed, true);
 		$found = [];
-		$title = !$contentOnly;
-		$inspected = $visible = 0;
-		for ($number = $position[0] ?? 1, $last = $number + self::PAGES; $number < $last; $number++) {
-			try {
-				[$documents, $titles] = $this->fetch($search, $contentOnly, $number);
-			} catch (FullTextSearchFailed $failure) {
-				// What was found stays valid: the next page reports the failure if it is still there.
-				return $found === [] ? throw $failure : new FileSearchPage($found, $inspected, self::position($number, $listed), true, $title);
-			}
-			$title = $title || $titles;
-			foreach ($documents as $document) {
-				$id = (int)$document->getId();
-				$nodes = isset($seen[$id]) ? [] : $this->visible($search, $id);
-				$seen[$id] = true;
-				if ($nodes === []) {
-					continue;
+		$inspected = 0;
+		$fields = [];
+		$ceiling = false;
+		try {
+			foreach (array_unique([min(self::CEILING, count($listed) + $search->limit + FilesModule::SEARCH_OVERFETCH), self::CEILING]) as $size) {
+				[$documents, $fields] = $this->fetch($search, $contentOnly, $size);
+				foreach ($documents as $document) {
+					$id = (int)$document->getId();
+					if (isset($seen[$id])) {
+						continue;
+					}
+					$seen[$id] = true;
+					try {
+						$nodes = $this->visible($search, $id);
+						$node = $nodes === [] ? null : self::inside($search, $nodes);
+						$entry = $node === null ? null : $this->describe($search, $node, $document);
+					} catch (NotFoundException) {
+						// The file went away after it was indexed, like one the provider drops.
+						continue;
+					}
+					if ($nodes !== []) {
+						$admitted[$id] = true;
+					}
+					if ($entry === null) {
+						continue;
+					}
+					$inspected++;
+					if (count($found) === $search->limit) {
+						$full = count($listed) >= self::CEILING;
+						return self::result($found, $inspected, $full ? null : $listed, true, $full, $fields);
+					}
+					$found[] = $entry;
+					$listed[] = $id;
 				}
-				$visible++;
-				$node = self::inside($search, $nodes);
-				if ($node === null) {
-					continue;
-				}
-				$inspected++;
-				if (count($found) === $search->limit) {
-					return new FileSearchPage($found, $inspected, self::position($number, $listed), false, $title);
-				}
-				$found[] = $this->describe($search, $node, $document);
-				$listed[] = $id;
+				// Told only when the actor sees every match of the window: a hidden one among them must not show.
+				$ceiling = count(array_filter($documents, static fn (IIndexDocument $document): bool => isset($admitted[(int)$document->getId()]))) >= self::CEILING;
 			}
-			if ($visible >= self::VISIBLE && count($found) < $search->limit) {
-				return new FileSearchPage($found, $inspected, self::position($number + 1, $listed), true, $title);
-			}
+		} catch (FullTextSearchFailed|NotPermittedException|ForbiddenException|LockedException|StorageNotAvailableException $failure) {
+			// What was found stays valid: the next page reports the failure if it is still there.
+			return $found === [] ? throw $failure : self::result($found, $inspected, count($listed) >= self::CEILING ? null : $listed, false, true, $fields);
 		}
-		return new FileSearchPage($found, $inspected, null, false, $title);
+		return self::result($found, $inspected, null, false, $ceiling, $fields);
 	}
 
-	/** @param int $number index page to go on from @param list<int> $listed IDs listed so far, in order @return list<int> the position the cursor seals */
-	private static function position(int $number, array $listed): array {
-		return [$number, ...array_slice($listed, -FileSearchCursor::LISTED)];
+	/** @param list<array<string, mixed>> $found entries @param int $inspected visible items examined @param list<int>|null $next IDs listed so far, null when no page follows @param bool $more whether another result was met @param bool $truncated whether the search stopped early @param list<string> $fields fields the search was limited to, empty for all @return FileSearchPage the page */
+	private static function result(array $found, int $inspected, ?array $next, bool $more, bool $truncated, array $fields): FileSearchPage {
+		return new FileSearchPage($found, $inspected, $next, $more, $truncated, $fields === [] || in_array('title', $fields, true), $fields === [] || in_array('content', $fields, true));
 	}
 
 	/**
 	 * @param FileSearch $search the search
-	 * @param bool $contentOnly whether to ask the Files provider to leave titles out
-	 * @param int $number page of the index, from 1
-	 * @return array{list<IIndexDocument>, bool} the documents of the page, and whether titles were searched too
-	 * @throws FullTextSearchFailed when the native search fails
+	 * @param bool $contentOnly whether only the contents may be searched
+	 * @param int $size best matches to ask for
+	 * @return array{list<IIndexDocument>, list<string>} the documents, and the fields the provider limited the search to, empty for all
+	 * @throws FullTextSearchFailed when the native search fails, or searched more than the contents when only they were asked for
 	 */
-	private function fetch(FileSearch $search, bool $contentOnly, int $number): array {
-		$documents = [];
-		$titles = false;
-		$request = ['search' => $search->query, 'providers' => ['files'], 'size' => self::SIZE, 'page' => $number];
+	private function fetch(FileSearch $search, bool $contentOnly, int $size): array {
+		$documents = $fields = [];
+		$request = ['search' => $contentOnly ? ContentOnlyQuery::text($search->query) : $search->query, 'providers' => ['files'], 'size' => $size, 'page' => 1];
 		try {
 			$results = $this->index?->search($request + ($contentOnly ? ['options' => ['in' => ['content']]] : []), $search->userId);
 			foreach ($results ?? throw new FullTextSearchFailed() as $result) {
 				if ($result instanceof ISearchResult) {
+					$fields = array_values(array_unique($result->getRequest()->getLimitFields()));
+					if ($contentOnly && $fields !== ['content']) {
+						throw new FullTextSearchFailed('The provider did not keep the search in the contents.');
+					}
 					array_push($documents, ...array_values($result->getDocuments()));
-					$titles = $titles || self::searchesTitles($result->getRequest());
 				}
 			}
 		} catch (\Throwable $failure) {
 			throw new FullTextSearchFailed(previous: $failure);
 		}
-		return [$documents, $titles];
-	}
-
-	/** @param ISearchRequest $request the request as the provider left it @return bool false only when the provider took the limit to the content */
-	private static function searchesTitles(ISearchRequest $request): bool {
-		return array_values(array_unique($request->getLimitFields())) !== ['content'];
+		return [$documents, $fields];
 	}
 
 	/** @param FileSearch $search the search @param int $id file id of the index @return list<Node> where the actor reaches the file through MCP, the first one readable; empty otherwise */

@@ -266,10 +266,11 @@ final class FilesModuleTest extends TestCase {
 
 	public function testEditBacksUpThenWrites(): void {
 		$etag = $this->tree->nodes['/alice/files/Documentos/ata.md']['etag'];
+		$fileId = $this->tree->nodes['/alice/files/Documentos/ata.md']['id'];
 		$out = $this->json('files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo', 'etag' => $etag]);
 		// 1790000000 is 2026-09-21 14:13:20 UTC; America/Sao_Paulo is UTC-3, so 11:13:20 local.
 		$backup = '/MCP backups/Documentos/ata.md.20260921-111320.bak';
-		$this->assertSame(['path' => '/Documentos/ata.md', 'size' => 4, 'etag' => $etag . '+',
+		$this->assertSame(['path' => '/Documentos/ata.md', 'size' => 4, 'fileId' => $fileId, 'etag' => $etag . '+',
 			'access' => ['scope' => 'personal', 'owner' => 'alice', 'ownerDisplayName' => 'Alice',
 				'permissions' => ['read' => true, 'update' => true, 'create' => true, 'delete' => true, 'share' => true]],
 			'backup' => $backup,

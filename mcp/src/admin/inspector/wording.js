@@ -84,6 +84,8 @@
 				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),
 				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
 				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
+				mail_profile_deferred: t('mcp', 'These tools are not yet available with Mail 6.0.1.'),
+				mail_profile_unsupported: t('mcp', 'The installed Mail version or native API does not match a supported profile.'),
 				mail_flags_batch_api: t('mcp', 'The installed Mail app does not provide what marking several messages at once needs.'),
 				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
 				tables_application_version: t('mcp', 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'),

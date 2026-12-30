@@ -1,0 +1,57 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Mail;
+
+use OCA\Mcp\Modules\Mail\Integration\{MailFlagBatchSupport, MailProfileAvailability, MailVersionProfile};
+use OCA\Mcp\Modules\Mail\MailModule;
+use OCP\App\IAppManager;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+
+/** Version restrictions fail closed without resolving any tool or native service. */
+final class MailProfileAvailabilityTest extends TestCase {
+	/** @return void Ships the pin for the complete native signature profile. */
+	public function testTheFixturePinsTheProfile(): void {
+		$fixture = json_decode(file_get_contents(__DIR__ . '/../../../fixtures/nextcloud-api/mail-6-0-1.json'), true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame('6.0.1', $fixture['version']);
+		self::assertSame('8066d5158a561dd37c211fcef262a2af1bba2344518328b58e70237384889a80', $fixture['sha256']);
+		self::assertSame(MailVersionProfile::SIGNATURES, $fixture['signatures']);
+	}
+
+	/** @return void Legacy discovery survives, including when Mail version is unavailable. */
+	public function testLegacyDiscovery(): void {
+		foreach (['5.0.0', '5.12.5', ''] as $version) {
+			[$module, $availability] = $this->module($version);
+			self::assertCount(count(MailModule::catalog()), $module->definitions());
+			self::assertNull($availability->capabilityReason());
+		}
+	}
+
+	/** @return void Unpinned versions and the exact version with missing native signatures refuse discovery. */
+	public function testUnprovedProfilesAreClosed(): void {
+		foreach (['6.0.0', '6.0.1', '6.0.1-rc.1', '6.0.2', '6.1.0', '7.0.0'] as $version) {
+			[$module, $availability] = $this->module($version);
+			self::assertSame([], $module->definitions(), $version);
+			$reason = $availability->capabilityReason();
+			self::assertSame('mail_profile_unsupported', $reason['code'], $version);
+			self::assertContains('mail_move_message', $reason['tools']);
+			self::assertContains('mail_create_draft', $reason['tools']);
+		}
+	}
+
+	/** @param string $version Installed Mail version. @return array{MailModule, MailProfileAvailability} Discovery and inspector. */
+	private function module(string $version): array {
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('getAppVersion')->with('mail')->willReturn($version);
+		$apps->method('isEnabledForAnyone')->with('mail')->willReturn(true);
+		$availability = new MailProfileAvailability(new MailVersionProfile($apps), new MailFlagBatchSupport($apps, static fn (): bool => true), $apps);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::never())->method('get');
+		return [new MailModule($container, $availability), $availability];
+	}
+}

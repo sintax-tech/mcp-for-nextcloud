@@ -1,6 +1,8 @@
 OC.L10N.register(
     "mcp",
     {
+    "Threaded drafts require the supported Mail 6.0.1 profile." : "Für Antwortentwürfe brauchst du das unterstützte Profil von Mail 6.0.1.",
+    "Omit To when creating a reply draft. The recipients come from the original message." : "Lass das An-Feld beim Erstellen eines Antwortentwurfs leer. Die Empfänger werden aus der ursprünglichen Nachricht übernommen.",
     "Refreshing the folder tree requires access to the whole Mail account." : "Zum Aktualisieren der Ordnerstruktur brauchst du Zugriff auf das gesamte Mail-Konto.",
     "Refresh at most 20 Mail folders at a time. Choose a smaller scope." : "Aktualisiere höchstens 20 Mail-Ordner auf einmal. Wähle einen kleineren Bereich.",
     "Refresh Mail cache" : "Mail-Cache aktualisieren",

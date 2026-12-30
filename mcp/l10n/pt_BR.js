@@ -1,6 +1,8 @@
 OC.L10N.register(
     "mcp",
     {
+    "Threaded drafts require the supported Mail 6.0.1 profile." : "Rascunhos de resposta exigem o perfil compatível do Mail 6.0.1.",
+    "Omit To when creating a reply draft. The recipients come from the original message." : "Omita o campo Para ao criar um rascunho de resposta. Os destinatários vêm da mensagem original.",
     "Refreshing the folder tree requires access to the whole Mail account." : "Atualizar a árvore de pastas exige acesso à conta inteira do Mail.",
     "Refresh at most 20 Mail folders at a time. Choose a smaller scope." : "Atualize no máximo 20 pastas do Mail por vez. Escolha um escopo menor.",
     "Refresh Mail cache" : "Atualizar cache do Mail",

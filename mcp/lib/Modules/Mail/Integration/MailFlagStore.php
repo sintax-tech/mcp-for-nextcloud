@@ -88,6 +88,7 @@ class MailFlagStore {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function open(string $userId, object $account, object $mailbox, bool $writable = true): MailFlagSession {
+		$this->services->versionProfile()->forImap($account);
 		$mapper = $this->services->imapMessageMapper($userId);
 		$factory = $this->services->clientFactory($userId);
 		$cached = MailCacheGeneration::of($mailbox);

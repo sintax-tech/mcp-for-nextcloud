@@ -17,6 +17,7 @@ final class MailGuideNotes {
 	/** @return list<string|ToolGuideNote> Mail behavior notes */
 	public static function notes(): array {
 		return [
+			new ToolGuideNote(['mail_read_message'], 'On Mail 6.0.1, use the tools shown in discovery. Drafts, sending, replies, search and tags are unavailable on this profile.'),
 			'Copying a Files attachment into a draft requires the source share to allow downloads.',
 			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the Mail write plan and its receipt. Keep the readable text, including limits on what the send receipt proves. Ask for approval in chat.',
 			new ToolGuideNote(['mail_list_messages', 'mail_search_messages', 'mail_read_message', 'mail_read_thread'],
@@ -50,7 +51,7 @@ final class MailGuideNotes {
 		return [
 			'Mail permissions are mail.read for accounts, folders and messages, mail.read_attachments for attachment text, mail.save_attachments for saving attachments to Files, mail.flags, mail.move, mail.draft and mail.send. Mail tags remain a separate opt-in. Copying Files into drafts still requires files.read and Mail 5.12.5 or later.',
 			'Use mail_send_draft with the synchronized message ID from the account’s Drafts folder. It needs mail.send and mail.read and a confirmed plan. Mail stages the draft in the Outbox and attempts immediate delivery once. Check Sent and Outbox after an uncertain outcome. Use Mail for local, signed, encrypted, threaded or unsupported MIME drafts, drafts sent from an alias or with Reply-To or read-receipt headers, and drafts that exceed the message read limit.',
-			'Use mail_reply_message for a threaded reply. The pinned Mail versions drop In-Reply-To and References when moving a local draft to the IMAP Drafts folder, so mail_create_draft does not take a reply reference.',
+			'Use mail_reply_message for a threaded reply. The pinned Mail 5 versions drop In-Reply-To and References when moving a local draft to the IMAP Drafts folder. The draft tool has no reply reference argument.',
 		];
 	}
 

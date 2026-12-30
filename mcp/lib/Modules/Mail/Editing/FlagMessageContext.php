@@ -59,7 +59,7 @@ final class FlagMessageContext {
 	public function forUser(string $userId): array {
 		$locator = new MailMessageLocator($this->accounts, $this->messages);
 		$plans = new MailFlagPlan($this->states, $this->grants, new MailMessageRows($this->timezones->forUser($userId), $this->links));
-		return [$locator, $plans, new MailFlagStore($this->services), new MailFlagEvent($this->events), $this->services];
+		return [$locator, $plans, new MailFlagStore($this->services), new MailFlagEvent($this->events, $this->services, $userId), $this->services];
 	}
 
 	/** @param string $userId authenticated actor whose timezone is resolved now @return MailFlagBatchPlan plans of a list of messages */

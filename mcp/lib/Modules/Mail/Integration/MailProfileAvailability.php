@@ -7,7 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Integration;
 
-use OCA\Mcp\Access\Grants\MailToolsAvailability;
+use OCA\Mcp\Access\Grants\{GrantCatalog, MailToolsAvailability};
+use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Modules\Mail\MailToolCatalog;
 use OCP\App\IAppManager;
 
@@ -42,13 +43,13 @@ final class MailProfileAvailability implements MailToolsAvailability {
 		if (!$this->profile->needsProfile()) {
 			return $this->batch->capabilityReason();
 		}
-		if (!$this->apps->isEnabledForAnyone('mail')) {
+		if (!AppEnablement::forAnyone($this->apps, 'mail')) {
 			return null;
 		}
 		$supported = $this->profile->supported();
 		return [
 			'code' => $supported ? 'mail_profile_deferred' : 'mail_profile_unsupported',
-			'operations' => [],
+			'operations' => $supported ? ['draft', 'send', 'tags'] : GrantCatalog::CATALOG['mail'],
 			'tools' => $supported ? self::DEFERRED : array_map(static fn (string $tool): string => $tool::definition()->name, MailToolCatalog::TOOLS),
 		];
 	}

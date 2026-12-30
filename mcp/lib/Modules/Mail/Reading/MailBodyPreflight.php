@@ -70,18 +70,23 @@ class MailBodyPreflight {
 	 * @param string $mailbox folder name
 	 * @param int $uid IMAP UID from the cache
 	 * @param string|null $messageId Message-ID the cache holds, or null
+	 * @param bool $exactUid whether the response must contain size and envelope for the requested UID
 	 * @return int the size the server declared
 	 * @throws ToolFailure when the message is gone, the size is missing or too large, or the Message-ID differs
 	 */
-	public function check(object $client, string $mailbox, int $uid, ?string $messageId): int {
+	public function check(object $client, string $mailbox, int $uid, ?string $messageId, bool $exactUid = false): int {
 		$queryClass = self::FETCH_QUERY_CLASS;
 		$idsClass = self::IDS_CLASS;
 		$query = new $queryClass();
 		$query->envelope();
 		$query->size();
-		$fetch = $client->fetch($mailbox, $query, ['ids' => new $idsClass([$uid])])->first();
+		$results = $client->fetch($mailbox, $query, ['ids' => new $idsClass([$uid])]);
+		$fetch = $exactUid ? $results->offsetGet($uid) : $results->first();
 		if ($fetch === null) {
 			throw new ToolFailure(MailMessages::messageNotFound());
+		}
+		if ($exactUid && !$fetch->exists(constant(self::CLIENT_CLASS . '::FETCH_ENVELOPE'))) {
+			throw new ToolFailure(MailMessages::bodyUnavailable());
 		}
 		$size = $fetch->getSize();
 		if (!is_int($size) || $size <= 0) {

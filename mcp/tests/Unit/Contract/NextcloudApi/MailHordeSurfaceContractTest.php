@@ -40,8 +40,11 @@ final class MailHordeSurfaceContractTest extends TestCase {
 	 */
 	public function testTheSurfacesComeFromThePinnedMailReleases(): void {
 		$pins = json_decode((string)file_get_contents(self::FIXTURES . '/mail-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$profile = json_decode((string)file_get_contents(self::FIXTURES . '/mail-6-0-1.json'), true, 512, JSON_THROW_ON_ERROR);
+		$pins['mail-' . $profile['version']] = ['mail' => $profile];
 		$surfaces = self::surfaces();
 		$this->assertSame(array_keys($pins), array_keys($surfaces));
+		$this->assertSame('v' . $profile['hordeImapClient'], $surfaces['mail-' . $profile['version']]['packages']['bytestream/horde-imap-client']);
 		foreach ($surfaces as $major => $surface) {
 			$this->assertSame($pins[$major]['mail']['version'], $surface['mail'], "NC$major");
 			$this->assertSame(['bytestream/horde-imap-client', 'bytestream/horde-mime'], array_keys($surface['packages']), "NC$major");
@@ -137,7 +140,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 		}
 		$names = array_keys($users);
 		sort($names);
-		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailFlagBatchSupport', 'MailFlagSession', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
+		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailFlagBatchSupport', 'MailFlagSession', 'MailFlagStore', 'MailMoveCache', 'MailMoveStore', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
 	}
 
 	/**

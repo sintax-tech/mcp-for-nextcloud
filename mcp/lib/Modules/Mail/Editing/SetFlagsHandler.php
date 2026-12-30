@@ -19,6 +19,7 @@ use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 
 /**
@@ -68,17 +69,28 @@ final class SetFlagsHandler {
 			}
 			$changed = $request->changes($current);
 			$session->store($found['message'], $changed);
+			$missing = [];
+			if ($changed !== [] && $services->versionProfile()->needsProfile()) {
+				try {
+					$missing = $request->changes($session->current($found['message']));
+				} catch (\Throwable $error) {
+					throw new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $error);
+				}
+			}
 		} finally {
 			$session->close();
 		}
 		$notes = [];
-		foreach ($changed as $flag => $set) {
+		foreach (array_diff_key($changed, $missing) as $flag => $set) {
 			try {
 				$events->dispatch($eventClass, $found['account'], $found['mailbox'], $found['message'], $flag, $set);
 			} catch (\Throwable) {
 				// The server already holds the change; the Mail app catches its cache up at its next synchronization.
 				$notes = [MailFlagMessages::cacheBehind()];
 			}
+		}
+		if ($missing !== []) {
+			throw new UncertainWriteFailure(MailFlagMessages::unavailable());
 		}
 		if ($changed === []) {
 			$notes[] = MailFlagMessages::alreadySet();

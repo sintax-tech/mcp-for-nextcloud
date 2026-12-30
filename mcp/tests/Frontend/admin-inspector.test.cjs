@@ -506,6 +506,21 @@ test('Mail without the list of messages names that tool and blocks no operation'
 	assert.ok(!summary.includes('Unavailable operations: '), summary)
 })
 
+test('The Mail 6 profile names deferred tools and keeps message reads allowed', async () => {
+	const capabilityReasons = { mail: { code: 'mail_profile_deferred', operations: ['draft'], tools: ['mail_create_draft', 'mail_search_messages'] } }
+	const operations = [
+		row('mail', 'read', true, null, 'default'),
+		row('mail', 'draft', false, 'mail_profile_deferred', 'default'),
+	]
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	assert.match(access.textContent, /Unavailable tools: mail_create_draft, mail_search_messages/)
+	assert.match(access.textContent, /These tools are not yet available with Mail 6\.0\.1\./)
+	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
+})
+
 test('Tables without the list of rows names that tool, alone or beside the reason of the schema tools', async () => {
 	const operations = ['read', 'create', 'schema'].map((operation) => row('tables', operation, operation !== 'schema', operation === 'schema' ? 'tables_version' : null, 'default'))
 	const missing = { code: 'tables_row_batch_api', tools: ['tables_create_rows'] }

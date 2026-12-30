@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Moving;
 
+use OCA\Mcp\Modules\Mail\Integration\MailMoveCache;
+
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\MailLinks;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageLocator;
@@ -42,8 +44,8 @@ final class MoveMessageHandler {
 	/** MCP tool name this handler serves. */
 	public const TOOL = MailMovePlan::TOOL;
 
-	/** @param MoveMessageContext $context per-call collaborators, including the actor timezone */
-	public function __construct(private MoveMessageContext $context) {}
+	/** @param MoveMessageContext $context Per-call collaborators. @param MailMoveCache|null $cache Native cache reconciliation. */
+	public function __construct(private MoveMessageContext $context, private ?MailMoveCache $cache = null) {}
 
 
 
@@ -80,10 +82,15 @@ final class MoveMessageHandler {
 		$newUid = $store->move($userId, $found['account'], $found['mailbox'], $found['message'], $destination['mailbox']);
 		$notes = [];
 		try {
+			$this->cache?->reconcile($userId, $found['account'], $found['mailbox'], $found['message'], $destination['mailbox'], $newUid);
+		} catch (\Throwable) {
+			$notes[] = MailMoveMessages::cacheBehind();
+		}
+		try {
 			$events->dispatchTyped(new $eventClass($found['account'], $found['mailbox'], (int)$found['message']->getUid()));
 		} catch (\Throwable) {
 			// The server already moved the message; the Mail app catches its cache up at its next synchronization.
-			$notes[] = MailMoveMessages::cacheBehind();
+			$notes = [MailMoveMessages::cacheBehind()];
 		}
 		return ToolResult::json($answer + ['moved' => true, 'newUid' => $newUid] + ($notes === [] ? [] : ['notes' => $notes]));
 	}

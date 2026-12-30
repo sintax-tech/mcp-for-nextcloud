@@ -76,6 +76,7 @@ class MailMoveStore {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function move(string $userId, object $account, object $source, object $message, object $destination): ?int {
+		$profiled = $this->services->versionProfile()->forImap($account);
 		$mapper = $this->services->imapMessageMapper($userId);
 		$factory = $this->services->clientFactory($userId);
 		$cached = MailCacheGeneration::of($source);
@@ -84,7 +85,7 @@ class MailMoveStore {
 		}
 		$client = null;
 		try {
-			$client = $factory->getClient($account);
+			$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
 			$name = (string)$source->getName();
 			$uid = (int)$message->getUid();
 			if ($this->uidValidity($client, $name) !== $cached) {
@@ -94,7 +95,11 @@ class MailMoveStore {
 			if ($this->uidValidity($client, $name) !== $cached) {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
-			$this->assertSameMessage($client, $name, $uid, $message->getMessageId() === null ? null : (string)$message->getMessageId());
+			$this->assertSameMessage($client, $name, $uid, $message->getMessageId() === null ? null : (string)$message->getMessageId(), $profiled);
+			if ($profiled && (($client->currentMailbox()['mode'] ?? null) !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')
+				|| $this->uidValidity($client, $name) !== $cached)) {
+				throw new ToolFailure(MailMessages::messageChanged());
+			}
 			MailMoveCapability::assertMoveTouchesOnlyTheMessage($client);
 		} catch (ToolFailure $e) {
 			$this->logout($client);
@@ -105,7 +110,8 @@ class MailMoveStore {
 			throw new ToolFailure(MailMoveMessages::notMoved(), 0, $e);
 		}
 		try {
-			$newUid = $mapper->move($client, $name, $uid, (string)$destination->getName());
+			$result = $mapper->move($client, $name, $profiled ? [$uid] : $uid, (string)$destination->getName());
+			$newUid = $profiled ? ($result[$uid] ?? null) : $result;
 			return is_int($newUid) ? $newUid : null;
 		} catch (\Throwable $e) {
 			throw new UncertainWriteFailure(MailMoveMessages::uncertain(), 0, $e);
@@ -121,17 +127,22 @@ class MailMoveStore {
 	 * @param string $mailbox folder name
 	 * @param int $uid IMAP UID from the cache
 	 * @param string|null $messageId Message-ID the cache holds, or null
+	 * @param bool $profiled Whether to require a fresh envelope for the exact UID
 	 * @return void
 	 * @throws ToolFailure when the message is gone or its Message-ID differs
 	 */
-	private function assertSameMessage(object $client, string $mailbox, int $uid, ?string $messageId): void {
+	private function assertSameMessage(object $client, string $mailbox, int $uid, ?string $messageId, bool $profiled): void {
 		$queryClass = self::FETCH_QUERY_CLASS;
 		$idsClass = self::IDS_CLASS;
 		$query = new $queryClass();
 		$query->envelope();
-		$fetch = $client->fetch($mailbox, $query, ['ids' => new $idsClass([$uid])])->first();
+		$results = $client->fetch($mailbox, $query, ['ids' => new $idsClass([$uid])]);
+		$fetch = $profiled ? $results->offsetGet($uid) : $results->first();
 		if ($fetch === null) {
 			throw new ToolFailure(MailMessages::messageNotFound());
+		}
+		if ($profiled && !$fetch->exists(constant(self::CLIENT_CLASS . '::FETCH_ENVELOPE'))) {
+			throw new ToolFailure(MailMoveMessages::notMoved());
 		}
 		if (!MailBodyPreflight::sameMessage($messageId, (string)($fetch->getEnvelope()->message_id ?? ''))) {
 			throw new ToolFailure(MailMessages::messageChanged());

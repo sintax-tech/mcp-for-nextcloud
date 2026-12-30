@@ -18,6 +18,7 @@ use OCA\Mcp\Tests\Integration\Mail\ImapProbe;
  */
 [, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly, $refuse, $change] = $argv;
 require __DIR__ . '/ImapProbe.php';
+$omitCopyUid = ($argv[10] ?? '0') === '1';
 [$changeAt, $folder, $uid, $item] = json_decode($change, true, 512, JSON_THROW_ON_ERROR) ?: [0, '', '', ''];
 $write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
 $server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
@@ -60,6 +61,12 @@ while (true) {
 			$drop($id);
 			continue;
 		}
+		if ($omitCopyUid && !isset($fromClient[$id])) {
+			$data = preg_replace('/\[COPYUID [^\]]+\]/i', '', $data, -1, $removed);
+			if ($removed > 0) {
+				$write('copyuid_omitted');
+			}
+		}
 		if ($readOnly === '1' && !isset($fromClient[$id])) {
 			$data = str_replace('[READ-WRITE]', '[READ-ONLY]', $data);
 		}
@@ -78,8 +85,11 @@ while (true) {
 			}
 		}
 		fwrite($sockets[$peers[$id]], $data);
-		if (isset($fromClient[$id]) && preg_match('/^\S+ UID STORE /m', $data) === 1) {
-			$write('store');
+		if (isset($fromClient[$id]) && preg_match('/^\S+ UID (STORE|MOVE|COPY) /m', $data, $effect) === 1) {
+			$write(strtolower($effect[1]));
+		}
+		if (isset($fromClient[$id]) && preg_match('/^\S+ UID FETCH .*\b(?:BODY|BINARY)\.PEEK\[/mi', $data) === 1) {
+			$write('peek');
 		}
 		if (isset($fromClient[$id]) && preg_match("/^\\S+ UID $cutOn /m", $data) === 1) {
 			if (++$counted === (int)$cutAt) {

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Integration\Mail;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
+use OCA\Mcp\Modules\Mail\Locating\MailCacheGeneration;
 use OCA\Mcp\Modules\Mail\Presentation\MailMoveMessages;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -109,16 +110,32 @@ final class McpMailMoveTest extends IntegrationTestCase {
 		$this->assertSame(['mailboxId' => $folders['Move target'], 'kind' => 'folder'], $plan['structuredContent']['to']);
 		$this->assertSame($before, $imap->state(), 'a plan changes nothing on the server');
 
-		$done = $this->decoded($this->confirm($plan, $arguments));
+		$proxy = new ImapProxy($own);
+		try {
+			$done = $this->decoded($this->confirm($plan, $arguments));
+			$this->assertSame(1, $proxy->count('connect'));
+			$this->assertSame(1, $proxy->count('move') + $proxy->count('copy'));
+		} finally {
+			$proxy->close();
+		}
 		$this->assertTrue($done['moved']);
 		$this->assertIsInt($done['newUid'], 'the server tells the new UID (COPYUID)');
 		$this->assertMovedTo($imap, '<Move-to-folder@mcp-it.example>', 'Move target', $done['newUid']);
-		$this->assertSame([], $this->select('mail_messages', 'id', $bySubject['Move to folder'], 'id'), 'the Mail cache dropped the source row');
+		if (getenv('MCP_IT_MAIL_VERSION') === '6.0.1') {
+			$cached = $this->select('mail_messages', 'id', $bySubject['Move to folder'], 'mailbox_id')[0];
+			$this->assertSame($folders['Move target'], (int)$cached['mailbox_id'], 'Mail 6 moves the original cache row');
+		} else {
+			$this->assertSame([], $this->select('mail_messages', 'id', $bySubject['Move to folder'], 'id'), 'Mail 5 drops the source row');
+		}
 		$this->assertOthersUntouched($before, $imap->state());
 
 		$current = $imap->state();
 		$again = $this->call([self::TOOL, $arguments + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]]);
-		$this->assertSame(['content' => [['type' => 'text', 'text' => MailMessages::messageNotFound()]], 'isError' => true], $again, 'a repeated confirmation moves nothing');
+		if (getenv('MCP_IT_MAIL_VERSION') === '6.0.1') {
+			$this->assertFalse($again['structuredContent']['moves'] ?? true, 'a repeated confirmation requires a new plan');
+		} else {
+			$this->assertSame(['content' => [['type' => 'text', 'text' => MailMessages::messageNotFound()]], 'isError' => true], $again);
+		}
 		$this->assertSame($current, $imap->state());
 
 		$trash = ['message_id' => $bySubject['Move to trash'], 'mailbox_id' => $folders['Trash']];
@@ -137,9 +154,27 @@ final class McpMailMoveTest extends IntegrationTestCase {
 		$junk = ['message_id' => $bySubject['Move to junk'], 'mailbox_id' => $folders['Junk']];
 		$plan = $this->call([self::TOOL, $junk]);
 		$this->assertSame([MailMoveMessages::junkNote()], $plan['structuredContent']['notes']);
-		$done = $this->decoded($this->confirm($plan, $junk));
-		$this->assertMovedTo($imap, '<Move-to-junk@mcp-it.example>', 'Junk', $done['newUid']);
-		$this->assertSame([], $imap->state()['Junk']['flags'][$done['newUid']], 'no $junk keyword: moving reports nothing');
+		if (getenv('MCP_IT_MAIL_VERSION') === '6.0.1') {
+			$proxy = new ImapProxy($own, omitCopyUid: true);
+			try {
+				$done = $this->decoded($this->confirm($plan, $junk));
+				$this->assertNull($done['newUid']);
+				$this->assertTrue($done['moved']);
+				$this->assertGreaterThanOrEqual(1, $proxy->count('copyuid_omitted'));
+				$this->assertSame(1, $proxy->count('move') + $proxy->count('copy'), 'reconciliation never submits another move');
+			} finally {
+				$proxy->close();
+			}
+			$cached = $this->select('mail_messages', 'mailbox_id', $folders['Junk'], 'id');
+			$this->assertContains('Move to junk', array_column($cached, 'subject'), 'synchronization found the destination');
+			$this->assertSame([], $this->select('mail_messages', 'id', $bySubject['Move to junk'], 'id'), 'synchronization removed the old row');
+			$uid = (int)array_column($cached, 'uid', 'subject')['Move to junk'];
+		} else {
+			$done = $this->decoded($this->confirm($plan, $junk));
+			$uid = $done['newUid'];
+		}
+		$this->assertMovedTo($imap, '<Move-to-junk@mcp-it.example>', 'Junk', $uid);
+		$this->assertSame([], $imap->state()['Junk']['flags'][$uid], 'no $junk keyword: moving reports nothing');
 
 		$current = $imap->state();
 		$same = ['message_id' => $bySubject['Move stays'], 'mailbox_id' => $folders['Move']];
@@ -147,9 +182,19 @@ final class McpMailMoveTest extends IntegrationTestCase {
 		$this->assertFalse($plan['structuredContent']['moves']);
 		$this->assertFalse($this->decoded($this->confirm($plan, $same))['moved']);
 
-		$regen = $this->subjects($this->mailbox($own, 'Regen'))['Regen original'];
+		$regenMailbox = $this->mailbox($own, 'Regen');
+		$regen = $this->subjects($regenMailbox)['Regen original'];
+		$cachedGeneration = $this->select('mail_mailboxes', 'id', $regenMailbox, 'id')[0];
+		$this->assertNotSame(MailCacheGeneration::fromToken($cachedGeneration['sync_new_token']), $current['Regen']['uidvalidity']);
 		$stale = $this->call([self::TOOL, ['message_id' => $regen, 'mailbox_id' => $folders['Move target']]]);
-		$refused = $this->call([self::TOOL, ['message_id' => $regen, 'mailbox_id' => $folders['Move target'], 'confirm' => true, PlanState::ARGUMENT => $stale['structuredContent'][PlanState::ARGUMENT]]]);
+		$proxy = new ImapProxy($own);
+		try {
+			$refused = $this->call([self::TOOL, ['message_id' => $regen, 'mailbox_id' => $folders['Move target'], 'confirm' => true, PlanState::ARGUMENT => $stale['structuredContent'][PlanState::ARGUMENT]]]);
+			$this->assertSame(1, $proxy->count('connect'));
+			$this->assertSame(0, $proxy->count('move') + $proxy->count('copy'));
+		} finally {
+			$proxy->close();
+		}
 		$this->assertSame(['content' => [['type' => 'text', 'text' => MailMessages::messageChanged()]], 'isError' => true], $refused, 'never a UID of another generation');
 		$foreign = $this->messageIds($this->mailbox($this->account(MailActor::BOB), 'INBOX'))[0];
 		$missing = $this->call([self::TOOL, ['message_id' => $foreign, 'mailbox_id' => $folders['Move target']]]);

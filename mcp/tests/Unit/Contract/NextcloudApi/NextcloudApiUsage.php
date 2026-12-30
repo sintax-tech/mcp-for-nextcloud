@@ -524,7 +524,7 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{methods?:array<string, list<string>>, trailing?:array<string, string>, constants?:list<string>, properties?:list<string>}>
 	 */
 	public const HORDE = [
-		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS']],
+		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS', 'SYNC_NEWMSGSUIDS', 'SYNC_VANISHEDUIDS']],
 		'Horde_Imap_Client_Socket' => [
 			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => [],
 				'search' => ['mailbox', 'query']],
@@ -692,6 +692,7 @@ final class NextcloudApiUsage {
 	 * @var array<string, string> "Class::method" => the call it really is
 	 */
 	public const NAME_CLASHES = [
+		'OCA\\Mail\\IMAP\\HordeImapClient::__construct' => 'Only the factory return type refers to HordeImapClient. These calls are to unrelated parent constructors.',
 		'OC\\Files\\Filesystem::reset' => 'Translator::reset and CapturingSapi::reset, app-local static methods',
 		'OCA\\Deck\\Service\\PermissionService::getUserId' => 'OCA\\Circles\\Model\\Member::getUserId, in Tools/Deck/DeckRecipientDirectory',
 		'OCP\\Files\\Node::getLastActivity' => 'OCA\\Talk\\Room::getLastActivity, in Tools/Talk/ConversationReader',

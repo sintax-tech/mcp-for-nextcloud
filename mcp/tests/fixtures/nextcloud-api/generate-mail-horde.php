@@ -28,6 +28,8 @@ if (!is_dir((string)$archives)) {
 	exit(2);
 }
 $pins = json_decode((string)file_get_contents(__DIR__ . '/mail-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+$profile = json_decode((string)file_get_contents(__DIR__ . '/mail-6-0-1.json'), true, 512, JSON_THROW_ON_ERROR);
+$pins['mail-' . $profile['version']] = ['mail' => $profile];
 
 /**
  * The file of a PEAR-named Horde class inside the vendor tree of the Mail app.

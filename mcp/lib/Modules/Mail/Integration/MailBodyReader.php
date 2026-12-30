@@ -94,7 +94,8 @@ class MailBodyReader {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	private function fetch(string $userId, object $account, object $mailbox, object $message, bool $body): object {
-		$manager = $this->services->mailManager($userId);
+		$profiled = $this->services->versionProfile()->forImap($account);
+		$reader = $profiled ? $this->services->imapMessageMapper($userId) : $this->services->mailManager($userId);
 		$factory = $this->services->clientFactory($userId);
 		$cached = MailCacheGeneration::of($mailbox);
 		if ($cached === null) {
@@ -102,20 +103,34 @@ class MailBodyReader {
 		}
 		$client = null;
 		try {
-			$client = $factory->getClient($account);
+			$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
 			$name = (string)$mailbox->getName();
 			$uid = (int)$message->getUid();
 			$cachedId = $message->getMessageId() === null ? null : (string)$message->getMessageId();
 			if ($this->preflight->uidValidity($client, $name) !== $cached) {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
-			if ($body) {
-				$this->preflight->check($client, $name, $uid, $cachedId);
+			if ($profiled) {
+				$client->openMailbox($name, constant('Horde_Imap_Client::OPEN_READONLY'));
 				if ($this->preflight->uidValidity($client, $name) !== $cached) {
 					throw new ToolFailure(MailMessages::messageChanged());
 				}
 			}
-			$imap = $manager->getImapMessage($client, $account, $mailbox, $uid, $body);
+			if ($body) {
+				$this->preflight->check($client, $name, $uid, $cachedId, $profiled);
+				if ($this->preflight->uidValidity($client, $name) !== $cached) {
+					throw new ToolFailure(MailMessages::messageChanged());
+				}
+			}
+			if ($profiled && $client->currentMailbox() === null) {
+				throw new ToolFailure(MailMessages::bodyUnavailable());
+			}
+			$imap = $profiled
+				? $reader->find($client, $name, $uid, (string)$account->getUserId(), $body)
+				: $reader->getImapMessage($client, $account, $mailbox, $uid, $body);
+			if ($profiled && ($client->currentMailbox() === null || $this->preflight->uidValidity($client, $name) !== $cached)) {
+				throw new ToolFailure(MailMessages::messageChanged());
+			}
 			if ((!$body && $this->preflight->uidValidity($client, $name) !== $cached)
 				|| !MailBodyPreflight::sameMessage($cachedId, (string)$imap->getMessageId())) {
 				throw new ToolFailure(MailMessages::messageChanged());

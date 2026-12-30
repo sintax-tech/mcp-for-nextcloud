@@ -26,6 +26,14 @@ IMAP_PASSWORD=mcp-it-imap-password
 # every major this matrix covers. tests/fixtures/nextcloud-api/mail-sources.json covers the oldest release per major.
 MAIL_TAG=v5.12.5
 MAIL_SHA=c52dab18a4de1710854038d95810f9ae4eb76a8656d89800e7dceb5aff0034e0
+MAIL_6_TAG=v6.0.1
+MAIL_6_SHA=8066d5158a561dd37c211fcef262a2af1bba2344518328b58e70237384889a80
+MAIL_PROFILE=${MCP_IT_MAIL_PROFILE:-5.12.5}
+case "$MAIL_PROFILE" in
+	5.12.5|upgrade) ;;
+	6.0.1) MAIL_TAG=$MAIL_6_TAG; MAIL_SHA=$MAIL_6_SHA ;;
+	*) echo "Unknown Mail test profile: $MAIL_PROFILE" >&2; exit 2 ;;
+esac
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 NET=${MCP_IT_NET:-mcp-it}
@@ -69,8 +77,12 @@ save() {
 # alice: INBOX (3 messages, the first seen, the second flagged), Sent (1 seen), Archive (1), Projects, Projects/2026.
 # bob: INBOX (1 message); bob's account is the one alice must never reach.
 start_imap() {
-	docker pull --quiet "$IMAP_IMAGE" >/dev/null
-	docker run -d --name "$IMAP" --network "$NET" -e USER_PASSWORD="$IMAP_PASSWORD" \
+	if [ "${MCP_IT_NO_PULL:-0}" = 1 ]; then
+		docker image inspect "$IMAP_IMAGE" >/dev/null
+	else
+		docker pull --quiet "$IMAP_IMAGE" >/dev/null
+	fi
+	docker run --pull=never -d --name "$IMAP" --network "$NET" -e USER_PASSWORD="$IMAP_PASSWORD" \
 		-v "$HERE/mail/mcp-it.conf:/etc/dovecot/conf.d/mcp-it.conf:ro" "$IMAP_IMAGE" >/dev/null
 	deadline=$(($(date +%s) + 120))
 	until imap_ready >/dev/null 2>&1; do
@@ -100,12 +112,17 @@ start_imap() {
 	echo "IMAP server $IMAP_IMAGE -> $(docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes' "$IMAP_IMAGE")"
 }
 
-# install_mail: the pinned Mail release, checked against its checksum, unpacked into custom_apps and enabled.
-install_mail() {
+# download_mail: fetches the selected official archive and validates its checksum on the host.
+download_mail() {
 	mkdir -p "$TOOLS_DIR"
 	archive="$TOOLS_DIR/mail.tar.gz"
 	curl -fsSL -o "$archive" "https://github.com/nextcloud-releases/mail/releases/download/$MAIL_TAG/mail-$MAIL_TAG.tar.gz"
 	echo "$MAIL_SHA  $archive" | sha256_check
+}
+
+# install_mail: installs the already verified version and enables it.
+install_mail() {
+	download_mail
 	docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/mail.tar.gz -C /var/www/html/custom_apps
 	occ app:enable mail
 	actual=$(occ config:app:get mail installed_version)
@@ -121,10 +138,26 @@ create_account() {
 	case "$id" in
 		''|*[!0-9]*) echo "mail:account:create-imap gave no account id: '$created'" >&2; return 1 ;;
 	esac
-	occ mail:account:sync "$id" >&2
-	docker exec -u www-data "$NC" php /mcp-it-src/mcp/tests/Integration/ci/mail/enable-background-sync.php "$id" >&2
-	occ mail:account:sync "$id" >&2
+	occ mail:account:sync "$id" >&2 || return 1
+	docker exec -u www-data "$NC" php /mcp-it-src/mcp/tests/Integration/ci/mail/enable-background-sync.php "$id" >&2 || return 1
+	occ mail:account:sync "$id" >&2 || return 1
 	echo "$id"
+}
+
+# upgrade_mail: a disposable cell starts on 5.12.5 and retains its existing account and message rows.
+# Put the old payload outside custom_apps so Nextcloud sees only the replacement.
+upgrade_mail() {
+	MAIL_TAG=$MAIL_6_TAG
+	MAIL_SHA=$MAIL_6_SHA
+	download_mail
+	# The server upgrader also checks the App Store unless it is disabled.
+	occ config:system:set appstoreenabled --type=boolean --value=false
+	docker exec -u www-data "$NC" mv /var/www/html/custom_apps/mail /tmp/mcp-it-old-mail
+	docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/mail.tar.gz -C /var/www/html/custom_apps
+	occ upgrade
+	actual=$(occ config:app:get mail installed_version)
+	[ "$actual" = "${MAIL_TAG#v}" ] || { echo "Unexpected upgraded Mail $actual" >&2; return 1; }
+	echo "Mail upgraded to $actual with the original cached messages"
 }
 
 # cmd_provision: IMAP server, Mail app and the two accounts.
@@ -137,11 +170,15 @@ cmd_provision() {
 	bob=$(create_account mcp-it-bob bob)
 	IMAP="$IMAP" sh "$HERE/mail/seed-messages.sh" regenerate
 	NC="$NC" sh "$HERE/mail/smtp-sink.sh" start "$alice"
+	if [ "$MAIL_PROFILE" = upgrade ]; then
+		upgrade_mail
+	fi
 	echo "Mail accounts: mcp-it-alice=$alice mcp-it-bob=$bob"
 }
 
 # cmd_test_env: what the tests need to reach the IMAP server, one docker exec argument per line.
 cmd_test_env() {
+	if [ "$MAIL_PROFILE" = upgrade ]; then MAIL_TAG=$MAIL_6_TAG; fi
 	printf '%s\n' -e "MCP_IT_WITH_MAIL=1" -e "MCP_IT_IMAP_HOST=$IMAP" -e "MCP_IT_IMAP_PORT=$IMAP_PORT" \
 		-e "MCP_IT_IMAP_PASSWORD=$IMAP_PASSWORD" -e "MCP_IT_MAIL_VERSION=${MAIL_TAG#v}"
 }

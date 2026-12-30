@@ -181,7 +181,11 @@ log "cell: NC $CELL_NC, $CELL_DB, $CELL_MODE (baseline $BASELINE)"
 # The pins are digests of the image index when they are multi-architecture; record what this machine actually got.
 for image in "$NC_IMAGE" "$DB_IMAGE"; do
     [ -n "$image" ] || continue
-    docker pull --quiet "$image" >/dev/null
+    if [ "${MCP_IT_NO_PULL:-0}" = 1 ]; then
+        docker image inspect "$image" >/dev/null
+    else
+        docker pull --quiet "$image" >/dev/null
+    fi
     log "image $image -> $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")"
 done
 

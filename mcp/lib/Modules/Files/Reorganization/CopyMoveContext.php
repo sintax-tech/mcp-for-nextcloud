@@ -201,9 +201,9 @@ final class CopyMoveContext {
 			fn (): Node => $node->move($absolute), 'rename', $node->getPath()));
 	}
 
-	/** @param Folder $root user root @param Node $node node about to move @param string $to user-relative destination @param list<array{id:int}> $checks folders the approved plan checked @return FolderMoveOperation content proof around its native move */
-	public function folderMove(Folder $root, Node $node, string $to, array $checks): FolderMoveOperation {
-		return $this->folderMoves->operation($root, $node, $to, $this->absolute($root, $to), in_array((int)$node->getId(), array_column($checks, 'id'), true));
+	/** @param Folder $root user root @param Node $node node about to move @param string $to user-relative destination @param FolderMoveApproval $approval what the approved plan checked @return FolderMoveOperation content proof around its native move */
+	public function folderMove(Folder $root, Node $node, string $to, FolderMoveApproval $approval): FolderMoveOperation {
+		return $this->folderMoves->operation($root, $node, $to, $this->absolute($root, $to), $approval);
 	}
 
 	/**

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Exclusion;
 
+use OC\Files\Storage\Wrapper\Wrapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
@@ -267,6 +268,88 @@ final class FolderMoveTest extends ExclusionTestCase {
 		});
 		$this->assertFile($move['from'] . '/late.txt', 'late');
 		$this->assertFalse($this->exists(self::ALICE, $move['to']));
+	}
+
+	/** Runs a move that must be refused while the listener acts before the lock. @param array{from:string, to:string} $move move @param callable(BeforeNodeRenamedEvent): void $act what happens in the `rename` signal of the source @param string $message expected refusal @param bool $restored whether the mount must answer with its own storage again */
+	private function assertStoppedBy(array $move, callable $act, string $message, bool $restored = true): void {
+		$this->asAlice(function () use ($move, $act, $message, $restored): void {
+			$seen = 0;
+			$listener = static function (BeforeNodeRenamedEvent $event) use ($move, $act, &$seen): void {
+				if ($seen === 0 && str_ends_with($event->getSource()->getPath(), $move['from'])) {
+					$seen++;
+					$act($event);
+				}
+			};
+			$this->listening(BeforeNodeRenamedEvent::class, $listener, function () use ($move, $message): void {
+				try {
+					$this->moveHere($move);
+					$this->fail('The move must be refused');
+				} catch (ToolFailure $failure) {
+					$this->assertSame($message, $failure->getMessage());
+				}
+			});
+			$this->assertSame(1, $seen, 'the listener acted before the lock');
+			if ($restored) {
+				$this->assertNoWrapperLeft($move['from']);
+			}
+		});
+		$this->assertFalse($this->exists(self::ALICE, $move['to']));
+	}
+
+	/** Nextcloud lists the children of the id a node was read with, so the node of the plan would still look empty. */
+	public function testAnotherFolderAtTheSamePathBeforeTheLockIsNotMoved(): void {
+		$this->scene();
+		$this->makeFolder('home', 'empty');
+		$move = $this->away('empty');
+		$this->assertStoppedBy($move, function () use ($move): void {
+			// Below the View, as a process that does not wait for its locks: only the cache and the disk change.
+			$mount = Server::get(IMountManager::class)->find('/' . self::ALICE . '/files' . $move['from']);
+			$storage = $mount->getStorage();
+			$path = $mount->getInternalPath('/' . self::ALICE . '/files' . $move['from']);
+			$this->assertTrue($storage->rename($path, $path . '-aside'));
+			$storage->getCache()->move($path, $path . '-aside');
+			$this->assertTrue($storage->mkdir($path));
+			$storage->file_put_contents($path . '/secret.txt', 'secret');
+			$storage->getScanner()->scan($path);
+			$this->tag($this->node(self::ALICE, $move['from'] . '/secret.txt'));
+		}, FolderMoveMessages::refused());
+		$this->assertFile($move['from'] . '/secret.txt', 'secret');
+		$this->assertTrue($this->exists(self::ALICE, $move['from'] . '-aside'));
+	}
+
+	public function testACleanFileThatArrivesBeforeTheLockNeedsANewPlan(): void {
+		$this->scene();
+		$this->makeFolder('home', 'empty');
+		$move = $this->away('empty');
+		$this->assertStoppedBy($move, static function (BeforeNodeRenamedEvent $event): void {
+			$source = $event->getSource();
+			if ($source instanceof Folder) {
+				$source->newFile('late.txt', 'late');
+			}
+		}, FolderMoveMessages::changed());
+		$this->assertFile($move['from'] . '/late.txt', 'late');
+	}
+
+	/** Another wrapper on the mount of the target would stand between Nextcloud and the check. */
+	public function testAMountWrappedDuringTheMoveIsRefused(): void {
+		$this->scene();
+		$this->makeFile('home', 'clean/inner.txt', 'inside');
+		$move = $this->away('clean');
+		$mount = $native = null;
+		try {
+			$this->assertStoppedBy($move, static function () use ($move, &$mount, &$native): void {
+				$mount = Server::get(IMountManager::class)->find('/' . self::ALICE . '/files' . $move['to']);
+				$native = $mount->getStorage()->getWrapperStorage();
+				$mount->wrapStorage(static fn (string $path, object $storage): Wrapper => new Wrapper(['storage' => $storage]));
+			}, FolderMoveMessages::refused(), false);
+		} finally {
+			$mount?->wrapStorage(static fn (): object => $native);
+		}
+		$this->assertFile($move['from'] . '/inner.txt', 'inside');
+		$login = $this->login(self::ALICE);
+		$status = Http::request('PUT', Http::BASE . '/remote.php/dav/files/' . rawurlencode(self::ALICE) . $move['to'],
+			['Authorization: ' . $login->authorization(), 'Content-Type: application/octet-stream'], 'free')['status'];
+		$this->assertContains($status, [201, 204], 'the target is not left locked');
 	}
 
 	/** The premise of the whole check: while it runs, another process cannot create anything in the folder. */

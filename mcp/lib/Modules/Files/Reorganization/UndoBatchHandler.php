@@ -11,7 +11,9 @@ use OCA\Mcp\Modules\Files\Reorganization\CopyMoveContext;
 use OCA\Mcp\Modules\Files\Reorganization\BatchStore;
 use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\FileTypePreflight;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
@@ -41,37 +43,23 @@ final class UndoBatchHandler {
 	 * @throws ToolFailure when the batch is not this user's, is gone, or was already undone
 	 */
 	public function undoBatch(Folder $root, string $userId, int $batchId, BatchStore $store, int $now, ?string $planState = null): array {
-		$batch = $store->find($batchId, $userId);
-		// A batch of somebody else and one past its lifetime answer the same way, so nothing leaks about
-		// which ids ever existed.
-		if ($batch === null || $batch->createdAt < $now - BatchStore::LIFETIME_SECONDS) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::batchNotFound());
-		}
-		if ($batch->isUndone()) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::batchAlreadyUndone());
-		}
-		// Before the conflicts: they carry paths and reasons, and none may be published for a hidden item.
-		$this->context->folderMoves->assertConfigured();
-		$this->context->reorganization->assertUndoVisible($root, $batch);
-		$folderChecks = $this->checkFolders($root, $batch);
-		$conflicts = $this->context->reorganization->undoConflicts($root, $batch, $userId);
-		try {
-			$types = (new FileTypePreflight($this->context))->moves($root, $batch->moves, $this->context->policy()->snapshot(), true);
-			$conflicts = array_merge($conflicts, $types);
-		} catch (\OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable $e) {
-			$conflicts[] = ['from' => '', 'to' => '', 'reason' => $e->getMessage()];
-		}
+		[$stored, $batch] = $this->open($userId, $batchId, $store, $now);
+		[$folderChecks, $conflicts] = $this->examine($root, $stored, $batch, $userId);
 		if ($conflicts !== []) {
-			return ['batch_id' => $batchId, 'undone' => 0, 'removed_dirs' => [], 'kept_dirs' => [], 'conflicts' => $conflicts];
+			return ['batch_id' => $batchId, 'undone' => 0, 'removed_dirs' => [], 'kept_dirs' => [], 'conflicts' => $conflicts] + self::unsettled($stored->uncertain());
 		}
 		$this->context->folderMoves->assertApproved($this->context->folderMoves->approval('files_undo_batch', $userId, [$batchId], $folderChecks), $planState,
 			fn (): array => $this->planUndoBatch($root, $userId, $batchId, $store, $now));
+		$approval = $this->context->folderMoves->approved($folderChecks);
 		// A way back that lands in a folder this batch created needs that folder again, and recreating only
 		// what is actually missing keeps the undo from bringing back a folder the user emptied on purpose.
 		$recreated = $this->context->reorganization->createFolders($root, $this->context->reorganization->missingRecordedParents($root, $batch));
 		$undone = 0;
 		$checked = [];
+		$attempt = new MoveAttempt($this->context);
 		foreach (array_reverse($batch->moves) as $move) {
+			$uncertain = false;
+			$returned = false;
 			try {
 				$this->context->reorganization->assertPathsVisible($root, [$move['to'], $move['from']]);
 				$node = NodeAccess::run(fn () => NodeAccess::get($root, $move['to']));
@@ -79,8 +67,9 @@ final class UndoBatchHandler {
 				if ($node->getStorage()->getId() !== $parent->getStorage()->getId()) {
 					throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
 				}
-				$folder = $this->context->folderMove($root, $node, $move['from'], $folderChecks);
-				$back = NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($node, $move['from'], fn (): Node => $this->context->moveTo($root, $node, $move['from'], $folder)), $node, $userId));
+				$folder = $this->context->folderMove($root, $node, $move['from'], $approval);
+				$back = $attempt->move($root, $userId, $node, $move['from'], false, $folder, $uncertain);
+				$returned = true;
 				$undone++;
 				$this->context->reorganization->assertPathsVisible($root, [$move['to'], $move['from']]);
 				$folder->confirm($back);
@@ -94,19 +83,28 @@ final class UndoBatchHandler {
 				// a conflict and refuse the batch for good. So the retry picks up exactly the rest. Any exception
 				// counts, as in the run of the batch: one Nextcloud has no typed answer for leaves the same state,
 				// and what it says is not repeated to the caller.
-				$store->keepRemaining($batchId, $userId, array_slice($batch->moves, 0, count($batch->moves) - $undone));
-				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $batch));
+				//
+				// One that may have gone back is neither: trying it again could act on whatever is there by then, so the
+				// row keeps it apart and no later undo touches it.
+				$lost = !$returned && $uncertain && ($e instanceof PartialWriteFailure || !$this->untouched($root, $move));
+				$unsettled = [...$stored->uncertain(), ...($lost ? [['uncertain' => true] + $move] : [])];
+				$store->keepRemaining($batchId, $userId, [...array_slice($batch->moves, 0, count($batch->moves) - $undone - ($lost ? 1 : 0)), ...$unsettled]);
+				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $stored));
+				$reason = match (true) {
+					$e instanceof ToolFailure => $e->getMessage(),
+					$lost => ReorganizationMessages::undoUncertain(),
+					default => ReorganizationMessages::moveFailed(),
+				};
 				return ['batch_id' => $batchId, 'undone' => $undone, 'removed_dirs' => [], 'kept_dirs' => [],
-					'conflicts' => [['from' => $move['from'], 'to' => $move['to'],
-						'reason' => $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed()]]]
-					+ ($recreated === [] ? [] : ['partial' => true]) + FolderMoves::receipt($checked);
+					'conflicts' => [['from' => $move['from'], 'to' => $move['to'], 'reason' => $reason] + ($lost ? ['uncertain' => true] : [])]]
+					+ ($recreated === [] && !$lost ? [] : ['partial' => true]) + self::unsettled($unsettled) + FolderMoves::receipt($checked);
 			}
 		}
 		// All moves have returned; a later privacy refusal must not leave them
 		// pending in the record and make every retry report absent destinations.
-		$store->keepRemaining($batchId, $userId, []);
-		[$removed, $kept] = UncertainWriteFailure::after(function () use ($root, $batch): array {
-			$this->context->reorganization->assertUndoVisible($root, $batch);
+		$store->keepRemaining($batchId, $userId, $stored->uncertain());
+		[$removed, $kept] = UncertainWriteFailure::after(function () use ($root, $batch, $stored): array {
+			$this->context->reorganization->assertUndoVisible($root, $stored);
 			$removed = [];
 			$kept = [];
 			// Deepest first: a folder cannot go while something the undo just emptied is still inside it.
@@ -125,7 +123,7 @@ final class UndoBatchHandler {
 				$this->context->reorganization->assertPathsVisible($root, [$dir]);
 				$removed[] = $dir;
 			}
-			$this->context->reorganization->assertUndoVisible($root, $batch);
+			$this->context->reorganization->assertUndoVisible($root, $stored);
 			return [$removed, $kept];
 		});
 		$store->markUndone($batchId, $userId, $now);
@@ -135,11 +133,72 @@ final class UndoBatchHandler {
 			'removed_dirs' => $removed,
 			'kept_dirs' => $kept,
 			'conflicts' => [],
-		] + FolderMoves::receipt($checked);
+		] + self::unsettled($stored->uncertain()) + FolderMoves::receipt($checked);
 	}
 
 	/**
-	 * Proves the folders that would go back to another directory, before any conflict is described.
+	 * @param string $userId authenticated user
+	 * @param int $batchId batch to undo
+	 * @param BatchStore $store where the batch is recorded
+	 * @param int $now current time
+	 * @return array{Batch, Batch} the batch as recorded, and with only the moves an undo may still try
+	 * @throws ToolFailure when the batch is not this user's, is gone, or was already undone
+	 */
+	private function open(string $userId, int $batchId, BatchStore $store, int $now): array {
+		$batch = $store->find($batchId, $userId);
+		// A batch of somebody else and one past its lifetime answer the same way, so nothing leaks about
+		// which ids ever existed.
+		if ($batch === null || $batch->createdAt < $now - BatchStore::LIFETIME_SECONDS) {
+			throw new ToolFailure(ReorganizationMessages::batchNotFound());
+		}
+		if ($batch->isUndone()) {
+			throw new ToolFailure(ReorganizationMessages::batchAlreadyUndone());
+		}
+		return [$batch, $batch->pending()];
+	}
+
+	/**
+	 * Everything that can stop the undo. The conflicts come last: they carry paths and reasons, and none may be published
+	 * for a hidden item or beside a folder that is not proved.
+	 *
+	 * @param Folder $root the user's folder
+	 * @param Batch $stored batch as recorded
+	 * @param Batch $batch the same with only the moves to undo
+	 * @param string $userId authenticated user
+	 * @return array{list<array{from:string, to:string, id:int, state:string, items:int}>, list<array{from:string, to:string, reason:string}>} folders proved and conflicts found
+	 * @throws ToolFailure when an item is hidden or a folder is not proved
+	 */
+	private function examine(Folder $root, Batch $stored, Batch $batch, string $userId): array {
+		$this->context->folderMoves->assertConfigured();
+		$this->context->reorganization->assertUndoVisible($root, $stored);
+		$folderChecks = $this->checkFolders($root, $batch);
+		$conflicts = $this->context->reorganization->undoConflicts($root, $batch, $userId);
+		try {
+			$types = (new FileTypePreflight($this->context))->moves($root, $batch->moves, $this->context->policy()->snapshot(), true);
+			$conflicts = array_merge($conflicts, $types);
+		} catch (\OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable $e) {
+			$conflicts[] = ['from' => '', 'to' => '', 'reason' => $e->getMessage()];
+		}
+		return [$folderChecks, $conflicts];
+	}
+
+	/** @param list<array{from:string, to:string}> $moves moves an undo may already have put back @return array{uncertain?:list<array{from:string, to:string}>} field of the plan and the receipt, none without them */
+	private static function unsettled(array $moves): array {
+		return $moves === [] ? [] : ['uncertain' => array_map(static fn (array $move): array => ['from' => $move['from'], 'to' => $move['to']], $moves)];
+	}
+
+	/** @param Folder $root the user's folder @param array{from:string, to:string, toId:int} $move move that failed on its way back @return bool whether Nextcloud still shows the item where the batch left it and nothing where it came from */
+	private function untouched(Folder $root, array $move): bool {
+		try {
+			return (int)$root->get(ltrim($move['to'], '/'))->getId() === $move['toId'] && !$root->nodeExists(ltrim($move['from'], '/'));
+		} catch (\Throwable) {
+			return false;
+		}
+	}
+
+	/**
+	 * Proves the folders that would go back to another directory. One that may not go back is not read: it is a conflict,
+	 * described after this check.
 	 *
 	 * @param Folder $root the user's folder
 	 * @param Batch $batch batch already checked for hidden items
@@ -149,14 +208,12 @@ final class UndoBatchHandler {
 	private function checkFolders(Folder $root, Batch $batch): array {
 		$moves = array_map(static fn (array $move): array => ['from' => $move['to'], 'to' => $move['from']], $batch->moves);
 		return $this->context->folderMoves->checkAll($root, $moves, function (int $index) use ($root, $batch): ?Node {
-			$move = $batch->moves[$index];
 			try {
-				$node = ($move['crossStorage'] ?? false) === true ? null : $this->context->writable($root, $move['to']);
+				$this->context->writable($root, $batch->moves[$index]['to']);
 			} catch (ToolFailure) {
-				$node = null;
+				return null;
 			}
-			// Anything else is a conflict of its own, described after this check.
-			return $node !== null && (int)$node->getId() === $move['toId'] ? $node : null;
+			return $this->context->reorganization->wayBack($root, $batch, $batch->moves[$index]);
 		});
 	}
 
@@ -172,23 +229,8 @@ final class UndoBatchHandler {
 	 * @throws ToolFailure when the batch is not this user's, is gone, or was already undone
 	 */
 	public function planUndoBatch(Folder $root, string $userId, int $batchId, BatchStore $store, int $now): array {
-		$batch = $store->find($batchId, $userId);
-		if ($batch === null || $batch->createdAt < $now - BatchStore::LIFETIME_SECONDS) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::batchNotFound());
-		}
-		if ($batch->isUndone()) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::batchAlreadyUndone());
-		}
-		$this->context->folderMoves->assertConfigured();
-		$this->context->reorganization->assertUndoVisible($root, $batch);
-		$folderChecks = $this->checkFolders($root, $batch);
-		$conflicts = $this->context->reorganization->undoConflicts($root, $batch, $userId);
-		try {
-			$types = (new FileTypePreflight($this->context))->moves($root, $batch->moves, $this->context->policy()->snapshot(), true);
-			$conflicts = array_merge($conflicts, $types);
-		} catch (\OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable $e) {
-			$conflicts[] = ['from' => '', 'to' => '', 'reason' => $e->getMessage()];
-		}
+		[$stored, $batch] = $this->open($userId, $batchId, $store, $now);
+		[$folderChecks, $conflicts] = $this->examine($root, $stored, $batch, $userId);
 		$crossStorage = array_filter($batch->moves, static fn (array $move): bool => ($move['crossStorage'] ?? false) === true) !== [];
 		[$removed, $kept] = $crossStorage ? [[], $batch->dirs] : $this->context->reorganization->emptyDirs($root, $batch);
 		return [
@@ -204,8 +246,8 @@ final class UndoBatchHandler {
 			'conflicts' => $conflicts,
 			'ok' => $conflicts === [],
 			'recoverable' => !$crossStorage,
-			'message' => $crossStorage ? \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::planUndoBatch(),
-		] + ($crossStorage ? ['undoSupported' => false] : []) + FolderMoves::receipt($folderChecks)
+			'message' => $crossStorage ? \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo() : ReorganizationMessages::planUndoBatch(),
+		] + ($crossStorage ? ['undoSupported' => false] : []) + self::unsettled($stored->uncertain()) + FolderMoves::receipt($folderChecks)
 			+ $this->context->folderMoves->approval('files_undo_batch', $userId, [$batchId], $conflicts === [] ? $folderChecks : []);
 	}
 

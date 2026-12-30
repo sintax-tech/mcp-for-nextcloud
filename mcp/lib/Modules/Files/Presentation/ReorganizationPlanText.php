@@ -179,6 +179,14 @@ final class ReorganizationPlanText {
 			$lines[] = Translator::t('Empty folders the batch created will be removed: %s', [implode(', ', array_map([PlanFormatting::class, 'path'], $removed))]);
 		}
 		array_push($lines, ...FolderMovePlanText::many($plan));
+		$uncertain = array_filter((array)($plan['uncertain'] ?? []), 'is_array');
+		if ($uncertain !== []) {
+			$lines[] = '';
+			$lines[] = Translator::t('An earlier undo may already have put these items back. They are not tried again; check them in the Nextcloud Files interface:');
+			foreach ($uncertain as $item) {
+				$lines[] = '- ' . self::pair((string)($item['to'] ?? ''), (string)($item['from'] ?? ''));
+			}
+		}
 		$conflicts = array_filter((array)($plan['conflicts'] ?? []), 'is_array');
 		if ($conflicts !== []) {
 			$lines[] = '';

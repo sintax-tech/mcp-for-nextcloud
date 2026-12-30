@@ -9,7 +9,9 @@ namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Modules\Files\Presentation\FolderMoveMessages;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Modules\Files\Presentation\ReorganizationPlanText;
+use OCA\Mcp\Modules\Files\Reorganization\FolderMoveRefused;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 
 /** #94 for files_move_batch and files_undo_batch: the rule of a single move, item by item, checked whole before any effect. */
@@ -98,6 +100,72 @@ final class FolderMoveBatchExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame(1, $out['undone']);
 		$this->assertSame(FolderMoveMessages::unconfirmed(), $out['conflicts'][0]['reason']);
 		$this->assertCount(1, $this->batches->find($id, 'alice')->moves);
+	}
+
+	/** The run asks for one approval, so what the locked check of a folder read is no longer there for the next one. */
+	public function testTheCeilingAlsoCountsTheFoldersTogetherUnderTheLock(): void {
+		$this->tree->addFile('/alice/files/Empty/one.md', 'x');
+		$this->tree->addFile('/alice/files/Documentos/two.md', 'x');
+		$context = FilesCatalogWiring::of($this->module)->named('reorganization')->copyMoveContext();
+		$root = $this->tree->rootFolder();
+		$approval = $context->folderMoves->approved(array_map(fn (string $path): array => ['id' => $this->tree->nodes[$path]['id'], 'state' => 'clean'],
+			['/alice/files/Empty', '/alice/files/Documentos']));
+		$approval->spend(ReorganizationLimits::NODES - 2);
+		$move = static function (string $name) use ($context, $root, $approval): void {
+			$node = $root->get($name);
+			$context->moveTo($root, $node, "/Destination/$name", $context->folderMove($root, $node, "/Destination/$name", $approval));
+		};
+		$move('Empty');
+		$this->assertSame(1, $approval->left());
+		try {
+			$move('Documentos');
+			$this->fail('Two items do not fit in what is left');
+		} catch (FolderMoveRefused $refused) {
+			$this->assertSame(FolderMoveMessages::refused(), $refused->getMessage());
+		}
+		$this->assertArrayHasKey('/alice/files/Documentos/two.md', $this->tree->nodes);
+	}
+
+	public function testTheRefusalOfABatchReadsEveryFolderWhereverTheExcludedItemIs(): void {
+		$this->tree->addFile('/alice/files/Empty/one.md', 'x');
+		$listings = [];
+		foreach (['/Empty/one.md', '/Documentos/ata.md'] as $path) {
+			$this->tagged = [];
+			$this->tag($path);
+			$this->tree->listings = [];
+			$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move_batch', self::MOVES));
+			$listings[] = $this->tree->listings;
+		}
+		$this->assertSame($listings[0], $listings[1]);
+	}
+
+	/** The folder went back, but Nextcloud failed before it could say so. */
+	public function testAnUndoWhoseEffectIsNotKnownIsNeverTriedAgain(): void {
+		$id = $this->json('files_move_batch', self::MOVES)['batch_id'];
+		$this->tree->afterMove = static fn () => throw new \RuntimeException('native failure');
+		$out = $this->json('files_undo_batch', ['batch_id' => $id]);
+		$item = ['from' => '/Documentos', 'to' => '/Destination/Documentos'];
+		$this->assertSame([0, true, [$item]], [$out['undone'], $out['partial'], $out['uncertain']]);
+		$this->assertSame($item + ['reason' => ReorganizationMessages::undoUncertain(), 'uncertain' => true], $out['conflicts'][0]);
+		$this->assertSame(['/Empty'], array_column($this->batches->find($id, 'alice')->pending()->moves, 'from'));
+
+		$this->tree->afterMove = null;
+		$plan = $this->plan('files_undo_batch', ['batch_id' => $id]);
+		$this->assertSame([true, 1, [$item]], [$plan['ok'], $plan['count'], $plan['uncertain']]);
+		$this->assertStringContainsString('/Destination/Documentos', implode("\n", ReorganizationPlanText::undo($plan)));
+		$this->tree->ops = [];
+		$again = $this->json('files_undo_batch', ['batch_id' => $id, 'plan_state' => $plan['plan_state']]);
+		$this->assertSame([1, [$item]], [$again['undone'], $again['uncertain']]);
+		$this->assertSame([], preg_grep('/Documentos/', $this->tree->ops), 'the uncertain item is left alone');
+	}
+
+	/** Its conflict answers, whatever is inside: the content is only proved for a folder that may go back. */
+	public function testAFolderWhoseWayBackIsNotAllowedIsNotProved(): void {
+		$id = $this->json('files_move_batch', self::MOVES)['batch_id'];
+		$this->tag('/Destination/Documentos/ata.md');
+		$this->tree->addFolder('/alice/files/Documentos');
+		$out = $this->json('files_undo_batch', ['batch_id' => $id]);
+		$this->assertSame([0, ['/Documentos']], [$out['undone'], array_column($out['conflicts'], 'from')]);
 	}
 
 	/** @param array<string, mixed> $answer plan or receipt @return list<array{string, int}> state and items of each checked folder */

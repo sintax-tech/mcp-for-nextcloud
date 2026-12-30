@@ -139,6 +139,8 @@ final class FakeTree {
 
 	/** Runs between the rename signal and the promotion to the exclusive locks, with the source path. */
 	public ?\Closure $beforeExclusive = null;
+	/** Whether a folder lists the children of the id it was read with, as Nextcloud does, and not of the path. */
+	public bool $staleListings = false;
 	/** Mounts whose storage performs the native moves. */
 	public FakeMounts $mounts;
 
@@ -149,7 +151,7 @@ final class FakeTree {
 			function (string $from, string $to): bool {
 				$this->reparent($from, $to);
 				return true;
-			});
+			}, $this->locking);
 		\OC\Files\Filesystem::$root = $root;
 		$config = $this->mock(IConfig::class);
 		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
@@ -328,26 +330,32 @@ final class FakeTree {
 	 * mount. The exclusive lock of the source is held nowhere else.
 	 */
 	private function viewRename(string $path, string $target): void {
-		$keys = [$this->lockKey($path), $this->lockKey($target)];
 		$held = [];
+		$this->mounts->pin($path, $target);
 		try {
-			foreach ($keys as $key) {
-				$this->locking->acquireLock($key, ILockingProvider::LOCK_SHARED);
-				$held[$key] = ILockingProvider::LOCK_SHARED;
+			foreach ([$path, $target] as $end) {
+				$this->mounts->lock('acquireLock', $end, ILockingProvider::LOCK_SHARED);
+				$held[] = $end;
 			}
 			$this->beforeDestinationWrite('rename', $target, $path);
 			($this->beforeExclusive)?->__invoke($path);
-			foreach ($keys as $key) {
-				$this->locking->changeLock($key, ILockingProvider::LOCK_EXCLUSIVE);
-				$held[$key] = ILockingProvider::LOCK_EXCLUSIVE;
+			$this->mounts->lock('changeLock', $path, ILockingProvider::LOCK_EXCLUSIVE);
+			try {
+				$this->mounts->lock('changeLock', $target, ILockingProvider::LOCK_EXCLUSIVE);
+				$moved = $this->mounts->rename($path, $target);
+			} finally {
+				foreach ([$path, $target] as $end) {
+					$this->mounts->lock('changeLock', $end, ILockingProvider::LOCK_SHARED);
+				}
 			}
-			if (!$this->mounts->rename($path, $target)) {
+			if (!$moved) {
 				throw new NotPermittedException();
 			}
 		} finally {
-			foreach ($held as $key => $type) {
-				$this->locking->releaseLock($key, $type);
+			foreach ($held as $end) {
+				$this->mounts->lock('releaseLock', $end, ILockingProvider::LOCK_SHARED);
 			}
+			$this->mounts->pinned = [];
 		}
 	}
 
@@ -484,9 +492,14 @@ final class FakeTree {
 			return $this->node(FakePath::below($path, $rel));
 		});
 		$folder->method('nodeExists')->willReturnCallback(fn (string $rel) => isset($this->nodes[FakePath::below($path, $rel)]));
-		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path): array {
+		$id = $this->nodes[$path]['id'] ?? null;
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $id): array {
 			$this->listings[] = $path;
 			($this->beforeListing)?->__invoke($path);
+			if ($this->staleListings && ($this->nodes[$path]['id'] ?? null) !== $id) {
+				$moved = array_search($id, array_map(static fn (array $node): int => $node['id'], $this->nodes), true);
+				return $moved === false ? [] : array_map(fn ($p) => $this->node($p), $this->children($moved));
+			}
 			return array_map(fn ($p) => $this->node($p), $this->children($path));
 		});
 		$folder->method('getRelativePath')->willReturnCallback(fn (string $abs) => $abs === $path ? '/' : (str_starts_with($abs, $path . '/') ? substr($abs, strlen($path)) : null));

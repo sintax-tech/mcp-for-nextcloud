@@ -13,6 +13,8 @@ use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Files\Presentation\FolderMoveMessages;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OC\Files\Storage\Wrapper\Wrapper;
+use OCA\Mcp\Tests\Unit\Tools\FakeMounts;
 use OCP\Files\NotPermittedException;
 
 /** #94: with an exclusion tag configured, a folder changes directory only after its content is proved. */
@@ -168,10 +170,95 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame(FolderMoveMessages::unconfirmed(), $this->uncertain('files_move', self::CLEAN)->getMessage());
 	}
 
-	public function testAMoveThatNeverReachesTheCheckIsUncertain(): void {
-		$this->tree->mounts->bypass = true;
-		$this->assertSame(FolderMoveMessages::unconfirmed(), $this->uncertain('files_move', self::CLEAN)->getMessage());
-		$this->assertNativeStorageRestored();
+	/** Ways the native move could miss the check: the mounts were built again, or something else wrapped one meanwhile. @return iterable<string, array{\Closure(FakeMounts): void}> */
+	public static function detours(): iterable {
+		yield 'mounts built again' => [static fn (FakeMounts $mounts) => $mounts->rebuild()];
+		yield 'another wrapper on top' => [static fn (FakeMounts $mounts) => $mounts->at('/alice/files/Destination')
+			->wrapStorage(static fn (string $path, object $storage): Wrapper => new Wrapper(['storage' => $storage]))];
+		yield 'a mount appeared inside' => [static function (FakeMounts $mounts): void {
+			$mounts->nested = ['/alice/files/Documentos/received'];
+		}];
+	}
+
+	/** @dataProvider detours */
+	public function testAMoveThatWouldNotReachTheCheckIsRefusedByTheNativeLock(\Closure $detour): void {
+		$this->tree->beforeExclusive = fn () => $detour($this->tree->mounts);
+		$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move', self::CLEAN));
+		$this->assertSame([], $this->tree->mounts->calls, 'no storage was asked to move');
+		$this->assertArrayHasKey('/alice/files/Documentos/ata.md', $this->tree->nodes);
+		$this->assertSame([], array_filter($this->tree->locking->locks), 'no lock is left behind');
+	}
+
+	/** The path of the approved folder now holds another one, while the node read before the lock still shows the old content. */
+	public function testAFolderReplacedAtTheSamePathBeforeTheLockStaysWhereItIs(): void {
+		$this->tree->staleListings = true;
+		$this->tree->beforeExclusive = function (): void {
+			$this->tree->nodes['/alice/files/Aside'] = $this->tree->nodes['/alice/files/Empty'];
+			unset($this->tree->nodes['/alice/files/Empty']);
+			$this->tree->addFolder('/alice/files/Empty');
+			$this->tagged[] = $this->tree->addFile('/alice/files/Empty/secret.md', 'x');
+		};
+		$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move', self::EMPTY));
+		$this->assertSame([], $this->tree->mounts->calls);
+		$this->assertArrayHasKey('/alice/files/Empty/secret.md', $this->tree->nodes);
+	}
+
+	/** The same without anything excluded: the folder is still not the one of the plan. */
+	public function testAnotherCleanFolderAtTheSamePathIsNotTheApprovedOne(): void {
+		$this->tree->beforeExclusive = function (): void {
+			unset($this->tree->nodes['/alice/files/Empty']);
+			$this->tree->addFolder('/alice/files/Empty');
+		};
+		$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move', self::EMPTY));
+		$this->assertSame([], $this->tree->mounts->calls);
+	}
+
+	public function testACleanFileThatArrivesBeforeTheLockIsNotWhatWasApproved(): void {
+		$this->tree->beforeExclusive = fn () => $this->tree->addFile('/alice/files/Empty/late.md', 'x');
+		$this->assertSame(FolderMoveMessages::changed(), $this->failure('files_move', self::EMPTY));
+		$this->assertSame([], $this->tree->mounts->calls);
+	}
+
+	public function testExclusionTagsChangedBeforeTheLockStopTheMove(): void {
+		$this->tree->beforeExclusive = function (): void {
+			$this->hiddenConfig = '["999","1000"]';
+		};
+		$this->assertSame(FolderMoveMessages::changed(), $this->failure('files_move', self::CLEAN));
+		$this->assertSame([], $this->tree->mounts->calls);
+	}
+
+	public function testAnApprovalGivenWhileTagsWereExcludedNeedsANewPlanWithoutThem(): void {
+		$state = $this->stateOf('files_move', self::CLEAN);
+		$this->configure('[]');
+		try {
+			$this->tool('files_move', self::CLEAN + ['plan_state' => $state]);
+			$this->fail('The approved plan is not this one');
+		} catch (PlanChanged $changed) {
+			$this->assertArrayNotHasKey('plan_state', $changed->plan);
+		}
+		$this->assertSame([], $this->tree->ops);
+	}
+
+	/** The refusal reads the same folders and asks the same tags wherever the excluded item is. */
+	public function testTheRefusalTakesTheSameWorkWhereverTheExcludedItemIs(): void {
+		foreach (['a', 'b', 'c'] as $folder) {
+			for ($i = 0; $i < 3; $i++) {
+				$this->tree->addFile("/alice/files/Documentos/$folder/$i.md", 'x');
+			}
+		}
+		$work = [];
+		foreach (['/Documentos/a/0.md', '/Documentos/b/1.md', '/Documentos/c/2.md', '/Documentos/a'] as $path) {
+			$this->tagged = [];
+			$this->tag($path);
+			$this->tree->listings = [];
+			$queries = 0;
+			$this->beforeTagQuery = static function () use (&$queries): void {
+				$queries++;
+			};
+			$this->assertSame(FolderMoveMessages::refused(), $this->refusal(fn () => $this->plan('files_move', self::CLEAN)));
+			$work[$path] = [count($this->tree->listings), $queries];
+		}
+		$this->assertCount(1, array_unique($work, SORT_REGULAR), json_encode($work));
 	}
 
 	public function testAMountThatCannotBeWrappedRefusesBeforeTheMove(): void {

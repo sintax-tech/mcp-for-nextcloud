@@ -94,9 +94,10 @@ final class FilesGuideNotes {
 			new ToolGuideNote(['files_move', 'files_move_batch', 'files_undo_batch'], 'While the administrator has a tag set as “Excluded from MCP access”, a rename '
 				. 'in the same directory and a single file move as usual, but a folder changes directory only when it is empty or everything inside it was checked and nothing is excluded. '
 				. 'The check runs in the plan, again while Nextcloud locks the folder for the move, and once more afterwards, up to ' . ReorganizationLimits::NODES . ' items (for a batch or its undo, all folders together). '
-				. 'The plan and the receipt say whether the folder was empty or clean and how many items were checked. Confirm with the plan_state of the plan: when the exclusions or the folder changed, the answer is the new plan. '
+				. 'The plan and the receipt say whether the folder was empty or clean and how many items were checked. Confirm with the plan_state of the plan: when the exclusions or the folder changed, the answer is the new plan, and a change found only while the folder is locked keeps it where it is. '
 				. 'A refusal never says which condition failed, and in a batch nothing is moved. A folder with a share or storage mounted inside, or in a Team folder with advanced permissions, is refused. '
 				. 'Nextcloud does not lock tags: one added during the move makes the receipt uncertain, nothing is undone, and the person should check the folder in Nextcloud. '
+				. 'files_undo_batch lists under uncertain the items that may already have gone back; they are never tried again, so ask the person to check them. '
 				. 'Folders are still not copied, shared or deleted while a tag is excluded.'),
 			'files_version_restore writes the content of a stored version back over the file, following the administrator MCP backup setting. '
 				. 'The file then shows the date of the restore, not the date of the version.',

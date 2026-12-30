@@ -26,6 +26,11 @@ final class FolderMoveMessages {
 		return Translator::t('The folder was moved, but it could not be confirmed that nothing inside it is excluded from MCP access. Something may have changed during the move. Nothing was undone. Check the folder in the Nextcloud Files interface.');
 	}
 
+	/** @return string the folder is clean, but not what the approved plan described */
+	public static function changed(): string {
+		return Translator::t('The folder was not moved. Since the plan, it stopped being empty or became empty, or the exclusion tags changed. Ask for a new plan and review it before confirming.');
+	}
+
 	/** @return string warning of a plan shown again because the approved one no longer fits */
 	public static function planChanged(): string {
 		return Translator::t('Nothing was moved. The folder or the exclusion tags changed since the plan, or the call did not include its plan_state. Review the new plan before confirming.');
@@ -49,6 +54,6 @@ final class FolderMoveMessages {
 
 	/** @return string what no check here can see */
 	public static function limit(): string {
-		return Translator::t('Nextcloud does not block tags during a move, so a tag added afterwards is not noticed, nor are changes made directly on the storage.');
+		return Translator::t('Nextcloud does not block tags during a move, so a tag added afterwards is not noticed. Neither are changes made directly on the storage, by “occ files:scan” or by an app that bypasses the Nextcloud file locks.');
 	}
 }

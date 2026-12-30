@@ -19,7 +19,8 @@ final class Batch {
 	 * @param int|null $id row id, null before it is stored
 	 * @param string $userId the account the batch belongs to
 	 * @param int $createdAt when the batch ran
-	 * @param list<array{from:string, to:string, toId:int}> $moves completed moves, in the order they ran
+	 * @param list<array{from:string, to:string, toId:int, uncertain?:bool}> $moves completed moves, in the order they ran;
+	 *                                                                             `uncertain` marks one an undo may already have put back
 	 * @param list<string> $dirs folders the batch itself created
 	 * @param int|null $undoneAt when it was undone, null while it is still undoable
 	 */
@@ -60,6 +61,17 @@ final class Batch {
 	/** @return bool whether this batch was already undone and cannot be undone again */
 	public function isUndone(): bool {
 		return $this->undoneAt !== null;
+	}
+
+	/** @return self the same batch with only the moves an undo may still try */
+	public function pending(): self {
+		return new self($this->id, $this->userId, $this->createdAt, array_values(array_filter($this->moves,
+			static fn (array $move): bool => ($move['uncertain'] ?? false) !== true)), $this->dirs, $this->undoneAt);
+	}
+
+	/** @return list<array{from:string, to:string, toId:int, uncertain:bool}> moves an undo may already have put back, never tried again */
+	public function uncertain(): array {
+		return array_values(array_filter($this->moves, static fn (array $move): bool => ($move['uncertain'] ?? false) === true));
 	}
 
 	/**

@@ -9,15 +9,25 @@ namespace OCA\Mcp\Modules\Files\Reorganization;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Access\Visibility\HiddenTagAssignments;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCP\Files\Folder;
+use OCP\Files\Node;
 use OCP\Lock\LockedException;
 
-/** Reads everything inside a folder and refuses as soon as one item is excluded or cannot be checked. */
+/**
+ * Reads everything inside a folder and refuses it when one item is excluded or cannot be checked.
+ *
+ * The refusal comes after the whole folder was read, or at the ceiling, so the time it takes does not tell where the
+ * item is, nor whether the cause was an excluded one.
+ */
 final class FolderContentScan {
-	/** @param FilesAccessGuard|null $guard complete visibility policy of the operation; without one nothing can be proved */
-	public function __construct(private ?FilesAccessGuard $guard = null) {
+	/**
+	 * @param HiddenTagAssignments $assignments direct tags of an item by its id
+	 * @param FilesAccessGuard|null $guard complete visibility policy of the operation; without one nothing can be proved
+	 */
+	public function __construct(private HiddenTagAssignments $assignments, private ?FilesAccessGuard $guard = null) {
 	}
 
 	/**
@@ -40,28 +50,51 @@ final class FolderContentScan {
 		}
 	}
 
-	/** @param Folder $folder visible folder @param int $limit most items accepted @return FolderContent its items @throws FolderMoveRefused at the first item that is not proved */
+	/** @param Folder $folder visible folder @param int $limit most items accepted @return FolderContent its items @throws FolderMoveRefused after reading them all, when one is not proved */
 	private function walk(Folder $folder, int $limit): FolderContent {
 		$ids = [];
-		$pending = [$folder];
+		$proved = true;
+		$pending = [[$folder, true]];
 		while ($pending !== []) {
-			$current = array_pop($pending);
-			$children = $current->isReadable() ? $current->getDirectoryListing() : throw FolderMoveRefused::unproved();
-			// Nextcloud lists a folder it never scanned as empty, with an unknown size.
-			if (count($ids) + count($children) > $limit || ($children === [] && $current->getSize(false) < 0)) {
-				throw FolderMoveRefused::unproved();
+			[$current, $shown] = array_pop($pending);
+			$children = $this->children($current);
+			if ($children === null) {
+				$proved = false;
+				continue;
+			}
+			if (count($ids) + count($children) > $limit) {
+				throw FolderMoveRefused::unproved($limit);
 			}
 			foreach ($children as $child) {
-				$id = (int)$child->getId();
-				if ($id <= 0 || !$child->isReadable() || !$this->guard->isVisible($child)) {
-					throw FolderMoveRefused::unproved();
-				}
-				$ids[] = $id;
-				if (NodeAccess::isFolder($child)) {
-					$pending[] = $child instanceof Folder ? $child : throw FolderMoveRefused::unproved();
+				$ids[] = $id = (int)$child->getId();
+				$visible = $shown ? $this->guard->isVisible($child) : $this->askAnyway($id);
+				$proved = $visible && $id > 0 && $child->isReadable() && $proved;
+				if ($child instanceof Folder) {
+					$pending[] = [$child, $visible];
+				} elseif (NodeAccess::isFolder($child)) {
+					$proved = false;
 				}
 			}
 		}
-		return new FolderContent($ids);
+		return $proved ? new FolderContent($ids) : throw FolderMoveRefused::unproved(count($ids));
+	}
+
+	/** Below an excluded folder the policy answers without a query. This one keeps the time the same. @param int $id file id @return false the item stays excluded */
+	private function askAnyway(int $id): bool {
+		$this->assignments->any([$id], $this->guard?->getHiddenTagIds() ?? []);
+		return false;
+	}
+
+	/** @param Folder $folder folder to list @return list<Node>|null its children, null when they cannot all be known */
+	private function children(Folder $folder): ?array {
+		try {
+			$children = $folder->isReadable() ? $folder->getDirectoryListing() : null;
+			// Nextcloud lists a folder it never scanned as empty, with an unknown size.
+			return $children === [] && $folder->getSize(false) < 0 ? null : $children;
+		} catch (ToolFailure|PolicyUnavailable|LockedException $failure) {
+			throw $failure;
+		} catch (\Throwable) {
+			return null;
+		}
 	}
 }

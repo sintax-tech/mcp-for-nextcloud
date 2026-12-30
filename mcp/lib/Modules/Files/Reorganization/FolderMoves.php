@@ -61,10 +61,11 @@ final class FolderMoves {
 		if (!$source instanceof Folder) {
 			throw FolderMoveRefused::unproved();
 		}
-		$this->native->assertProvable($source);
 		$source->lock(ILockingProvider::LOCK_SHARED);
 		try {
-			return $this->scan->read($source, $limit);
+			$content = $this->scan->read($source, $limit);
+			// Asked last, so the time of the answer is the same whatever refuses the folder.
+			return $this->native->provable($source) ? $content : throw FolderMoveRefused::unproved($content->items());
 		} finally {
 			$source->unlock(ILockingProvider::LOCK_SHARED);
 		}
@@ -77,7 +78,7 @@ final class FolderMoves {
 	 * @param list<array{from:string, to:string}> $moves moves in the direction they would run
 	 * @param callable(int): ?Node $admit authorized source of the move at that position, null when its own checks refuse it and report it
 	 * @return list<array{from:string, to:string, id:int, state:string, items:int}> one entry per folder that needed proof
-	 * @throws FolderMoveRefused when one folder is not proved, for the whole batch and without naming it
+	 * @throws FolderMoveRefused when one folder is not proved, for the whole batch, without naming it and after reading them all
 	 */
 	public function checkAll(Folder $root, array $moves, callable $admit): array {
 		$this->assertConfigured();
@@ -86,15 +87,22 @@ final class FolderMoves {
 		}
 		$checks = [];
 		$left = ReorganizationLimits::NODES;
+		$refused = null;
 		foreach ($moves as $index => $move) {
 			$source = $admit($index);
-			$content = $source === null ? null : $this->check($root, $source, $move['to'], $left);
+			try {
+				$content = $source === null ? null : $this->check($root, $source, $move['to'], $left);
+			} catch (FolderMoveRefused $failure) {
+				$refused ??= $failure;
+				$left -= $failure->scanned();
+				continue;
+			}
 			if ($content !== null) {
 				$left -= $content->items();
 				$checks[] = self::entry($move['from'], $move['to'], (int)$source->getId(), $content);
 			}
 		}
-		return $checks;
+		return $refused === null ? $checks : throw $refused;
 	}
 
 	/** @param string $from source path @param string $to destination path @param int $id folder id @param FolderContent $content what was found @return array{from:string, to:string, id:int, state:string, items:int} one checked folder */
@@ -107,21 +115,30 @@ final class FolderMoves {
 		return $checks === [] ? [] : ['folderChecks' => $checks, 'folderCheckLimit' => FolderMoveMessages::limit()];
 	}
 
+	/** @param list<array{id:int, state:string}> $checks folders of the approved plan @return FolderMoveApproval what the moves of this run are held to, to be asked for right after {@see self::assertApproved()} */
+	public function approved(array $checks): FolderMoveApproval {
+		return new FolderMoveApproval(array_column($checks, 'state', 'id'), FolderMoveApproval::tagsOf($this->guard));
+	}
+
 	/**
 	 * @param Folder $root the user's folder
 	 * @param Node $source node about to move
 	 * @param string $to destination path, user-relative
 	 * @param string $target the same destination, absolute
-	 * @param bool $checked whether the approved plan checked this folder; an exclusion activated after that stops the move
+	 * @param FolderMoveApproval $approval what the approved plan checked; an exclusion activated or removed after it stops the move
 	 * @return FolderMoveOperation the check around its native move
-	 * @throws FolderMoveRefused when the folder needs a proof the person was not told about
+	 * @throws FolderMoveRefused when the folder needs a proof the person was not told about, or no longer the one they approved
 	 */
-	public function operation(Folder $root, Node $source, string $to, string $target, bool $checked): FolderMoveOperation {
+	public function operation(Folder $root, Node $source, string $to, string $target, FolderMoveApproval $approval): FolderMoveOperation {
 		$applies = FolderExposureGate::changesParent($root, $source, $to, $this->guard);
-		if ($applies && (!$checked || !$source instanceof Folder)) {
+		$covered = $approval->covers((int)$source->getId());
+		if ($applies && (!$covered || !$source instanceof Folder)) {
 			throw FolderMoveRefused::unproved();
 		}
-		return new FolderMoveOperation($this->native, $this->scan, $this->assignments, $this->guard, $applies ? $source : null, $target);
+		if ($covered && !$applies) {
+			throw FolderMoveRefused::changed();
+		}
+		return new FolderMoveOperation($this->native, $this->scan, $this->assignments, $this->guard, $approval, $root, $applies ? $source : null, $target);
 	}
 
 	/**
@@ -138,12 +155,10 @@ final class FolderMoves {
 		if ($checks === []) {
 			return [];
 		}
-		$tags = array_map('strval', $this->guard?->getHiddenTagIds() ?? []);
-		sort($tags);
 		return [PlanState::ARGUMENT => $this->states->of($tool, $userId, [
 			'effect' => $effect,
 			'folders' => array_map(static fn (array $check): array => array_diff_key($check, ['items' => true]), $checks),
-			'tags' => $tags,
+			'tags' => FolderMoveApproval::tagsOf($this->guard),
 		])];
 	}
 
@@ -152,10 +167,10 @@ final class FolderMoves {
 	 * @param string|null $given plan_state of the confirmed call
 	 * @param callable(): array<string, mixed> $plan the plan of the state found now
 	 * @return void
-	 * @throws PlanChanged when a folder needs proof and the call does not carry the approval of this state
+	 * @throws PlanChanged when a folder needs proof and the call does not carry the approval of this state, or the call carries one and no folder needs proof any more
 	 */
 	public function assertApproved(array $expected, ?string $given, callable $plan): void {
-		if ($expected === [] || PlanState::matches($expected[PlanState::ARGUMENT], [PlanState::ARGUMENT => $given])) {
+		if ($expected === [] ? $given === null : PlanState::matches($expected[PlanState::ARGUMENT], [PlanState::ARGUMENT => $given])) {
 			return;
 		}
 		$fresh = $plan();

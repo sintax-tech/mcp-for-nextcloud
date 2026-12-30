@@ -50,6 +50,11 @@ final class ReorganizationMessages {
 		return Translator::t('Failed to move the item.');
 	}
 
+	/** @return string an item that may or may not have gone back */
+	public static function undoUncertain(): string {
+		return Translator::t('It could not be confirmed whether this item went back. It will not be tried again. Check it in the Nextcloud Files interface.');
+	}
+
 	/** @return string a batch that does not exist, is not this user's, or is past its lifetime */
 	public static function batchNotFound(): string {
 		return Translator::t('Batch not found.');

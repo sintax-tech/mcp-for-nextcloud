@@ -9,6 +9,8 @@ namespace OCA\Mcp\Tests\Unit\Tools;
 
 use OCP\Files\Mount\IMountManager;
 use OCP\Files\Mount\IMountPoint;
+use OCP\Files\Storage\ILockingStorage;
+use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,10 +32,10 @@ final class FakeMounts {
 	public bool $ignoreWrap = false;
 	/** @var bool whether the storages filter their listing, as a Team folder with advanced permissions does */
 	public bool $filtered = false;
-	/** @var bool whether a move goes to the original storage, as if the native code kept a reference to it */
-	public bool $bypass = false;
 	/** @var list<string> native storage calls: "rename from to" or "moveFromStorage from to" */
 	public array $calls = [];
+	/** @var array<string, string> storage id of both ends of a move while it runs: a moved node takes its own flags along, a path keeps its mount */
+	public array $pinned = [];
 	/** @var array<string, IMountPoint> */
 	private array $mounts = [];
 
@@ -41,8 +43,9 @@ final class FakeMounts {
 	 * @param TestCase $test test that owns the doubles
 	 * @param \Closure(string): string $storageId storage id of an absolute path, existing or not
 	 * @param \Closure(string, string): bool $relocate effect of a native move, on absolute paths
+	 * @param ILockingProvider $locking native locks of the tree
 	 */
-	public function __construct(private TestCase $test, private \Closure $storageId, private \Closure $relocate) {
+	public function __construct(private TestCase $test, private \Closure $storageId, private \Closure $relocate, private ILockingProvider $locking) {
 	}
 
 	/** @return IMountManager native manager answering from these mounts */
@@ -66,11 +69,11 @@ final class FakeMounts {
 
 	/** @param string $path absolute path @return IMountPoint the mount that holds it */
 	public function at(string $path): IMountPoint {
-		$id = ($this->storageId)($path);
+		$id = $this->pinned[$path] ?? ($this->storageId)($path);
 		if (isset($this->mounts[$id])) {
 			return $this->mounts[$id];
 		}
-		$this->originals[$id] = $this->storages[$id] = $this->sameObject && $this->originals !== [] ? reset($this->originals) : $this->storage();
+		$this->originals[$id] = $this->storages[$id] = $this->sameObject && $this->originals !== [] ? reset($this->originals) : $this->storage($id);
 		$mount = $this->mock(IMountPoint::class);
 		$mount->method('getStorage')->willReturnCallback(fn (): object => $this->storages[$id]);
 		$mount->method('getInternalPath')->willReturnCallback(fn (string $absolute): string => in_array($absolute, $this->roots, true) ? '' : ltrim($absolute, '/'));
@@ -83,11 +86,24 @@ final class FakeMounts {
 		return $this->mounts[$id] = $mount;
 	}
 
+	/** Builds every mount again, as Nextcloud does when something resets the filesystem in the middle of a request. */
+	public function rebuild(): void {
+		$this->mounts = $this->storages = $this->originals = [];
+	}
+
+	/** @param string ...$paths both ends of a move that starts */
+	public function pin(string ...$paths): void {
+		$this->pinned = array_combine($paths, array_map($this->storageId, $paths));
+	}
+
+	/** A lock View takes through the storage of the mount that holds the path. @param 'acquireLock'|'changeLock'|'releaseLock' $call native call @param string $path absolute path @param int $type lock type */
+	public function lock(string $call, string $path, int $type): void {
+		$mount = $this->at($path);
+		$mount->getStorage()->$call($mount->getInternalPath($path), $type, $this->locking);
+	}
+
 	/** The native call View::rename makes while it holds both paths exclusively. @param string $from absolute source @param string $to absolute target @return bool whether the storage moved it */
 	public function rename(string $from, string $to): bool {
-		if ($this->bypass) {
-			return ($this->relocate)($from, $to);
-		}
 		$source = $this->at($from)->getStorage();
 		$target = $this->at($to)->getStorage();
 		return $source === $target
@@ -95,10 +111,15 @@ final class FakeMounts {
 			: $target->moveFromStorage($source, ltrim($from, '/'), ltrim($to, '/'));
 	}
 
-	/** @return object native storage that relocates nodes of the tree */
-	private function storage(): object {
+	/** @param string $id storage id, part of its lock keys @return object native storage that relocates nodes of the tree */
+	private function storage(string $id): object {
 		$storage = $this->mock(FakeLockingStorage::class);
-		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => $this->filtered && $class === 'OCA\\GroupFolders\\ACL\\ACLStorageWrapper');
+		$storage->method('instanceOfStorage')->willReturnCallback(fn (string $class): bool => $class === ILockingStorage::class || ($this->filtered && $class === 'OCA\\GroupFolders\\ACL\\ACLStorageWrapper'));
+		foreach (['acquireLock', 'changeLock', 'releaseLock'] as $call) {
+			$storage->method($call)->willReturnCallback(static function (string $path, int $type, ILockingProvider $provider) use ($call, $id): void {
+				$provider->$call($id . '::' . $path, $type);
+			});
+		}
 		$storage->method('rename')->willReturnCallback(function (string $from, string $to): bool {
 			$this->calls[] = "rename $from $to";
 			return ($this->relocate)('/' . $from, '/' . $to);

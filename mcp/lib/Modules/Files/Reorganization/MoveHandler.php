@@ -44,6 +44,7 @@ final class MoveHandler {
 		$folder = $this->folderPlan($root, $check, $userId);
 		$this->context->folderMoves->assertApproved(array_diff_key($folder, ['folderCheck' => true]), $planState,
 			fn (): array => $this->planMove($root, $userId, $from, $to, $etag));
+		$approval = $this->context->folderMoves->approved($folder === [] ? [] : [['id' => (int)$check->source->getId()] + $folder['folderCheck']]);
 		$this->context->policy()->assertProjected($check->source, $check->to);
 		$this->context->reorganization->assertUnlocked($check->source, $userId);
 		if (($payload = $this->context->confirmBoth($check->source, $from, $check->destination, $check->to, $userId, $confirmedShared)) !== null) {
@@ -56,7 +57,7 @@ final class MoveHandler {
 		$crossPlan = $this->context->crossing($check, $userId);
 		$versionsBefore = $check->crossStorage ? $crossPlan['metadataBefore']['versions'] : $this->context->versions($check->source, $userId);
 		$sharesBefore = $this->context->report->shares($check->source, $userId);
-		$operation = $this->context->folderMove($root, $check->source, $check->to, $folder === [] ? [] : [['id' => $idBefore]]);
+		$operation = $this->context->folderMove($root, $check->source, $check->to, $approval);
 		try {
 			$moved = $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $this->context->moveTo($root, $check->source, $check->to, $operation)), $check->source, $userId);
 		} catch (ToolFailure|\OCA\Mcp\Access\Policy\PolicyUnavailable $e) {

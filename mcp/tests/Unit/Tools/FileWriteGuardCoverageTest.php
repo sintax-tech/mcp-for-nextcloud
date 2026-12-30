@@ -106,6 +106,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Creation/CopyFileHandler.php#handle:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Moving/MoveFileHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/MoveBatchHandler.php#batch:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testBatchRechecksEverySinkAndRecordsPartialProgress',
+			'Modules/Files/Reorganization/UndoBatchHandler.php#undoBatch:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FolderMoveBatchExclusionTest::testAnUndoWhoseEffectIsNotKnownIsNeverTriedAgain',
 			'Modules/Files/Reorganization/Reorganization.php#copy:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/Reorganization.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:literal-rename:1' => 'label: native filesystem signal selected for the destination guard',
@@ -115,6 +116,8 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:move:1' => 'guarded: OCA\Mcp\Tests\Unit\Modules\Files\DestinationConcurrencyTest::testNativeTransferRefusesLateCollision',
 			'Modules/Files/Integration/ExclusiveMoveWrapper.php#rename:rename:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FolderMoveExclusionTest::testAnExcludedItemCreatedBeforeTheExclusiveLockStopsTheMove',
 			'Modules/Files/Integration/ExclusiveMoveWrapper.php#moveFromStorage:movefromstorage:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FolderMoveExclusionTest::testAnExcludedItemCreatedBeforeTheExclusiveLockStopsTheMove',
+			'Modules/Files/Integration/MoveWrapperProbe.php#<global>:literal-rename:1' => 'label: native method names compared by reflection, never called',
+			'Modules/Files/Integration/MoveWrapperProbe.php#<global>:literal-movefromstorage:1' => 'label: native method names compared by reflection, never called',
 			'Modules/Files/Reorganization/ListedCopyDirectories.php#create:newfolder:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\TreeBatchPolicyTest::testListedCopyRefusesRootTakenBeforeMkdir',
 			'Modules/Files/Reorganization/ListedTreeCopy.php#native:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testListedCopyExcludesLateChildrenAndReportsRenamedSource',
 			'Modules/Files/Writing/UnchangedWrite.php#put:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileContentTypePolicyTest::testSinkDenialAfterBackupKeepsTheOriginalAndTheBackup',
@@ -151,8 +154,8 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(40, $literals);
-		self::assertCount(71, array_diff($calls, $literals));
+		self::assertCount(42, $literals);
+		self::assertCount(72, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

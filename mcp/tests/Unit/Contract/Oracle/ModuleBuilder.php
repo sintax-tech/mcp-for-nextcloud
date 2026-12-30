@@ -54,6 +54,15 @@ final class ModuleBuilder {
 		if ($class === \OCA\Mcp\Modules\Availability\Integration\AbsenceCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\Availability\AvailabilityDiscoveryProbe();
 		if ($class === \OCA\Mcp\Modules\Status\Integration\StatusCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\Status\StatusDiscoveryProbe();
 		if ($class === \OCA\Mcp\Modules\News\Integration\NewsCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\News\NewsDiscoveryProbe();
+		if ($class === \OCA\Mcp\Modules\Mail\Integration\MailProfileAvailability::class) {
+			$apps = $this->mock(IAppManager::class);
+			$apps->method('getAppVersion')->willReturn('5.12.5');
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			return new \OCA\Mcp\Modules\Mail\Integration\MailProfileAvailability(
+				new \OCA\Mcp\Modules\Mail\Integration\MailVersionProfile($apps),
+				$this->build(\OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport::class), $apps,
+			);
+		}
 		if ($class === \OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport::class) {
 			$apps = $this->mock(IAppManager::class);
 			$apps->method('getAppVersion')->willReturn('5.12.5');

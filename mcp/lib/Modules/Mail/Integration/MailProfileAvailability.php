@@ -25,10 +25,19 @@ final class MailProfileAvailability implements MailToolsAvailability {
 		private readonly MailVersionProfile $profile,
 		private readonly MailFlagBatchSupport $batch,
 		private readonly IAppManager $apps,
+		private readonly ?MailSyncProfile $sync = null,
 	) {}
 
 	/** @param list<array<string,mixed>> $definitions Mail definitions. @return list<array<string,mixed>> Available definitions. */
 	public function filter(array $definitions): array {
+		if ($this->sync !== null && $this->sync->mode() === null) {
+			$definitions = array_values(array_filter($definitions, static fn (array $tool): bool => $tool['name'] !== 'mail_sync'));
+			foreach ($definitions as &$tool) {
+				if (!in_array($tool['name'], ['mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages'], true)) { continue; }
+				unset($tool['inputSchema']['properties']['sync_before'], $tool['inputSchema']['properties']['live']);
+			}
+			unset($tool);
+		}
 		if (!$this->profile->needsProfile()) {
 			return $definitions;
 		}

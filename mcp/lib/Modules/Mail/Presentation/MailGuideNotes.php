@@ -27,7 +27,7 @@ final class MailGuideNotes {
 				. 'For forwarding, ask for the recipient and use the existing composition flow. The card request is never approval.', requiresChatApps: true),
 			...MailMessages::SCOPE_GUIDE_NOTES,
 			...MailMessages::GUIDE_NOTES,
-			new ToolGuideNote(['mail_sync'], 'Use mail_sync to refresh native Mail caches, or sync_before (alias live) before listing or searching. Live search refreshes up to 20 admitted folders. The same target waits 60 seconds between attempts. Cache answers show the age and source of the latest observed sync; the native folder-tree time does not date cached messages.'),
+			new ToolGuideNote(['mail_sync'], 'Use mail_sync to refresh native Mail caches, or sync_before (alias live) before listing or searching. Live search refreshes up to 20 admitted folders. The same target waits 60 seconds between attempts. Cache answers show the age and source of the latest observed sync; the native folder-tree time does not date cached messages. An initial message sync may finish in batches. Native Mail may mark messages as important, generate notifications, and trigger summaries or Context Chat.'),
 
 			'For destinations behind buttons or link text, use mail_read_message with links: true. It prefers the HTML part and lists up to '
 				. MailBodyLinks::MAX_LINKS . ' distinct http, https and mailto destinations (up to ' . MailBodyLinks::MAX_URL_BYTES

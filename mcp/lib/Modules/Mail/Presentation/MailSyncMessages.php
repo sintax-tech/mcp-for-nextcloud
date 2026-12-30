@@ -11,11 +11,21 @@ use OCA\Mcp\L10n\Translator;
 
 /** Published synchronization behavior and argument errors. */
 final class MailSyncMessages {
-	public const TOOL = 'Refresh the Mail cache from the server. Use mailbox with mailbox_id for one folder, folders with account_id for the folder tree, or account with account_id for its admitted folders. Requires mail.read. Each target has a 60-second cooldown shared with sync_before.';
+	public const TOOL = 'Refresh the Mail cache from the server. Use mailbox with mailbox_id for one folder, folders with account_id for the folder tree, or account with account_id for its admitted folders. Refreshes up to 20 message folders. Requires mail.read. Each target has a 60-second cooldown shared with sync_before. Native Mail can mark messages as important, generate notifications, and trigger summaries or Context Chat.';
 
 	/** @return string Invalid target combination. */
 	public static function scope(): string {
 		return Translator::t('Use mailbox with mailbox_id, or folders or account with account_id.');
+	}
+
+	/** @return string The native tree refresh always covers the entire account. */
+	public static function treeScope(): string {
+		return Translator::t('Refreshing the folder tree requires access to the whole Mail account.');
+	}
+
+	/** @return string A scoped request exceeds the remote work budget. */
+	public static function folderLimit(): string {
+		return Translator::t('Refresh at most 20 Mail folders at a time. Choose a smaller scope.');
 	}
 
 	/** @return string Contradictory refresh arguments. */

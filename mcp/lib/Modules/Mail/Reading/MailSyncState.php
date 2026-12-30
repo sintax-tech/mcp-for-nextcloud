@@ -21,11 +21,17 @@ final class MailSyncState {
 	/** @param IConfig $config Official user preference store. @param IUserConfig $users Native cache invalidation. @param ILockingProvider $locks Cross-request user lock. */
 	public function __construct(private IConfig $config, private IUserConfig $users, private ILockingProvider $locks) {}
 
-	/** @param string $userId Actor. @return array<string,array{attempt:int,success?:int,generation?:string}> Persisted attempts and successes. */
-	public function read(string $userId): array {
-		$data = json_decode($this->config->getUserValue($userId, 'mcp', self::KEY, '{}'), true, flags: JSON_THROW_ON_ERROR);
-		if (!is_array($data)) { throw new \UnexpectedValueException('Invalid Mail sync state'); }
-		return $data;
+	/** @param string $userId Actor. @param bool $repair Rewrite invalid state only while holding the user lock. @return array<string,array{attempt:int,success?:int,generation?:string}> Persisted attempts and successes. */
+	public function read(string $userId, bool $repair = false): array {
+		$raw = $this->config->getUserValue($userId, 'mcp', self::KEY, '{}');
+		$data = json_decode($raw, true);
+		$entries = array_filter(is_array($data) ? $data : [], static fn (mixed $entry, int|string $key): bool =>
+			is_string($key) && preg_match('/^[1-9][0-9]*:(?:folders|[1-9][0-9]*)$/D', $key) === 1
+			&& is_array($entry) && is_int($entry['attempt'] ?? null) && $entry['attempt'] >= 0
+			&& (!isset($entry['success']) || (is_int($entry['success']) && $entry['success'] > 0))
+			&& (!isset($entry['generation']) || (is_string($entry['generation']) && ctype_digit($entry['generation']))), ARRAY_FILTER_USE_BOTH);
+		if ($repair && (!is_array($data) || $entries !== $data)) { $this->write($userId, $entries); }
+		return $entries;
 	}
 
 	/** @param string $userId Actor. @param array<string,mixed> $entries Per-target state. @return void */

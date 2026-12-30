@@ -30,6 +30,10 @@ final class MailRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
 		$context->registerService(\OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Mail\MailAttachmentCopies => $c->get(Integration\MailLocalAttachmentCopies::class));
+		$context->registerService(MailProfileAvailability::class, static fn (ContainerInterface $c): MailProfileAvailability => new MailProfileAvailability(
+			$c->get(Integration\MailVersionProfile::class), $c->get(MailFlagBatchSupport::class),
+			$c->get(\OCP\App\IAppManager::class), $c->get(Integration\MailSyncProfile::class),
+		));
 		$context->registerService(MailToolsAvailability::class, static fn (ContainerInterface $c): MailProfileAvailability => $c->get(MailProfileAvailability::class));
 		$context->registerService(MailModule::class, static fn (ContainerInterface $c): MailModule => new MailModule($c, $c->get(MailProfileAvailability::class)));
 		$context->registerService(NativeMailAccounts::class,

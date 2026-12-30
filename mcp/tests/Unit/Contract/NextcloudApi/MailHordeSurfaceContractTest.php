@@ -140,7 +140,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 		}
 		$names = array_keys($users);
 		sort($names);
-		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailDraftSource', 'MailFlagBatchSupport', 'MailFlagSession', 'MailFlagStore', 'MailMoveCache', 'MailMoveStore', 'MailSavePreflight', 'MailSyncNative', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
+		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailDraftSource', 'MailFlagBatchSupport', 'MailFlagSession', 'MailFlagStore', 'MailMoveCache', 'MailMoveStore', 'MailSavePreflight', 'MailSyncNative', 'MailSyncProfile', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
 	}
 
 	/**

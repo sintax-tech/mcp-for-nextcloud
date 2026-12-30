@@ -71,8 +71,8 @@ final class ImapProbe {
 		$this->command('CREATE ' . self::quote($name));
 	}
 
-	/** @param string $name Folder. @param string $message Complete RFC 5322 message. @return void Append from outside MCP. */
-	public function append(string $name, string $message): void {
+	/** @param string $name Folder. @param string $message Complete RFC 5322 message. @return int UID returned by the fixture IMAP server. */
+	public function append(string $name, string $message): int {
 		$tag = 'a' . ++$this->tag;
 		fwrite($this->socket, $tag . ' APPEND ' . self::quote($name) . ' {' . strlen($message) . "}\r\n");
 		if (!str_starts_with($this->line(), '+')) {
@@ -80,7 +80,10 @@ final class ImapProbe {
 		}
 		fwrite($this->socket, $message . "\r\n");
 		do { $line = $this->line(); } while (!str_starts_with($line, $tag . ' '));
-		if (!str_starts_with($line, $tag . ' OK')) { throw new RuntimeException('IMAP APPEND refused'); }
+		if (preg_match('/ OK \[APPENDUID \d+ (\d+)\]/i', $line, $match) !== 1) {
+			throw new RuntimeException('IMAP APPEND refused or returned no UID');
+		}
+		return (int)$match[1];
 	}
 
 	/**

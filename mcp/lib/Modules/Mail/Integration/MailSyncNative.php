@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mail\IMAP\MailboxSync;
-use OCA\Mail\Exception\MailboxLockedException;
-use OCA\Mail\Service\Sync\SyncService;
+use OCA\Mail\Exception\{IncompleteSyncException, MailboxLockedException};
+use OCA\Mail\Service\Sync\{ImapToDbSynchronizer, SyncService};
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use Psr\Log\LoggerInterface;
 use Psr\Container\ContainerInterface;
@@ -17,44 +17,52 @@ use Psr\Container\ContainerInterface;
 /** Resolves the native Mail synchronization services after selecting the installed IMAP profile. */
 class MailSyncNative {
 	/** @param MailServices $services Native Mail services. @param ContainerInterface $container Native services. @param LoggerInterface $logger Logger supplied to native folder sync. */
-	public function __construct(private MailServices $services, private ContainerInterface $container, private LoggerInterface $logger) {}
+	public function __construct(private MailServices $services, private ContainerInterface $container, private LoggerInterface $logger, private MailSyncProfile $profile) {}
 
 	/** @param string $userId Actor. @param object $account Owned account. @return void Verifies the native profile before any sync. */
 	public function admit(string $userId, object $account): void {
 		if (!$this->services->isEnabledFor($userId)) { throw new MailUnavailableException(); }
-		$modern = $this->services->versionProfile()->forImap($account);
-		// Both releases share the called prefix. Mail 6 adds the optional threaded parameter.
-		$signature = [\OCA\Mail\Account::class, \OCA\Mail\Db\Mailbox::class, 'int', 'bool', '?int'];
+		$this->services->versionProfile()->forImap($account);
+		if ($this->profile->mode() === null) { throw new MailUnavailableException(); }
+	}
+
+	/** @param string $userId Actor. @param object $account Owned account. @return string Native outcome. */
+	public function folders(string $userId, object $account): string {
+		$this->container->get(MailboxSync::class)->sync($account, $this->logger, true);
+		return 'synced';
+	}
+
+	/** @param string $userId Actor. @param object $account Owned account. @param object $mailbox Owned folder. @return string Native outcome. */
+	public function mailbox(string $userId, object $account, object $mailbox): string {
 		try {
-			$messages = new \ReflectionMethod(SyncService::class, 'syncMailbox');
-			$folders = new \ReflectionMethod(MailboxSync::class, 'sync');
-			if (!$messages->isPublic() || $messages->isStatic() || !$folders->isPublic() || $folders->isStatic()
-				|| $messages->getNumberOfParameters() !== ($modern ? 9 : 8)
-				|| array_map(static fn (\ReflectionParameter $p): string => (string)$p->getType(), array_slice($messages->getParameters(), 0, 5)) !== $signature
-				|| $messages->getNumberOfRequiredParameters() !== 5
-				|| array_map(static fn (\ReflectionParameter $p): string => (string)$p->getType(), $folders->getParameters()) !== [\OCA\Mail\Account::class, LoggerInterface::class, 'bool', '?Horde_Imap_Client_Socket']
-				|| $folders->getNumberOfRequiredParameters() !== 2) {
+			$criteria = \Horde_Imap_Client::SYNC_NEWMSGSUIDS | \Horde_Imap_Client::SYNC_FLAGSUIDS | \Horde_Imap_Client::SYNC_VANISHEDUIDS;
+			$mode = $this->profile->mode();
+			if ($mode === 'mail6') {
+				$this->container->get(SyncService::class)->syncMailbox($account, $mailbox, $criteria, false, null);
+			} elseif ($mode !== null) {
+				$this->legacyMailbox($userId, $account, $mailbox, $criteria, $mode);
+			} else {
 				throw new MailUnavailableException();
 			}
-		} catch (\ReflectionException) {
-			throw new MailUnavailableException();
-		}
-	}
-
-	/** @param string $userId Actor. @param object $account Owned account. @return void Refreshes the native tree. */
-	public function folders(string $userId, object $account): void {
-		$this->container->get(MailboxSync::class)->sync($account, $this->logger, true);
-	}
-
-	/** @param string $userId Actor. @param object $account Owned account. @param object $mailbox Owned folder. @return bool False when Mail refuses a locked folder. */
-	public function mailbox(string $userId, object $account, object $mailbox): bool {
-		try {
-			$this->container->get(SyncService::class)->syncMailbox($account, $mailbox,
-				\Horde_Imap_Client::SYNC_NEWMSGSUIDS | \Horde_Imap_Client::SYNC_FLAGSUIDS | \Horde_Imap_Client::SYNC_VANISHEDUIDS, false, null);
 		} catch (MailboxLockedException) {
-			return false;
+			return 'conflict';
+		} catch (IncompleteSyncException) {
+			$this->logger->info('Mail cache synchronization finished a partial batch.');
+			return 'partial';
 		}
-		return true;
+		return 'synced';
+	}
+
+	/** @param string $userId Actor. @param object $account Owned account. @param object $mailbox Owned folder. @param int $criteria Native sync flags. @param string $mode Legacy stats shape. @return void */
+	private function legacyMailbox(string $userId, object $account, object $mailbox, int $criteria, string $mode): void {
+		$client = $this->services->clientFactory($userId)->getClient($account);
+		try {
+			// Native sync starts a bounded initial batch if the tokens are missing. Passing force would reset an existing cache's tokens.
+			$this->container->get(ImapToDbSynchronizer::class)->sync($account, $client, $mailbox, $this->logger, $criteria, null, false);
+			$this->container->get(MailboxSync::class)->syncStats($mode === 'account_stats' ? $account : $client, $mailbox);
+		} finally {
+			MailFlagSession::logout($client);
+		}
 	}
 
 	/** @param string $userId Actor. @return array<int,list<int>> Owned accounts and actual cached folder IDs, used only to prune state. */

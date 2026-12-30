@@ -41,7 +41,7 @@ final class McpMailSyncTest extends IntegrationTestCase {
 			foreach (['Reading' => false, 'Inbox' => true] as $name => $inline) {
 				$box = $this->mailbox($account, $name === 'Inbox' ? 'INBOX' : $name);
 				$subject = 'External freshness ' . bin2hex(random_bytes(6));
-				$probe->append($name === 'Inbox' ? 'INBOX' : $name, "From: sender@example.com\r\nTo: alice@example.com\r\nDate: " . gmdate(DATE_RFC2822)
+				$externalUid = $probe->append($name === 'Inbox' ? 'INBOX' : $name, "From: sender@example.com\r\nTo: alice@example.com\r\nDate: " . gmdate(DATE_RFC2822)
 					. "\r\nMessage-ID: <" . bin2hex(random_bytes(9)) . "@example.com>\r\nSubject: $subject\r\n\r\nFreshness test\r\n");
 				$query = ['mailbox_id' => $box, 'subject' => $subject];
 				$before = $this->call('mail_search_messages', $query);
@@ -50,8 +50,9 @@ final class McpMailSyncTest extends IntegrationTestCase {
 				self::assertNull($before['folders'][0]['message_sync_age_seconds']);
 				$args = ['scope' => 'mailbox', 'mailbox_id' => $box];
 				if ($inline) {
-					$after = $this->call('mail_search_messages', $query + ['sync_before' => true]);
-					self::assertSame('synced', $after['sync'][0]['outcomes'][0]['outcome']);
+					$after = $this->call('mail_list_messages', ['mailbox_id' => $box, 'sync_before' => true]);
+					self::assertSame('synced', $after['sync']['outcomes'][0]['outcome']);
+					$after = $this->call('mail_search_messages', $query);
 				} else {
 					self::assertSame('synced', $this->call('mail_sync', $args)['outcomes'][0]['outcome']);
 					$after = $this->call('mail_search_messages', $query);
@@ -65,6 +66,22 @@ final class McpMailSyncTest extends IntegrationTestCase {
 				} finally {
 					$proxy->close();
 				}
+				if (!$inline) {
+					$vanished = $probe->append($name, "From: sender@example.com\r\nTo: alice@example.com\r\nDate: " . gmdate(DATE_RFC2822)
+						. "\r\nMessage-ID: <" . bin2hex(random_bytes(9)) . "@example.com>\r\nSubject: Remove after sync\r\n\r\nTemporary\r\n");
+					$config->deleteUserValue($uid, 'mcp', MailSyncState::KEY);
+					self::assertSame('synced', $this->call('mail_sync', $args)['outcomes'][0]['outcome']);
+					$probe->store($name, (string)$externalUid, '+FLAGS.SILENT (\\Seen)');
+					$probe->store($name, (string)$vanished, '+FLAGS.SILENT (\\Deleted)', true);
+					$rows = array_column($this->select('mail_messages', 'mailbox_id', $box, 'id'), null, 'uid');
+					self::assertFalse((bool)$rows[$externalUid]['flag_seen']);
+					self::assertArrayHasKey($vanished, $rows);
+					$config->deleteUserValue($uid, 'mcp', MailSyncState::KEY);
+					self::assertSame('synced', $this->call('mail_sync', $args)['outcomes'][0]['outcome']);
+					$rows = array_column($this->select('mail_messages', 'mailbox_id', $box, 'id'), null, 'uid');
+					self::assertTrue((bool)$rows[$externalUid]['flag_seen']);
+					self::assertArrayNotHasKey($vanished, $rows);
+				}
 			}
 			$box = $this->mailbox($account, 'Reading');
 			$config->deleteUserValue($uid, 'mcp', MailSyncState::KEY);
@@ -75,7 +92,12 @@ final class McpMailSyncTest extends IntegrationTestCase {
 			$mapper->lockForNewSync($folder);
 			try {
 				$locked = $this->call('mail_sync', ['scope' => 'mailbox', 'mailbox_id' => $box])['outcomes'][0];
-				self::assertSame(['mailboxId' => $box, 'outcome' => 'conflict', 'retryable' => true], $locked);
+				self::assertSame($box, $locked['mailboxId']);
+				self::assertSame('conflict', $locked['outcome']);
+				self::assertTrue($locked['retryable']);
+				self::assertSame('mailbox_locked', $locked['reason']);
+				self::assertGreaterThan(0, $locked['retryAfterSeconds']);
+				self::assertLessThanOrEqual(60, $locked['retryAfterSeconds']);
 			} finally {
 				$mapper->unlockFromNewSync($folder);
 			}

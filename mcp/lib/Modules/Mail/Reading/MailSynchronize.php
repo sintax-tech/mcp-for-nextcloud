@@ -8,7 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Reading;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailSyncNative};
+use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailSyncNative, MailSyncProfile};
+use Psr\Log\{LoggerInterface, NullLogger};
 use OCA\Mcp\Modules\Mail\Locating\{MailCacheGeneration, MailResourceScope};
 use OCA\Mcp\Modules\Mail\Presentation\{MailMessages, MailSyncMessages};
 
@@ -18,7 +19,7 @@ final class MailSynchronize {
 	private const MAX_FOLDERS = 20;
 
 	/** @param MailGateway $accounts Owned scoped accounts. @param MailMessageGateway $messages Scoped folders. @param MailResourceScope $scope Account vs folder-level admission. @param MailSyncNative $native Optional Mail boundary. @param MailSyncState $state Cooldown and receipts. */
-	public function __construct(private MailGateway $accounts, private MailMessageGateway $messages, private MailResourceScope $scope, private MailSyncNative $native, private MailSyncState $state) {}
+	public function __construct(private MailGateway $accounts, private MailMessageGateway $messages, private MailResourceScope $scope, private MailSyncNative $native, private MailSyncState $state, private LoggerInterface $logger = new NullLogger()) {}
 
 	/** @param string $userId Actor. @param string $kind mailbox, folders, or account. @param int|null $accountId Account ID. @param int|null $mailboxId Folder ID. @return array<string,mixed> Sync receipt. */
 	public function run(string $userId, string $kind, ?int $accountId, ?int $mailboxId, bool $refreshTree = true): array {
@@ -35,20 +36,27 @@ final class MailSynchronize {
 		$account = $this->accounts->ownedAccount($userId, $accountId) ?? throw new ToolFailure(MailMessages::accountNotFound());
 		$wholeAccount = $this->scope->allowsAccount($userId, $accountId);
 		if ($kind === 'folders' && !$wholeAccount) {
-			throw new ToolFailure(MailMessages::accountNotFound());
+			throw new ToolFailure(MailSyncMessages::treeScope());
 		}
 		$this->native->admit($userId, $account);
 		$receipt = $this->state->exclusive($userId, function () use ($userId, $kind, $account, $accountId, $mailboxId, $wholeAccount, $refreshTree): array {
-			$current = $this->state->read($userId);
+			$folders = $kind === 'account' ? $this->messages->mailboxes($userId, $account) : [];
+			if (count($folders) > self::MAX_FOLDERS) {
+				throw new ToolFailure(MailSyncMessages::folderLimit());
+			}
+			$current = $this->state->read($userId, repair: true);
 			$entries = MailSyncState::prune($current, $this->native->inventory($userId));
 			$outcomes = [];
-			if ($kind === 'folders' || ($kind === 'account' && $wholeAccount && $refreshTree)) {
+			$tree = $kind === 'folders' || ($kind === 'account' && $wholeAccount && $refreshTree);
+			if ($tree) {
 				$outcomes[] = $this->attempt($userId, $accountId . ':folders', null, $entries, fn () => $this->native->folders($userId, $account));
 			}
 			if ($kind !== 'folders') {
-				$folders = $mailboxId === null ? $this->messages->mailboxes($userId, $account) : array_filter([$this->messages->mailbox($userId, $mailboxId)]);
+				$folders = $mailboxId !== null ? array_filter([$this->messages->mailbox($userId, $mailboxId)])
+					: ($tree ? $this->messages->mailboxes($userId, $account) : $folders);
 				if (count($folders) > self::MAX_FOLDERS) {
-					throw new ToolFailure(MailMessages::tooManyFolders(count($folders), self::MAX_FOLDERS));
+					$outcomes[] = ['mailboxId' => null, 'outcome' => 'skipped', 'retryable' => false, 'reason' => 'folder_limit'];
+					$folders = [];
 				}
 				foreach ($folders as $folder) {
 					$id = (int)$folder->getId();
@@ -70,7 +78,7 @@ final class MailSynchronize {
 		return ['accountId' => $accountId, 'scope' => $kind, 'durationMs' => intdiv(hrtime(true) - $start, 1_000_000)] + $receipt;
 	}
 
-	/** @param string $userId Actor. @param string $key Stable target key across scopes. @param int|null $mailboxId Folder ID, null for the tree. @param array<string,mixed> $entries Per-target state. @param \Closure():(bool|null) $sync Native refresh. @return array<string,mixed> Target outcome. */
+	/** @param string $userId Actor. @param string $key Stable target key across scopes. @param int|null $mailboxId Folder ID, null for the tree. @param array<string,mixed> $entries Per-target state. @param \Closure():string $sync Native refresh. @return array<string,mixed> Target outcome. */
 	private function attempt(string $userId, string $key, ?int $mailboxId, array &$entries, \Closure $sync): array {
 		$now = time();
 		$target = ['mailboxId' => $mailboxId];
@@ -79,8 +87,12 @@ final class MailSynchronize {
 		$entries[$key]['attempt'] = $now;
 		$this->state->write($userId, $entries);
 		try {
-			if ($sync() === false) {
-				return $target + ['outcome' => 'conflict', 'retryable' => true];
+			$outcome = $sync();
+			if ($outcome !== 'synced') {
+				$wait = max(0, $now + MailSyncState::INTERVAL - time());
+				return $target + ['outcome' => $outcome, 'retryable' => true, 'retryAfterSeconds' => $wait] +
+					($outcome === 'partial' ? ['reason' => 'initial_batch_incomplete', 'batchLimit' => MailSyncProfile::MAX_INITIAL_BATCH]
+						: ['reason' => 'mailbox_locked']);
 			}
 			$generation = $mailboxId === null ? null : $this->messages->mailbox($userId, $mailboxId);
 			$entries[$key]['success'] = time();
@@ -89,8 +101,17 @@ final class MailSynchronize {
 			$this->state->write($userId, $entries);
 			return $target + ['outcome' => 'synced', 'retryable' => false];
 		} catch (\Throwable) {
-			return $target + ['outcome' => 'failed', 'retryable' => false];
+			$this->logger->warning('Native Mail cache synchronization failed.');
+			return $target + ['outcome' => 'failed', 'retryable' => false, 'reason' => 'native_sync_failed'];
 		}
+	}
+
+	/** @param string $userId Actor. @param int $accountId Scoped owned account. @return array<string,mixed> Folder-list refresh receipt. */
+	public function beforeFolders(string $userId, int $accountId): array {
+		if (!$this->scope->allowsAccount($userId, $accountId)) {
+			return ['outcome' => 'refused', 'retryable' => false, 'reason' => 'account_scope_required', 'message' => MailSyncMessages::treeScope()];
+		}
+		return $this->run($userId, 'folders', $accountId, null);
 	}
 
 	/** @param string $userId Actor. @param array<string,mixed> $arguments Search scope. @return list<array<string,mixed>> Refreshes only message caches searched. */
@@ -109,7 +130,7 @@ final class MailSynchronize {
 			if ($folders === []) { continue; }
 			$count += count($folders);
 			if ($count > self::MAX_FOLDERS) {
-				throw new ToolFailure(MailMessages::tooManyFolders($count, self::MAX_FOLDERS));
+				throw new ToolFailure(MailSyncMessages::folderLimit());
 			}
 			$accounts[] = $row['id'];
 		}

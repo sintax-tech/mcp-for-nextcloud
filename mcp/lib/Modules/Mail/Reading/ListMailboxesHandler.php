@@ -67,7 +67,7 @@ final class ListMailboxesHandler {
 		}
 		$sync = null;
 		if (MailSynchronize::requested($arguments) && $this->sync !== null) {
-			$sync = $this->sync->run($userId, 'folders', (int)$arguments['account_id'], null);
+			$sync = $this->sync->beforeFolders($userId, (int)$arguments['account_id']);
 			$account = $this->gateway->ownedAccount($userId, (int)$arguments['account_id']) ?? throw new ToolFailure(MailMessages::accountNotFound());
 		}
 		$limit = (int)($arguments['limit'] ?? self::DEFAULT_LIMIT);

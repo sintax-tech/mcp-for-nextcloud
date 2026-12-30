@@ -51,6 +51,21 @@ final class MailProfileAvailabilityTest extends TestCase {
 		self::assertContains('mail_set_tags', $availability->capabilityReason()['tools']);
 	}
 
+	/** @return void Missing native sync signatures disable sync while cached reads stay available. */
+	public function testUnsupportedSyncSurfaceIsNotPublished(): void {
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('getAppVersion')->willReturn('5.7.0');
+		$version = new MailVersionProfile($apps);
+		$sync = new \OCA\Mcp\Modules\Mail\Integration\MailSyncProfile($apps, $version);
+		$availability = new MailProfileAvailability($version, new MailFlagBatchSupport($apps), $apps, $sync);
+		$definitions = array_column((new MailModule($this->createStub(ContainerInterface::class), $availability))->definitions(), null, 'name');
+		self::assertArrayNotHasKey('mail_sync', $definitions);
+		foreach (['mail_list_messages', 'mail_search_messages', 'mail_list_mailboxes'] as $name) {
+			self::assertArrayNotHasKey('sync_before', $definitions[$name]['inputSchema']['properties']);
+			self::assertArrayNotHasKey('live', $definitions[$name]['inputSchema']['properties']);
+		}
+	}
+
 	/** @return void Mail 6 exposes body search and tag writes while the deferred tools stay closed. */
 	public function testPinnedProfilePublishesOnlyVerifiedPaths(): void {
 		[$module, $availability] = $this->module('6.0.1', true);

@@ -1,6 +1,8 @@
 OC.L10N.register(
     "mcp",
     {
+    "Refreshing the folder tree requires access to the whole Mail account." : "Atualizar a árvore de pastas exige acesso à conta inteira do Mail.",
+    "Refresh at most 20 Mail folders at a time. Choose a smaller scope." : "Atualize no máximo 20 pastas do Mail por vez. Escolha um escopo menor.",
     "Refresh Mail cache" : "Atualizar cache do Mail",
     "Use mailbox with mailbox_id, or folders or account with account_id." : "Use mailbox com mailbox_id, ou folders ou account com account_id.",
     "sync_before and live must agree when both are supplied." : "sync_before e live precisam ter o mesmo valor quando ambos são informados.",

@@ -1,4 +1,6 @@
 { "translations": {
+    "Refreshing the folder tree requires access to the whole Mail account." : "Zum Aktualisieren der Ordnerstruktur brauchst du Zugriff auf das gesamte Mail-Konto.",
+    "Refresh at most 20 Mail folders at a time. Choose a smaller scope." : "Aktualisiere höchstens 20 Mail-Ordner auf einmal. Wähle einen kleineren Bereich.",
     "Refresh Mail cache" : "Mail-Cache aktualisieren",
     "Use mailbox with mailbox_id, or folders or account with account_id." : "Verwende mailbox mit mailbox_id oder folders bzw. account mit account_id.",
     "sync_before and live must agree when both are supplied." : "Wenn du sync_before und live angibst, müssen ihre Werte übereinstimmen.",

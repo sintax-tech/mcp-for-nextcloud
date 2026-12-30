@@ -138,6 +138,7 @@
             "OCA\\Mcp\\Platform\\MyDay\\MyDayTalkRead",
             "OCA\\Mcp\\Access\\Guests\\NativeGuests",
             "OCA\\Mcp\\Modules\\Mail\\MailAttachmentCopies",
+            "OCA\\Mcp\\Modules\\Mail\\Integration\\MailProfileAvailability",
             "OCA\\Mcp\\Access\\Grants\\MailToolsAvailability",
             "OCA\\Mcp\\Modules\\Mail\\MailModule",
             "OCA\\Mcp\\Access\\ResourceScope\\NativeMailAccounts",

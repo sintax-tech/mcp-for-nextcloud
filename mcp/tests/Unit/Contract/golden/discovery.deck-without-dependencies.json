@@ -8152,7 +8152,7 @@
                     {
                         "name": "mail_sync",
                         "title": "Refresh Mail cache",
-                        "description": "Refresh the Mail cache from the server. Use mailbox with mailbox_id for one folder, folders with account_id for the folder tree, or account with account_id for its admitted folders. Requires mail.read. Each target has a 60-second cooldown shared with sync_before.",
+                        "description": "Refresh the Mail cache from the server. Use mailbox with mailbox_id for one folder, folders with account_id for the folder tree, or account with account_id for its admitted folders. Refreshes up to 20 message folders. Requires mail.read. Each target has a 60-second cooldown shared with sync_before. Native Mail can mark messages as important, generate notifications, and trigger summaries or Context Chat.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

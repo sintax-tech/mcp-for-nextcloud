@@ -22,6 +22,11 @@
                 ],
                 "properties": []
             },
+            "Horde_Imap_Client_Base": {
+                "methods": [],
+                "constants": [],
+                "properties": []
+            },
             "Horde_Imap_Client_Socket": {
                 "methods": {
                     "logout": [],
@@ -202,6 +207,11 @@
                 ],
                 "properties": []
             },
+            "Horde_Imap_Client_Base": {
+                "methods": [],
+                "constants": [],
+                "properties": []
+            },
             "Horde_Imap_Client_Socket": {
                 "methods": {
                     "logout": [],
@@ -380,6 +390,11 @@
                     "SYNC_FLAGSUIDS",
                     "SYNC_VANISHEDUIDS"
                 ],
+                "properties": []
+            },
+            "Horde_Imap_Client_Base": {
+                "methods": [],
+                "constants": [],
                 "properties": []
             },
             "Horde_Imap_Client_Socket": {

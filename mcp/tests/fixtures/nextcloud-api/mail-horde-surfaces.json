@@ -14,7 +14,9 @@
                     "OPEN_READONLY",
                     "OPEN_READWRITE",
                     "FETCH_ENVELOPE",
-                    "FETCH_FLAGS"
+                    "FETCH_FLAGS",
+                    "SYNC_NEWMSGSUIDS",
+                    "SYNC_VANISHEDUIDS"
                 ],
                 "properties": []
             },
@@ -190,7 +192,187 @@
                     "OPEN_READONLY",
                     "OPEN_READWRITE",
                     "FETCH_ENVELOPE",
-                    "FETCH_FLAGS"
+                    "FETCH_FLAGS",
+                    "SYNC_NEWMSGSUIDS",
+                    "SYNC_VANISHEDUIDS"
+                ],
+                "properties": []
+            },
+            "Horde_Imap_Client_Socket": {
+                "methods": {
+                    "logout": [],
+                    "openMailbox": [
+                        "mailbox",
+                        "mode?"
+                    ],
+                    "currentMailbox": [],
+                    "status": [
+                        "mailbox",
+                        "flags?",
+                        "opts?"
+                    ],
+                    "search": [
+                        "mailbox",
+                        "query?",
+                        "options?"
+                    ],
+                    "fetch": [
+                        "mailbox",
+                        "query",
+                        "options?"
+                    ]
+                },
+                "constants": [],
+                "properties": [
+                    "capability"
+                ]
+            },
+            "Horde_Imap_Client_Data_Capability": {
+                "methods": {
+                    "query": [
+                        "capability",
+                        "parameter?"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Fetch_Query": {
+                "methods": {
+                    "structure": [],
+                    "envelope": [],
+                    "flags": [],
+                    "size": []
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Search_Query": {
+                "methods": {
+                    "ids": [
+                        "ids",
+                        "not?",
+                        "opts?"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Ids": {
+                "methods": {
+                    "__construct": [
+                        "ids?",
+                        "sequence?"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Fetch_Results": {
+                "methods": {
+                    "first": [],
+                    "offsetGet": [
+                        "offset"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Data_Fetch": {
+                "methods": {
+                    "getStructure": [],
+                    "getEnvelope": [],
+                    "getFlags": [],
+                    "getSize": [],
+                    "exists": [
+                        "type"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Data_Envelope": {
+                "methods": [],
+                "constants": [],
+                "properties": [
+                    "message_id"
+                ]
+            },
+            "Horde_Mime_Part": {
+                "methods": {
+                    "getDisposition": [],
+                    "getName": [
+                        "default?"
+                    ],
+                    "getContents": [
+                        "options?"
+                    ],
+                    "getType": [
+                        "charset?"
+                    ],
+                    "getPrimaryType": [],
+                    "getCharset": [],
+                    "getParts": [],
+                    "getBytes": [
+                        "approx?"
+                    ],
+                    "getContentId": [],
+                    "isAttachment": [],
+                    "parseMessage": [
+                        "text",
+                        "opts?"
+                    ],
+                    "getPart": [
+                        "id"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mime_Headers": {
+                "methods": {
+                    "getHeader": [
+                        "header"
+                    ],
+                    "parseHeaders": [
+                        "text"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mime_Headers_MessageId": {
+                "methods": [],
+                "constants": [],
+                "properties": [
+                    "value"
+                ]
+            }
+        },
+        "syncToken": {
+            "uidvalidityKey": "V",
+            "joinedByComma": true,
+            "syncChecksUidvalidity": true
+        }
+    },
+    "mail-6.0.1": {
+        "mail": "6.0.1",
+        "packages": {
+            "bytestream/horde-imap-client": "v2.34.8",
+            "bytestream/horde-mime": "v2.14.2"
+        },
+        "classes": {
+            "Horde_Imap_Client": {
+                "methods": [],
+                "constants": [
+                    "STATUS_UIDVALIDITY",
+                    "STATUS_UIDNEXT",
+                    "OPEN_READONLY",
+                    "OPEN_READWRITE",
+                    "FETCH_ENVELOPE",
+                    "FETCH_FLAGS",
+                    "SYNC_NEWMSGSUIDS",
+                    "SYNC_VANISHEDUIDS"
                 ],
                 "properties": []
             },

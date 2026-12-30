@@ -3817,6 +3817,8 @@ OC.L10N.register(
     "Something failed on this server." : "Algo falhou neste servidor.",
     "%1$d changed, %2$d already as asked" : "Alteradas: %1$d. Já como pedido: %2$d",
     "Mark several mail messages read or flagged" : "Marcar várias mensagens de e-mail como lidas ou sinalizadas",
+    "These tools are not yet available with Mail 6.0.1." : "Estas ferramentas ainda não estão disponíveis com o Mail 6.0.1.",
+    "The installed Mail version or native API does not match a supported profile." : "A versão ou a API nativa do Mail instalado não corresponde a um perfil compatível.",
     "The installed Mail app does not provide what marking several messages at once needs." : "O aplicativo Mail instalado não oferece o que é preciso para marcar várias mensagens de uma vez.",
     "_Mark %n email as read_::_Mark %n emails as read_" : ["Marcar %n e-mail como lido", "Marcar %n e-mails como lidos", "Marcar %n e-mails como lidos"],
     "_Mark %n email as unread_::_Mark %n emails as unread_" : ["Marcar %n e-mail como não lido", "Marcar %n e-mails como não lidos", "Marcar %n e-mails como não lidos"],

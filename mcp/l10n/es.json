@@ -3815,6 +3815,8 @@
     "Something failed on this server." : "Algo falló en este servidor.",
     "%1$d changed, %2$d already as asked" : "Cambiados: %1$d. Ya como se pidió: %2$d",
     "Mark several mail messages read or flagged" : "Marcar varios mensajes de correo como leídos o destacados",
+    "These tools are not yet available with Mail 6.0.1." : "Estas herramientas aún no están disponibles con Mail 6.0.1.",
+    "The installed Mail version or native API does not match a supported profile." : "La versión o la API nativa de Mail instalada no coincide con un perfil compatible.",
     "The installed Mail app does not provide what marking several messages at once needs." : "La aplicación Mail instalada no ofrece lo necesario para marcar varios mensajes a la vez.",
     "_Mark %n email as read_::_Mark %n emails as read_" : ["Marcar %n correo como leído", "Marcar %n correos como leídos", "Marcar %n correos como leídos"],
     "_Mark %n email as unread_::_Mark %n emails as unread_" : ["Marcar %n correo como no leído", "Marcar %n correos como no leídos", "Marcar %n correos como no leídos"],

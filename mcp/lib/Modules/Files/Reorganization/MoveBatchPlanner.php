@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Reorganization;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\Files\Folder;
+use OCP\Files\Node;
 
 /** Native ordered plan with one shared type snapshot before folder creation or shared confirmation. */
 final class MoveBatchPlanner {
@@ -30,7 +31,14 @@ final class MoveBatchPlanner {
 	 * @throws \InvalidArgumentException for a malformed folder path
 	 */
 	public function plan(Folder $root, string $userId, array $moves, array $mkdirs): \OCA\Mcp\Modules\Files\Reorganization\MovePlan {
-		$this->context->reorganization->assertFolderMoves($root, $moves);
+		$folderChecks = $this->context->folderMoves->checkAll($root, $moves, function (int $index) use ($root, $userId, $moves, $mkdirs): ?Node {
+			try {
+				return $this->context->reorganization->inspect($root, (string)$moves[$index]['from'], (string)$moves[$index]['to'], mkdirs: $mkdirs, userId: $userId)->source;
+			} catch (ToolFailure) {
+				// Listed below with its own reason, and a plan that is not ok moves nothing.
+				return null;
+			}
+		});
 		$typeDenied = [];
 		try {
 			foreach ((new \OCA\Mcp\Modules\Files\Reorganization\FileTypePreflight($this->context))->moves($root, $moves, $this->context->policy()->snapshot()) as $conflict) {
@@ -116,6 +124,7 @@ final class MoveBatchPlanner {
 				'mkdirs' => count(array_filter($dirs, fn (array $dir) => $dir['willCreate'])),
 			],
 		];
+		$plan += FolderMoves::receipt($folderChecks);
 		if ($crossStorage !== []) {
 			$plan['crossStorageMoves'] = $crossStorage;
 			$plan['undoSupported'] = false;

@@ -38,5 +38,6 @@
 	"OCP\\ITagManager",
 	"OCP\\Comments\\ICommentsManager",
 	"OCP\\Http\\Client\\IClientService",
-	"OCP\\Activity\\IManager"
+	"OCP\\Activity\\IManager",
+	"OCP\\Files\\Mount\\IMountManager"
 ]

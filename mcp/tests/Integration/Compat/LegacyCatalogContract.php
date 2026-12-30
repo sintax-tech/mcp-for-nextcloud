@@ -19,6 +19,9 @@ final class LegacyCatalogContract {
 	/** @var list<string> PR-102 adds these opt-in pagination arguments under the existing files.read grant. */
 	public const FILES_READ_1_8_0 = ['offset', 'limit', 'expected_etag'];
 
+	/** @var array<string,list<string>> FX-94 (#94) adds this optional argument: the approval of a plan that checked a folder. */
+	public const FILES_FOLDER_MOVE_ARGUMENTS_1_8_0 = ['files_move' => ['plan_state'], 'files_move_batch' => ['plan_state'], 'files_undo_batch' => ['plan_state']];
+
 	/** @var list<string> ML-83 adds this optional argument to mail_read_message in 1.7.1. */
 	public const MAIL_READ_MESSAGE_1_7_1 = ['links'];
 

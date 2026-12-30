@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Tools;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -41,6 +42,7 @@ final class MoveBatch implements WriteTool {
 						'items' => ['type' => 'string', 'minLength' => 1],
 						'description' => 'Folders to create before moves.'],
 					'confirm_shared' => $confirmShared,
+					PlanState::ARGUMENT => PlanState::property(),
 				], ['moves'])]);
 	}
 

@@ -28,7 +28,7 @@ final class ReorganizationMessages {
 			. 'creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item '
 			. 'failing midway halts the batch: items already moved remain recorded and can be undone, and '
 			. 'unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, '
-			. 'may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.';
+			. 'may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.' . FolderMoveMessages::TOOL;
 	}
 
 	/** @return string description of files_undo_batch */
@@ -37,7 +37,7 @@ final class ReorganizationMessages {
 			. 'Before making any changes checks the whole batch: if any item is no longer what the '
 			. 'batch placed at destination, if the source path is already occupied, or if permissions changed, '
 			. 'nothing is undone and the response identifies the blocking item. Removes only empty folders that the '
-			. 'batch itself created; a folder with content is preserved and listed in kept_dirs.';
+			. 'batch itself created; a folder with content is preserved and listed in kept_dirs.' . FolderMoveMessages::TOOL;
 	}
 
 	/** @return string files_move_batch executed without confirm: true */
@@ -91,7 +91,7 @@ final class ReorganizationMessages {
 		return 'Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions '
 			. 'and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move '
 			. 'may copy then remove the source without trash recovery. Review the preview for metadata and link risks. '
-			. 'If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.';
+			. 'If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.' . FolderMoveMessages::TOOL;
 	}
 
 	/**

@@ -137,16 +137,26 @@ final class FakeTree {
 	public array $taggedByName = [];
 	private int $nextId = 100;
 
+	/** Runs between the rename signal and the promotion to the exclusive locks, with the source path. */
+	public ?\Closure $beforeExclusive = null;
+	/** Mounts whose storage performs the native moves. */
+	public FakeMounts $mounts;
+
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
 		\OC_Hook::clear();
 		$this->locking = new InMemoryLockingProvider();
+		$this->mounts = new FakeMounts($test, fn (string $path): string => isset($this->nodes[$path]) ? $this->storageId($path) : $this->storageId(dirname($path)),
+			function (string $from, string $to): bool {
+				$this->reparent($from, $to);
+				return true;
+			});
 		\OC\Files\Filesystem::$root = $root;
 		$config = $this->mock(IConfig::class);
 		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
-		\OC::$server = new class ($config, $this->locking) {
+		\OC::$server = new class ($config, $this->locking, $this->mounts) {
 			private DestinationWriteCheck $destinations;
 
-			public function __construct(private IConfig $config, private ILockingProvider $locking) {
+			public function __construct(private IConfig $config, private ILockingProvider $locking, private FakeMounts $mounts) {
 				$this->destinations = new DestinationWriteCheck();
 			}
 
@@ -154,6 +164,8 @@ final class FakeTree {
 				return match ($service) {
 					IConfig::class => $this->config,
 					ILockingProvider::class => $this->locking,
+					\OCP\Files\Mount\IMountManager::class => $this->mounts->manager(),
+					\OCP\SystemTag\ISystemTagObjectMapper::class => $this->mounts->tagAssignments(),
 					DestinationWriteCheck::class => $this->destinations,
 				};
 			}
@@ -291,8 +303,7 @@ final class FakeTree {
 			if (in_array($path, $this->failMove, true)) {
 				throw new NotPermittedException();
 			}
-			$this->beforeDestinationWrite('rename', $target, $path);
-			$this->reparent($path, $target);
+			$this->viewRename($path, $target);
 			if ($this->afterMove !== null) {
 				($this->afterMove)($path, $target);
 			}
@@ -310,6 +321,34 @@ final class FakeTree {
 			$this->duplicate($path, $target);
 			return $this->node($target);
 		});
+	}
+
+	/**
+	 * The order of View::rename: both paths shared, the signal, both paths exclusive and only then the storage of the
+	 * mount. The exclusive lock of the source is held nowhere else.
+	 */
+	private function viewRename(string $path, string $target): void {
+		$keys = [$this->lockKey($path), $this->lockKey($target)];
+		$held = [];
+		try {
+			foreach ($keys as $key) {
+				$this->locking->acquireLock($key, ILockingProvider::LOCK_SHARED);
+				$held[$key] = ILockingProvider::LOCK_SHARED;
+			}
+			$this->beforeDestinationWrite('rename', $target, $path);
+			($this->beforeExclusive)?->__invoke($path);
+			foreach ($keys as $key) {
+				$this->locking->changeLock($key, ILockingProvider::LOCK_EXCLUSIVE);
+				$held[$key] = ILockingProvider::LOCK_EXCLUSIVE;
+			}
+			if (!$this->mounts->rename($path, $target)) {
+				throw new NotPermittedException();
+			}
+		} finally {
+			foreach ($held as $key => $type) {
+				$this->locking->releaseLock($key, $type);
+			}
+		}
 	}
 
 	/** Emits the View's pre-signal immediately before mutating the in-memory namespace. */

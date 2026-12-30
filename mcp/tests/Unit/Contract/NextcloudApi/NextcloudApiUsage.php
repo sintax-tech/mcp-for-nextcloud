@@ -30,10 +30,12 @@ final class NextcloudApiUsage {
 	 * Classes lib/ names that the fixtures do not carry, by app: the Guests app is not part of the trees the fixtures are
 	 * generated from. {@see \OCA\Mcp\Access\Guests\GuestRestrictions} resolves these services by name and refuses the
 	 * request when one is missing or fails, and Integration/Guests/GuestRestrictionsTest calls them on the release the
-	 * harness pins (guests v4.10.1).
+	 * harness pins (guests v4.10.1). The Team folders storage that filters by advanced permissions is only compared by name:
+	 * {@see \OCA\Mcp\Modules\Files\Integration\ExclusiveFolderMove} refuses a folder it cannot list whole.
 	 */
 	public const OUTSIDE_FIXTURES = [
 		'guests' => ['OCA\\Guests\\AppWhitelist', 'OCA\\Guests\\Config', 'OCA\\Guests\\GuestManager', 'OCA\\Guests\\RestrictionManager'],
+		'groupFolders' => ['OCA\\GroupFolders\\ACL\\ACLStorageWrapper'],
 	];
 
 	/**

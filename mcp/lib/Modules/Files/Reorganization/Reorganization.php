@@ -72,9 +72,10 @@ final class Reorganization {
 	 * @param string $to to input.
 	 * @param ?string $etag etag input.
 	 * @param bool $confirmedShared confirmedShared input.
+	 * @param ?string $planState approved plan_state, needed only for checked folders.
 	 * @return array
 	 */
-	public function move(Folder $root, string $userId, string $from, string $to, ?string $etag, bool $confirmedShared): array { return $this->copyMove->move($root, $userId, $from, $to, $etag, $confirmedShared); }
+	public function move(Folder $root, string $userId, string $from, string $to, ?string $etag, bool $confirmedShared, ?string $planState = null): array { return $this->copyMove->move($root, $userId, $from, $to, $etag, $confirmedShared, $planState); }
 
 	/**
 	 * Delegate batch to its focused owner.
@@ -86,6 +87,7 @@ final class Reorganization {
 	 * @param MovePlanner $planner planner input.
 	 * @param BatchStore $store store input.
 	 * @param int $now now input.
+	 * @param ?string $planState approved plan_state, needed only for checked folders.
 	 * @return array
 	 */
 	public function batch(
@@ -97,7 +99,8 @@ final class Reorganization {
 		MovePlanner $planner,
 		BatchStore $store,
 		int $now,
-	): array { return $this->batchMover->batch($root, $userId, $moves, $mkdirs, $confirmedShared, $planner, $store, $now); }
+		?string $planState = null,
+	): array { return $this->batchMover->batch($root, $userId, $moves, $mkdirs, $confirmedShared, $planner, $store, $now, $planState); }
 
 	/**
 	 * Delegate undoBatch to its focused owner.
@@ -106,9 +109,10 @@ final class Reorganization {
 	 * @param int $batchId batchId input.
 	 * @param BatchStore $store store input.
 	 * @param int $now now input.
+	 * @param ?string $planState approved plan_state, needed only for checked folders.
 	 * @return array
 	 */
-	public function undoBatch(Folder $root, string $userId, int $batchId, BatchStore $store, int $now): array { return $this->batchUndo->undoBatch($root, $userId, $batchId, $store, $now); }
+	public function undoBatch(Folder $root, string $userId, int $batchId, BatchStore $store, int $now, ?string $planState = null): array { return $this->batchUndo->undoBatch($root, $userId, $batchId, $store, $now, $planState); }
 
 	/**
 	 * Delegate planMkdir to its focused owner.

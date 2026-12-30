@@ -28,6 +28,7 @@ final class CopyMoveContext {
 	 * @param FilesAccessGuard|null $visibilityGuard Visibility boundary.
 	 * @param LockAwareWrite|null $locks Official lock-aware writes.
 	 * @param FileTypeGuard|null $fileTypes Injected policy guard; core resolves it when omitted.
+	 * @param FolderMoves $folderMoves content proof of folders that change directory while exclusions are active
 	 * @param \OCA\Mcp\Platform\Backups\BackupLocation|null $backupLocation live protected root names
 	 * @param CrossStoragePlan|null $crossStoragePlan measured consequences of crossing storage boundaries
 	 * @return void
@@ -40,6 +41,7 @@ final class CopyMoveContext {
 		public readonly ?LockAwareWrite $locks,
 		private readonly ?FileTypeGuard $fileTypes,
 		public readonly ?CrossStoragePlan $crossStoragePlan,
+		public readonly FolderMoves $folderMoves,
 		private readonly ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
 	) {
 	}
@@ -189,13 +191,19 @@ final class CopyMoveContext {
 	 * @param Folder $root User root.
 	 * @param Node $node Source of the native move.
 	 * @param string $to User-relative destination.
+	 * @param FolderMoveOperation $folder Content proof from {@see self::folderMove()} for this same move.
 	 * @return Node The moved node.
 	 */
-	public function moveTo(Folder $root, Node $node, string $to): Node {
+	public function moveTo(Folder $root, Node $node, string $to, FolderMoveOperation $folder): Node {
 		$parent = $this->destination($root, $to);
 		$absolute = $this->absolute($root, $to);
-		return DestinationWrite::run($parent, basename($absolute), $this->visibilityGuard,
-			fn (): Node => $node->move($absolute), 'rename', $node->getPath());
+		return $folder->run(fn (): Node => DestinationWrite::run($parent, basename($absolute), $this->visibilityGuard,
+			fn (): Node => $node->move($absolute), 'rename', $node->getPath()));
+	}
+
+	/** @param Folder $root user root @param Node $node node about to move @param string $to user-relative destination @param list<array{id:int}> $checks folders the approved plan checked @return FolderMoveOperation content proof around its native move */
+	public function folderMove(Folder $root, Node $node, string $to, array $checks): FolderMoveOperation {
+		return $this->folderMoves->operation($root, $node, $to, $this->absolute($root, $to), in_array((int)$node->getId(), array_column($checks, 'id'), true));
 	}
 
 	/**

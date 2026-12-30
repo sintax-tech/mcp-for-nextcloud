@@ -65,7 +65,7 @@ final class ReorganizationPlanText {
 		if (($plan['crossStorage'] ?? false) !== true && isset($plan['versions']) && is_int($plan['versions']) && $plan['versions'] > 0) {
 			$lines[] = '- ' . Translator::n('Its %n earlier version goes along.', 'Its %n earlier versions go along.', $plan['versions']);
 		}
-		return array_merge($lines, ($plan['crossStorage'] ?? false) === true ? CrossStoragePlanText::lines($plan) : [], PlanConsequences::sharing($plan));
+		return array_merge($lines, ($plan['crossStorage'] ?? false) === true ? CrossStoragePlanText::lines($plan) : [], FolderMovePlanText::one($plan), PlanConsequences::sharing($plan));
 	}
 
 	/**
@@ -152,6 +152,7 @@ final class ReorganizationPlanText {
 			$lines[] = self::pair((string)$item['from'], (string)$item['to']);
 			array_push($lines, ...CrossStoragePlanText::lines($item));
 		}
+		array_push($lines, ...FolderMovePlanText::many($plan));
 		if (($lines[0] ?? null) === '') {
 			array_shift($lines);
 		}
@@ -177,6 +178,7 @@ final class ReorganizationPlanText {
 			$lines[] = '';
 			$lines[] = Translator::t('Empty folders the batch created will be removed: %s', [implode(', ', array_map([PlanFormatting::class, 'path'], $removed))]);
 		}
+		array_push($lines, ...FolderMovePlanText::many($plan));
 		$conflicts = array_filter((array)($plan['conflicts'] ?? []), 'is_array');
 		if ($conflicts !== []) {
 			$lines[] = '';

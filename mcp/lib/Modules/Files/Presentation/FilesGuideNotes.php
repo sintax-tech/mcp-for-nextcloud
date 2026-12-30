@@ -91,6 +91,13 @@ final class FilesGuideNotes {
 				. 'An eligible same-storage batch with a batch ID can be undone for 30 days, after a separate plan and approval. Batches with cross-storage moves cannot be undone. '
 				. 'The receipt lists moves and folders already made, the failure and any moves not attempted. Check anything uncertain by reading the source and destination. '
 				. 'Make a fresh plan for confirmed pending work only, without resending the whole list.'),
+			new ToolGuideNote(['files_move', 'files_move_batch', 'files_undo_batch'], 'While the administrator has a tag set as “Excluded from MCP access”, a rename '
+				. 'in the same directory and a single file move as usual, but a folder changes directory only when it is empty or everything inside it was checked and nothing is excluded. '
+				. 'The check runs in the plan, again while Nextcloud locks the folder for the move, and once more afterwards, up to ' . ReorganizationLimits::NODES . ' items (for a batch or its undo, all folders together). '
+				. 'The plan and the receipt say whether the folder was empty or clean and how many items were checked. Confirm with the plan_state of the plan: when the exclusions or the folder changed, the answer is the new plan. '
+				. 'A refusal never says which condition failed, and in a batch nothing is moved. A folder with a share or storage mounted inside, or in a Team folder with advanced permissions, is refused. '
+				. 'Nextcloud does not lock tags: one added during the move makes the receipt uncertain, nothing is undone, and the person should check the folder in Nextcloud. '
+				. 'Folders are still not copied, shared or deleted while a tag is excluded.'),
 			'files_version_restore writes the content of a stored version back over the file, following the administrator MCP backup setting. '
 				. 'The file then shows the date of the restore, not the date of the version.',
 			'files_share shares a file or folder of yours with a person (with: user:<uid>) or a group (group:<gid>); '

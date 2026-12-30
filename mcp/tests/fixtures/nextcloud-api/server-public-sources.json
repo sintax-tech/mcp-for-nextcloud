@@ -157,6 +157,18 @@
       "lib/public/Files/SimpleFS/ISimpleFolder.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/SimpleFS/ISimpleFolder.php",
         "sha256": "a2649142f40a1bf186bdee7521fb66affbe801906e27d675231afd16c485e5c2"
+      },
+      "lib/public/Files/Mount/IMountManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Mount/IMountManager.php",
+        "sha256": "71ac3889b4ba21c3ddd5b00f5826b24aa6ed93f8855a8d0fbcce30553994e3c4"
+      },
+      "lib/public/Files/Mount/IMountPoint.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Mount/IMountPoint.php",
+        "sha256": "80eb79119ad7f1dacdd02bd3ad85c9b18ff9f240749a302638663d39ab7dc597"
+      },
+      "lib/private/Files/Storage/Wrapper/Wrapper.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/private/Files/Storage/Wrapper/Wrapper.php",
+        "sha256": "e41dbcbc20eba159926f75e4b5f2b4c5b84280c8345c747d3cc2dc49da63a094"
       }
     }
   },
@@ -318,6 +330,18 @@
       "lib/public/Files/SimpleFS/ISimpleFolder.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/SimpleFS/ISimpleFolder.php",
         "sha256": "b20f4b07755effb91aea7b0cfb34cd49f2e2de998e4955c8a417a339409f8b1e"
+      },
+      "lib/public/Files/Mount/IMountManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Mount/IMountManager.php",
+        "sha256": "abcbd6b36906f14d9cdbb8618b9a392a6aaa31f7d33084955ed38666f441a67c"
+      },
+      "lib/public/Files/Mount/IMountPoint.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Mount/IMountPoint.php",
+        "sha256": "5f726dc659937da0789ccbe8be8ef5323a9e14950bb90e65ee64c16e97df8246"
+      },
+      "lib/private/Files/Storage/Wrapper/Wrapper.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/private/Files/Storage/Wrapper/Wrapper.php",
+        "sha256": "5df69575791a5965fcb5349be379e35c0212f084530184f0cf4459ce77b8fc1b"
       }
     }
   }

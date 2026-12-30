@@ -58,6 +58,8 @@ use PHPUnit\Framework\TestCase;
 abstract class FilesToolsTestCase extends TestCase {
 	/** Tools whose confirmed call gives back the plan_state of its plan. */
 	protected const STATEFUL_PLANS = ['files_share', 'files_unshare'];
+	/** Tools whose plan carries a plan_state only for a folder checked while exclusions are active. */
+	protected const FOLDER_MOVES = ['files_move', 'files_move_batch', 'files_undo_batch'];
 	/** The plan_state of a confirmed call whose plan refused: no state the write could ever compute. */
 	protected const UNPLANNED_STATE = 'no-plan-was-shown';
 	protected FakeTree $tree;
@@ -81,6 +83,8 @@ abstract class FilesToolsTestCase extends TestCase {
 	/** files_lock behind ILockManager, without any lock until a test puts one. */
 	protected FakeLockManager $locks;
 	protected ?\OCA\Mcp\Access\Visibility\VisibilityGuard $visibilityGuard = null;
+	/** Tag assignments a folder move asks by file id; none unless a test sets them before the common setup. */
+	protected ?ISystemTagObjectMapper $nativeTags = null;
 	/** @var list<string> tokens handed out per route, in order */
 	protected array $issued = [];
 	/** @var array<string, string> accounts the sharing tools know, uid => display name */
@@ -120,6 +124,7 @@ abstract class FilesToolsTestCase extends TestCase {
 
 	protected function setUp(): void {
 		$this->tree = new FakeTree($this);
+		$this->tree->mounts->tagMapper = $this->nativeTags;
 		$this->tree->addFolder('/alice/files/Documentos');
 		$this->tree->addFile('/alice/files/Documentos/ata.md', "# Ata\nolá", 'text/markdown');
 		$this->store = new InMemoryCheckoutTokenStore();
@@ -324,6 +329,14 @@ abstract class FilesToolsTestCase extends TestCase {
 				$state = self::UNPLANNED_STATE;
 			}
 			$arguments[\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT] = $state;
+		}
+		if (in_array($name, self::FOLDER_MOVES, true) && !array_key_exists(\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT, $arguments)
+			&& \OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::active($this->visibilityGuard)) {
+			try {
+				$arguments += array_intersect_key($this->plan($name, $arguments), [\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT => true]);
+			} catch (ToolFailure|\InvalidArgumentException) {
+				// The confirmed call has to refuse on its own, without any plan_state.
+			}
 		}
 		return $this->module->call($name, $this->validated($name, $arguments), 'alice');
 	}

@@ -55,13 +55,14 @@ final class CopyMove {
 	 * @param string $to destination path, user-relative
 	 * @param string|null $etag ETag the caller read before, null to skip the check
 	 * @param bool $confirmedShared whether the caller passed confirm_shared
+	 * @param string|null $planState plan_state of the approved plan, needed only when the folder had to be checked
 	 * @return array{from:string, to:string, idBefore:int, idAfter:int, idPreserved:bool, versionsBefore:int|null, versionsAfter:int|null, sharesBefore:int|null, sharesAfter:int|null, access:array<string, mixed>}|array<string, mixed>
 	 *   the report, or the shared-write confirmation instead of a report when one is still missing
 	 * @throws \InvalidArgumentException for a path with traversal or control characters
 	 * @throws ToolFailure for an occupied destination, a stale ETag, a folder into itself or a denied write
 	 */
-	public function move(Folder $root, string $userId, string $from, string $to, ?string $etag, bool $confirmedShared): array {
-		return (new \OCA\Mcp\Modules\Files\Reorganization\MoveHandler($this->context))->handle($root, $userId, $from, $to, $etag, $confirmedShared);
+	public function move(Folder $root, string $userId, string $from, string $to, ?string $etag, bool $confirmedShared, ?string $planState = null): array {
+		return (new \OCA\Mcp\Modules\Files\Reorganization\MoveHandler($this->context))->handle($root, $userId, $from, $to, $etag, $confirmedShared, $planState);
 	}
 
 	/**

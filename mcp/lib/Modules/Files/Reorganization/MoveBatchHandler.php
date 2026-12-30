@@ -11,8 +11,6 @@ use OCA\Mcp\Modules\Files\Reorganization\CopyMoveContext;
 use OCA\Mcp\Modules\Files\Reorganization\BatchStore;
 use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\MovePlanner;
-use OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate;
-use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Platform\FileAccess\FileNameTaken;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -52,6 +50,7 @@ final class MoveBatchHandler {
 	 * @param MovePlanner $planner the plan builder
 	 * @param BatchStore $store where a run batch is recorded
 	 * @param int $now current time
+	 * @param string|null $planState plan_state of the approved plan, needed only when a folder had to be checked
 	 * @return array<string, mixed> the plan merged with the shared-node confirmation, or the outcome of the run
 	 * @throws \InvalidArgumentException for a malformed path
 	 * @throws ToolFailure when the plan is not ok, or the run itself failed
@@ -65,6 +64,7 @@ final class MoveBatchHandler {
 		MovePlanner $planner,
 		BatchStore $store,
 		int $now,
+		?string $planState = null,
 	): array {
 		$result = $planner->plan($root, $userId, $moves, $mkdirs);
 		if (!$result->isOk()) {
@@ -75,24 +75,31 @@ final class MoveBatchHandler {
 				count($result->plan['denied']) + count($refusedDirs),
 			));
 		}
+		$this->context->folderMoves->assertApproved($this->approval($userId, $moves, $mkdirs, $result), $planState,
+			fn (): array => $this->planBatch($root, $userId, $moves, $mkdirs, $planner));
 		if ($result->confirmation !== null && !$confirmedShared) {
 			// The plan travels with the confirmation: the agent shows the user the same list either way.
 			return array_merge($result->confirmation, $result->plan);
 		}
 		$created = $this->context->reorganization->createFolders($root, $mkdirs);
 		$moved = [];
+		$checked = [];
 		foreach ($result->planned as $index => $item) {
 			$check = null;
 			$uncertain = false;
 			try {
 				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to'], userId: $userId);
-				FolderExposureGate::assertMove($root, $check->source, $check->to, $this->context->visibilityGuard);
-				$movedNode = $this->move($root, $userId, $check, $uncertain);
+				$folder = $this->context->folderMove($root, $check->source, $check->to, $result->plan['folderChecks'] ?? []);
+				$movedNode = $this->move($root, $userId, $check, $folder, $uncertain);
 				// Until it is listed, a failure would leave a moved item without a record.
 				$uncertain = true;
 				$moved[] = ['from' => $item['from'], 'to' => $check->to, 'toId' => (int)$movedNode->getId()]
 					+ ($check->crossStorage ? ['crossStorage' => true, 'undoSupported' => false] : []);
 				$this->context->visibilityGuard?->assertVisible($movedNode);
+				$folder->confirm($movedNode);
+				if (($content = $folder->content()) !== null) {
+					$checked[] = FolderMoves::entry($item['from'], $check->to, (int)$movedNode->getId(), $content);
+				}
 			} catch (\Throwable $e) {
 				$failure = $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
 				$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
@@ -104,7 +111,7 @@ final class MoveBatchHandler {
 					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure, 'uncertain' => $uncertain]
 						+ ($check?->crossStorage ? CrossStorageOutcome::failed($root, $item['from'], $item['to'], $this->context->reorganization) : []),
 					'not_attempted' => array_slice($result->planned, $index + 1),
-				];
+				] + FolderMoves::receipt($checked);
 			}
 		}
 		$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
@@ -114,7 +121,7 @@ final class MoveBatchHandler {
 			'moved' => $moved,
 			'created_dirs' => $created,
 			'undos' => ($result->plan['undoSupported'] ?? true) ? count($moved) : 0,
-		];
+		] + FolderMoves::receipt($checked);
 	}
 
 	/**
@@ -123,23 +130,24 @@ final class MoveBatchHandler {
 	 * @param Folder $root the user's folder
 	 * @param string $userId authenticated user
 	 * @param Inspection $check the item, checked right before
+	 * @param FolderMoveOperation $folder content proof of a folder that changes directory
 	 * @param bool $uncertain set when the item may have been moved, whole or in part
 	 * @return Node the moved node
 	 * @throws ToolFailure when the locks, the policy, the destination or the storage refuse it
 	 */
-	private function move(Folder $root, string $userId, Inspection $check, bool &$uncertain): Node {
-		return NodeAccess::run(function () use ($root, $userId, $check, &$uncertain): Node {
+	private function move(Folder $root, string $userId, Inspection $check, FolderMoveOperation $folder, bool &$uncertain): Node {
+		return NodeAccess::run(function () use ($root, $userId, $check, $folder, &$uncertain): Node {
 			$asked = false;
 			try {
 				// Not an arrow function around it: that would keep its own copy of the mark.
-				$move = function () use ($root, $check, &$asked): Node {
+				$move = function () use ($root, $check, $folder, &$asked): Node {
 					$asked = true;
-					return $this->context->moveTo($root, $check->source, $check->to);
+					return $this->context->moveTo($root, $check->source, $check->to, $folder);
 				};
 				return $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, $move), $check->source, $userId);
 			} catch (ToolFailure|PolicyUnavailable $e) {
-				// Between storages a move is a copy and a removal, so only a taken name proves that nothing changed.
-				$uncertain = $e instanceof PartialWriteFailure || ($asked && $check->crossStorage && !$e instanceof FileNameTaken);
+				// Between storages a move is a copy and a removal, so only a taken name or a folder kept in place proves that nothing changed.
+				$uncertain = $e instanceof PartialWriteFailure || ($asked && $check->crossStorage && !$e instanceof FileNameTaken && !$e instanceof FolderMoveRefused);
 				throw $e;
 			} catch (\Throwable $e) {
 				$uncertain = $check->crossStorage || !($e instanceof LockedException || $e instanceof NotPermittedException
@@ -169,7 +177,18 @@ final class MoveBatchHandler {
 			'undo' => ($result->plan['undoSupported'] ?? true) ? 'files_undo_batch with the batch_id the run returns' : \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo(),
 			'requiresSharedConfirmation' => $result->confirmation !== null,
 			'message' => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::planBatch(),
-		] + $plan;
+		] + $this->approval($userId, $moves, $mkdirs, $result) + $plan;
+	}
+
+	/**
+	 * @param string $userId authenticated user
+	 * @param list<array{from:string, to:string}> $moves requested moves
+	 * @param list<string> $mkdirs folders the batch would create
+	 * @param MovePlan $result plan with the folders it checked
+	 * @return array{plan_state?:string} what binds the approval, none for a refused plan or one without checked folders
+	 */
+	private function approval(string $userId, array $moves, array $mkdirs, MovePlan $result): array {
+		return $this->context->folderMoves->approval('files_move_batch', $userId, [$moves, $mkdirs], $result->isOk() ? $result->plan['folderChecks'] ?? [] : []);
 	}
 
 }

@@ -12,7 +12,10 @@ use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\Tools\ListFiles;
+use OCA\Mcp\Modules\Files\Tools\MoveBatch;
+use OCA\Mcp\Modules\Files\Tools\MoveFile;
 use OCA\Mcp\Modules\Files\Tools\ReadFile;
+use OCA\Mcp\Modules\Files\Tools\UndoBatch;
 use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarAccess, ScopedCalendarAccess, SubscriptionAccess, SubscriptionStore};
@@ -59,6 +62,18 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame(['path', ...LegacyCatalogContract::FILES_READ_1_8_0], array_keys($schema['properties']));
 		self::assertSame(['path'], $schema['required']);
 		self::assertSame(['path' => '/File.txt'], ArgumentValidator::validate($schema, ['path' => '/File.txt']));
+	}
+
+	/** @return void Moving tools keep their grant and their required arguments; the approval of a checked folder is optional (#94). */
+	public function testFolderMovesOnlyAddTheOptionalPlanState(): void {
+		foreach ([MoveFile::class => ['from', 'to'], MoveBatch::class => ['moves'], UndoBatch::class => ['batch_id']] as $tool => $required) {
+			$definition = $tool::definition();
+			self::assertSame(['files', 'move'], [$definition->module, $definition->operation]);
+			self::assertSame($required, $definition->inputSchema['required']);
+			foreach (LegacyCatalogContract::FILES_FOLDER_MOVE_ARGUMENTS_1_8_0[$definition->name] as $argument) {
+				self::assertArrayHasKey($argument, $definition->inputSchema['properties']);
+			}
+		}
 	}
 
 	/** @return void Paging accepts its boundary values and rejects arguments outside the published schema. */

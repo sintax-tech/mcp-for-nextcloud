@@ -8,12 +8,9 @@ declare(strict_types=1);
 /** Check complete batch visibility before exposing paths or applying effects. */
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
-use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
-use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\Files\Folder;
-use OCP\Files\Node;
 
 /** Preserves the existing BatchVisibility operations and refusal order. */
 final class BatchVisibility {
@@ -25,32 +22,6 @@ final class BatchVisibility {
 	public function __construct(
 		private readonly ?\OCA\Mcp\Access\ResourceScope\FilesAccessGuard $visibilityGuard = null,
 	) {
-	}
-
-	/** Classify the whole batch before any lock checks, folder creation or mutation.
-	 * @param Folder $root root input.
-	 * @param array $moves moves input.
-	 * @param bool $undo undo input.
-	 * @return void
-	 */
-	public function assertFolderMoves(Folder $root, array $moves, bool $undo = false): void {
-		if ($this->visibilityGuard !== null && !$this->visibilityGuard->isConfigurationValid()) {
-			throw new ToolFailure(CommonMessages::notFound());
-		}
-		if (!FolderExposureGate::active($this->visibilityGuard)) {
-			return;
-		}
-		foreach ($moves as $item) {
-			$from = $undo ? $item['to'] : $item['from'];
-			$to = $undo ? $item['from'] : $item['to'];
-			try {
-				$source = NodeAccess::run(fn (): Node => NodeAccess::get($root, $from, $this->visibilityGuard));
-			} catch (ToolFailure) {
-				// Existing planning/undo checks retain their normal missing/hidden/ACL refusals.
-				continue;
-			}
-			FolderExposureGate::assertMove($root, $source, $to, $this->visibilityGuard);
-		}
 	}
 
 	/**

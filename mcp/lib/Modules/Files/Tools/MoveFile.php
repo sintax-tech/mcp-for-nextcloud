@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -34,6 +35,7 @@ final class MoveFile implements WriteTool {
 					'to' => ['type' => 'string', 'minLength' => 1, 'description' => 'Destination path, e.g. /2026/plan.md'],
 					'etag' => $etag,
 					'confirm_shared' => $confirmShared,
+					PlanState::ARGUMENT => PlanState::property(),
 				], ['from', 'to'])]);
 	}
 

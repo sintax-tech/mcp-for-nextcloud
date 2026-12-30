@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Moving;
 
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
@@ -32,7 +33,7 @@ final class MoveFileHandler {
 	public function handle(array $arguments, string $userId): array {
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
 		return $this->context->run($userId, function (Folder $root) use ($arguments, $userId, $confirmed): array {
-			$outcome = $this->reorganization->move($root, $userId, $arguments['from'], $arguments['to'], $arguments['etag'] ?? null, $confirmed);
+			$outcome = $this->reorganization->move($root, $userId, $arguments['from'], $arguments['to'], $arguments['etag'] ?? null, $confirmed, $arguments[PlanState::ARGUMENT] ?? null);
 			return ToolResult::json($outcome) + (($outcome['success'] ?? true) === false ? ['isError' => true] : []);
 		});
 	}

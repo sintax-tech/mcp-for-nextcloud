@@ -36,11 +36,12 @@ final class BatchUndo {
 	 * @param int $batchId the batch to undo
 	 * @param BatchStore $store where the batch is recorded
 	 * @param int $now current time
+	 * @param string|null $planState plan_state of the approved plan, needed only when a folder had to be checked
 	 * @return array{batch_id:int, undone:int, removed_dirs:list<string>, kept_dirs:list<string>, conflicts:list<array{from:string, to:string, reason:string}>}
 	 * @throws ToolFailure when the batch is not this user's, is gone, or was already undone
 	 */
-	public function undoBatch(Folder $root, string $userId, int $batchId, BatchStore $store, int $now): array {
-		return (new \OCA\Mcp\Modules\Files\Reorganization\UndoBatchHandler($this->context))->undoBatch($root, $userId, $batchId, $store, $now);
+	public function undoBatch(Folder $root, string $userId, int $batchId, BatchStore $store, int $now, ?string $planState = null): array {
+		return (new \OCA\Mcp\Modules\Files\Reorganization\UndoBatchHandler($this->context))->undoBatch($root, $userId, $batchId, $store, $now, $planState);
 	}
 
 	/**

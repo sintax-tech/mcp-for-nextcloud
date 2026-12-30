@@ -236,21 +236,11 @@ final class WritesTest extends ExclusionTestCase {
 		$this->assertNoEffect('open/folder-copy');
 	}
 
-	public function testMovingAFolderToAnotherDirectoryIsRefusedButRenamingItInPlaceIsNot(): void {
+	/** A folder that changes directory is {@see FolderMoveTest}'s subject. */
+	public function testRenamingAFolderInPlaceAndMovingASingleFileNeedNoFolderCheck(): void {
 		$alice = $this->d7Layout();
 		$this->makeFolder('home', 'elsewhere');
 		$from = $this->path('home', 'open', 'folder');
-
-		$away = ['from' => $from, 'to' => $this->path('home', 'elsewhere', 'folder')];
-		$this->assertD7($alice->tool('files_move', $away), 'folder move to another directory, plan');
-		$this->assertD7($alice->write('files_move', $away), 'folder move to another directory, confirmed');
-		$this->assertNoEffect('elsewhere/folder');
-
-		$batch = ['moves' => [['from' => $from, 'to' => $this->path('home', 'elsewhere', 'folder')],
-			['from' => $this->path('home', 'open', 'file.txt'), 'to' => $this->path('home', 'elsewhere', 'file.txt')]]];
-		$this->assertD7($alice->tool('files_move_batch', $batch), 'batch with a folder changing directory, plan');
-		$this->assertD7($alice->write('files_move_batch', $batch), 'batch with a folder changing directory, confirmed');
-		$this->assertNoEffect('elsewhere/file.txt');
 
 		$rename = $alice->write('files_move', ['from' => $from, 'to' => $this->path('home', 'open', 'folder-renamed')]);
 		$this->assertTrue($rename->ok(), 'renaming in the same parent is allowed: ' . $rename->describe());
@@ -287,7 +277,7 @@ final class WritesTest extends ExclusionTestCase {
 
 	/**
 	 * Folders bob received as shares: moving one into another received share is refused without effect (by core across
-	 * two share storages, or by the D7 gate); renaming it where it is stays allowed.
+	 * two share storages, or by the D7 gate, which cannot check a mount); renaming it where it is stays allowed.
 	 */
 	public function testAReceivedFolderCannotBeMovedIntoAnotherReceivedShare(): void {
 		$p = 'P-' . $this->run;

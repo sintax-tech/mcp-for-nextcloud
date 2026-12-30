@@ -239,6 +239,17 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame([], $this->tree->mounts->calls);
 	}
 
+	/**
+	 * Outside the guarantee: another app of the server, told of the move by a hook, ties with the last listener of the
+	 * gate and remaps the mounts after its last slot. The move cannot be stopped there, and the receipt must not claim it.
+	 */
+	public function testAMoveThatMissedTheCheckIsNeverReportedAsMoved(): void {
+		$this->tree->mounts->remapAfterTheGate($this->tree, ['/alice/files/Documentos', '/alice/files/Destination/Documentos']);
+		$this->assertSame(ReorganizationMessages::moveUncertain(), $this->uncertain('files_move', self::CLEAN)->getMessage());
+		$this->assertCount(1, $this->tree->mounts->calls, 'another storage moved it, out of reach of the check');
+		$this->assertNotContains(-1, $this->tree->locking->locks);
+	}
+
 	/** Nextcloud may create the missing parent of a mount while it lists a folder, so a refused plan must not list it. */
 	public function testAFolderWithAMountInsideIsRefusedWithoutListingIt(): void {
 		foreach (['/alice/files/Documentos/missing/received', '/alice/files/Destination/Documentos/received'] as $nested) {

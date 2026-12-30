@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Files\Integration;
 
 use OC\Files\Filesystem;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
-use OCA\Mcp\Modules\Files\Presentation\FolderMoveMessages;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Modules\Files\Reorganization\FolderMoveRefused;
 use OCA\Mcp\Platform\FileAccess\ExclusiveLocking;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -109,7 +109,7 @@ final class ExclusiveFolderMove {
 			$this->remove($mount, $wrapper, $original, $internal);
 		}
 		if (!$wrapper->passed()) {
-			throw new UncertainWriteFailure(FolderMoveMessages::unconfirmed());
+			throw new UncertainWriteFailure(ReorganizationMessages::moveUncertain());
 		}
 		return $result;
 	}

@@ -131,6 +131,33 @@ final class FakeMounts {
 		$this->mounts = [];
 	}
 
+	/**
+	 * Another app of the server, told of the move by a hook: its listener ties with the last one of the gate and connects
+	 * a slot that remaps the mounts after the last one of the gate. The new storage has other lock keys, held shared by
+	 * someone else already; without that Nextcloud itself refuses to promote a lock it never took.
+	 *
+	 * @param FakeTree $tree tree whose moves are met @param list<string> $paths absolute paths of both ends @return void
+	 */
+	public function remapAfterTheGate(FakeTree $tree, array $paths): void {
+		$other = new class($this, $paths) {
+			/** @param FakeMounts $mounts mounts to replace @param list<string> $paths both ends */
+			public function __construct(private FakeMounts $mounts, private array $paths) {
+			}
+
+			public function connect(): void {
+				\OCP\Util::connectHook('OC_Filesystem', 'rename', $this, 'remap');
+			}
+
+			public function remap(): void {
+				$this->mounts->rebuild('#2');
+				foreach ($this->paths as $path) {
+					$this->mounts->lock('acquireLock', $path, ILockingProvider::LOCK_SHARED);
+				}
+			}
+		};
+		$tree->beforeRename = fn (string $path) => in_array($path, $paths, true) ? $this->events()->addListener('\OCP\Files::preWrite', $other->connect(...), PHP_INT_MIN) : null;
+	}
+
 	/** @param string ...$paths both ends of a move that starts */
 	public function pin(string ...$paths): void {
 		$this->pinned = array_combine($paths, array_map($this->storageId, $paths));

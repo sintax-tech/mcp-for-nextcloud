@@ -97,6 +97,7 @@ final class FilesGuideNotes {
 				. 'The plan and the receipt say whether the folder was empty or clean and how many items were checked. Confirm with the plan_state of the plan: when the exclusions or the folder changed, the answer is the new plan, and a change found only while the folder is locked keeps it where it is. '
 				. 'A refusal never says which condition failed, and in a batch nothing is moved. A folder with a share or storage mounted inside, or in a Team folder with advanced permissions, is refused. '
 				. 'Nextcloud does not lock tags: one added during the move makes the receipt uncertain, nothing is undone, and the person should check the folder in Nextcloud. '
+				. 'A server app that changes mounts while Nextcloud announces the move is outside this guarantee. '
 				. 'files_undo_batch lists under uncertain the items that may already have gone back; they are never tried again, so ask the person to check them. '
 				. 'Folders are still not copied, shared or deleted while a tag is excluded.'),
 			'files_version_restore writes the content of a stored version back over the file, following the administrator MCP backup setting. '

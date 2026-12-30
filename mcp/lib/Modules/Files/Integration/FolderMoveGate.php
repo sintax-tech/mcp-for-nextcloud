@@ -26,6 +26,12 @@ use OCP\Util;
  * connected: the event, which has the lowest priority, connects a second one to run after any slot connected meanwhile.
  * Only the event and both slots together open the gate, and the wrapper refuses a move that finds it closed.
  *
+ * What it protects from is concurrency: other users, clients and requests. It does not protect from another app of the
+ * server that changes mounts inside a rename hook of this same process. Such code already has full access to the process,
+ * and no check in PHP can hold it back: a listener registered during `preRename` with the same lowest priority runs after
+ * the one here and can connect a slot after the last one. Registering later would only move that tie, and a slot connected
+ * while the signal is being emitted no longer runs in it. A move that misses the check that way is reported as uncertain.
+ *
  * A signal slot cannot be removed: these do nothing after {@see self::during()} ends.
  */
 final class FolderMoveGate {

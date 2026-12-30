@@ -29,8 +29,8 @@ use OCP\Files\Node;
  * - Assigning a tag uses a database transaction and no file lock (SystemTagObjectMapper::assignTags), so the content is
  *   checked again after the move and a tag found then makes the receipt uncertain.
  *
- * Not covered: files written directly on the disk or by an app that bypasses View, `occ files:scan`, and a tag assigned
- * after the last check.
+ * Not covered: files written directly on the disk or by an app that bypasses View, `occ files:scan`, an app of the server
+ * that changes mounts inside a rename hook, and a tag assigned after the last check.
  */
 final class FolderExposureGate {
 	public static function active(?VisibilityGuard $guard): bool {

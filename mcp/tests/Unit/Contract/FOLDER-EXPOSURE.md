@@ -58,6 +58,13 @@ target, runs only for a move that passed the gate, and refuses any other move on
 coming from another storage included. The target path is locked exclusively from before the native move, and only the
 wrapper answers for that lock.
 
+**Threat model.** The checks protect from concurrency: other users, clients and requests. An app of the server that changes
+mounts inside a rename hook is outside the guarantee. It runs in the same process with full access to it, and no check in
+PHP can hold it back: a listener registered during `preRename` with the same lowest priority runs after the one of the
+gate and can connect a slot after its last one. Registering later would only move that tie. When the native move returns
+without having passed the check, the outcome is uncertain in `files_move`, in a batch and in an undo, and no receipt says
+that the folder was moved.
+
 The wrapper lives in the mounts of the current request. `finally` first gives the mount its storage back and then releases
 the target, if the View did not take the lock over; a failure to release it does not prevent the first. `MoveWrapperProbe`
 compares the private class it extends before loading it; a difference refuses the move.
@@ -73,3 +80,4 @@ of the same call left in its caches. The scan goes on after the first excluded o
 
 **What remains:** assigning a tag takes no file lock, so a tag added after the last check is not noticed. Direct writes to
 the disk, apps that bypass the native View and `occ files:scan` do not respect the lock either. Plan and receipt say so.
+An app of the server that changes mounts inside a rename hook is not covered either; the guide says so.

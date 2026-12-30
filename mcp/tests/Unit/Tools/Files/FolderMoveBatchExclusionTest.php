@@ -93,6 +93,21 @@ final class FolderMoveBatchExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame([FolderMoveMessages::unconfirmed(), true], [$receipt['failed']['reason'], $receipt['failed']['uncertain']]);
 	}
 
+	/** A server app that remaps the mounts inside a hook is outside the guarantee, but the receipt must not claim the move. */
+	public function testAMoveThatMissedTheCheckIsUncertainInTheRunAndInTheUndo(): void {
+		$ends = ['/alice/files/Documentos', '/alice/files/Destination/Documentos'];
+		$id = $this->json('files_move_batch', self::MOVES)['batch_id'];
+		$this->tree->mounts->remapAfterTheGate($this->tree, $ends);
+		$out = $this->json('files_undo_batch', ['batch_id' => $id]);
+		$this->assertSame([0, ReorganizationMessages::undoUncertain(), true], [$out['undone'], $out['conflicts'][0]['reason'], $out['conflicts'][0]['uncertain']]);
+
+		$this->setUp();
+		$this->tree->mounts->remapAfterTheGate($this->tree, $ends);
+		$receipt = $this->json('files_move_batch', self::MOVES);
+		$this->assertNotContains('/Documentos', array_column($receipt['moved'], 'from'));
+		$this->assertSame([ReorganizationMessages::moveUncertain(), true], [$receipt['failed']['reason'], $receipt['failed']['uncertain']]);
+	}
+
 	public function testATagAppliedDuringTheUndoStopsItAfterTheFolderThatWentBack(): void {
 		$id = $this->json('files_move_batch', self::MOVES)['batch_id'];
 		$this->tree->afterMove = fn () => $this->tag('/Documentos/ata.md');

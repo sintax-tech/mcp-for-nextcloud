@@ -30,6 +30,10 @@ final class FilesGuideNotes {
 				. Reorganization::MAX_DEPTH . ', ' . Reorganization::MAX_ENTRIES . ' entries) and files_list for a single '
 				. 'folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it '
 				. 'is one of the user\'s own favorites, and is null when Nextcloud cannot tell (never read null as false).',
+			new ToolGuideNote(['files_search'], 'files_search says in every answer what it searched: read searched_on before telling the user that a content was or was not found. '
+				. 'When the user asks about the content of files, use mode "content": without full-text search it returns status full_text_search_unavailable and no results, and only then offer a search by name. '
+				. 'Use path to stay inside a folder and match "prefix" or "exact" for names. While next_cursor is not null, repeat the same call with it as cursor; truncated=true means the search is not complete yet. '
+				. 'inspected counts only files this user can see here, so never read it as the size of the account.'),
 			new ToolGuideNote(['files_list'], 'files_list returns the complete directory as text when limit is omitted. Use limit (1–'
 				. FilesBrowserResult::MAX_PAGE_SIZE . ') and offset to page through visible entries, folders first, then by name and ID. '
 				. 'The JSON result contains path, offset, limit, entries, hasMore and nextOffset. Use nextOffset while hasMore is true. Changes to the folder can shift offsets.'),

@@ -26,11 +26,6 @@ final class ReadingMessages {
 		return 'Visible entries to skip when limit is set. Use nextOffset from the JSON result while hasMore is true.';
 	}
 
-	/** @return string description of files_search */
-	public static function searchTool(): string {
-		return 'Search files by name or content in the user folder on Nextcloud.';
-	}
-
 	/** @return string description of files_read */
 	public static function readTool(): string {
 		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets '
@@ -65,31 +60,6 @@ final class ReadingMessages {
 	/** @return string description of the comment offset parameter */
 	public static function commentsOffset(): string {
 		return 'Comments to skip from the newest; use next_offset of the previous page.';
-	}
-
-	/** @return string description of the search query parameter */
-	public static function searchQuery(): string {
-		return 'Search query to find in file names or content.';
-	}
-
-	/** @return string description of the search limit parameter */
-	public static function searchLimit(): string {
-		return 'Maximum number of results to return (1-100, default 25).';
-	}
-
-	/** @return string description of the search mode parameter */
-	public static function searchMode(): string {
-		return 'Search mode: "auto" uses full-text content search when available, falling back to name search; "name" searches only file names.';
-	}
-
-	/** @return string notice when full-text search is not available */
-	public static function searchNameOnlyNotice(): string {
-		return Translator::t('Full-text search is not available. Search was performed by file name only.');
-	}
-
-	/** @return string notice when full-text search threw an error and fell back */
-	public static function searchFallbackNotice(): string {
-		return Translator::t('Full-text search encountered an error; search was performed by file name only.');
 	}
 
 	/** @return string the file could not be opened */

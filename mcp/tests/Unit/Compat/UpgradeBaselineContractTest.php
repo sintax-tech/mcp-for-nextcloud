@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Files\Tools\ListFiles;
 use OCA\Mcp\Modules\Files\Tools\MoveBatch;
 use OCA\Mcp\Modules\Files\Tools\MoveFile;
 use OCA\Mcp\Modules\Files\Tools\ReadFile;
+use OCA\Mcp\Modules\Files\Tools\SearchFiles;
 use OCA\Mcp\Modules\Files\Tools\UndoBatch;
 use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -62,6 +63,17 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame(['path', ...LegacyCatalogContract::FILES_READ_1_8_0], array_keys($schema['properties']));
 		self::assertSame(['path'], $schema['required']);
 		self::assertSame(['path' => '/File.txt'], ArgumentValidator::validate($schema, ['path' => '/File.txt']));
+	}
+
+	/** @return void A search with only a query keeps its grant, its page size and its automatic mode; every addition is optional (#91). */
+	public function testFilesSearchOnlyAddsTheReviewedOptionalArguments(): void {
+		$definition = SearchFiles::definition();
+		$schema = $definition->inputSchema;
+		self::assertSame(['files_search', 'files', 'read'], [$definition->name, $definition->module, $definition->operation]);
+		self::assertSame(['query', 'limit', 'mode', ...LegacyCatalogContract::FILES_SEARCH_1_8_0], array_keys($schema['properties']));
+		self::assertSame(['auto', 'name', ...LegacyCatalogContract::FILES_SEARCH_MODES_1_8_0], $schema['properties']['mode']['enum']);
+		self::assertSame(['query'], $schema['required']);
+		self::assertSame(['query' => 'x', 'limit' => 25, 'mode' => 'auto'], ArgumentValidator::validate($schema, ['query' => 'x']));
 	}
 
 	/** @return void Moving tools keep their grant and their required arguments; the approval of a checked folder is optional (#94). */

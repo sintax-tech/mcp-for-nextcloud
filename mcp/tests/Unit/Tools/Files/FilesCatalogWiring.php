@@ -146,6 +146,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 		if (isset($this->cache[$id])) { return $this->cache[$id]; }
 		// The actor's native favorites: none unless a test gives its own FakeFavorites.
 		if ($id === \OCP\ITagManager::class) { return $this->cache[$id] = new FakeFavorites(); }
+		// Seals the page cursors, as the instance's native encryption does.
+		if ($id === \OCP\Security\ICrypto::class) { return $this->cache[$id] = new \OCA\Mcp\Tests\Unit\Modules\Files\SealingCrypto(); }
 		// Request services of the folder moves, as the server container of FakeTree answers them.
 		if (in_array($id, [\OCP\EventDispatcher\IEventDispatcher::class, \OCP\Files\Mount\IMountManager::class, \OCP\Lock\ILockingProvider::class, \OCP\IConfig::class], true)) { return \OC::$server->get($id); }
 		if ($id === \OCA\Mcp\Access\Visibility\HiddenTagAssignments::class) { return $this->cache[$id] = new \OCA\Mcp\Access\Visibility\HiddenTagAssignments(\OC::$server->get(\OCP\SystemTag\ISystemTagObjectMapper::class)); }

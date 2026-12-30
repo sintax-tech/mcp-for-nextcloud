@@ -7,18 +7,33 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
-use OCP\Files\Folder;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Modules\Files\FilesModule;
+use OCA\Mcp\Modules\Files\Searching\FileSearch;
+use OCA\Mcp\Modules\Files\Searching\FileSearchPage;
+use OCA\Mcp\Modules\Files\Searching\NameLikeComparison;
+use OCA\Mcp\Modules\Files\Searching\NameSearchQuery;
+use OCA\Mcp\Modules\Files\Searching\SearchOrder;
+use OCP\Files\Folder;
+use OCP\Files\Search\ISearchOrder;
 use OCP\IDBConnection;
 use OCP\IUserManager;
-use OCA\Mcp\Modules\Files\FilesModule;
-use OCA\Mcp\Modules\Files\Searching\NameSearchQuery;
-use OCA\Mcp\Modules\Files\Searching\NameLikeComparison;
 
-/** Searches filenames in the database and formats only visible matches. */
+/**
+ * Searches file names in the database and formats only visible matches.
+ *
+ * Rows are ordered by file ID, so the windows of every call are the same ones. The native query offers no "ID greater
+ * than", so a page goes on from the window that held its last entry and skips the IDs up to that entry. A window can
+ * come back short, or empty of what a storage hides, before the end: only an empty one ends the search.
+ */
 final class NameSearch {
+	/** Most database rows one call goes through. */
+	private const CEILING = 500;
+	/** Rows of a window after the first. */
+	private const WINDOW = 100;
+
 	/**
-	 * @param IDBConnection $db database connection for filename search
+	 * @param IDBConnection $db escapes the text of a filename search
 	 * @param IUserManager $userManager actor lookup for the native filename search query
 	 * @param FileEntry $entries node listing entry formatter
 	 * @param ?FilesAccessGuard $visibilityGuard optional resource-scope admission guard
@@ -31,61 +46,45 @@ final class NameSearch {
 	) {
 	}
 
-	/** @return list<array{name:string, path:string, isDir:bool, size:int, mtime:string, contentType:string, access:array<string, mixed>, favorite:bool|null, id:int}>
-	 * @param Folder $root actor folder used to resolve relative paths
-	 * @param string $userId authenticated actor identifier
-	 * @param string $query search text supplied by the caller
-	 * @param int $limit maximum number of results
+	/**
+	 * @param FileSearch $search the search
+	 * @param list<int>|null $position first row of the window to start at and ID of the last entry listed, null to start
+	 * @return FileSearchPage one page, ordered by file ID; it looks one visible match ahead to know whether another follows
 	 */
-	public function search(Folder $root, string $userId, string $query, int $limit): array {
+	public function page(FileSearch $search, ?array $position): FileSearchPage {
+		[$offset, $last] = $position ?? [0, 0];
 		// %, _ and \ in the term are literal: escaped the way core's own file search escapes LIKE terms.
-		$pattern = '%' . $this->db->escapeLikeParameter($query) . '%';
-		$user = $this->userManager->get($userId);
-		$out = [];
-		$seenIds = [];
-		$batchSize = $limit + FilesModule::SEARCH_OVERFETCH;
-		$maxInspected = 500;
-		$offset = 0;
-		$totalInspected = 0;
-
-		while (count($out) < $limit && $totalInspected < $maxInspected) {
-			$fetchLimit = min($batchSize, $maxInspected - $totalInspected);
-			$search = new NameSearchQuery(new NameLikeComparison($pattern), $fetchLimit, $user, [], $offset);
-			$batch = $root->search($search);
-			$batchCount = 0;
-			$newInBatch = 0;
-
-			foreach ($batch as $node) {
-				$batchCount++;
-				$totalInspected++;
+		$term = $this->db->escapeLikeParameter($search->query);
+		$pattern = match ($search->match) {
+			FileSearch::EXACT => $term,
+			FileSearch::PREFIX => $term . '%',
+			default => '%' . $term . '%',
+		};
+		$found = $seen = [];
+		$window = $search->limit + FilesModule::SEARCH_OVERFETCH;
+		for ($rows = 0; $rows < self::CEILING; $rows += $size, $offset += $size, $window = max($window, self::WINDOW)) {
+			$size = min($window, self::CEILING - $rows);
+			$nodes = $search->scope->search(new NameSearchQuery(new NameLikeComparison($pattern), $size, $this->userManager->get($search->userId),
+				[new SearchOrder('fileid', ISearchOrder::DIRECTION_ASCENDING)], $offset));
+			if ($nodes === []) {
+				return new FileSearchPage($found, count($found), null);
+			}
+			foreach ($nodes as $node) {
 				$id = (int)$node->getId();
-				if ($id > 0) {
-					if (isset($seenIds[$id])) {
-						continue;
-					}
-					$seenIds[$id] = true;
-				}
-				$newInBatch++;
-
-				if ($node->getPath() === $root->getPath() || !$node->isReadable()) {
+				if ($id > 0 && ($id <= ($position[1] ?? 0) || isset($seen[$id]))) {
 					continue;
 				}
-				if ($this->visibilityGuard !== null && !$this->visibilityGuard->isVisible($node)) {
+				$seen[$id] = true;
+				if ($node->getPath() === $search->root->getPath() || !$node->isReadable() || !($this->visibilityGuard?->isVisible($node) ?? true)) {
 					continue;
 				}
-				$out[] = $this->entries->describe($root, $userId, $node) + ['id' => $id];
-				if (count($out) >= $limit) {
-					break 2;
+				if (count($found) === $search->limit) {
+					return new FileSearchPage($found, count($found), [$offset, $last]);
 				}
+				$found[] = $this->entries->describe($search->root, $search->userId, $node) + ['id' => $id];
+				$last = $id;
 			}
-
-			if ($batchCount === 0 || $newInBatch === 0 || $batchCount < $fetchLimit) {
-				break;
-			}
-
-			$offset += $batchCount;
 		}
-
-		return $out;
+		return new FileSearchPage($found, count($found), [$offset, $last], true);
 	}
 }

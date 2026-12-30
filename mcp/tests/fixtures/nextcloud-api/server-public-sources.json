@@ -169,6 +169,10 @@
       "lib/private/Files/Storage/Wrapper/Wrapper.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/private/Files/Storage/Wrapper/Wrapper.php",
         "sha256": "e41dbcbc20eba159926f75e4b5f2b4c5b84280c8345c747d3cc2dc49da63a094"
+      },
+      "lib/public/FullTextSearch/Model/IIndexDocument.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/FullTextSearch/Model/IIndexDocument.php",
+        "sha256": "8429d1013dd4c630eeebf972e168d6eb1e1a669c1595204341a6029dfe2aca48"
       }
     }
   },
@@ -342,6 +346,10 @@
       "lib/private/Files/Storage/Wrapper/Wrapper.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/private/Files/Storage/Wrapper/Wrapper.php",
         "sha256": "5df69575791a5965fcb5349be379e35c0212f084530184f0cf4459ce77b8fc1b"
+      },
+      "lib/public/FullTextSearch/Model/IIndexDocument.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/FullTextSearch/Model/IIndexDocument.php",
+        "sha256": "6b4202d970b3923df58654f676c84c9aa8d6181fa7a470e61648a30634157e97"
       }
     }
   }

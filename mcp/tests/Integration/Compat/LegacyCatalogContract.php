@@ -111,6 +111,12 @@ final class LegacyCatalogContract {
 	/** @var array<string,string> BT-85 (#85) adds file transfer inside the call under the existing Files operations; no new grant cell. */
 	public const FILES_TOOLS_1_8_0 = ['files_upload_base64' => 'create', 'files_replace_base64' => 'edit', 'files_download' => 'read'];
 
+	/** @var list<string> #91 adds a folder, a name match and pages to files_search; the call with only a query keeps its meaning. */
+	public const FILES_SEARCH_1_8_0 = ['path', 'match', 'cursor'];
+
+	/** @var list<string> #91 adds the explicit content search to the modes of files_search. */
+	public const FILES_SEARCH_MODES_1_8_0 = ['content'];
+
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code
 	 * @param array<string, list<string>> $current candidate catalog

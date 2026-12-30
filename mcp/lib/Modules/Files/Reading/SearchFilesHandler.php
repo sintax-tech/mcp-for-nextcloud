@@ -92,7 +92,7 @@ final class SearchFilesHandler {
 	 * @param string $path normalized folder
 	 * @param bool $active whether the full-text search is active, for the report
 	 * @return Folder where to search
-	 * @throws ToolFailure the report, when it is not a visible folder; a hidden folder answers like a missing one
+	 * @throws ToolFailure the report, when it is not a visible folder or its storage does not answer; a hidden folder answers like a missing one
 	 */
 	private function scope(Folder $root, string $path, bool $active): Folder {
 		if ($path === '/') {
@@ -101,6 +101,9 @@ final class SearchFilesHandler {
 		try {
 			$scope = NodeAccess::run(fn () => NodeAccess::get($root, $path, $this->visibilityGuard));
 			$refusal = FilesMessages::notAFolder();
+		} catch (StorageNotAvailableException) {
+			// The folder may exist: its storage does not answer, which is not a missing folder.
+			throw SearchReport::refusal(SearchReport::FILES_FAILED, SearchMessages::filesUnavailable(), $path, $active);
 		} catch (ToolFailure $failure) {
 			$scope = null;
 			$refusal = $failure->getMessage();

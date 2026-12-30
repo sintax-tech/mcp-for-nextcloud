@@ -275,20 +275,27 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 		self::assertSame(['/Documentos/ata.md'], array_column($answer['files'], 'path'));
 	}
 
-	/** @return void A match behind many visible ones outside the folder is found in the same call; past the ceiling the report says that it stopped, and proves no other result. */
+	/** @return void A match behind many visible ones outside the folder is found in the same call; past the ceiling the report tells nothing of what filled the window. */
 	public function testAFolderBehindManyOtherDocuments(): void {
 		$inside = $this->tree->nodes['/alice/files/Documentos/ata.md']['id'];
 		$ids = $this->many(500, 'out');
 		$search = ['query' => 'words', 'mode' => 'content', 'path' => '/Documentos'];
 		$this->index([...array_slice($ids, 0, 499), $inside]);
 		$answer = $this->json('files_search', $search);
-		self::assertSame([['/Documentos/ata.md'], 1, true, 'not_known'], [array_column($answer['files'], 'path'), $answer['inspected'], $answer['truncated'], $answer['more_results']]);
-		$this->index([...$ids, $inside]);
-		$answer = $this->json('files_search', $search);
-		self::assertSame([[], 0, true, 'not_known', null], [$answer['files'], $answer['inspected'], $answer['truncated'], $answer['more_results'], $answer['next_cursor']]);
-		// One hidden match among them, and the answer no longer tells how many there are.
-		$this->index([...array_slice($ids, 0, 499), 100000]);
-		self::assertFalse($this->json('files_search', $search)['truncated']);
+		self::assertSame([['/Documentos/ata.md'], 1, false, 'not_known'], [array_column($answer['files'], 'path'), $answer['inspected'], $answer['truncated'], $answer['more_results']]);
+		// The same file, and the same answer, with hidden matches in the place of any of the others.
+		$this->index([...array_slice($ids, 0, 498), 100000, $inside]);
+		self::assertSame($answer, $this->json('files_search', $search));
+		$this->index([]);
+		$none = $this->json('files_search', $search);
+		self::assertSame([[], 0, false, 'not_known', null], [$none['files'], $none['inspected'], $none['truncated'], $none['more_results'], $none['next_cursor']]);
+		$hidden = $this->tree->addFile('/alice/files/Documentos/Secret/ata.md', 'x');
+		$this->guard(static fn (Node $node): bool => !str_contains($node->getPath(), '/Secret'));
+		// Nothing listed: a full window of other files, one with a hidden match in the folder and one of hidden matches only.
+		foreach ([[...$ids, $inside], [$hidden, ...$ids], [...array_slice($ids, 0, 499), $hidden], range(100000, 100599)] as $window) {
+			$this->index($window);
+			self::assertSame($none, $this->json('files_search', $search));
+		}
 	}
 
 	/** @return iterable<string, array{int, int}> how many equal matches, and the page size */
@@ -349,6 +356,33 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 		[$found, $pages] = $this->walk(['query' => $query, 'mode' => $mode, 'limit' => 1]);
 		self::assertCount(2, $found);
 		self::assertSame([[$searched, $title], [$searched, $title]], array_map(static fn (array $page): array => [$page['searched_on'], $page['title_included']], $pages));
+	}
+
+	/** @return iterable<string, array{string, bool}> query and whether it leaves text to find in the contents */
+	public static function texts(): iterable {
+		yield 'only a tag' => ['meta:review', false];
+		yield 'only options' => ['is:local show:all and:x', false];
+		yield 'options and empty quotes' => ['meta:review ""', false];
+		yield 'options and bare signs' => ['meta:review + -', false];
+		yield 'a word and options' => ['budget is:local meta:review', true];
+		yield 'a quoted option' => ['"in:filename"', true];
+		yield 'a sentence in quotes' => ['"annual budget"', true];
+		yield 'an excluded word' => ['-draft', true];
+		yield 'another script' => ['預算', true];
+	}
+
+	/** @param string $query query @param bool $text whether text is left @return void A search by options alone is never told as a search of the contents; the automatic mode keeps answering it. */
+	#[DataProvider('texts')]
+	public function testAContentSearchNeedsTextToFind(string $query, bool $text): void {
+		$this->index($this->many(1, 'text'));
+		self::assertSame(['/text-0.txt'], array_column($this->json('files_search', ['query' => $query])['files'], 'path'));
+		if ($text) {
+			$answer = $this->json('files_search', ['query' => $query, 'mode' => 'content']);
+			self::assertSame(['content', ['/text-0.txt']], [$answer['searched_on'], array_column($answer['files'], 'path')]);
+			return;
+		}
+		$answer = $this->refusal(['query' => $query, 'mode' => 'content']);
+		self::assertSame(['full_text_search_failed', 'none', []], [$answer['status'], $answer['searched_on'], $answer['files']]);
 	}
 
 	/** @return void The automatic mode sends the query as it always did; each kind of content search continues only its own cursor. */
@@ -435,6 +469,23 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 		self::assertNotNull($answer['next_cursor']);
 	}
 
+	/** @return void A folder whose storage does not answer gives the report in every mode, before any backend is asked, and is not told as a missing one. */
+	public function testAFolderOnAnUnavailableStorageCarriesTheReport(): void {
+		$this->index([]);
+		$root = $this->createStub(Folder::class);
+		$root->method('getPath')->willReturn('/alice/files');
+		$root->method('get')->willThrowException((new \ReflectionClass(StorageNotAvailableException::class))->newInstanceWithoutConstructor());
+		$roots = $this->createStub(IRootFolder::class);
+		$roots->method('getUserFolder')->willReturn($root);
+		$this->module = FilesCatalogWiring::replacing($this->module, [IRootFolder::class => $roots]);
+		foreach (['name', 'content', 'auto'] as $mode) {
+			self::assertSame(['status' => 'search_failed', 'message' => SearchMessages::filesUnavailable(), 'full_text_active' => true,
+				'searched_on' => 'none', 'more_results' => 'none', 'searched_scope' => ['path' => '/External', 'shares_included' => true], 'inspected' => 0, 'returned' => 0,
+				'truncated' => false, 'pagination' => 'none', 'next_cursor' => null, 'files' => []], $this->refusal(['query' => 'ata', 'mode' => $mode, 'path' => '/External']));
+		}
+		self::assertSame([], $this->asked);
+	}
+
 	/** @return void Results already found survive an index that fails while the call looks for the next page; the cursor meets the failure. */
 	public function testAFailureAfterResultsKeepsThem(): void {
 		$this->index([$this->tree->nodes['/alice/files/Documentos/ata.md']['id']], failsFrom: 2);
@@ -514,6 +565,7 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 			$page = array_slice($ids, ($request['page'] - 1) * $request['size'], $request['size'], true);
 			$native = $this->createStub(ISearchRequest::class);
 			$native->method('getLimitFields')->willReturn($limits ? self::limitFields($request) : []);
+			$native->method('getSearch')->willReturn(trim(implode(' ', preg_grep('/^"?(?:in|is|show|meta|and):/', self::words($request), PREG_GREP_INVERT))));
 			$result = $this->createStub(ISearchResult::class);
 			$result->method('getRequest')->willReturn($native);
 			$result->method('getDocuments')->willReturn(array_values(array_map(function (int $id): IIndexDocument {
@@ -527,11 +579,16 @@ final class FilesSearchReportTest extends FilesToolsTestCase {
 		$this->module = FilesCatalogWiring::replacing($this->module, [IFullTextSearchManager::class => $manager, IAppManager::class => $this->apps]);
 	}
 
+	/** @param array<string, mixed> $request request sent to the index @return list<string> the words of its text, split like the native request does */
+	private static function words(array $request): array {
+		preg_match_all('/[^?]"(?:\\\\.|[^\\\\"])*"|\S+/', ' ' . $request['search'] . ' ', $words);
+		return $words[0];
+	}
+
 	/** @param array<string, mixed> $request request sent to the index @return list<string> the fields it is limited to, read like the native request and the Files provider do, the text of the query included */
 	private static function limitFields(array $request): array {
 		$in = $request['options']['in'] ?? [];
-		preg_match_all('/[^?]"(?:\\\\.|[^\\\\"])*"|\S+/', ' ' . $request['search'] . ' ', $words);
-		foreach ($words[0] as $word) {
+		foreach (self::words($request) as $word) {
 			if (str_starts_with($word, 'in:')) {
 				$in[] = substr($word, 3);
 			}

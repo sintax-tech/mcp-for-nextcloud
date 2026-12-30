@@ -22,4 +22,14 @@ final class ContentOnlyQuery {
 	public static function text(string $query): string {
 		return (string)preg_replace(self::FIELD, ':in:', $query);
 	}
+
+	/**
+	 * The native request takes the words of its options, such as "meta:" and "is:", out of the text. Without any other word
+	 * the index filters by them alone and reads no content; quotes and signs with nothing in them are no word either.
+	 *
+	 * @param string $search text the native request kept @return bool whether it has something to find in the contents
+	 */
+	public static function hasText(string $search): bool {
+		return preg_match('/[^\s\x00"+-]/', $search) === 1;
+	}
 }

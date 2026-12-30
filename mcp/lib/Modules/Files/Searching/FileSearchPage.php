@@ -17,7 +17,7 @@ final class FileSearchPage {
 	 * @param int $inspected visible items of the searched folder this page examined: the returned ones and, when another page follows, the one that proves it
 	 * @param list<int>|null $next where the search goes on, null when there is no page to ask for
 	 * @param bool $more whether another visible result was met; a page to ask for after a failure does not prove one
-	 * @param bool $truncated whether the search stopped, at a failure or at its ceiling, before it looked at everything; only visible items decide it
+	 * @param bool $truncated whether the search stopped, at a failure or at its ceiling, before it looked at everything; only items listed or met in the searched folder decide it
 	 * @param bool $title whether a search by content looked in titles
 	 * @param bool $content whether a search by content looked in contents
 	 */

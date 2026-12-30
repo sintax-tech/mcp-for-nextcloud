@@ -57,11 +57,10 @@ final class ContentSearch {
 	 */
 	public function page(FileSearch $search, bool $contentOnly, ?array $listed): FileSearchPage {
 		$listed ??= [];
-		$admitted = $seen = array_fill_keys($listed, true);
+		$seen = array_fill_keys($listed, true);
 		$found = [];
 		$inspected = 0;
 		$fields = [];
-		$ceiling = false;
 		try {
 			foreach (array_unique([min(self::CEILING, count($listed) + $search->limit + FilesModule::SEARCH_OVERFETCH), self::CEILING]) as $size) {
 				[$documents, $fields] = $this->fetch($search, $contentOnly, $size);
@@ -72,15 +71,11 @@ final class ContentSearch {
 					}
 					$seen[$id] = true;
 					try {
-						$nodes = $this->visible($search, $id);
-						$node = $nodes === [] ? null : self::inside($search, $nodes);
+						$node = $this->admitted($search, $id);
 						$entry = $node === null ? null : $this->describe($search, $node, $document);
 					} catch (NotFoundException) {
 						// The file went away after it was indexed, like one the provider drops.
 						continue;
-					}
-					if ($nodes !== []) {
-						$admitted[$id] = true;
 					}
 					if ($entry === null) {
 						continue;
@@ -93,14 +88,13 @@ final class ContentSearch {
 					$found[] = $entry;
 					$listed[] = $id;
 				}
-				// Told only when the actor sees every match of the window: a hidden one among them must not show.
-				$ceiling = count(array_filter($documents, static fn (IIndexDocument $document): bool => isset($admitted[(int)$document->getId()]))) >= self::CEILING;
 			}
 		} catch (FullTextSearchFailed|NotPermittedException|ForbiddenException|LockedException|StorageNotAvailableException $failure) {
 			// What was found stays valid: the next page reports the failure if it is still there.
 			return $found === [] ? throw $failure : self::result($found, $inspected, count($listed) >= self::CEILING ? null : $listed, false, true, $fields);
 		}
-		return self::result($found, $inspected, null, false, $ceiling, $fields);
+		// Only the files listed may tell of the ceiling: a window filled by other documents answers like one that was not.
+		return self::result($found, $inspected, null, false, count($listed) >= self::CEILING, $fields);
 	}
 
 	/** @param list<array<string, mixed>> $found entries @param int $inspected visible items examined @param list<int>|null $next IDs listed so far, null when no page follows @param bool $more whether another result was met @param bool $truncated whether the search stopped early @param list<string> $fields fields the search was limited to, empty for all @return FileSearchPage the page */
@@ -113,7 +107,7 @@ final class ContentSearch {
 	 * @param bool $contentOnly whether only the contents may be searched
 	 * @param int $size best matches to ask for
 	 * @return array{list<IIndexDocument>, list<string>} the documents, and the fields the provider limited the search to, empty for all
-	 * @throws FullTextSearchFailed when the native search fails, or searched more than the contents when only they were asked for
+	 * @throws FullTextSearchFailed when the native search fails, or when only the contents were asked for and it searched more than them or no text at all
 	 */
 	private function fetch(FileSearch $search, bool $contentOnly, int $size): array {
 		$documents = $fields = [];
@@ -126,6 +120,9 @@ final class ContentSearch {
 					if ($contentOnly && $fields !== ['content']) {
 						throw new FullTextSearchFailed('The provider did not keep the search in the contents.');
 					}
+					if ($contentOnly && !ContentOnlyQuery::hasText($result->getRequest()->getSearch())) {
+						throw new FullTextSearchFailed('The query left no text to find in the contents.');
+					}
 					array_push($documents, ...array_values($result->getDocuments()));
 				}
 			}
@@ -135,11 +132,11 @@ final class ContentSearch {
 		return [$documents, $fields];
 	}
 
-	/** @param FileSearch $search the search @param int $id file id of the index @return list<Node> where the actor reaches the file through MCP, the first one readable; empty otherwise */
-	private function visible(FileSearch $search, int $id): array {
+	/** @param FileSearch $search the search @param int $id file id of the index @return Node|null where the actor reaches the file through MCP inside the folder, null when nowhere */
+	private function admitted(FileSearch $search, int $id): ?Node {
 		$nodes = $id > 0 ? $search->root->getById($id) : [];
 		$nodes = $nodes === [] ? [] : array_values($this->guard?->filter($nodes) ?? $nodes);
-		return $nodes === [] || $nodes[0]->getPath() === $search->root->getPath() || !$nodes[0]->isReadable() ? [] : $nodes;
+		return $nodes === [] || $nodes[0]->getPath() === $search->root->getPath() || !$nodes[0]->isReadable() ? null : self::inside($search, $nodes);
 	}
 
 	/** @param FileSearch $search the search @param non-empty-list<Node> $nodes visible places of one file @return Node|null the one to list, null when none is inside the folder */

@@ -34,7 +34,7 @@ final class SearchMessages {
 	/** @return string description of the mode parameter */
 	public static function mode(): string {
 		return 'Search mode: "auto" uses full-text content search when available, falling back to name search and saying so in searched_on and notice; "name" searches only file names; '
-			. '"content" searches only the content, without titles, also when the query has in:filename, and returns an error, never results by name, when full-text search is not available or cannot leave titles out.';
+			. '"content" searches only the content, without titles, also when the query has in:filename, and returns an error, never results by name, when full-text search is not available or cannot leave titles out, or when the query has only options such as meta: and no text to find.';
 	}
 
 	/** @return string description of the path parameter */

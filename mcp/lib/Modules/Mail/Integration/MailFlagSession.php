@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, UncertainWriteFailure};
 use OCA\Mcp\Modules\Mail\Editing\MailFlagRequest;
-use OCA\Mcp\Modules\Mail\Presentation\MailFlagMessages;
+use OCA\Mcp\Modules\Mail\Presentation\{MailFlagMessages, MailMessages, MailTagMessages};
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 
 /**
@@ -107,6 +107,81 @@ final class MailFlagSession {
 		} catch (\Throwable $e) {
 			throw new UncertainWriteFailure(MailFlagMessages::unavailable(), 0, $e);
 		}
+	}
+
+	/**
+	 * @param object $message Cached message with an actual Message-ID.
+	 * @param array<string,bool> $changes Approved tag keywords and their desired state.
+	 * @param string $generation UIDVALIDITY admitted when opening the folder.
+	 * @return void All requested keywords have been read back in the same selection.
+	 */
+	public function changeKeywords(object $message, array $changes, string $generation): void {
+		$name = (string)$this->mailbox->getName();
+		$this->requireKeywordSelection($name, $generation);
+		$status = $this->client->status($name, constant(self::CLIENT_CLASS . '::STATUS_PERMFLAGS'));
+		$this->requireKeywordSelection($name, $generation);
+		if (!in_array('\\*', $status['permflags'] ?? [], true)) {
+			throw new ToolFailure(MailTagMessages::keywordsUnavailable());
+		}
+		$current = $this->keywords($message, $name, $generation);
+		$attempted = false;
+		try {
+			foreach ($changes as $keyword => $set) {
+				if (in_array(strtolower($keyword), $current, true) === $set) {
+					continue;
+				}
+				$this->requireKeywordSelection($name, $generation);
+				$attempted = true;
+				$uids = [(int)$message->getUid()];
+				$set ? $this->mapper->addFlag($this->client, $this->mailbox, $uids, $keyword)
+					: $this->mapper->removeFlag($this->client, $this->mailbox, $uids, $keyword);
+			}
+			$observed = $attempted ? $this->keywords($message, $name, $generation) : $current;
+			foreach ($changes as $keyword => $set) {
+				if (in_array(strtolower($keyword), $observed, true) !== $set) {
+					throw new MailTagWriteFailure('IMAP keyword read-back did not match');
+				}
+			}
+		} catch (\Throwable $error) {
+			throw $attempted ? new MailTagWriteFailure('IMAP keyword effect is uncertain', 0, $error) : $error;
+		}
+	}
+
+	/** @param string $name Selected folder. @param string $generation Known UIDVALIDITY. @return void */
+	private function requireKeywordSelection(string $name, string $generation): void {
+		$this->requireWritableKeywordMailbox($name);
+		if ((new MailBodyPreflight())->uidValidity($this->client, $name) !== $generation) {
+			throw new ToolFailure(MailMessages::messageChanged());
+		}
+		$this->requireWritableKeywordMailbox($name);
+	}
+
+	/** @param string $name Selected folder. @return void Refuse before any native command can reselect it. */
+	private function requireWritableKeywordMailbox(string $name): void {
+		$selected = $this->selected();
+		if ((string)$selected['mailbox'] !== $name || $selected['mode'] !== constant(self::CLIENT_CLASS . '::OPEN_READWRITE')) {
+			throw new ToolFailure(MailMessages::messageChanged());
+		}
+	}
+
+	/** @param object $message Cached message. @param string $name Selected folder. @param string $generation Known UIDVALIDITY. @return list<string> Verified flags and keywords. */
+	private function keywords(object $message, string $name, string $generation): array {
+		$this->requireKeywordSelection($name, $generation);
+		$queryClass = self::FETCH_QUERY_CLASS;
+		$idsClass = self::IDS_CLASS;
+		$query = new $queryClass();
+		$query->envelope();
+		$query->flags();
+		$uid = (int)$message->getUid();
+		$answer = $this->client->fetch($name, $query, ['ids' => new $idsClass([$uid])]);
+		$this->requireKeywordSelection($name, $generation);
+		$entry = $answer->offsetGet($uid);
+		if ($entry === null || !$entry->exists(constant(self::CLIENT_CLASS . '::FETCH_ENVELOPE'))
+			|| !$entry->exists(constant(self::CLIENT_CLASS . '::FETCH_FLAGS'))
+			|| !MailBodyPreflight::sameMessage((string)$message->getMessageId(), (string)($entry->getEnvelope()->message_id ?? ''))) {
+			throw new ToolFailure(MailMessages::messageChanged());
+		}
+		return array_map('strtolower', $entry->getFlags());
 	}
 
 	/** @return void logs out; a connection already gone has nothing to release */

@@ -11,6 +11,7 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
+                    "STATUS_PERMFLAGS",
                     "OPEN_READONLY",
                     "OPEN_READWRITE",
                     "FETCH_ENVELOPE",
@@ -189,6 +190,7 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
+                    "STATUS_PERMFLAGS",
                     "OPEN_READONLY",
                     "OPEN_READWRITE",
                     "FETCH_ENVELOPE",
@@ -367,6 +369,7 @@
                 "constants": [
                     "STATUS_UIDVALIDITY",
                     "STATUS_UIDNEXT",
+                    "STATUS_PERMFLAGS",
                     "OPEN_READONLY",
                     "OPEN_READWRITE",
                     "FETCH_ENVELOPE",

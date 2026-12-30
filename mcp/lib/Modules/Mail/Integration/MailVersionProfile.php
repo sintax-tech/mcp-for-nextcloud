@@ -35,8 +35,12 @@ final class MailVersionProfile {
 			'update' => ['OCP\AppFramework\Db\Entity', 'OCP\AppFramework\Db\Entity entity'],
 			'updateBulk' => ['array', 'OCA\Mail\Account account', 'bool permflagsEnabled', 'OCA\Mail\Db\Message ...messages'],
 		],
+		'OCA\Mail\Service\MailManager' => [
+			'findMessages' => ['array', 'OCA\Mail\Account account', 'OCA\Mail\Db\Mailbox mailbox', 'OCA\Mail\Service\Search\SearchQuery searchQuery'],
+		],
 		'OCA\Mail\Db\Message' => [
 			'setFlag' => ['', 'string flag', 'bool value=true'],
+			'setTags' => ['void', 'array tags'],
 		],
 		'OCA\Mail\Service\Sync\SyncService' => [
 			'syncMailbox' => ['OCA\Mail\IMAP\Sync\Response', 'OCA\Mail\Account account', 'OCA\Mail\Db\Mailbox mailbox', 'int criteria', 'bool partialOnly',

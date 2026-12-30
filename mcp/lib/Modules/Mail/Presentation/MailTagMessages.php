@@ -24,6 +24,10 @@ final class MailTagMessages {
 	public static function local(): string { return Translator::t('Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified.'); }
 	/** @return string Native PERMANENTFLAGS lacks custom keyword support on the selected folder. */
 	public static function localOnly(): string { return Translator::t('The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it.'); }
+	/** @return string The writable folder cannot persist IMAP keywords. */
+	public static function keywordsUnavailable(): string { return Translator::t('This folder does not support permanent IMAP keywords. No tags were changed.'); }
+	/** @return string The selected message and Mail cache both confirmed the change. */
+	public static function keywordsVerified(): string { return Translator::t('The tag change was verified in Nextcloud and on the selected IMAP message.'); }
 	/** @return string Missing native association anchor. */
 	public static function missingId(): string { return Translator::t('This message has no Message-ID. Tags cannot be changed because the Mail app needs it to associate existing tags. Nothing was changed.'); }
 	/** @return string Invalid or contradictory request. */

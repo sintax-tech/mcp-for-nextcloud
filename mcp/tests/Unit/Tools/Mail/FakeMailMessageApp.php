@@ -32,6 +32,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public ?MailVersionProfile $profile = null;
 	public bool $loseSelectionAfterBody = false;
 	public bool $cacheWriteFails = false;
+	public bool $permanentKeywords = true;
+	public bool $dropSelectionAfterStore = false;
 	public bool $omitMoveUid = false;
 	public bool $loseMoveReply = false;
 
@@ -241,7 +243,15 @@ final class FakeMailMessageApp extends FakeMailApp {
 			},
 			'updateBulk' => function (object $account, bool $permflagsEnabled, FakeMailCachedMessage ...$messages): array {
 				foreach ($messages as $message) {
-					$this->persistCacheFields($message);
+					if ($this->cacheWriteFails) {
+						throw new \RuntimeException('Cache write failed');
+					}
+					if ($permflagsEnabled) {
+						$id = $account->getUserId() . ':' . $message->getMessageId();
+						$this->tags()->links[$id] = array_map(static fn (object $tag): int => $tag->getId(), $message->tags);
+					} else {
+						$this->persistCacheFields($message);
+					}
 				}
 				return $messages;
 			},
@@ -266,6 +276,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 		$this->assertOn();
 		return new RecordingDouble('MailManager', [
 			'isPermflagsEnabled' => static fn (): bool => true,
+			'findMessages' => $this->bodySearch(...),
 			'tagMessage' => $this->tags()->apply(...),
 			'tagMessagesWithClient' => function (object $client, object $account, object $mailbox, array $messages, object $tag, bool $add): void { foreach ($messages as $message) { $this->tags()->apply($account, $mailbox->getName(), $message, $tag, $add); } },
 			'getMessage' => function (string $uid, int $id): object {
@@ -307,17 +318,20 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function searchProvider(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('Provider', [
-			'findMatches' => function (object $account, object $mailbox, FakeSearchQuery $query): array {
-				$this->journal[] = 'imap:search';
-				$uids = [];
-				foreach ($this->messages as $row) {
-					if ($row['mailboxId'] === $mailbox->getId() && array_filter($query->bodies, static fn (string $b): bool => stripos($row['body'], $b) !== false) !== []) {
-						$uids[] = $row['uid'];
-					}
-				}
-				return $uids;
-			},
+			'findMatches' => $this->bodySearch(...),
 		], $this->journal);
+	}
+
+	/** @param object $account Owned account. @param object $mailbox Selected folder. @param FakeSearchQuery $query Body filters. @return list<int> Native matches. */
+	private function bodySearch(object $account, object $mailbox, FakeSearchQuery $query): array {
+		$this->journal[] = 'imap:search';
+		$uids = [];
+		foreach ($this->messages as $row) {
+			if ($row['mailboxId'] === $mailbox->getId() && array_filter($query->bodies, static fn (string $b): bool => stripos($row['body'], $b) !== false) !== []) {
+				$uids[] = $row['uid'];
+			}
+		}
+		return $uids;
 	}
 
 	/**
@@ -585,6 +599,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->messages[$id]['serverFlags'] = $sign === '+' ? [...$flags, $flag] : $flags;
 			}
 		}
+		if ($this->dropSelectionAfterStore) {
+			$client->dropSelection();
+		}
 	}
 
 	/**
@@ -833,6 +850,10 @@ final class FakeMailMessageApp extends FakeMailApp {
 		$double = null;
 		return $double = new RecordingDouble('Client', [
 			'status' => function (string $mailbox, int $item) use (&$selected): array {
+				if ($item === \Horde_Imap_Client::STATUS_PERMFLAGS) {
+					$this->journal[] = 'imap:permflags';
+					return ['permflags' => isset($selected[$mailbox]) && $this->permanentKeywords ? ['\\*'] : []];
+				}
 				if (isset($selected[$mailbox])) {
 					$this->journal[] = 'imap:status(selected)';
 					return ['uidvalidity' => (int)$selected[$mailbox]];

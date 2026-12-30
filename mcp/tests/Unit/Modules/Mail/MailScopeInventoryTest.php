@@ -93,6 +93,7 @@ final class MailScopeInventoryTest extends TestCase {
 		[Mail\Tagging\SetTagsPreview::class, 'plan', Mail\Tagging\SetTagsPreview::class],
 		[Mail\Tagging\SetTagsHandler::class, 'handle', Mail\Tagging\SetTagsHandler::class],
 		[Mail\Integration\MailTagGateway::class, 'apply', Mail\Tagging\SetTagsHandler::class],
+		[Mail\Integration\MailTagKeywordWriter::class, 'apply', Mail\Tagging\SetTagsHandler::class],
 		[Mail\Sending\SendDraftPreview::class, 'plan', Mail\Sending\SendDraftPlan::class],
 		[Mail\Sending\SendDraftHandler::class, 'handle', Mail\Sending\SendDraftPlan::class],
 		[Mail\Integration\MailDraftSource::class, 'read', Mail\Sending\SendDraftPlan::class],
@@ -127,7 +128,7 @@ final class MailScopeInventoryTest extends TestCase {
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(76, self::POINTS);
+		self::assertCount(77, self::POINTS);
 	}
 
 	/**

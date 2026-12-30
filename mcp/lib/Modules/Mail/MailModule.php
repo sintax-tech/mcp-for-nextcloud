@@ -6,13 +6,13 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail;
 
-use OCA\Mcp\Mcp\Tools\{CatalogModule, ExplainsUnsupportedArguments, RendersReceiptFields};
+use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
 use OCA\Mcp\Modules\Mail\Integration\MailProfileAvailability;
 use Psr\Container\ContainerInterface;
 use OCA\Mcp\Modules\Mail\Presentation\{MailFlagBatchPlanRenderer, MailGuideNotes, MailPlanRenderer};
 
 /** Mail discovery and lazy tool dispatch; plans and effects belong to their dedicated work classes. */
-final class MailModule extends CatalogModule implements ExplainsUnsupportedArguments, RendersReceiptFields {
+final class MailModule extends CatalogModule implements RendersReceiptFields {
 	/** Grant module of the tools. */
 	public const MODULE = 'mail';
 
@@ -28,11 +28,6 @@ final class MailModule extends CatalogModule implements ExplainsUnsupportedArgum
 	public function definitions(): array {
 		$definitions = parent::definitions();
 		return $this->availability?->filter($definitions) ?? $definitions;
-	}
-
-	/** {@inheritDoc} */
-	public function unsupportedArgument(string $name, #[\SensitiveParameter] array $arguments): ?string {
-		return $this->availability?->unsupportedArgument($name, $arguments);
 	}
 
 	/** {@inheritDoc} */

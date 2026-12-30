@@ -44,7 +44,7 @@ final class McpMailProfileTest extends IntegrationTestCase {
 				self::assertSame('mail_profile_deferred', $reason['code']);
 				self::assertContains('mail_read_attachment', $reason['tools']);
 				self::assertContains('mail_save_attachment', $reason['tools']);
-				self::assertContains('mail_set_tags', $reason['tools']);
+				self::assertNotContains('mail_set_tags', $reason['tools']);
 				self::assertNotContains('mail_search_messages', $reason['tools']);
 				self::assertNotContains('mail_list_tags', $reason['tools']);
 			}

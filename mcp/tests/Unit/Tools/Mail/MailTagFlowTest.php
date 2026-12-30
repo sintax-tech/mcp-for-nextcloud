@@ -66,6 +66,7 @@ final class MailTagFlowTest extends TestCase {
 			if ($this->fail) { throw new \RuntimeException('secret server text'); }
 		}], $this->app->journal);
 		$services = $this->createStub(MailServices::class);
+		$services->method('versionProfile')->willReturn($this->app->versionProfile());
 		$services->method('isEnabledFor')->willReturn(true);
 		$container = $this->createStub(\Psr\Container\ContainerInterface::class);
 		$container->method('get')->willReturn($mapper);

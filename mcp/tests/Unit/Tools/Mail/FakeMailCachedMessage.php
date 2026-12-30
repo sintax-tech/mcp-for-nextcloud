@@ -9,6 +9,19 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 /** Mutable cache fields belong to the entity, so a clone can be changed before it is persisted. */
 final class FakeMailCachedMessage {
+	/** @var list<object> Tags of the native message entity. */
+	public array $tags = [];
+
+	/** @param list<object> $tags Tags to persist. */
+	public function setTags(array $tags): void {
+		$this->tags = $tags;
+	}
+
+	/** @return void Mark the native entity clean before a tag-only update. */
+	public function resetUpdatedFields(): void {
+		$this->journal[] = 'Message::resetUpdatedFields';
+	}
+
 	/**
 	 * @param int $id Cache row ID.
 	 * @param array<string, int|bool> $fields Mutable fields of the cached message.

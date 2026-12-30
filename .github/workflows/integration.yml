@@ -140,7 +140,7 @@ jobs:
       MCP_IT_WITH_NEWS: '1'
       MCP_IT_NEWS_RELEASE: ${{ matrix.cell.nc == '34' && matrix.mode == 'upgrade' && '29.0.0' || '' }}
       # Also read by the provisioning, which only fails for the apps the selected tests use.
-      MCP_IT_PHPUNIT_ARGS: ${{ matrix.cell.probe == 'calendar-fold' && '--filter ReleaseUpgradeTest' || matrix.cell.mail_profile && '--filter McpMail(Profile|Move|Flags|FlagsBatch|Messages|Draft|DraftHtml|FilesDraftHttp|SendDraft|Reply|ReplyHttp)Test' || '' }}
+      MCP_IT_PHPUNIT_ARGS: ${{ matrix.cell.probe == 'calendar-fold' && '--filter ReleaseUpgradeTest' || matrix.cell.mail_profile && '--filter McpMail(Profile|Move|Flags|FlagsBatch|Messages|Tags|Draft|DraftHtml|FilesDraftHttp|SendDraft|Reply|ReplyHttp)Test' || '' }}
       HARNESS: mcp/tests/Integration/ci/harness.sh
     steps:
       - name: Check out the repository with its tags

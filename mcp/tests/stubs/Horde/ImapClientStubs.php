@@ -19,6 +19,7 @@ class Horde_Imap_Client {
 
 	/** STATUS item of the UIDVALIDITY, as Horde_Imap_Client 2.x numbers it. */
 	public const STATUS_UIDVALIDITY = 8;
+	public const STATUS_PERMFLAGS = 256;
 
 	/** Mode of a read-only selection (EXAMINE), as Horde_Imap_Client 2.x numbers it. */
 	public const OPEN_READONLY = 1;

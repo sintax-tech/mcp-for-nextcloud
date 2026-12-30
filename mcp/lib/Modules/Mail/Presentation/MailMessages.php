@@ -249,10 +249,6 @@ final class MailMessages {
 		return Translator::t('The Mail app has not synchronized the folders of this account yet; open the account in Mail once and try again.');
 	}
 
-	/** @return string Reason that a cache search cannot use the body filter on Mail 6. */
-	public static function bodySearchUnavailable(): string {
-		return Translator::t('Searching message bodies is unavailable with this Mail version. Search by subject, sender or another cached field.');
-	}
 
 	/** @return string Reason an IMAP-only operation cannot use this account. */
 	public static function jmapUnsupported(): string {

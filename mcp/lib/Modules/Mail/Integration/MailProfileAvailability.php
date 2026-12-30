@@ -10,7 +10,6 @@ namespace OCA\Mcp\Modules\Mail\Integration;
 use OCA\Mcp\Access\Grants\{GrantCatalog, MailToolsAvailability};
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Modules\Mail\MailToolCatalog;
-use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCP\App\IAppManager;
 
 /** Applies the same installed-version restrictions to tool discovery and the access inspector. */
@@ -18,7 +17,7 @@ final class MailProfileAvailability implements MailToolsAvailability {
 	/** Tools with native paths still awaiting their Mail 6 ports or end-to-end verification. */
 	private const DEFERRED = [
 		'mail_send_message',
-		'mail_read_attachment', 'mail_save_attachment', 'mail_set_tags',
+		'mail_read_attachment', 'mail_save_attachment',
 	];
 
 	/** @param MailVersionProfile $profile Mail native signatures. @param MailFlagBatchSupport $batch Legacy batch probe. @param IAppManager $apps App enablement. */
@@ -36,24 +35,7 @@ final class MailProfileAvailability implements MailToolsAvailability {
 		if (!$this->profile->supported()) {
 			return [];
 		}
-		$available = [];
-		foreach ($definitions as $tool) {
-			if (in_array($tool['name'], self::DEFERRED, true)) {
-				continue;
-			}
-			if ($tool['name'] === 'mail_search_messages') {
-				unset($tool['inputSchema']['properties']['body']);
-			}
-			$available[] = $tool;
-		}
-		return $available;
-	}
-
-	/** @param string $name Tool name. @param array<string,mixed> $arguments Tool arguments. @return string|null Reason for a deferred argument. */
-	public function unsupportedArgument(string $name, array $arguments): ?string {
-		return $name === 'mail_search_messages' && array_key_exists('body', $arguments) && $this->profile->needsProfile()
-			? MailMessages::bodySearchUnavailable()
-			: null;
+		return array_values(array_filter($definitions, static fn (array $tool): bool => !in_array($tool['name'], self::DEFERRED, true)));
 	}
 
 	/** {@inheritDoc} */
@@ -67,7 +49,7 @@ final class MailProfileAvailability implements MailToolsAvailability {
 		$supported = $this->profile->supported();
 		return [
 			'code' => $supported ? 'mail_profile_deferred' : 'mail_profile_unsupported',
-			'operations' => $supported ? ['send', 'tags', 'read_attachments', 'save_attachments'] : GrantCatalog::CATALOG['mail'],
+			'operations' => $supported ? ['send', 'read_attachments', 'save_attachments'] : GrantCatalog::CATALOG['mail'],
 			'tools' => $supported ? self::DEFERRED : array_map(static fn (string $tool): string => $tool::definition()->name, MailToolCatalog::TOOLS),
 		];
 	}

@@ -14,7 +14,7 @@ use OCA\Mcp\Modules\Mail\Editing\{FlagMessageContext, SetFlagsHandler, SetFlagsP
 use OCA\Mcp\Modules\Mail\Integration\{MailBodyReader, MailGateway, MailMessageGateway, MailMoveCache, MailMoveStore, MailVersionProfile};
 use OCA\Mcp\Modules\Mail\Moving\{MoveMessageContext, MoveMessageHandler, MoveMessagePreview};
 use OCA\Mcp\Modules\Mail\Presentation\{MailFlagMessages, MailMessages, MailMoveMessages};
-use OCA\Mcp\Modules\Mail\Reading\{MailBodyPreflight, MailMessageReading};
+use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -145,17 +145,6 @@ final class Mail6AdapterTest extends TestCase {
 		}
 		self::assertContains('FetchResults::offsetGet', $this->mail->journal->getArrayCopy());
 		self::assertNotContains('ImapMessageMapper::move', $this->mail->journal->getArrayCopy());
-	}
-
-	/** @return void A caller that reaches the reading layer directly still cannot search the body on Mail 6. */
-	public function testReadingLayerRejectsBodySearch(): void {
-		$config = $this->createMock(IConfig::class);
-		$config->expects(self::never())->method('getUserValue');
-		$reading = new MailMessageReading($this->mail, new MailGateway($this->mail), new MailMessageGateway($this->mail),
-			new UserTimezone($config), FakeMailLinks::create($this));
-		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage(MailMessages::bodySearchUnavailable());
-		$reading->searchMessages(['account_id' => 11, 'body' => 'Hello'], 'alice');
 	}
 
 	/** @return iterable<string,array{string}> Cache outcomes after a confirmed move. */

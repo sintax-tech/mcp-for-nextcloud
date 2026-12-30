@@ -44,7 +44,7 @@ final class MailProfileAvailabilityTest extends TestCase {
 		}
 	}
 
-	/** @return void Mail 6 exposes cache search and tag listing, but no native body search or attachments. */
+	/** @return void Mail 6 exposes body search and tag writes while the deferred tools stay closed. */
 	public function testPinnedProfilePublishesOnlyVerifiedPaths(): void {
 		[$module, $availability] = $this->module('6.0.1', true);
 		$definitions = array_column($module->definitions(), null, 'name');
@@ -54,10 +54,10 @@ final class MailProfileAvailabilityTest extends TestCase {
 			self::assertNotContains($available, $availability->capabilityReason()['tools']);
 		}
 		self::assertArrayHasKey('subject', $definitions['mail_search_messages']['inputSchema']['properties']);
-		self::assertArrayNotHasKey('body', $definitions['mail_search_messages']['inputSchema']['properties']);
-		self::assertNull($module->unsupportedArgument('mail_search_messages', ['subject' => 'Example']));
-		self::assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::bodySearchUnavailable(), $module->unsupportedArgument('mail_search_messages', ['body' => 'Example']));
-		foreach (['mail_read_attachment', 'mail_save_attachment', 'mail_set_tags', 'mail_send_message'] as $hidden) {
+		self::assertArrayHasKey('body', $definitions['mail_search_messages']['inputSchema']['properties']);
+		self::assertArrayHasKey('mail_set_tags', $definitions);
+		self::assertNotContains('tags', $availability->capabilityReason()['operations']);
+		foreach (['mail_read_attachment', 'mail_save_attachment', 'mail_send_message'] as $hidden) {
 			self::assertArrayNotHasKey($hidden, $definitions);
 			self::assertContains($hidden, $availability->capabilityReason()['tools']);
 		}

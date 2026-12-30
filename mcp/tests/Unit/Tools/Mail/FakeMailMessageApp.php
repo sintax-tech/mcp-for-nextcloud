@@ -62,6 +62,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 */
 	public array $uidValidityOnOpen = [];
 
+	/** @var array<string, string> Changed selection generation reported after a metadata FETCH, by folder name. */
+	public array $uidValidityAfterFetch = [];
+
 	/** Whether the next getImapMessage() throws a server error. */
 	public bool $serverFails = false;
 
@@ -230,16 +233,27 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function messageMapper(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MessageMapper', [
-			'update' => function (object $message): void {
+			'update' => function (FakeMailCachedMessage $message): void {
 				if ($this->cacheWriteFails) {
 					throw new \RuntimeException('Cache write failed');
 				}
+				$this->persistCacheFields($message);
 			},
-			'updateBulk' => static fn (object $account, bool $permflagsEnabled, object ...$messages): array => $messages,
+			'updateBulk' => function (object $account, bool $permflagsEnabled, FakeMailCachedMessage ...$messages): array {
+				foreach ($messages as $message) {
+					$this->persistCacheFields($message);
+				}
+				return $messages;
+			},
 			'findIdsByQuery' => fn (object $mailbox, FakeSearchQuery $query, string $sort, ?int $limit, ?array $uids = null): array => $this->ids($mailbox->getId(), $query, $sort, $limit, $uids),
 			'findByIds' => fn (string $uid, array $ids, string $sort): array => array_values(array_map($this->message(...),
 				array_filter($this->messages, static fn (array $m): bool => in_array($m['id'], $ids, true)))),
 		], $this->journal);
+	}
+
+	/** @param FakeMailCachedMessage $message Native message to persist. @return void */
+	private function persistCacheFields(FakeMailCachedMessage $message): void {
+		$this->messages[$message->id()] = $message->cacheFields() + $this->messages[$message->id()];
 	}
 
 	/**
@@ -735,18 +749,10 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 */
 	private function message(array $row): object {
 		$list = fn (array $addresses): object => $this->addressList($addresses);
-		return new RecordingDouble('Message', [
-			'setFlag' => static function (string $flag, bool $set): void {},
-			'setUid' => static function (int $uid): void {},
-			'setMailboxId' => static function (int $id): void {},
+		$readers = new RecordingDouble('Message', [
 			'getId' => static fn (): int => $row['id'],
-			'getUid' => static fn (): int => $row['uid'],
-			'getMailboxId' => static fn (): int => $row['mailboxId'],
 			'getSubject' => static fn (): string => $row['subject'],
 			'getSentAt' => static fn (): int => $row['sentAt'],
-			'getFlagSeen' => static fn (): bool => $row['seen'],
-			'getFlagFlagged' => static fn (): bool => $row['flagged'],
-			'getFlagAnswered' => static fn (): bool => $row['answered'],
 			'getFlagAttachments' => static fn (): bool => $row['attachments'],
 			'getPreviewText' => static fn (): ?string => $row['preview'],
 			'getMessageId' => static fn (): ?string => $row['messageId'],
@@ -757,6 +763,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getCc' => static fn (): object => $list($row['cc']),
 			'getBcc' => static fn (): object => $list($row['bcc']),
 		], $this->journal);
+		return new FakeMailCachedMessage($row['id'], array_intersect_key($row, array_flip(['uid', 'mailboxId', 'seen', 'flagged', 'answered'])), $readers, $this->journal);
 	}
 
 	/**
@@ -857,6 +864,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 						}
 					}
 				}
+				$selected[$mailbox] = $this->uidValidityAfterFetch[$mailbox] ?? $selected[$mailbox];
 				$entry = fn (?int $uid): ?object => $uid !== null && isset($entries[$uid]) ? $this->fetchData($entries[$uid]) : null;
 				return new RecordingDouble('FetchResults', ['first' => fn (): ?object => $entry(array_key_first($entries)), 'offsetGet' => $entry], $this->journal);
 			},

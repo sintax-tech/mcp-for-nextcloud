@@ -14,7 +14,7 @@ use OCA\Mcp\Modules\Mail\Editing\{FlagMessageContext, SetFlagsHandler, SetFlagsP
 use OCA\Mcp\Modules\Mail\Integration\{MailBodyReader, MailGateway, MailMessageGateway, MailMoveCache, MailMoveStore, MailVersionProfile};
 use OCA\Mcp\Modules\Mail\Moving\{MoveMessageContext, MoveMessageHandler, MoveMessagePreview};
 use OCA\Mcp\Modules\Mail\Presentation\{MailFlagMessages, MailMessages, MailMoveMessages};
-use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
+use OCA\Mcp\Modules\Mail\Reading\{MailBodyPreflight, MailMessageReading};
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -133,26 +133,52 @@ final class Mail6AdapterTest extends TestCase {
 		self::assertSame($failure === 'lost' ? 1 : 0, count(array_keys($this->mail->journal->getArrayCopy(), 'ImapMessageMapper::move')));
 	}
 
+	/** @return void An exact envelope is insufficient when the selected generation changes during FETCH. */
+	public function testMoveRechecksGenerationAfterFetch(): void {
+		$this->mail->uidValidityAfterFetch['INBOX'] = '8';
+		[$account, $source, $message, $destination] = $this->objects();
+		try {
+			(new MailMoveStore($this->mail))->move('alice', $account, $source, $message, $destination);
+			self::fail('Expected a move refusal after the generation changed');
+		} catch (ToolFailure $error) {
+			self::assertSame(MailMessages::messageChanged(), $error->getMessage());
+		}
+		self::assertContains('FetchResults::offsetGet', $this->mail->journal->getArrayCopy());
+		self::assertNotContains('ImapMessageMapper::move', $this->mail->journal->getArrayCopy());
+	}
+
+	/** @return void A caller that reaches the reading layer directly still cannot search the body on Mail 6. */
+	public function testReadingLayerRejectsBodySearch(): void {
+		$config = $this->createMock(IConfig::class);
+		$config->expects(self::never())->method('getUserValue');
+		$reading = new MailMessageReading($this->mail, new MailGateway($this->mail), new MailMessageGateway($this->mail),
+			new UserTimezone($config), FakeMailLinks::create($this));
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(MailMessages::bodySearchUnavailable());
+		$reading->searchMessages(['account_id' => 11, 'body' => 'Hello'], 'alice');
+	}
+
 	/** @return iterable<string,array{string}> Cache outcomes after a confirmed move. */
 	public static function cacheCases(): iterable {
 		yield 'mapped' => ['mapped'];
 		yield 'cache failure' => ['failure'];
 		yield 'uncached destination' => ['uncached'];
+		yield 'known destination without COPYUID' => ['known'];
 	}
 
 	/** @param string $outcome Cache outcome to simulate. @return void Cache reconciliation never retries the server mutation. */
 	#[DataProvider('cacheCases')]
 	public function testMoveReceiptsReflectCacheOutcome(string $outcome): void {
 		$this->mail->cacheWriteFails = $outcome === 'failure';
-		$this->mail->omitMoveUid = $outcome === 'uncached';
+		$this->mail->omitMoveUid = in_array($outcome, ['uncached', 'known'], true);
 		if ($outcome === 'uncached') {
 			$this->mail->folders[2]['newToken'] = null;
 		}
+		$sync = [];
 		$container = $this->createStub(ContainerInterface::class);
 		$container->method('get')->willReturn(new RecordingDouble('SyncService', [
-			'syncMailbox' => static function (object $account, object $folder, int $criteria): void {
-				self::assertSame('INBOX', $folder->getName());
-				self::assertSame(\Horde_Imap_Client::SYNC_VANISHEDUIDS, $criteria);
+			'syncMailbox' => static function (object $account, object $folder, int $criteria) use (&$sync): void {
+				$sync[] = [$account->getId(), $folder->getName(), $criteria];
 			},
 		], $this->mail->journal));
 		$context = new MoveMessageContext(...$this->contextArguments());
@@ -163,13 +189,24 @@ final class Mail6AdapterTest extends TestCase {
 		$receipt = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 		self::assertTrue($receipt['moved']);
 		self::assertCount(1, $this->mail->moved);
-		if ($outcome === 'mapped') {
+		$cached = $this->mail->messages[7];
+		self::assertSame($outcome === 'mapped' ? 1000 : 17, $cached['uid']);
+		self::assertSame($outcome === 'mapped' ? 2 : 1, $cached['mailboxId']);
+		if (in_array($outcome, ['mapped', 'known'], true)) {
 			self::assertArrayNotHasKey('notes', $receipt);
-			self::assertContains('MessageMapper::update', $this->mail->journal->getArrayCopy());
 		} else {
 			self::assertContains(MailMoveMessages::cacheBehind(), $receipt['notes']);
 		}
-		self::assertSame($outcome === 'uncached' ? 1 : 0, count(array_keys($this->mail->journal->getArrayCopy(), 'SyncService::syncMailbox')));
+		if ($this->mail->omitMoveUid) {
+			self::assertNull($receipt['newUid']);
+		}
+		$source = [11, 'INBOX', \Horde_Imap_Client::SYNC_VANISHEDUIDS];
+		$destination = [11, 'Archive', \Horde_Imap_Client::SYNC_NEWMSGSUIDS];
+		self::assertSame(match ($outcome) {
+			'known' => [$source, $destination],
+			'uncached' => [$source],
+			default => [],
+		}, $sync);
 	}
 
 	/** @return iterable<string,array{string}> Flag readback outcomes. */
@@ -205,6 +242,20 @@ final class Mail6AdapterTest extends TestCase {
 		self::assertSame(1, count(array_keys($journal, 'imap:store:+\\seen')));
 		self::assertSame($outcome === 'verified' ? 1 : 0, count(array_keys($journal, 'MessageMapper::updateBulk')));
 		self::assertSame([false, false], $this->mail->cachedClients);
+		self::assertSame($outcome === 'verified', $this->mail->messages[7]['seen']);
+		self::assertFalse($this->mail->messages[7]['flagged']);
+	}
+
+	/** @return void The native mapper persists a cleared flag as well as a set flag. */
+	public function testFlagsPersistClearedFlag(): void {
+		$this->mail->messages[7]['seen'] = true;
+		$this->mail->messages[7]['serverFlags'] = ['\\seen'];
+		$context = new FlagMessageContext(...$this->contextArguments());
+		$args = ['message_id' => 7, 'seen' => false];
+		$plan = (new SetFlagsPreview($context))->plan($args, 'alice');
+		(new SetFlagsHandler($context))->handle($args + [PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]], 'alice');
+		self::assertContains('imap:store:-\\seen', $this->mail->imapCommands());
+		self::assertFalse($this->mail->messages[7]['seen']);
 	}
 
 	/** @return array{object,object,object,object} Native doubles for the account, source, message and destination. */

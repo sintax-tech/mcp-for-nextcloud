@@ -330,6 +330,88 @@ final class FolderMoveTest extends ExclusionTestCase {
 		$this->assertFile($move['from'] . '/late.txt', 'late');
 	}
 
+	/** @return array<string, array{string, string}> the last hook of Node::move before the View and the signal of the View, over the destination alone and over both ends */
+	public static function remaps(): array {
+		$events = ['before the View' => '\OCP\Files::preRename', 'in the signal of the View' => BeforeNodeRenamedEvent::class];
+		$cases = [];
+		foreach ($events as $when => $event) {
+			$cases["destination, $when"] = [$event, 'elsewhere'];
+			$cases["both ends, $when"] = [$event, ''];
+		}
+		return $cases;
+	}
+
+	/**
+	 * A listener puts another storage behind the path of the destination, or of both ends, after the check locked the
+	 * first one. Its lock keys are other ones, so no lock of this operation protects it: the move must stop before it.
+	 */
+	#[DataProvider('remaps')]
+	public function testAMountWithOtherLockKeysDuringTheMoveStopsItBeforeAnyEffect(string $event, string $below): void {
+		$this->scene();
+		$this->makeFolder('home', 'empty');
+		$move = $this->away('empty');
+		$other = new \OC\Files\Storage\Temporary([]);
+		if ($below === '') {
+			$other->mkdir('empty');
+			$other->file_put_contents('empty/secret.txt', 'secret');
+			$other->mkdir('elsewhere');
+		}
+		$other->getScanner()->scan('');
+		$point = '/' . self::ALICE . '/files' . dirname($move['from']) . ($below === '' ? '' : "/$below") . '/';
+		$mounts = Server::get(IMountManager::class);
+		$this->asAlice(function () use ($move, $event, $other, $point, $mounts): void {
+			$seen = 0;
+			$remap = static function () use ($other, $point, $mounts, &$seen): void {
+				if ($seen++ === 0) {
+					$mounts->addMount(new \OC\Files\Mount\MountPoint($other, $point));
+				}
+			};
+			try {
+				$this->listening($event, $remap, function () use ($move): void {
+					try {
+						$this->moveHere($move);
+						$this->fail('The move must be refused');
+					} catch (ToolFailure $failure) {
+						$this->assertSame(FolderMoveMessages::refused(), $failure->getMessage());
+					}
+				});
+			} finally {
+				$mounts->removeMount($point);
+				// The View releases its shared locks through the mounts it finds last, so the first ones stay until the request ends.
+				Server::get(\OCP\Lock\ILockingProvider::class)->releaseAll();
+			}
+			$this->assertGreaterThan(0, $seen, 'the listener acted during the move');
+			$this->assertNoWrapperLeft($move['from']);
+		});
+		$this->assertSame($below === '', $other->file_exists('empty/secret.txt'), 'the other storage keeps what it had');
+		$this->assertFalse($other->file_exists($below === '' ? 'elsewhere/empty' : 'empty'), 'and received nothing');
+		$this->assertTrue($this->exists(self::ALICE, $move['from']));
+		$this->assertFalse($this->exists(self::ALICE, $move['to']));
+	}
+
+	/** Listing a folder with a mount in a missing subfolder creates that subfolder, so the plan must refuse without listing. */
+	public function testThePlanOfAFolderWithAMountInsideCreatesNothing(): void {
+		$this->scene();
+		$this->makeFolder('home', 'empty');
+		$move = $this->away('empty');
+		$other = new \OC\Files\Storage\Temporary([]);
+		$other->getScanner()->scan('');
+		$point = '/' . self::ALICE . '/files' . $move['from'] . '/missing/inner/';
+		$mounts = Server::get(IMountManager::class);
+		$this->asAlice(function () use ($move, $other, $point, $mounts): void {
+			$mounts->addMount(new \OC\Files\Mount\MountPoint($other, $point));
+			try {
+				$this->moveHere($move);
+				$this->fail('The plan must be refused');
+			} catch (ToolFailure $failure) {
+				$this->assertSame(FolderMoveMessages::refused(), $failure->getMessage());
+			} finally {
+				$mounts->removeMount($point);
+			}
+		});
+		$this->assertFalse($this->exists(self::ALICE, $move['from'] . '/missing'));
+	}
+
 	/** Another wrapper on the mount of the target would stand between Nextcloud and the check. */
 	public function testAMountWrappedDuringTheMoveIsRefused(): void {
 		$this->scene();

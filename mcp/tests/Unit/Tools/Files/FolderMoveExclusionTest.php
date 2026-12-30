@@ -173,6 +173,7 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 	/** Ways the native move could miss the check: the mounts were built again, or something else wrapped one meanwhile. @return iterable<string, array{\Closure(FakeMounts): void}> */
 	public static function detours(): iterable {
 		yield 'mounts built again' => [static fn (FakeMounts $mounts) => $mounts->rebuild()];
+		yield 'mounts built again over other storages' => [static fn (FakeMounts $mounts) => $mounts->rebuild('#2')];
 		yield 'another wrapper on top' => [static fn (FakeMounts $mounts) => $mounts->at('/alice/files/Destination')
 			->wrapStorage(static fn (string $path, object $storage): Wrapper => new Wrapper(['storage' => $storage]))];
 		yield 'a mount appeared inside' => [static function (FakeMounts $mounts): void {
@@ -180,13 +181,48 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 		}];
 	}
 
-	/** @dataProvider detours */
-	public function testAMoveThatWouldNotReachTheCheckIsRefusedByTheNativeLock(\Closure $detour): void {
-		$this->tree->beforeExclusive = fn () => $detour($this->tree->mounts);
+	/** @return iterable<string, array{\Closure(FakeMounts): void, string}> each detour in each hook where other code runs */
+	public static function detoursByHook(): iterable {
+		foreach (self::detours() as $name => [$detour]) {
+			yield "$name, before the View starts" => [$detour, 'beforeRename'];
+			yield "$name, in its signal" => [$detour, 'beforeDestination'];
+		}
+	}
+
+	/** @dataProvider detoursByHook */
+	public function testAMoveThatWouldNotReachTheCheckIsRefusedBeforeAnyEffect(\Closure $detour, string $hook): void {
+		$this->tree->$hook = fn () => $detour($this->tree->mounts);
 		$this->assertSame(FolderMoveMessages::refused(), $this->failure('files_move', self::CLEAN));
 		$this->assertSame([], $this->tree->mounts->calls, 'no storage was asked to move');
 		$this->assertArrayHasKey('/alice/files/Documentos/ata.md', $this->tree->nodes);
-		$this->assertSame([], array_filter($this->tree->locking->locks), 'no lock is left behind');
+		// The View releases its shared lock through the mount it finds at the end, here another one: Nextcloud clears that one itself.
+		$this->assertNotContains(-1, $this->tree->locking->locks, 'the lock of the operation is not left behind');
+		$this->assertSame(0, $this->tree->mounts->listening(), 'no listener is left behind');
+	}
+
+	/** Nextcloud may create the missing parent of a mount while it lists a folder, so a refused plan must not list it. */
+	public function testAFolderWithAMountInsideIsRefusedWithoutListingIt(): void {
+		foreach (['/alice/files/Documentos/missing/received', '/alice/files/Destination/Documentos/received'] as $nested) {
+			$this->tree->mounts->nested = [$nested];
+			$this->tree->listings = [];
+			$this->assertSame(FolderMoveMessages::refused(), $this->refusal(fn () => $this->plan('files_move', self::CLEAN)));
+			$this->assertSame([], $this->tree->listings, $nested);
+		}
+	}
+
+	/** @return iterable<string, array{\Throwable}> */
+	public static function listenerFailures(): iterable {
+		yield 'locked' => [new \OCP\Lock\LockedException('private')];
+		yield 'not permitted' => [new NotPermittedException('private')];
+		yield 'forbidden' => [new \OCP\Files\ForbiddenException('private', false)];
+		yield 'anything else' => [new \RuntimeException('private')];
+	}
+
+	/** @dataProvider listenerFailures */
+	public function testAFailureAfterTheEffectMakesTheReceiptUncertain(\Throwable $failure): void {
+		$this->tree->afterMove = static fn () => throw $failure;
+		$this->assertSame(FolderMoveMessages::unconfirmed(), $this->uncertain('files_move', self::CLEAN)->getMessage());
+		$this->assertNativeStorageRestored();
 	}
 
 	/** The path of the approved folder now holds another one, while the node read before the lock still shows the old content. */
@@ -275,6 +311,19 @@ final class FolderMoveExclusionTest extends FolderMoveExclusionTestCase {
 		} catch (\RuntimeException $failure) {
 			$this->assertSame('native failure', $failure->getMessage());
 		}
+		$this->assertNativeStorageRestored();
+	}
+
+	public function testAFailureToReleaseTheTargetStillRemovesTheCheckFromTheMount(): void {
+		$this->tree->throwOnMove['/alice/files/Documentos'] = new \RuntimeException('native failure');
+		$this->tree->locking->failOn = ['release-x ' . $this->tree->lockKey('/alice/files/Destination/Documentos')];
+		try {
+			$this->tool('files_move', self::CLEAN);
+			$this->fail('The native failure must surface');
+		} catch (\RuntimeException $failure) {
+			$this->assertSame('native failure', $failure->getMessage(), 'not the one of the lock');
+		}
+		$this->assertContains($this->tree->locking->failOn[0], $this->tree->locking->trace);
 		$this->assertNativeStorageRestored();
 	}
 

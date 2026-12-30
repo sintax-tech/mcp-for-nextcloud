@@ -1460,6 +1460,7 @@
 		{"path":"lib/Access/Visibility/HiddenTagAssignments.php","fqcn":"OCA\\Mcp\\Access\\Visibility\\HiddenTagAssignments","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Files/Integration/ExclusiveFolderMove.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Integration\\ExclusiveFolderMove","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Integration/ExclusiveMoveWrapper.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Integration\\ExclusiveMoveWrapper","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Integration/FolderMoveGate.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Integration\\FolderMoveGate","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Integration/MoveWrapperProbe.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Integration\\MoveWrapperProbe","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Presentation/FolderMoveMessages.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Presentation\\FolderMoveMessages","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Presentation/FolderMovePlanText.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Presentation\\FolderMovePlanText","target":"stays","owner":"Modules\\Files","ticket":null},

@@ -16,7 +16,7 @@ final class FolderMoveRefused extends ToolFailure {
 	/** Items read before the refusal, which count towards the ceiling of a batch. */
 	private int $scanned = 0;
 
-	/** One answer for every cause, so it never tells whether something excluded is inside. @param int $scanned items read before it @return self the refusal */
+	/** One text for every cause, so it never tells whether something excluded is inside. @param int $scanned items read before it @return self the refusal */
 	public static function unproved(int $scanned = 0): self {
 		$refused = new self(FolderMoveMessages::refused());
 		$refused->scanned = $scanned;

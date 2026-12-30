@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Files\Reorganization\CopyMoveContext;
 use OCA\Mcp\Modules\Files\Reorganization\BatchStore;
 use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\MovePlanner;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
@@ -78,7 +79,7 @@ final class MoveBatchHandler {
 		$checked = [];
 		$attempt = new MoveAttempt($this->context);
 		foreach ($result->planned as $index => $item) {
-			$check = null;
+			$check = $movedNode = null;
 			$uncertain = false;
 			try {
 				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to'], userId: $userId);
@@ -94,7 +95,12 @@ final class MoveBatchHandler {
 					$checked[] = FolderMoves::entry($item['from'], $check->to, (int)$movedNode->getId(), $content);
 				}
 			} catch (\Throwable $e) {
-				$failure = $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
+				$failure = match (true) {
+					// The cause of a failure after the effect may read as a refusal, or invite to try again.
+					$uncertain && $movedNode === null && !$check?->crossStorage && !$e instanceof PartialWriteFailure => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveUncertain(),
+					$e instanceof ToolFailure => $e->getMessage(),
+					default => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed(),
+				};
 				$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
 				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null)));
 				return ($moved === [] && $created === [] && !$uncertain ? ['outcome' => 'refused'] : []) + [

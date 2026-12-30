@@ -51,6 +51,11 @@ final class ReorganizationMessages {
 	}
 
 	/** @return string an item that may or may not have gone back */
+	public static function moveUncertain(): string {
+		return Translator::t('It could not be confirmed whether this item was moved. Check both places in the Nextcloud Files interface before trying again.');
+	}
+
+	/** @return string an item of an undo that may already be back */
 	public static function undoUncertain(): string {
 		return Translator::t('It could not be confirmed whether this item went back. It will not be tried again. Check it in the Nextcloud Files interface.');
 	}

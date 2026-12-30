@@ -29,7 +29,18 @@ final class MoveWrapperProbeTest extends TestCase {
 				return false;
 			}
 		};
-		foreach ([$gone, $other::class, $changed::class] as $class) {
+		// PHP would not let a subclass change these, so the double is a class of its own with the same types.
+		$signature = static fn (string $parameters): string => get_class(eval('return new class([]) {
+			public function __construct(array $parameters) {}
+			public function rename(' . $parameters . '): bool { return false; }
+			public function moveFromStorage(\OCP\Files\Storage\IStorage $a, string $b, string $c): bool { return false; }
+			public function acquireLock(string $a, int $b, \OCP\Lock\ILockingProvider $c): void {}
+			public function releaseLock(string $a, int $b, \OCP\Lock\ILockingProvider $c): void {}
+			public function changeLock(string $a, int $b, \OCP\Lock\ILockingProvider $c): void {}
+		};'));
+		$this->assertTrue(MoveWrapperProbe::supports($signature('string $a, string $b')), 'the double itself is accepted');
+		$shapes = array_map($signature, ['string &$a, string $b', 'string $a, string $b = ""', 'string $a, string ...$b']);
+		foreach ([$gone, $other::class, $changed::class, ...$shapes] as $class) {
 			$this->assertFalse(MoveWrapperProbe::supports($class));
 		}
 	}

@@ -13,7 +13,6 @@ use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\FileTypePreflight;
 use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
-use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
@@ -86,13 +85,14 @@ final class UndoBatchHandler {
 				//
 				// One that may have gone back is neither: trying it again could act on whatever is there by then, so the
 				// row keeps it apart and no later undo touches it.
-				$lost = !$returned && $uncertain && ($e instanceof PartialWriteFailure || !$this->untouched($root, $move));
+				$lost = !$returned && $uncertain;
 				$unsettled = [...$stored->uncertain(), ...($lost ? [['uncertain' => true] + $move] : [])];
 				$store->keepRemaining($batchId, $userId, [...array_slice($batch->moves, 0, count($batch->moves) - $undone - ($lost ? 1 : 0)), ...$unsettled]);
 				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, $stored));
 				$reason = match (true) {
-					$e instanceof ToolFailure => $e->getMessage(),
+					// Its cause may invite to try again, which is what must not happen.
 					$lost => ReorganizationMessages::undoUncertain(),
+					$e instanceof ToolFailure => $e->getMessage(),
 					default => ReorganizationMessages::moveFailed(),
 				};
 				return ['batch_id' => $batchId, 'undone' => $undone, 'removed_dirs' => [], 'kept_dirs' => [],
@@ -185,15 +185,6 @@ final class UndoBatchHandler {
 	/** @param list<array{from:string, to:string}> $moves moves an undo may already have put back @return array{uncertain?:list<array{from:string, to:string}>} field of the plan and the receipt, none without them */
 	private static function unsettled(array $moves): array {
 		return $moves === [] ? [] : ['uncertain' => array_map(static fn (array $move): array => ['from' => $move['from'], 'to' => $move['to']], $moves)];
-	}
-
-	/** @param Folder $root the user's folder @param array{from:string, to:string, toId:int} $move move that failed on its way back @return bool whether Nextcloud still shows the item where the batch left it and nothing where it came from */
-	private function untouched(Folder $root, array $move): bool {
-		try {
-			return (int)$root->get(ltrim($move['to'], '/'))->getId() === $move['toId'] && !$root->nodeExists(ltrim($move['from'], '/'));
-		} catch (\Throwable) {
-			return false;
-		}
 	}
 
 	/**

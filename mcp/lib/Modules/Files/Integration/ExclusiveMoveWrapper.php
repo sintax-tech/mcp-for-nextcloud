@@ -22,10 +22,9 @@ use OCP\Lock\LockedException;
  * call. No event, hook or public method runs between the promotion and the storage call, so nothing can be created
  * below the source there.
  *
- * The operation already holds the target exclusively when the native move starts, and only this wrapper answers for
- * that lock. A native move that does not come through it, because a listener rebuilt or replaced the mount, therefore
- * fails to lock the target and changes nothing. After the storage call the lock is the native one, downgraded and
- * released by View::rename as usual.
+ * {@see FolderMoveGate} makes sure that the native move comes here. The operation already holds the target exclusively
+ * when that move starts, and only this wrapper answers for the lock: the shared lock and the promotion of the View are
+ * counted and not taken. After the storage call the View downgrades the real lock and releases it as usual.
  *
  * It acts once, for one source storage and one pair of paths. Any other move onto the target is refused while the
  * operation runs. Everything else, and every call after {@see self::disarm()}, goes to the wrapped storage unchanged.
@@ -33,9 +32,9 @@ use OCP\Lock\LockedException;
 final class ExclusiveMoveWrapper extends Wrapper {
 	/** Whether the check is still to run. */
 	private bool $armed = true;
-	/** Whether the exclusive lock of the target is still the one the operation took. */
+	/** Whether the operation still holds the real exclusive lock of the target: true until its downgrade succeeded. */
 	private bool $held = true;
-	/** Shared locks asked for on the target meanwhile, covered by the exclusive one. */
+	/** Shared locks asked for on the target meanwhile. They were never taken, and say nothing about the real one. */
 	private int $shared = 0;
 	/** Whether the native move promoted both locks through this wrapper. */
 	private bool $promoted = false;
@@ -47,7 +46,7 @@ final class ExclusiveMoveWrapper extends Wrapper {
 	 * @param IStorage|null $sourceStorage storage the folder leaves, null when it is the mount of this wrapper
 	 * @param string $source internal path the folder leaves
 	 * @param string $target internal path the folder takes
-	 * @param \Closure(): void $placed throws when the mounts are no longer the ones of the operation
+	 * @param \Closure(): bool $placed whether the native move resolved the mounts of the operation
 	 * @param \Closure(): void $check throws to stop the move before the storage changes anything
 	 */
 	public function __construct(IStorage $storage, private ?IStorage $sourceStorage, private string $source,
@@ -99,18 +98,19 @@ final class ExclusiveMoveWrapper extends Wrapper {
 	 */
 	#[\Override]
 	public function changeLock(string $path, int $type, ILockingProvider $provider): void {
-		if ($this->answersFor($path)) {
-			if ($type === ILockingProvider::LOCK_EXCLUSIVE) {
-				if ($this->shared !== 1) {
-					throw new LockedException($path);
-				}
-				($this->placed)();
-				$this->promoted = true;
-				return;
+		if (!$this->answersFor($path)) {
+			parent::changeLock($path, $type, $provider);
+			return;
+		}
+		if ($type === ILockingProvider::LOCK_EXCLUSIVE) {
+			if ($this->shared !== 1) {
+				throw new LockedException($path);
 			}
-			$this->held = false;
+			$this->promoted = ($this->placed)() ?: throw FolderMoveRefused::unproved();
+			return;
 		}
 		parent::changeLock($path, $type, $provider);
+		$this->held = false;
 	}
 
 	/** @return bool whether the check ran and allowed the move */
@@ -118,26 +118,11 @@ final class ExclusiveMoveWrapper extends Wrapper {
 		return $this->passed;
 	}
 
-	/** @return bool whether the native move started here and went on around this wrapper, where the lock of the target stopped it */
-	public function bypassed(): bool {
-		return $this->held && $this->shared > 0;
-	}
-
-	/**
-	 * Ends the operation: from here on this is a plain delegate, even where another wrapper still holds it.
-	 *
-	 * A bypassed native move may already have released the lock of the target, and another request may hold it by now.
-	 * Nextcloud releases what is really left of it at the end of the request.
-	 *
-	 * @param ILockingProvider $provider native locks
-	 * @return void
-	 */
-	public function disarm(ILockingProvider $provider): void {
-		$release = $this->held && $this->shared === 0;
+	/** Ends the operation: from here on this is a plain delegate, even where another wrapper still holds it. @return bool whether the caller still has to release the exclusive lock of the target */
+	public function disarm(): bool {
+		$held = $this->held;
 		$this->armed = $this->held = false;
-		if ($release) {
-			parent::releaseLock($this->target, ILockingProvider::LOCK_EXCLUSIVE, $provider);
-		}
+		return $held;
 	}
 
 	/** @param string $path internal path @return bool whether the operation still holds the lock of that path */

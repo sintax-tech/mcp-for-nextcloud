@@ -15,7 +15,7 @@ use OCP\Lock\ILockingProvider;
  * Compares the private storage wrapper of Nextcloud with the one {@see ExclusiveMoveWrapper} was written for.
  *
  * PHP stops the request when a class overrides a method whose signature changed, so this is asked before that class is
- * loaded. Any difference refuses the move.
+ * loaded. Any difference refuses the move, also a parameter that became a reference, optional or variadic.
  */
 final class MoveWrapperProbe {
 	/** Parameter types and return type of each overridden method, equal in Nextcloud 34.0.4 and 35.0.1. */
@@ -42,11 +42,16 @@ final class MoveWrapperProbe {
 				return false;
 			}
 			$method = $native->getMethod($name);
-			$types = array_map(static fn (\ReflectionParameter $parameter): string => (string)$parameter->getType(), $method->getParameters());
+			$types = array_map(self::shape(...), $method->getParameters());
 			if (!$method->isPublic() || $method->isStatic() || $method->isFinal() || $types !== $parameters || (string)$method->getReturnType() !== $return) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/** @param \ReflectionParameter $parameter native parameter @return string its type, marked when it is a reference, optional or variadic: none of the known ones is */
+	private static function shape(\ReflectionParameter $parameter): string {
+		return ($parameter->isPassedByReference() ? '&' : '') . ($parameter->isVariadic() ? '...' : ($parameter->isOptional() ? '?=' : '')) . $parameter->getType();
 	}
 }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools;
 
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Mount\IMountManager;
 use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Storage\ILockingStorage;
@@ -18,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  * OC\Files\Mount\MountPoint does. View::rename asks them for both storages when it moves something.
  */
 final class FakeMounts {
-	/** @var array<string, object> storage each mount answers with now, wrapped or not */
+	/** @var array<string, object> storage each mount answers with now, wrapped or not, also of mounts replaced by {@see self::rebuild()} */
 	public array $storages = [];
 	/** @var array<string, object> storage each mount was created with */
 	public array $originals = [];
@@ -38,6 +39,12 @@ final class FakeMounts {
 	public array $pinned = [];
 	/** @var array<string, IMountPoint> */
 	private array $mounts = [];
+	/** @var string added to every storage id, so a mount built again can answer with another storage and other lock keys */
+	public string $generation = '';
+	/** Times the mounts were built, so an old mount keeps its own storage. */
+	private int $builds = 0;
+	/** @var array<string, list<callable>> listeners of the native events, in the order they run */
+	private array $listeners = [];
 
 	/**
 	 * @param TestCase $test test that owns the doubles
@@ -67,28 +74,55 @@ final class FakeMounts {
 		return $this->tagMapper ??= $this->mock(\OCP\SystemTag\ISystemTagObjectMapper::class);
 	}
 
+	/** @return IEventDispatcher native dispatcher of the events of a move; a listener with the lowest priority runs last */
+	public function events(): IEventDispatcher {
+		$events = $this->mock(IEventDispatcher::class);
+		$events->method('addListener')->willReturnCallback(function (string $name, callable $listener): void {
+			$this->listeners[$name][] = $listener;
+		});
+		$events->method('removeListener')->willReturnCallback(function (string $name, callable $listener): void {
+			$this->listeners[$name] = array_values(array_filter($this->listeners[$name] ?? [], static fn (callable $one): bool => $one !== $listener));
+		});
+		return $events;
+	}
+
+	/** @param string $name native event @param object $event what its listeners receive @return void */
+	public function dispatch(string $name, object $event): void {
+		foreach ($this->listeners[$name] ?? [] as $listener) {
+			$listener($event);
+		}
+	}
+
+	/** @return int listeners still registered */
+	public function listening(): int {
+		return array_sum(array_map('count', $this->listeners));
+	}
+
 	/** @param string $path absolute path @return IMountPoint the mount that holds it */
 	public function at(string $path): IMountPoint {
-		$id = $this->pinned[$path] ?? ($this->storageId)($path);
+		$id = ($this->pinned[$path] ?? ($this->storageId)($path)) . $this->generation;
 		if (isset($this->mounts[$id])) {
 			return $this->mounts[$id];
 		}
-		$this->originals[$id] = $this->storages[$id] = $this->sameObject && $this->originals !== [] ? reset($this->originals) : $this->storage($id);
+		$key = $id . '@' . $this->builds;
+		$this->originals[$key] = $this->storages[$key] = $this->sameObject && $this->originals !== [] ? reset($this->originals) : $this->storage($id);
 		$mount = $this->mock(IMountPoint::class);
-		$mount->method('getStorage')->willReturnCallback(fn (): object => $this->storages[$id]);
+		$mount->method('getStorage')->willReturnCallback(fn (): object => $this->storages[$key]);
 		$mount->method('getInternalPath')->willReturnCallback(fn (string $absolute): string => in_array($absolute, $this->roots, true) ? '' : ltrim($absolute, '/'));
 		$mount->method('getMountPoint')->willReturn('/' . $id . '/');
-		$mount->method('wrapStorage')->willReturnCallback(function (callable $wrapper) use ($id, $mount): void {
+		$mount->method('wrapStorage')->willReturnCallback(function (callable $wrapper) use ($id, $key, $mount): void {
 			if (!$this->ignoreWrap) {
-				$this->storages[$id] = $wrapper('/' . $id . '/', $this->storages[$id], $mount);
+				$this->storages[$key] = $wrapper('/' . $id . '/', $this->storages[$key], $mount);
 			}
 		});
 		return $this->mounts[$id] = $mount;
 	}
 
-	/** Builds every mount again, as Nextcloud does when something resets the filesystem in the middle of a request. */
-	public function rebuild(): void {
-		$this->mounts = $this->storages = $this->originals = [];
+	/** Builds every mount again, as Nextcloud does when something resets the filesystem in the middle of a request. @param string $generation marks other storages behind the same paths */
+	public function rebuild(string $generation = ''): void {
+		$this->generation = $generation;
+		$this->builds++;
+		$this->mounts = [];
 	}
 
 	/** @param string ...$paths both ends of a move that starts */

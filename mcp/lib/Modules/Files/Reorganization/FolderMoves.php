@@ -61,11 +61,13 @@ final class FolderMoves {
 		if (!$source instanceof Folder) {
 			throw FolderMoveRefused::unproved();
 		}
+		// First of all: listing a folder with a mount inside may create a folder there.
+		if (!$this->native->provable($source, rtrim($root->getPath(), '/') . '/' . ltrim($to, '/'))) {
+			throw FolderMoveRefused::unproved();
+		}
 		$source->lock(ILockingProvider::LOCK_SHARED);
 		try {
-			$content = $this->scan->read($source, $limit);
-			// Asked last, so the time of the answer is the same whatever refuses the folder.
-			return $this->native->provable($source) ? $content : throw FolderMoveRefused::unproved($content->items());
+			return $this->scan->read($source, $limit);
 		} finally {
 			$source->unlock(ILockingProvider::LOCK_SHARED);
 		}

@@ -20,6 +20,8 @@ final class InMemoryLockingProvider implements ILockingProvider {
 	public array $locks = [];
 	/** @var list<string> trace of lock operations */
 	public array $trace = [];
+	/** @var list<string> trace entries that fail with a RuntimeException instead, without a change, as a lost database would */
+	public array $failOn = [];
 
 	public function isLocked($path, $type): bool {
 		$current = $this->locks[$path] ?? 0;
@@ -28,6 +30,7 @@ final class InMemoryLockingProvider implements ILockingProvider {
 
 	public function acquireLock($path, $type, ?string $readablePath = null): void {
 		$this->trace[] = ($type === self::LOCK_EXCLUSIVE ? 'acquire-x ' : 'acquire-s ') . $path;
+		$this->failIfAsked();
 		$current = $this->locks[$path] ?? 0;
 		if ($type === self::LOCK_EXCLUSIVE) {
 			if ($current !== 0) {
@@ -44,6 +47,7 @@ final class InMemoryLockingProvider implements ILockingProvider {
 
 	public function changeLock($path, $targetType): void {
 		$this->trace[] = ($targetType === self::LOCK_EXCLUSIVE ? 'change-x ' : 'change-s ') . $path;
+		$this->failIfAsked();
 		$current = $this->locks[$path] ?? 0;
 		if ($targetType === self::LOCK_EXCLUSIVE) {
 			if ($current !== 1) {
@@ -60,6 +64,7 @@ final class InMemoryLockingProvider implements ILockingProvider {
 
 	public function releaseLock($path, $type): void {
 		$this->trace[] = ($type === self::LOCK_EXCLUSIVE ? 'release-x ' : 'release-s ') . $path;
+		$this->failIfAsked();
 		$current = $this->locks[$path] ?? 0;
 		if ($type === self::LOCK_EXCLUSIVE) {
 			if ($current === -1) {
@@ -76,5 +81,11 @@ final class InMemoryLockingProvider implements ILockingProvider {
 
 	public function releaseAll(): void {
 		$this->locks = [];
+	}
+
+	private function failIfAsked(): void {
+		if (in_array(end($this->trace), $this->failOn, true)) {
+			throw new \RuntimeException('lock provider failed');
+		}
 	}
 }

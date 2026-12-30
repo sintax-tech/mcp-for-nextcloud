@@ -31,8 +31,7 @@ final class ExclusiveMoveWrapperTest extends TestCase {
 	/** @param IStorage|null $source storage of the source mount @return ExclusiveMoveWrapper wrapper with the target locked */
 	private function wrapper(?IStorage $source): ExclusiveMoveWrapper {
 		$this->locks->acquireLock('target', ILockingProvider::LOCK_EXCLUSIVE);
-		return new ExclusiveMoveWrapper($this->storage(), $source, 'from', 'target', static function (): void {
-		}, function (): void {
+		return new ExclusiveMoveWrapper($this->storage(), $source, 'from', 'target', static fn (): bool => true, function (): void {
 			$this->checks++;
 		});
 	}
@@ -65,8 +64,22 @@ final class ExclusiveMoveWrapperTest extends TestCase {
 		$this->assertSame([1, true, true], [$this->checks, $wrapper->passed(), $this->locks->isLocked('target', ILockingProvider::LOCK_EXCLUSIVE)]);
 		$wrapper->changeLock('target', ILockingProvider::LOCK_SHARED, $this->locks);
 		$wrapper->releaseLock('target', ILockingProvider::LOCK_SHARED, $this->locks);
-		$wrapper->disarm($this->locks);
+		$this->assertFalse($wrapper->disarm());
 		$this->assertSame([], $this->locks->locks);
+	}
+
+	/** The View asks for the downgrade in its own `finally` and then releases a shared lock it never took. */
+	public function testAFailedDowngradeLeavesTheRealLockToTheOperation(): void {
+		$wrapper = $this->wrapper(null);
+		$this->promote($wrapper);
+		$this->locks->failOn = ['change-s target'];
+		try {
+			$wrapper->changeLock('target', ILockingProvider::LOCK_SHARED, $this->locks);
+			$this->fail('The failure must surface');
+		} catch (\RuntimeException) {
+			$wrapper->releaseLock('target', ILockingProvider::LOCK_SHARED, $this->locks);
+		}
+		$this->assertTrue($wrapper->disarm());
 	}
 
 	/** @return iterable<string, array{\Closure(ExclusiveMoveWrapper, IStorage, IStorage): bool, bool}> */
@@ -98,8 +111,12 @@ final class ExclusiveMoveWrapperTest extends TestCase {
 		$this->assertSame([0, ['rename']], [$this->checks, $this->calls]);
 	}
 
-	public function testAnOperationWhoseNativeMoveNeverStartedReleasesTheTarget(): void {
-		$this->wrapper(null)->disarm($this->locks);
-		$this->assertSame([], $this->locks->locks);
+	/** What was asked for on the target and never taken does not change who holds the real lock. */
+	public function testTheRealLockIsStillToBeReleasedWhileTheMoveDidNotTakeItOver(): void {
+		$this->assertTrue($this->wrapper(null)->disarm());
+		$this->locks->locks = [];
+		$wrapper = $this->wrapper(null);
+		$wrapper->acquireLock('target', ILockingProvider::LOCK_SHARED, $this->locks);
+		$this->assertTrue($wrapper->disarm());
 	}
 }

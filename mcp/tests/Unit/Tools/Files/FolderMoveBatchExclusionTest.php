@@ -139,10 +139,11 @@ final class FolderMoveBatchExclusionTest extends FolderMoveExclusionTestCase {
 		$this->assertSame($listings[0], $listings[1]);
 	}
 
-	/** The folder went back, but Nextcloud failed before it could say so. */
-	public function testAnUndoWhoseEffectIsNotKnownIsNeverTriedAgain(): void {
+	/** The folder went back, but Nextcloud failed before it could say so, whatever the type of that failure. */
+	#[\PHPUnit\Framework\Attributes\DataProviderExternal(FolderMoveExclusionTest::class, 'listenerFailures')]
+	public function testAnUndoWhoseEffectIsNotKnownIsNeverTriedAgain(\Throwable $failure): void {
 		$id = $this->json('files_move_batch', self::MOVES)['batch_id'];
-		$this->tree->afterMove = static fn () => throw new \RuntimeException('native failure');
+		$this->tree->afterMove = static fn () => throw $failure;
 		$out = $this->json('files_undo_batch', ['batch_id' => $id]);
 		$item = ['from' => '/Documentos', 'to' => '/Destination/Documentos'];
 		$this->assertSame([0, true, [$item]], [$out['undone'], $out['partial'], $out['uncertain']]);
@@ -157,6 +158,26 @@ final class FolderMoveBatchExclusionTest extends FolderMoveExclusionTestCase {
 		$again = $this->json('files_undo_batch', ['batch_id' => $id, 'plan_state' => $plan['plan_state']]);
 		$this->assertSame([1, [$item]], [$again['undone'], $again['uncertain']]);
 		$this->assertSame([], preg_grep('/Documentos/', $this->tree->ops), 'the uncertain item is left alone');
+	}
+
+	/** @param \Throwable $failure thrown before the storage was asked, so both paths still show the item where it was */
+	#[\PHPUnit\Framework\Attributes\DataProviderExternal(FolderMoveExclusionTest::class, 'listenerFailures')]
+	public function testAnUndoThatChangedNothingStaysPending(\Throwable $failure): void {
+		$id = $this->json('files_move_batch', self::MOVES)['batch_id'];
+		$this->tree->throwOnMove['/alice/files/Destination/Documentos'] = $failure;
+		$out = $this->json('files_undo_batch', ['batch_id' => $id]);
+		$this->assertArrayNotHasKey('uncertain', $out);
+		$this->assertCount(2, $this->batches->find($id, 'alice')->pending()->moves);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProviderExternal(FolderMoveExclusionTest::class, 'listenerFailures')]
+	public function testABatchTellsAFailureAfterTheEffectFromOneBeforeIt(\Throwable $failure): void {
+		$this->tree->throwOnMove['/alice/files/Empty'] = $failure;
+		$this->assertFalse($this->json('files_move_batch', self::MOVES)['failed']['uncertain']);
+		$this->tree->throwOnMove = [];
+		$this->tree->afterMove = static fn () => throw $failure;
+		$failed = $this->json('files_move_batch', self::MOVES)['failed'];
+		$this->assertSame([ReorganizationMessages::moveUncertain(), true], [$failed['reason'], $failed['uncertain']]);
 	}
 
 	/** Its conflict answers, whatever is inside: the content is only proved for a folder that may go back. */

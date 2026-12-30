@@ -116,6 +116,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Reorganization/CopyMoveContext.php#moveTo:move:1' => 'guarded: OCA\Mcp\Tests\Unit\Modules\Files\DestinationConcurrencyTest::testNativeTransferRefusesLateCollision',
 			'Modules/Files/Integration/ExclusiveMoveWrapper.php#rename:rename:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FolderMoveExclusionTest::testAnExcludedItemCreatedBeforeTheExclusiveLockStopsTheMove',
 			'Modules/Files/Integration/ExclusiveMoveWrapper.php#moveFromStorage:movefromstorage:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FolderMoveExclusionTest::testAnExcludedItemCreatedBeforeTheExclusiveLockStopsTheMove',
+			'Modules/Files/Integration/FolderMoveGate.php#beforeView:literal-rename:1' => 'label: name of the native signal the gate listens to',
 			'Modules/Files/Integration/MoveWrapperProbe.php#<global>:literal-rename:1' => 'label: native method names compared by reflection, never called',
 			'Modules/Files/Integration/MoveWrapperProbe.php#<global>:literal-movefromstorage:1' => 'label: native method names compared by reflection, never called',
 			'Modules/Files/Reorganization/ListedCopyDirectories.php#create:newfolder:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\TreeBatchPolicyTest::testListedCopyRefusesRootTakenBeforeMkdir',
@@ -154,7 +155,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(42, $literals);
+		self::assertCount(43, $literals);
 		self::assertCount(72, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);

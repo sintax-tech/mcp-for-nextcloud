@@ -26,8 +26,9 @@ folder since 1.8.0 (#94), see “Folder moves” below.
 A move between two directories needs the content of the folder proved. A move that stays in the same parent, and a move
 of a single file, do not.
 
-1. **Plan.** After authorization, `FolderMoves::check` holds a shared lock on the folder and `FolderContentScan` lists it
-   through the visibility guard. Empty and clean folders are allowed. The ceiling is `ReorganizationLimits::NODES`
+1. **Plan.** After authorization, `FolderMoves::check` first asks whether the folder can be proved at all, without listing
+   it: Nextcloud may create the missing parent of a mount below a folder it lists. It then holds a shared lock on the
+   folder and `FolderContentScan` lists it through the visibility guard. Empty and clean folders are allowed. The ceiling is `ReorganizationLimits::NODES`
    items; the folders of one batch share it. An undo proves only the folders whose way back is allowed.
 2. **Approval.** `plan_state` binds the call, each folder with its id and whether it is empty, and the excluded tags. A
    missing or different state answers with the new plan and writes nothing, also when no folder needs proof any more. It
@@ -38,20 +39,36 @@ of a single file, do not.
    with. `FolderMoveApproval` then holds it to what was approved: the same state, the same excluded tags and what is left
    of the ceiling, which the whole run shares. A refusal there leaves the folder where it was.
 4. **After the move.** The folder is scanned again and the ids read under the lock are asked for the excluded tags. A
-   difference makes the outcome uncertain; nothing is undone. When an undo cannot tell whether an item went back, the
-   record keeps it as `uncertain`, apart from the pending ones, and no later undo tries it.
+   difference makes the outcome uncertain; nothing is undone.
 
-**A move cannot miss the check.** The target path is locked exclusively before the native move, and only the wrapper
-answers for that lock. If a listener rebuilds or wraps a mount during the `rename` signal, `View::rename` fails to lock the
-target and changes nothing. The wrapper also refuses any other move onto the target, the same internal paths coming from
-another storage included. It lives in the mounts of the current request and is removed in `finally`. `MoveWrapperProbe`
+**A failure is judged by its phase, not by its type.** Listeners run after the storage moved the item and can fail with
+the same lock or permission exception that refuses a move. Once the native move was asked for, `MoveAttempt` reads both
+paths, in the file cache and in the storages. Only an item still in its place, with nothing at the destination, counts as
+not moved. Anything else is uncertain: an undo records it as `uncertain`, apart from the pending ones, and no later undo
+tries it. Between storages every such failure is uncertain.
+
+**A move cannot miss the check.** `FolderMoveGate` compares both mounts, their storages and both internal paths with the
+ones checked and locked, at the two last points where other code runs: the end of `\OCP\Files::preWrite`, right before
+Node::move calls the View, and the end of the `rename` signal, right before `View::rename` resolves the mounts. Any
+difference, a storage with other lock keys included, stops the move there, before an exclusive lock of the View or an
+effect. The wrapper asks again when the View promotes the target, runs only for a move that passed the gate, and refuses
+any other move onto the target, the same internal paths coming from another storage included. The target path is locked
+exclusively from before the native move, and only the wrapper answers for that lock.
+
+The wrapper lives in the mounts of the current request. `finally` first gives the mount its storage back and then releases
+the target, if the View did not take the lock over; a failure to release it does not prevent the first. `MoveWrapperProbe`
 compares the private class it extends before loading it; a difference refuses the move.
 
 One refusal, `FolderMoveMessages::refused`, covers an excluded or unreadable descendant, a nested mount, a mount root, a
 Team folder with advanced permissions, a server or storage without native locking and too many items. It does not say
-which one applies, and one refused folder refuses its batch. It comes only after every folder was read, or at the ceiling,
-with the same queries for an excluded item as for any other, so its time does not tell where the item is. An exclusion
-activated after a plan that checked no folder stops the move the same way.
+which one applies, and one refused folder refuses its batch. An exclusion activated after a plan that checked no folder
+stops the move the same way.
+
+**What the refusal evens out.** The text is the same for every cause. The scan does not stop at the first excluded or
+unreadable item, and a batch reads every folder: the same folders are listed, with the same number of tag queries,
+wherever an excluded item is. This is not constant time. A mount, a mount root or a filtered storage refuses before
+anything is listed, an unreadable folder is not listed, and the visibility policy (scope, guests, ancestors, caches) does
+more or less work from item to item. No promise is made about the duration of a refusal.
 
 **What remains:** assigning a tag takes no file lock, so a tag added after the last check is not noticed. Direct writes to
 the disk, apps that bypass the native View and `occ files:scan` do not respect the lock either. Plan and receipt say so.

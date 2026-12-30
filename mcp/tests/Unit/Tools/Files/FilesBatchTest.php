@@ -580,13 +580,13 @@ final class FilesBatchTest extends FilesToolsTestCase {
 		$cases = [
 			'an item was moved before' => [['/alice/files/Documentos/plano.md'], [], false],
 			'a folder was created before' => [['/alice/files/Documentos/ata.md'], ['/Nova'], false],
-			'the server failed in the move' => [[], [], true],
+			'the server failed after the item moved' => [[], [], true],
 		];
 		foreach ($cases as $case => [$refused, $mkdirs, $uncertain]) {
 			$this->setUp();
 			$this->tree->failMove = $refused;
 			if ($uncertain) {
-				$this->tree->throwOnMove['/alice/files/Documentos/ata.md'] = new \RuntimeException('private detail');
+				$this->tree->afterMove = static fn () => throw new \RuntimeException('private detail');
 			}
 			$out = $this->json('files_move_batch', ['moves' => $moves, 'mkdirs' => $mkdirs]);
 			$this->assertArrayNotHasKey('outcome', $out, $case);

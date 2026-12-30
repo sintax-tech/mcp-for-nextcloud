@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
@@ -60,9 +61,14 @@ final class MoveHandler {
 		$operation = $this->context->folderMove($root, $check->source, $check->to, $approval);
 		try {
 			$moved = $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $this->context->moveTo($root, $check->source, $check->to, $operation)), $check->source, $userId);
-		} catch (ToolFailure|\OCA\Mcp\Access\Policy\PolicyUnavailable $e) {
-			throw $e;
 		} catch (\Throwable $e) {
+			// The content was proved, so the storage was asked: the type of the failure does not tell whether the folder moved.
+			if ($operation->content() !== null && !$check->crossStorage && !$e instanceof PartialWriteFailure && !MoveAttempt::kept($root, $receipt, $check->to, $idBefore)) {
+				throw new UncertainWriteFailure(FolderMoveMessages::unconfirmed(), 0, $e);
+			}
+			if ($e instanceof ToolFailure || $e instanceof \OCA\Mcp\Access\Policy\PolicyUnavailable) {
+				throw $e;
+			}
 			if (!$check->crossStorage) {
 				throw $e;
 			}

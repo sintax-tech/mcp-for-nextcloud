@@ -137,6 +137,8 @@ final class FakeTree {
 	public array $taggedByName = [];
 	private int $nextId = 100;
 
+	/** Runs in the `preRename` hook of Node::move, before the View does anything, with the source path. */
+	public ?\Closure $beforeRename = null;
 	/** Runs between the rename signal and the promotion to the exclusive locks, with the source path. */
 	public ?\Closure $beforeExclusive = null;
 	/** Whether a folder lists the children of the id it was read with, as Nextcloud does, and not of the path. */
@@ -167,6 +169,7 @@ final class FakeTree {
 					IConfig::class => $this->config,
 					ILockingProvider::class => $this->locking,
 					\OCP\Files\Mount\IMountManager::class => $this->mounts->manager(),
+					IEventDispatcher::class => $this->mounts->events(),
 					\OCP\SystemTag\ISystemTagObjectMapper::class => $this->mounts->tagAssignments(),
 					DestinationWriteCheck::class => $this->destinations,
 				};
@@ -305,6 +308,10 @@ final class FakeTree {
 			if (in_array($path, $this->failMove, true)) {
 				throw new NotPermittedException();
 			}
+			($this->beforeRename)?->__invoke($path);
+			$created = $this->mock(Folder::class);
+			$created->method('getPath')->willReturn($target);
+			$this->mounts->dispatch('\OCP\Files::preWrite', new \OCP\EventDispatcher\GenericEvent($created));
 			$this->viewRename($path, $target);
 			if ($this->afterMove !== null) {
 				($this->afterMove)($path, $target);

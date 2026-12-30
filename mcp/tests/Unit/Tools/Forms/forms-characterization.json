@@ -8822,6 +8822,16 @@
                         },
                         "description": "Files paths of the authenticated user to copy into a draft. Requires mail.draft and files.read. Direct send and reply refuse non-empty attachments; send the synchronized draft with mail_send_draft or in Mail."
                     },
+                    "reply_to_message_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Cached original message ID in the same account. Requires mail.read and Mail 6.0.1. Omit to and let Mail derive the recipients."
+                    },
+                    "reply_all": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Include the original To and Cc when creating a reply draft."
+                    },
                     "confirm": {
                         "type": "boolean",
                         "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."

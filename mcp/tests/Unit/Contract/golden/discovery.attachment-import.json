@@ -9110,7 +9110,7 @@
                     {
                         "name": "mail_set_tags",
                         "title": "Change Mail tags",
-                        "description": "Add and/or remove existing Mail tags on one message after a confirmed plan. Requires mail.tags and mail.read. Use tag ids from mail_list_tags; never creates tags. The Mail app links tags by Message-ID, so copies in other folders or accounts of this user, even outside the MCP selection, may also display them. Without Message-ID the request is refused. IMAP keywords are updated only on the selected message when the server supports them; the receipt verifies tags in Nextcloud, not keyword visibility in other mail clients. Never retry an uncertain result automatically.",
+                        "description": "Add and/or remove existing Mail tags on one message after a confirmed plan. Requires mail.tags and mail.read. Use tag ids from mail_list_tags; never creates tags. The Mail app links tags by Message-ID, so copies in other folders or accounts of this user, even outside the MCP selection, may also display them. Without Message-ID the request is refused. Only the selected message can receive IMAP keyword changes. Mail 6.0.1 requires permanent IMAP keywords in the folder and verifies them in the receipt. Mail 5 can apply tags in Nextcloud alone and does not verify IMAP keywords. Never retry an uncertain result automatically.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

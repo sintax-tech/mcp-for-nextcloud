@@ -19,7 +19,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: —\nTags after: Work (`1`)\n\n### Warnings\n\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: —\nTags after: Work (`1`)\n\n### Warnings\n\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -48,7 +48,7 @@
                                     "message": "The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many."
                                 },
                                 {
-                                    "message": "Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified."
+                                    "message": "Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone."
                                 }
                             ],
                             "untrustedMailData": true,
@@ -110,7 +110,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: —\nTags after: Work (`1`)\n\n### Warnings\n\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: —\nTags after: Work (`1`)\n\n### Warnings\n\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -139,7 +139,7 @@
                                     "message": "The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many."
                                 },
                                 {
-                                    "message": "Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified."
+                                    "message": "Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone."
                                 }
                             ],
                             "untrustedMailData": true,
@@ -173,7 +173,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: Later (`2`)\nTags after: Work (`1`), Later (`2`)\n\n### Warnings\n\n- The message or its tags changed since the plan. Review this new plan before confirming.\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: Later (`2`)\nTags after: Work (`1`), Later (`2`)\n\n### Warnings\n\n- The message or its tags changed since the plan. Review this new plan before confirming.\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -218,7 +218,7 @@
                                     "message": "The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many."
                                 },
                                 {
-                                    "message": "Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified."
+                                    "message": "Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone."
                                 }
                             ],
                             "untrustedMailData": true,
@@ -254,7 +254,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: Later (`2`)\nTags after: Work (`1`), Later (`2`)\n\n### Warnings\n\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Change Mail tags**\n\nMessage: **Orçamento** (`50`)\nTags before: Later (`2`)\nTags after: Work (`1`), Later (`2`)\n\n### Warnings\n\n- The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.\n- Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -296,7 +296,7 @@
                                     "message": "The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many."
                                 },
                                 {
-                                    "message": "Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified."
+                                    "message": "Mail 6.0.1 requires permanent IMAP keywords in this folder and checks them on the selected message. Mail 5 can apply tags in Nextcloud alone."
                                 }
                             ],
                             "untrustedMailData": true,

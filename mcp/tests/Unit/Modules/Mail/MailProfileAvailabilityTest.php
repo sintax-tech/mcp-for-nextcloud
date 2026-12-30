@@ -63,6 +63,7 @@ final class MailProfileAvailabilityTest extends TestCase {
 		foreach (['mail_list_messages', 'mail_search_messages', 'mail_list_mailboxes'] as $name) {
 			self::assertArrayNotHasKey('sync_before', $definitions[$name]['inputSchema']['properties']);
 			self::assertArrayNotHasKey('live', $definitions[$name]['inputSchema']['properties']);
+			self::assertStringNotContainsString('sync_before', $definitions[$name]['description']);
 		}
 	}
 

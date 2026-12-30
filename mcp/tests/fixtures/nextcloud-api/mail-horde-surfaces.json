@@ -27,6 +27,21 @@
                 "constants": [],
                 "properties": []
             },
+            "Horde_Imap_Client_Exception": {
+                "methods": [],
+                "constants": [
+                    "DISCONNECT",
+                    "SERVER_CONNECT",
+                    "SERVER_READERROR",
+                    "SERVER_READTIMEOUT",
+                    "SERVER_WRITEERROR",
+                    "LOGIN_AUTHENTICATIONFAILED",
+                    "LOGIN_UNAVAILABLE",
+                    "LOGIN_AUTHORIZATIONFAILED",
+                    "LOGIN_EXPIRED"
+                ],
+                "properties": []
+            },
             "Horde_Imap_Client_Socket": {
                 "methods": {
                     "logout": [],
@@ -212,6 +227,21 @@
                 "constants": [],
                 "properties": []
             },
+            "Horde_Imap_Client_Exception": {
+                "methods": [],
+                "constants": [
+                    "DISCONNECT",
+                    "SERVER_CONNECT",
+                    "SERVER_READERROR",
+                    "SERVER_READTIMEOUT",
+                    "SERVER_WRITEERROR",
+                    "LOGIN_AUTHENTICATIONFAILED",
+                    "LOGIN_UNAVAILABLE",
+                    "LOGIN_AUTHORIZATIONFAILED",
+                    "LOGIN_EXPIRED"
+                ],
+                "properties": []
+            },
             "Horde_Imap_Client_Socket": {
                 "methods": {
                     "logout": [],
@@ -395,6 +425,21 @@
             "Horde_Imap_Client_Base": {
                 "methods": [],
                 "constants": [],
+                "properties": []
+            },
+            "Horde_Imap_Client_Exception": {
+                "methods": [],
+                "constants": [
+                    "DISCONNECT",
+                    "SERVER_CONNECT",
+                    "SERVER_READERROR",
+                    "SERVER_READTIMEOUT",
+                    "SERVER_WRITEERROR",
+                    "LOGIN_AUTHENTICATIONFAILED",
+                    "LOGIN_UNAVAILABLE",
+                    "LOGIN_AUTHORIZATIONFAILED",
+                    "LOGIN_EXPIRED"
+                ],
                 "properties": []
             },
             "Horde_Imap_Client_Socket": {

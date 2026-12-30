@@ -528,6 +528,7 @@ final class NextcloudApiUsage {
 	public const HORDE = [
 		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'STATUS_PERMFLAGS', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS', 'SYNC_NEWMSGSUIDS', 'SYNC_FLAGSUIDS', 'SYNC_VANISHEDUIDS']],
 		'Horde_Imap_Client_Base' => [],
+		'Horde_Imap_Client_Exception' => ['constants' => ['DISCONNECT', 'SERVER_CONNECT', 'SERVER_READERROR', 'SERVER_READTIMEOUT', 'SERVER_WRITEERROR', 'LOGIN_AUTHENTICATIONFAILED', 'LOGIN_UNAVAILABLE', 'LOGIN_AUTHORIZATIONFAILED', 'LOGIN_EXPIRED']],
 		'Horde_Imap_Client_Socket' => [
 			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => [],
 				'search' => ['mailbox', 'query']],

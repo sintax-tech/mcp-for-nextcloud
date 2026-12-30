@@ -58,17 +58,27 @@ final class MailSynchronize {
 					$outcomes[] = ['mailboxId' => null, 'outcome' => 'skipped', 'retryable' => false, 'reason' => 'folder_limit'];
 					$folders = [];
 				}
+				$partial = null;
 				foreach ($folders as $folder) {
 					$id = (int)$folder->getId();
 					if ((int)$folder->getAccountId() !== $accountId) {
 						throw new ToolFailure(MailMessages::mailboxNotFound());
 					}
+					if ($partial !== null) {
+						$outcomes[] = ['mailboxId' => $id, 'outcome' => 'pending', 'retryable' => true,
+							'reason' => 'previous_folder_partial', 'retryAfterSeconds' => $partial];
+						continue;
+					}
 					if ($folder->getSelectable() === false) {
 						$outcomes[] = ['mailboxId' => $id, 'outcome' => 'not_selectable', 'retryable' => false];
 						continue;
 					}
-					$outcomes[] = $this->attempt($userId, $accountId . ':' . $id, $id, $entries,
+					$result = $this->attempt($userId, $accountId . ':' . $id, $id, $entries,
 						fn () => $this->native->mailbox($userId, $account, $folder));
+					$outcomes[] = $result;
+					if ($result['outcome'] === 'partial') {
+						$partial = $result['retryAfterSeconds'];
+					}
 				}
 			}
 			$entries = MailSyncState::prune($entries, $this->native->inventory($userId));
@@ -100,9 +110,12 @@ final class MailSynchronize {
 			$entries[$key]['attempt'] = time();
 			$this->state->write($userId, $entries);
 			return $target + ['outcome' => 'synced', 'retryable' => false];
-		} catch (\Throwable) {
-			$this->logger->warning('Native Mail cache synchronization failed.');
-			return $target + ['outcome' => 'failed', 'retryable' => false, 'reason' => 'native_sync_failed'];
+		} catch (\Throwable $error) {
+			$reason = MailSyncNative::failureReason($error);
+			$retryable = $reason === 'connection_failed';
+			$this->logger->warning('Native Mail cache synchronization failed.', ['exceptionClass' => $error::class, 'reason' => $reason]);
+			return $target + ['outcome' => 'failed', 'retryable' => $retryable, 'reason' => $reason]
+				+ ($retryable ? ['retryAfterSeconds' => max(0, $now + MailSyncState::INTERVAL - time())] : []);
 		}
 	}
 

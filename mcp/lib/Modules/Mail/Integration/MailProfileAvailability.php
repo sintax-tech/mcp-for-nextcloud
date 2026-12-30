@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Mail\Integration;
 use OCA\Mcp\Access\Grants\{GrantCatalog, MailToolsAvailability};
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Modules\Mail\MailToolCatalog;
+use OCA\Mcp\Modules\Mail\Presentation\MailSyncMessages;
 use OCP\App\IAppManager;
 
 /** Applies the same installed-version restrictions to tool discovery and the access inspector. */
@@ -35,6 +36,10 @@ final class MailProfileAvailability implements MailToolsAvailability {
 			foreach ($definitions as &$tool) {
 				if (!in_array($tool['name'], ['mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages'], true)) { continue; }
 				unset($tool['inputSchema']['properties']['sync_before'], $tool['inputSchema']['properties']['live']);
+				$tool['description'] = str_replace(
+					[MailSyncMessages::REFRESH_TREE, MailSyncMessages::REFRESH_FOLDER, MailSyncMessages::REFRESH_SEARCH],
+					'', $tool['description'],
+				);
 			}
 			unset($tool);
 		}

@@ -73,3 +73,16 @@ class Horde_Imap_Client_Ids {
 	public function __construct(public array $ids) {
 	}
 }
+
+/** Network and login exceptions raised by the pinned Horde clients. */
+class Horde_Imap_Client_Exception extends RuntimeException {
+	public const DISCONNECT = 4;
+	public const SERVER_CONNECT = 11;
+	public const SERVER_READERROR = 12;
+	public const SERVER_READTIMEOUT = 28;
+	public const SERVER_WRITEERROR = 16;
+	public const LOGIN_AUTHENTICATIONFAILED = 102;
+	public const LOGIN_UNAVAILABLE = 103;
+	public const LOGIN_AUTHORIZATIONFAILED = 104;
+	public const LOGIN_EXPIRED = 105;
+}

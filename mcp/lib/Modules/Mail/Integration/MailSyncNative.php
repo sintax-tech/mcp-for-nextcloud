@@ -65,6 +65,28 @@ class MailSyncNative {
 		}
 	}
 
+	/** @param \Throwable $error Native failure, possibly wrapped. @return string Client-safe reason, independent of the native message. */
+	public static function failureReason(\Throwable $error): string {
+		do {
+			if ($error instanceof \Horde_Imap_Client_Exception) {
+				return match ($error->getCode()) {
+					\Horde_Imap_Client_Exception::LOGIN_AUTHENTICATIONFAILED,
+					\Horde_Imap_Client_Exception::LOGIN_AUTHORIZATIONFAILED,
+					\Horde_Imap_Client_Exception::LOGIN_EXPIRED => 'authentication_refused',
+					\Horde_Imap_Client_Exception::LOGIN_UNAVAILABLE,
+					\Horde_Imap_Client_Exception::SERVER_CONNECT,
+					\Horde_Imap_Client_Exception::DISCONNECT,
+					\Horde_Imap_Client_Exception::SERVER_READERROR,
+					\Horde_Imap_Client_Exception::SERVER_WRITEERROR,
+					\Horde_Imap_Client_Exception::SERVER_READTIMEOUT => 'connection_failed',
+					default => 'native_sync_failed',
+				};
+			}
+			$error = $error->getPrevious();
+		} while ($error !== null);
+		return 'native_sync_failed';
+	}
+
 	/** @param string $userId Actor. @return array<int,list<int>> Owned accounts and actual cached folder IDs, used only to prune state. */
 	public function inventory(string $userId): array {
 		$inventory = [];

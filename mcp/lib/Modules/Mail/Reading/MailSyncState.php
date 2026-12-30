@@ -56,7 +56,7 @@ final class MailSyncState {
 		try {
 			$this->locks->acquireLock($key, ILockingProvider::LOCK_EXCLUSIVE);
 		} catch (LockedException) {
-			return ['outcome' => 'conflict', 'retryable' => true];
+			return ['outcome' => 'conflict', 'retryable' => true, 'reason' => 'user_sync_in_progress', 'retryAfterSeconds' => self::INTERVAL];
 		}
 		try {
 			$this->users->clearCache($userId, false);

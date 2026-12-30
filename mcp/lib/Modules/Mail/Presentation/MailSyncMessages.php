@@ -13,6 +13,11 @@ use OCA\Mcp\L10n\Translator;
 final class MailSyncMessages {
 	public const TOOL = 'Refresh the Mail cache from the server. Use mailbox with mailbox_id for one folder, folders with account_id for the folder tree, or account with account_id for its admitted folders. Refreshes up to 20 message folders. Requires mail.read. Each target has a 60-second cooldown shared with sync_before. Native Mail can mark messages as important, generate notifications, and trigger summaries or Context Chat.';
 
+	/** Refresh clauses shared with discovery when the sync profile is unavailable. */
+	public const REFRESH_TREE = 'Set sync_before to refresh the folder tree. ';
+	public const REFRESH_FOLDER = 'Set sync_before to refresh this folder before reading the cache. ';
+	public const REFRESH_SEARCH = 'Set sync_before to refresh the requested message caches first. ';
+
 	/** @return string Invalid target combination. */
 	public static function scope(): string {
 		return Translator::t('Use mailbox with mailbox_id, or folders or account with account_id.');

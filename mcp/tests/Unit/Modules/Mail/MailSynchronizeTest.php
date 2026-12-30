@@ -18,8 +18,12 @@ use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Modules\Mail\MailModule;
 use OCP\Config\IUserConfig;
 use OCP\IConfig;
-use OCP\Lock\ILockingProvider;
+use OCP\Lock\{ILockingProvider, LockedException};
+use Psr\Log\LoggerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
 
 /** Explicit sync shares cooldowns across call paths and only invokes admitted native targets. */
 final class MailSynchronizeTest extends TestCase {
@@ -197,6 +201,109 @@ final class MailSynchronizeTest extends TestCase {
 		self::assertLessThanOrEqual(60, $first['retryAfterSeconds']);
 	}
 
+	/** @return void Folder-only account grants never trigger a tree refresh. */
+	public function testPartialAccountRefreshAdmitsOnlyTheSelectedFolder(): void {
+		$world = new MailScopeWorld($this);
+		$world->allowed = ['mailbox:11:1'];
+		[$sync, $native] = $this->scene($world, false);
+		$native->expects(self::once())->method('admit')->with('alice', self::callback(static fn (object $account): bool => $account->getId() === 11));
+		$native->expects(self::never())->method('folders');
+		$native->expects(self::once())->method('mailbox')->with('alice', self::anything(), self::callback(static fn (object $folder): bool => $folder->getId() === 1))->willReturn('synced');
+		$result = $sync->run('alice', 'account', 11, null);
+		self::assertSame([1], array_column($result['outcomes'], 'mailboxId'));
+	}
+
+	/** @return void Failed profile admission precedes getting the user lock or running native sync. */
+	public function testNativeAdmissionStopsTheRequestBeforeEffects(): void {
+		[$sync, $native] = $this->scene(new MailScopeWorld($this));
+		$native->expects(self::once())->method('admit')->willThrowException(new \OCA\Mcp\Modules\Mail\MailUnavailableException());
+		$native->expects(self::never())->method('inventory');
+		$native->expects(self::never())->method('folders');
+		$native->expects(self::never())->method('mailbox');
+		$this->expectException(\OCA\Mcp\Modules\Mail\MailUnavailableException::class);
+		$sync->run('alice', 'account', 11, null);
+	}
+
+	/** @return void A partial folder defers all later folders without spending their cooldown. */
+	public function testAccountStopsAfterTheFirstPartialBatch(): void {
+		[$sync, $native, $state] = $this->scene(new MailScopeWorld($this));
+		$native->expects(self::once())->method('folders')->willReturn('synced');
+		$native->expects(self::once())->method('mailbox')->willReturn('partial');
+		$outcomes = $sync->run('alice', 'account', 11, null)['outcomes'];
+		self::assertSame([null, 1, 4, 5], array_column($outcomes, 'mailboxId'));
+		self::assertSame(['synced', 'partial', 'pending', 'pending'], array_column($outcomes, 'outcome'));
+		foreach (array_slice($outcomes, 2) as $pending) {
+			self::assertTrue($pending['retryable']);
+			self::assertSame($outcomes[1]['retryAfterSeconds'], $pending['retryAfterSeconds']);
+			self::assertSame('previous_folder_partial', $pending['reason']);
+		}
+		$stored = $state->read('alice');
+		self::assertArrayNotHasKey('11:4', $stored);
+		self::assertArrayNotHasKey('11:5', $stored);
+	}
+
+	/** @return iterable<string,array{bool,array<string,mixed>}> Locking configuration and public outcome. */
+	public static function unavailableLocks(): iterable {
+		yield 'disabled' => [false, ['outcome' => 'unavailable', 'retryable' => false]];
+		yield 'busy' => [true, ['outcome' => 'conflict', 'retryable' => true, 'reason' => 'user_sync_in_progress', 'retryAfterSeconds' => 60]];
+	}
+
+	/** @return void A missing or busy lock prevents state reads, native work and releasing another request's lock. */
+	#[DataProvider('unavailableLocks')]
+	public function testUserLockRefusalDoesNotRunWork(bool $enabled, array $expected): void {
+		$locks = $this->createMock(ILockingProvider::class);
+		$locks->expects($enabled ? self::once() : self::never())->method('acquireLock')->willThrowException(new LockedException('private lock'));
+		$locks->expects(self::never())->method('releaseLock');
+		$config = $this->createStub(IConfig::class);
+		$config->method('getSystemValueBool')->willReturn($enabled);
+		$users = $this->createMock(IUserConfig::class);
+		$users->expects(self::never())->method('clearCache');
+		$state = new MailSyncState($config, $users, $locks);
+		self::assertSame($expected, $state->exclusive('alice', static function (): array {
+			self::fail('Sync work must wait for the user lock');
+		}));
+	}
+
+	/** @return void Live search and live folder listing each request just the appropriate native operation. */
+	public function testSearchAndFolderListUseTheRequestedRefresh(): void {
+		$world = new MailScopeWorld($this);
+		[$sync, $native, $state] = $this->scene($world);
+		$native->expects(self::once())->method('folders')->willReturn('synced');
+		$native->expects(self::once())->method('mailbox')->willReturn('synced');
+		$listing = new ListMailboxesHandler($world->accounts, $world->links, sync: $sync, syncState: $state);
+		$folders = json_decode($listing->handle(['account_id' => 11, 'sync_before' => true], 'alice')['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame('synced', $folders['sync']['outcomes'][0]['outcome']);
+		$reading = new MailMessageReading($world->app, $world->accounts, $world->messages, $world->timezones, $world->links, $sync, $state);
+		$search = json_decode($reading->searchMessages(['mailbox_id' => 1, 'sync_before' => true], 'alice')['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame('synced', $search['sync'][0]['outcomes'][0]['outcome']);
+		self::assertSame('mcp', $search['folders'][0]['message_sync_source']);
+	}
+
+	/** @return iterable<string,array{int,string,bool}> Horde code and public failure handling. */
+	public static function nativeFailures(): iterable {
+		yield 'connection' => [\Horde_Imap_Client_Exception::SERVER_CONNECT, 'connection_failed', true];
+		yield 'timeout' => [\Horde_Imap_Client_Exception::SERVER_READTIMEOUT, 'connection_failed', true];
+		yield 'password' => [\Horde_Imap_Client_Exception::LOGIN_AUTHENTICATIONFAILED, 'authentication_refused', false];
+	}
+
+	/** @return void A wrapped protocol failure yields a safe reason and logs the class without native messages. */
+	#[DataProvider('nativeFailures')]
+	public function testProtocolFailureClassification(int $code, string $reason, bool $retryable): void {
+		$log = $this->createMock(LoggerInterface::class);
+		$log->expects(self::once())->method('warning')->with('Native Mail cache synchronization failed.',
+			['exceptionClass' => \RuntimeException::class, 'reason' => $reason]);
+		[$sync, $native] = $this->scene(new MailScopeWorld($this), logger: $log);
+		$native->method('mailbox')->willThrowException(new \RuntimeException('sensitive wrapper', 0, new \Horde_Imap_Client_Exception('sensitive detail', $code)));
+		$result = $sync->run('alice', 'mailbox', null, 1)['outcomes'][0];
+		self::assertSame($reason, $result['reason']);
+		self::assertSame($retryable, $result['retryable']);
+		self::assertSame($retryable, isset($result['retryAfterSeconds']));
+		if ($retryable) {
+			self::assertGreaterThan(0, $result['retryAfterSeconds']);
+			self::assertLessThanOrEqual(60, $result['retryAfterSeconds']);
+		}
+	}
+
 	/** @return void A failed native request reports a safe reason. */
 	public function testFailedSyncDoesNotPublishNativeErrorDetails(): void {
 		[$sync, $native] = $this->scene(new MailScopeWorld($this));
@@ -212,7 +319,7 @@ final class MailSynchronizeTest extends TestCase {
 	}
 
 	/** @return array{MailSynchronize,MailSyncNative,MailSyncState} Test services and mutable preference. */
-	private function scene(MailScopeWorld $world, bool $whole = true, string $pref = '{}'): array {
+	private function scene(MailScopeWorld $world, bool $whole = true, string $pref = '{}', ?LoggerInterface $logger = null): array {
 		$reader = $this->createStub(ScopeReader::class);
 		$reader->method('inScope')->willReturn($whole);
 		$config = $this->createStub(IConfig::class);
@@ -222,7 +329,7 @@ final class MailSynchronizeTest extends TestCase {
 		$state = new MailSyncState($config, $this->createStub(IUserConfig::class), $this->createStub(ILockingProvider::class));
 		$native = $this->createMock(MailSyncNative::class);
 		$native->method('inventory')->willReturn([11 => [1, 4, 5]]);
-		return [new MailSynchronize($world->accounts, $world->messages, new MailResourceScope($reader), $native, $state), $native, $state];
+		return [new MailSynchronize($world->accounts, $world->messages, new MailResourceScope($reader), $native, $state, $logger ?? new \Psr\Log\NullLogger()), $native, $state];
 	}
 
 	/** @return void Both aliases are strict and equivalent before lookup or send. */

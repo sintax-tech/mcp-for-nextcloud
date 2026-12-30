@@ -26,7 +26,7 @@ use OCP\App\IAppManager;
 /**
  * Backs `mail_create_draft`: one new draft in the Drafts folder of one of the user's own accounts, never sent.
  *
- * A call without `confirm` gets the plan ({@see MailDraftPlan}) without contacting the mail server. A confirmed call
+ * A call without `confirm` gets the plan ({@see MailDraftPlan}). Reply drafts read the original envelope through IMAP. A confirmed call
  * resolves the account (only the user's own: another user's account, or one delegated to the user, reads like a missing
  * one) and its Drafts folder again ({@see MailDraftFolder}), requires the `plan_state` of the plan and answers with the
  * new plan when the account, the folder or the arguments are not the approved ones ({@see PlanChanged}). A draft with

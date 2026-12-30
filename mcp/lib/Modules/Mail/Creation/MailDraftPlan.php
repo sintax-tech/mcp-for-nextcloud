@@ -17,12 +17,12 @@ use OCA\Mcp\Modules\Mail\Presentation\MailRows;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 
 /**
- * The plan of a draft, built without contacting the mail server, and its {@see PlanState}.
+ * The plan of a draft and its {@see PlanState}.
  *
  * The plan shows the draft as it will be saved: the recipients, the subject and the text, which the caller wrote; the
  * account and the Drafts folder by their ids, and their address and path only for a user with `mail.read`, so the draft
  * grant alone reads nothing of the mailbox through a plan. It always says that nothing is sent and that each confirmation
- * creates one more draft.
+ * creates one more draft. A reply draft reads the original envelope through IMAP.
  *
  * The plan state covers the account and the Drafts folder (id and path) and the whole draft: a confirmed call whose
  * account, folder or arguments differ gets the new plan instead of a draft. It is no receipt: confirming the same plan
@@ -71,14 +71,19 @@ class MailDraftPlan {
 		return [
 			'action' => self::TOOL,
 			'target' => $target,
-			'draft' => $draft->recipients + ['subject' => $draft->subject, 'body' => $draft->body, 'html' => $draft->html] + $draft->htmlDetails + ($draft->attachmentFiles === [] ? [] : ['attachments' => array_map(
+			'draft' => $draft->recipients + ['subject' => $draft->thread === [] ? $draft->subject : MailRows::text($draft->subject), 'body' => $draft->body, 'html' => $draft->html] + $draft->htmlDetails + ($draft->attachmentFiles === [] ? [] : ['attachments' => array_map(
 				static fn (array $file): array => VisibleText::fields($file, ['name']) + VisibleText::displayPath($file['path']), $draft->attachmentFiles)]),
 			'message' => CommonMessages::planNothingChanged(),
 			'notes' => [MailDraftMessages::notSent(), MailDraftMessages::eachConfirmCreates(),
 				...($draft->html ? [MailDraftMessages::htmlAlternative(), MailDraftMessages::htmlSignature()] : [])],
 			PlanState::ARGUMENT => $this->state($userId, $account, $drafts, $draft),
 		] + ($draft->thread === [] ? [] : [
-			'answers' => array_intersect_key($draft->thread, array_flip(['messageId', 'mailboxId'])),
+			'answers' => [
+				'messageId' => $draft->thread['messageId'],
+				'mailboxId' => $draft->thread['mailboxId'],
+				'subject' => MailRows::text($draft->thread['subject']),
+				'from' => array_map(MailRows::text(...), $draft->thread['from']),
+			],
 			'untrustedMailData' => true,
 			'notice' => \OCA\Mcp\Modules\Mail\Presentation\MailMessages::UNTRUSTED_NOTICE,
 		]) + ($changed ? ['warnings' => [['message' => MailDraftMessages::planChanged()]]] : []);

@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Mail\Integration\{MailDraftDelivery, MailGateway, MailLocalAttachmentCopies, MailMessageGateway, MailSendOutbox};
+use OCA\Mcp\Modules\Mail\Integration\{MailDraftDelivery, MailGateway, MailLocalAttachmentCopies, MailMessageGateway, MailSendOutbox, MailVersionProfile};
 use OCA\Mcp\Modules\Mail\Locating\MailMessageLocator;
 use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
 use OCA\Mcp\Modules\Mail\Sending\{MailDraftSnapshot, MailSendAccount, SendDraftHandler, SendDraftPlan, SendDraftPreview};
@@ -18,6 +18,7 @@ use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Tests\Unit\Tools\Mail\FakeMailMessageApp;
 use OCP\App\IAppManager;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Drafts must come from the account's Drafts folder and confirmed sends must hold the lock. */
@@ -59,20 +60,38 @@ final class SendDraftAdmissionTest extends TestCase {
 		}
 	}
 
-	/** @return void The alias signs the same draft in preview and the confirmed send consumes it once. */
-	public function testMessageIdCanPreviewAndConfirmTheSameDraft(): void {
+	/** @return iterable<string,array{?string}> Unthreaded and threaded drafts use the same alias. */
+	public static function parents(): iterable {
+		yield 'plain draft' => [null];
+		yield 'reply draft' => ['<parent@example.com>'];
+	}
+
+	#[DataProvider('parents')]
+	public function testMessageIdCanPreviewAndConfirmTheSameDraft(?string $parent): void {
 		$source = $this->createMock(MailDraftSnapshot::class);
 		$source->expects(self::exactly(3))->method('read')->with('alice',
 			self::callback(static fn (array $found): bool => $found['message']->getId() === 3), 'alice@example.com')
 			->willReturn([
-				'generation' => '7', 'digest' => 'fixture-digest', 'plainAlternative' => null, 'attachments' => [],
+				'generation' => '7', 'digest' => 'fixture-digest', 'plainAlternative' => null, 'attachments' => [], 'inReplyTo' => $parent,
 				'fields' => ['to' => ['bob@example.com'], 'subject' => 'Draft', 'body' => 'Body', 'html' => false],
 			]);
 		[$app, $plans] = $this->plan($source);
 		$app->withMessage(9, ['id' => 3]);
+		if ($parent !== null) {
+			$apps = $this->createStub(IAppManager::class);
+			$apps->method('getAppVersion')->willReturn('6.0.1');
+			$app->profile = new MailVersionProfile($apps, static fn (): bool => true);
+		}
 		$preview = new SendDraftPreview($plans);
 		$alias = $preview->plan(['message_id' => 3], 'alice');
 		self::assertSame($preview->plan(['draft_id' => 3], 'alice'), $alias);
+		self::assertSame($parent, $alias['inReplyTo'] ?? null);
+		$rendered = (new \OCA\Mcp\Modules\Mail\Presentation\MailSendPlanRenderer())->render($alias);
+		if ($parent !== null) {
+			self::assertStringContainsString('Reply to the message `<parent@example.com>`', $rendered);
+		} else {
+			self::assertStringNotContainsString('Reply to the message', $rendered);
+		}
 		$locks = $this->createMock(ILockingProvider::class);
 		$locks->expects(self::once())->method('acquireLock')->with(hash('sha256', 'mcp/mail/send-draft/alice/3'), ILockingProvider::LOCK_EXCLUSIVE);
 		$locks->method('isLocked')->willReturn(true);
@@ -83,6 +102,9 @@ final class SendDraftAdmissionTest extends TestCase {
 		self::assertSame(3, $data['draftId']);
 		self::assertSame('sent', $data['outcome']);
 		self::assertCount(1, $app->outbox);
+		self::assertSame($parent, $app->outbox[0]['inReplyToMessageId'] ?? null);
+		self::assertSame(['outbox:save', 'outbox:read', 'outbox:consume-draft', 'outbox:send'],
+			array_values(array_filter($app->journal->getArrayCopy(), static fn (string $call): bool => str_starts_with($call, 'outbox:'))));
 	}
 
 	/** @return array{FakeMailMessageApp,SendDraftPlan} One owned account and an unreadable draft source. */

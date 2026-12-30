@@ -35,6 +35,7 @@ final class MailDraftDelivery {
 	 * @param bool $html Native body format.
 	 * @param string|null $plainAlternative The original plain-text alternative of an HTML draft.
 	 * @param list<array{name:string,mime:string,bytes:string}> $attachments Approved native draft attachments.
+	 * @param string|null $parent Parent Message-ID to preserve through the native Outbox.
 	 * @return array<string,mixed> Outcome from the native send chain and Outbox.
 	 */
 	public function deliver(string $userId, int $draftId, object $account, MailSendRequest $message, bool $html, ?string $plainAlternative, array $attachments, ?string $parent = null): array {

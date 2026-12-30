@@ -16,6 +16,7 @@ final class MailDraftMime {
 	/**
 	 * @param string $raw Bounded native message source, fetched with PEEK.
 	 * @param string $messageId Expected Message-ID from the envelope and cache.
+	 * @param bool $profiled Whether the native Outbox supports the draft thread.
 	 * @return array{body:string, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>, inReplyTo:?string}
 	 * @throws ToolFailure When a source has headers or body parts that would be changed or omitted.
 	 */

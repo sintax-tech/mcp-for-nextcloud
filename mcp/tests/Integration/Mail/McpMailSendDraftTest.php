@@ -186,6 +186,17 @@ final class McpMailSendDraftTest extends IntegrationTestCase {
 			self::assertCount(1, $sessions);
 			$this->assertThreadHeaders($parent, $sessions[0]['message']);
 			self::assertContains('\\Answered', $imap->state()[$fixture['source']]['flags'][$original['uid']]);
+
+			$orphan = $imap->append('Drafts', "From: alice@example.com\r\nTo: desk@example.com\r\n"
+				. "Message-ID: <orphan-draft@mcp-it.example>\r\nSubject: Reply with a missing original\r\n"
+				. "In-Reply-To: <missing-original@mcp-it.example>\r\nReferences: <missing-original@mcp-it.example>\r\n\r\nDraft.\r\n");
+			$imap->store('Drafts', (string)$orphan, '+FLAGS (\\Draft)');
+			MailActor::run($actor, 'sync-drafts', ['accountId' => $account]);
+			$orphanId = $this->subjects($this->mailbox($account, 'Drafts'))['Reply with a missing original'];
+			$refused = $this->call('mail_send_draft', ['draft_id' => $orphanId]);
+			self::assertTrue($refused['isError']);
+			self::assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages::originalUnavailable(), $refused['content'][0]['text']);
+			self::assertSame($before + 1, count($this->sinkSessions()));
 		} finally {
 			$imap->close();
 			foreach (['read', 'draft', 'send'] as $grant) {

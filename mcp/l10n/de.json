@@ -1,4 +1,6 @@
 { "translations": {
+    "Use reply_all with reply_to_message_id to identify the original message." : "Verwende reply_all mit reply_to_message_id, um die ursprüngliche Nachricht anzugeben.",
+    "Mail could not find the original message of this reply draft within your access." : "Mail konnte die ursprüngliche Nachricht dieses Antwortentwurfs unter den für dich zugänglichen Nachrichten nicht finden.",
     "Threaded drafts require the supported Mail 6.0.1 profile." : "Für Antwortentwürfe brauchst du das unterstützte Profil von Mail 6.0.1.",
     "Omit To when creating a reply draft. The recipients come from the original message." : "Lass das An-Feld beim Erstellen eines Antwortentwurfs leer. Die Empfänger werden aus der ursprünglichen Nachricht übernommen.",
     "Refreshing the folder tree requires access to the whole Mail account." : "Zum Aktualisieren der Ordnerstruktur brauchst du Zugriff auf das gesamte Mail-Konto.",

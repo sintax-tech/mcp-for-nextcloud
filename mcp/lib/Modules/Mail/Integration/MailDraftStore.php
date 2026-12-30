@@ -77,6 +77,9 @@ class MailDraftStore {
 			}
 			return null;
 		}
+		if ($draft->thread !== []) {
+			throw new ToolFailure(MailDraftMessages::threadUnsupported());
+		}
 		$transmission = $this->services->transmission($userId);
 		try {
 			$data = $this->services->newMessageData($userId, $account, $draft->joined('to'), $draft->joined('cc'), $draft->joined('bcc'), $draft->subject, $draft->body, $draft->html);

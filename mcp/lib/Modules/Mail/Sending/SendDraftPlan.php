@@ -43,7 +43,7 @@ final class SendDraftPlan {
 	/**
 	 * @param string $userId Authenticated actor.
 	 * @param int $draftId Synced Mail message ID.
-	 * @return array{account:object, message:MailSendRequest, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>, plan:array<string,mixed>}
+	 * @return array{account:object, message:MailSendRequest, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>, parent:?string, plan:array<string,mixed>}
 	 * @throws ToolFailure When the draft or its outbound address and content cannot be used.
 	 */
 	public function resolve(string $userId, int $draftId): array {

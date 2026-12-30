@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Mail\Locating\MailCacheGeneration;
+use OCA\Mcp\Modules\Mail\Locating\{MailCacheGeneration, MailMessageLocator};
 use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 use OCA\Mcp\Modules\Mail\Sending\MailDraftSnapshot;
@@ -19,12 +19,13 @@ final class MailDraftSource implements MailDraftSnapshot {
 	 * @param MailServices $services Enabled Mail services.
 	 * @param MailBodyPreflight $preflight Native UID generation, size and identity checks.
 	 * @param MailDraftMime $mime Decoder for the Mail app's source.
+	 * @param MailMessageLocator|null $parents Scoped original resolution for threaded drafts.
 	 */
 	public function __construct(
 		private MailServices $services,
 		private MailBodyPreflight $preflight,
 		private MailDraftMime $mime,
-		private ?\OCA\Mcp\Modules\Mail\Locating\MailMessageLocator $parents = null,
+		private ?MailMessageLocator $parents = null,
 	) {}
 
 	/** {@inheritDoc} */
@@ -128,7 +129,7 @@ final class MailDraftSource implements MailDraftSnapshot {
 				return;
 			}
 		}
-		throw new ToolFailure(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::messageNotFound());
+		throw new ToolFailure(MailSendDraftMessages::originalUnavailable());
 	}
 
 	/** @param object $addresses Native address list. @return list<string> SMTP addresses. */

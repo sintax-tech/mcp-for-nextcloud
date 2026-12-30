@@ -92,6 +92,11 @@ final class FakeLocalMessage {
 		return $this->sendAt;
 	}
 
+	/** @return string|null Parent Message-ID of the stored draft. */
+	public function getInReplyToMessageId(): ?string {
+		return $this->inReplyToMessageId;
+	}
+
 	/** @return list<object> No attachments in the frozen plain-send flow. */
 	public function getAttachments(): array {
 		return [];

@@ -25,6 +25,7 @@ final class MailDraftAttachmentReceipt {
 	 * @param list<array<string,mixed>> $files Expected copy metadata and digests.
 	 * @param string $body Approved draft body, used only to bound the native MIME read.
 	 * @param string|null $subject Approved subject to check on Mail 6.
+	 * @param string|null $parent Approved parent to verify in both thread headers.
 	 * @return bool Exact attachment set read back; false includes concurrency and missing content.
 	 */
 	public function verify(string $userId, object $account, object $mailbox, array $before, array $files, string $body = '', ?string $subject = null, ?string $parent = null): bool {

@@ -1,6 +1,8 @@
 OC.L10N.register(
     "mcp",
     {
+    "Use reply_all with reply_to_message_id to identify the original message." : "Usa reply_all con reply_to_message_id para identificar el mensaje original.",
+    "Mail could not find the original message of this reply draft within your access." : "Mail no pudo encontrar el mensaje original de este borrador de respuesta entre los mensajes a los que tienes acceso.",
     "Threaded drafts require the supported Mail 6.0.1 profile." : "Los borradores de respuesta requieren el perfil compatible de Mail 6.0.1.",
     "Omit To when creating a reply draft. The recipients come from the original message." : "Omite el campo Para al crear un borrador de respuesta. Los destinatarios se obtienen del mensaje original.",
     "Refreshing the folder tree requires access to the whole Mail account." : "Actualizar el árbol de carpetas requiere acceso a toda la cuenta de Mail.",

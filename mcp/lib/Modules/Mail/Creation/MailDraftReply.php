@@ -23,7 +23,7 @@ final class MailDraftReply {
 	public function prepare(array $arguments, string $userId): MailDraftRequest {
 		if (!isset($arguments['reply_to_message_id'])) {
 			if (($arguments['reply_all'] ?? false) === true) {
-				throw new ArgumentValidationException('Invalid argument: reply_all', 'reply_all');
+				throw new ArgumentValidationException('Invalid argument: reply_all', 'reply_all', MailDraftMessages::replyAllNeedsOriginal());
 			}
 			return MailDraftRequest::from($arguments);
 		}
@@ -37,7 +37,7 @@ final class MailDraftReply {
 		$id = (int)$arguments['reply_to_message_id'];
 		$source = $this->source->readOriginal($userId, $id, (int)$arguments['account_id']);
 		$request = MailReplyRequest::from(['message_id' => $id] + array_diff_key($arguments, ['attachments' => true]));
-		$reply = MailReplyRecipients::of($source['original'], (string)$source['found']['account']->getEmail(), $request);
+		$reply = MailReplyRecipients::of($source['original'], (string)$source['found']['account']->getEMailAddress(), $request);
 		['message' => $message, 'mailbox' => $mailbox] = $source['found'];
 		$thread = [
 			'messageId' => $id,
@@ -45,6 +45,8 @@ final class MailDraftReply {
 			'uid' => (int)$message->getUid(),
 			'generation' => MailCacheGeneration::of($mailbox),
 			'inReplyTo' => $source['inReplyTo'],
+			'subject' => $source['original']['subject'],
+			'from' => $source['original']['from'],
 		];
 		return MailDraftRequest::from($reply->recipients + ['subject' => $reply->subject] + $arguments)->withThread($thread);
 	}

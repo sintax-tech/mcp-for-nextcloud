@@ -52,8 +52,8 @@ final class MailGuideNotes {
 	private static function draftDeliveryNotes(): array {
 		return [
 			'Mail permissions are mail.read for accounts, folders and messages, mail.read_attachments for attachment text, mail.save_attachments for saving attachments to Files, mail.flags, mail.move, mail.draft and mail.send. Mail tags remain a separate opt-in. Copying Files into drafts still requires files.read and Mail 5.12.5 or later.',
-			'Use mail_send_draft with draft_id or its alias message_id for a synchronized draft from the account’s Drafts folder. It needs mail.send and mail.read and a confirmed plan. Mail stages the draft in the Outbox and attempts immediate delivery once. Check Sent and Outbox after an uncertain outcome. Use Mail for local, signed, encrypted, threaded or unsupported MIME drafts, drafts sent from an alias or with Reply-To or read-receipt headers, and drafts that exceed the message read limit.',
-			'Use mail_reply_message for a threaded reply. The pinned Mail 5 versions drop In-Reply-To and References when moving a local draft to the IMAP Drafts folder. The draft tool has no reply reference argument.',
+			'Use mail_send_draft with draft_id or its alias message_id for a synchronized draft from the account’s Drafts folder. It needs mail.send and mail.read and a confirmed plan. Mail stages the draft in the Outbox and attempts immediate delivery once. Check Sent and Outbox after an uncertain outcome. Use Mail for local, signed, encrypted or unsupported MIME drafts, drafts sent from an alias or with Reply-To or read-receipt headers, and drafts that exceed the message read limit.',
+			'On Mail 6.0.1, use mail_create_draft with reply_to_message_id to prepare a reply for review, then mail_send_draft to send it. Mail 5 cannot preserve the thread headers in Drafts. Use mail_reply_message when the user asks to send a reply directly.',
 		];
 	}
 

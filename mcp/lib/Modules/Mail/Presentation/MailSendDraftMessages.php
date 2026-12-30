@@ -11,11 +11,16 @@ use OCA\Mcp\L10n\Translator;
 
 /** Description, confirmation and refusal text for sending an existing draft. */
 final class MailSendDraftMessages {
-	public const TOOL = 'Send a synchronized draft from the account’s Drafts folder. Use the message ID from mail_list_messages, not an IMAP UID or a local draft ID. Requires mail.send and mail.read. Review the plan with the user and send only with confirm: true and the same plan_state. The draft moves through the native Outbox for immediate sending. If the outcome is uncertain, check Sent and the Mail Outbox before doing anything else.';
+	public const TOOL = 'Send a synchronized draft from the account’s Drafts folder. Mail 6.0.1 also supports threaded reply drafts. Use the message ID from mail_list_messages, not an IMAP UID or a local draft ID. Requires mail.send and mail.read. Review the plan with the user and send only with confirm: true and the same plan_state. The draft moves through the native Outbox for immediate sending. If the outcome is uncertain, check Sent and the Mail Outbox before doing anything else.';
 
 	/** @return string Generic refusal before staging. */
 	public static function unavailable(): string {
 		return Translator::t('This draft cannot be sent through MCP. Check the draft in Mail.');
+	}
+
+	/** @return string Original of a threaded draft is missing or outside scope. */
+	public static function originalUnavailable(): string {
+		return Translator::t('Mail could not find the original message of this reply draft within your access.');
 	}
 
 	/** @return string Plan note about transferring the draft. */

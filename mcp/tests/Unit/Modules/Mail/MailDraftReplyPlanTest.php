@@ -40,6 +40,7 @@ final class MailDraftReplyPlanTest extends TestCase {
 		}
 	}
 
+	/** @param string $version Installed Mail version. @return void */
 	#[DataProvider('unsupportedVersions')]
 	public function testUnsupportedVersionRefusesBeforeImap(string $version): void {
 		[$app, , $preview] = $this->fixture(version: $version);
@@ -52,6 +53,7 @@ final class MailDraftReplyPlanTest extends TestCase {
 		self::assertNotContains('imap:envelope', $app->journal->getArrayCopy());
 	}
 
+	/** @return void Display escapes the original and exact subject remains at the native write boundary. */
 	public function testRenderedPlanShowsOriginalAndExactSubjectIsSaved(): void {
 		$store = $this->createMock(MailDraftStore::class);
 		$store->expects(self::once())->method('create')->willReturnCallback(static function (string $uid, object $account, MailDraftRequest $draft): int {
@@ -78,13 +80,32 @@ final class MailDraftReplyPlanTest extends TestCase {
 		$handler->handle($args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]], 'alice');
 	}
 
-	public function testChangingOnlyTheParentInvalidatesTheConfirmation(): void {
+	/** @return iterable<string,array{string}> Independent changes to the original identity. */
+	public static function originalChanges(): iterable {
+		yield 'Message-ID' => ['messageId'];
+		yield 'UID' => ['uid'];
+		yield 'UIDVALIDITY' => ['generation'];
+	}
+
+	/** @param string $field The only part of the original identity to change. @return void */
+	#[DataProvider('originalChanges')]
+	public function testChangingOnlyTheParentInvalidatesTheConfirmation(string $field): void {
 		$store = $this->createMock(MailDraftStore::class);
 		$store->expects(self::never())->method('create');
 		[$app, , $preview, $handler] = $this->fixture($store);
 		$plan = $preview->plan(self::ARGS, 'alice');
 		self::assertSame(['desk@example.com'], $plan['draft']['to']);
-		$app->messages[50]['messageId'] = '<new-parent@example.com>';
+		if ($field === 'generation') {
+			$app->uidValidity['INBOX'] = '8';
+			$token = FakeMailMessageApp::syncToken('8');
+			foreach (['newToken', 'changedToken', 'vanishedToken'] as $key) {
+				$app->folders[1][$key] = $token;
+			}
+		} elseif ($field === 'uid') {
+			$app->messages[50]['uid'] = 71;
+		} else {
+			$app->messages[50]['messageId'] = '<new-parent@example.com>';
+		}
 		$this->expectException(PlanChanged::class);
 		$handler->handle(self::ARGS + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]], 'alice');
 	}
@@ -96,6 +117,7 @@ final class MailDraftReplyPlanTest extends TestCase {
 		yield 'outside folder scope' => ['scope'];
 	}
 
+	/** @param string $refusal Admission boundary being exercised. @return void */
 	#[DataProvider('parentRefusals')]
 	public function testOriginalMustBeReadableAndInTheSameScopedAccount(string $refusal): void {
 		[$app, $grants, $preview] = $this->fixture(restrict: $refusal === 'scope');
@@ -114,6 +136,7 @@ final class MailDraftReplyPlanTest extends TestCase {
 		self::assertNotContains('imap:envelope', $app->journal->getArrayCopy());
 	}
 
+	/** @return void Both ambiguous inputs receive actionable refusals. */
 	public function testReplyAllRequiresAnOriginalAndExplicitToIsRefused(): void {
 		[, , $preview] = $this->fixture();
 		foreach ([
@@ -129,6 +152,7 @@ final class MailDraftReplyPlanTest extends TestCase {
 		}
 	}
 
+	/** @return void HTML and Files metadata preserve the thread in a renewed plan. */
 	public function testHtmlWithFilesRetainsThreadAndAttachmentIdentityInPlan(): void {
 		$store = $this->createMock(MailDraftStore::class);
 		$store->expects(self::never())->method('create');
@@ -154,6 +178,7 @@ final class MailDraftReplyPlanTest extends TestCase {
 		}
 	}
 
+	/** @return void Guide instructions distinguish the two actions. */
 	public function testGuideDistinguishesReviewableDraftAndImmediateReply(): void {
 		$notes = implode("\n", array_filter(MailGuideNotes::notes(), 'is_string'));
 		self::assertStringContainsString('mail_create_draft with reply_to_message_id to prepare a reply for review', $notes);

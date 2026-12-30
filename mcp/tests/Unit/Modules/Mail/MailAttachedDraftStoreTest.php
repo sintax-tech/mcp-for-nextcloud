@@ -54,10 +54,14 @@ final class MailAttachedDraftStoreTest extends TestCase {
 		self::assertStringContainsString('do not repeat', $receipt['warning']);
 		self::assertSame(['copy', 'save', 'cleanup'], $this->effects);
 	}
-	/** @return iterable<string,array{string,string,string,bool,list<string>}> Read-back and save outcomes for Mail 6. */
+	/** @return iterable<string,array{string,string,string,bool,list<string>,5?:string}> Read-back and save outcomes for Mail 6. */
 	public static function profiledOutcomes(): iterable {
 		$complete = ['copy', 'stage:17', 'append', 'readonly', 'body', 'attachment:2', 'cleanup'];
 		yield 'verified attachment' => ['ok', 'Proof', 'Proof', true, $complete];
+		yield 'verified reply with attachment' => ['ok', 'Proof', 'Proof', true,
+			['copy', 'stage:17', 'append', 'readonly', 'body', 'thread:peek', 'attachment:2', 'cleanup'], '<parent@example.com>'];
+		yield 'attachment is intact but the reply parent changed' => ['ok', 'Proof', 'Proof', false,
+			['copy', 'stage:17', 'append', 'readonly', 'body', 'thread:peek', 'cleanup'], '<different@example.com>'];
 		yield 'padded MIME subject' => ['ok', '  =?UTF-8?Q?Revis=C3=A3o?=  ', 'Revisão', true, $complete];
 		yield 'mismatched subject' => ['bad-subject', 'Proof', 'Not the draft', false, ['copy', 'stage:17', 'append', 'readonly', 'body', 'cleanup']];
 		yield 'attachment mismatch' => ['bad-file', 'Proof', 'Proof', false, $complete];
@@ -68,14 +72,26 @@ final class MailAttachedDraftStoreTest extends TestCase {
 		yield 'APPEND answer lost' => ['append', 'Proof', 'Proof', false, ['copy', 'stage:17', 'append', 'cleanup']];
 	}
 
-	/** @param list<string> $effects Exact call order, including the single APPEND and the prepared attachment ID. */
+	/**
+	 * @param string $fault Native fault to simulate.
+	 * @param string $approved Approved subject.
+	 * @param string $subject Subject read back after APPEND.
+	 * @param bool $success Whether every approved property is verified.
+	 * @param list<string> $effects Exact call order, including the single APPEND and attachment ID.
+	 * @param string|null $readParent Parent found in both IMAP thread headers, or null for a new draft.
+	 * @return void
+	 */
 	#[DataProvider('profiledOutcomes')]
-	public function testMail6AttachmentAppendAndReceipt(string $fault, string $approved, string $subject, bool $success, array $effects): void {
-		$store = $this->store($fault === 'before', false, $fault, $subject);
+	public function testMail6AttachmentAppendAndReceipt(string $fault, string $approved, string $subject, bool $success, array $effects, ?string $readParent = null): void {
+		$store = $this->store($fault === 'before', false, $fault, $subject, $readParent);
 		$settings = $this->object(['isImap' => fn () => true]);
 		$account = $this->object(['getId' => fn () => 1, 'getMailAccount' => fn () => $settings]);
 		try {
-			$result = $store->create('alice', $account, $this->object(['getName' => fn () => 'Drafts']), $this->draft($approved));
+			$draft = $this->draft($approved);
+			if ($readParent !== null) {
+				$draft = $draft->withThread(['inReplyTo' => '<parent@example.com>']);
+			}
+			$result = $store->create('alice', $account, $this->object(['getName' => fn () => 'Drafts']), $draft);
 			self::assertTrue($success, 'Unverified save returned a success receipt');
 			self::assertTrue($result['attachmentsVerified']);
 			self::assertNull($result['uid']);
@@ -95,8 +111,15 @@ final class MailAttachedDraftStoreTest extends TestCase {
 	}
 	/** @param array<string,callable> $methods Test-native methods. @return object Recording native object. */
 	private function object(array $methods): object { return new RecordingDouble(label: 'native', journal: new \ArrayObject(), methods: $methods); }
-	/** @return MailAttachedDraftStore Real preparation, save coordination and receipt with explicit native boundaries. */
-	private function store(bool $boundaryFails, bool $cleanupFails, ?string $profileFault = null, string $subject = 'Proof'): MailAttachedDraftStore {
+	/**
+	 * @param bool $boundaryFails Whether the first IMAP boundary fails.
+	 * @param bool $cleanupFails Whether removing the temporary copy fails.
+	 * @param string|null $profileFault Native fault, or null for Mail 5.
+	 * @param string $subject Subject reported by IMAP.
+	 * @param string|null $readParent Reply parent reported by IMAP.
+	 * @return MailAttachedDraftStore Real preparation and receipt with explicit native boundaries.
+	 */
+	private function store(bool $boundaryFails, bool $cleanupFails, ?string $profileFault = null, string $subject = 'Proof', ?string $readParent = null): MailAttachedDraftStore {
 		$source = $this->createStub(AttachmentFiles::class); $source->method('contents')->willReturn(['one']);
 		$copies = $this->createMock(MailAttachmentCopies::class);
 		$copies->method('create')->willReturnCallback(function (): int { $this->effects[] = 'copy'; return 17; });
@@ -154,6 +177,11 @@ final class MailAttachedDraftStoreTest extends TestCase {
 			'find' => function (object $session, string $folder, int $uid, string $owner, bool $withBody) use ($client, $subject): object {
 				$this->effects[] = [$session, $folder, $uid, $owner, $withBody] === [$client, 'Drafts', 10, 'alice', true] ? 'body' : 'wrong-fetch';
 				return $this->object(['getAttachments' => fn () => [['id' => '2']], 'getSubject' => fn () => $subject, 'getFlags' => fn () => ['draft' => true]]);
+			},
+			'getFullText' => function (object $session, string $folder, int $uid, string $owner, bool $decrypt) use ($client, $readParent): string {
+				self::assertSame([$client, 'Drafts', 10, 'alice', false], [$session, $folder, $uid, $owner, $decrypt]);
+				$this->effects[] = 'thread:peek';
+				return "In-Reply-To: $readParent\r\nReferences: $readParent\r\n\r\nBody";
 			},
 			'getAttachment' => function (object $session, string $folder, int $uid, string $part, string $owner) use ($client, $content, $profileFault): object {
 				if ($profileFault !== null) {

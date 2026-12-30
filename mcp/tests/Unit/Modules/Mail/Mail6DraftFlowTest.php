@@ -29,7 +29,7 @@ final class Mail6DraftFlowTest extends TestCase {
 		yield 'a different parent was appended' => [11, true, false, '<other@example.com>'];
 	}
 
-	/** @param int $next UIDNEXT after native save. @param bool $draftFlag Server flag. @param bool $verified Expected outcome. */
+	/** @param int $next UIDNEXT after native save. @param bool $draftFlag Server flag. @param bool $verified Expected outcome. @param string|null $readParent Parent reported by IMAP. @return void */
 	#[DataProvider('receipts')]
 	public function testCreateDraftVerifiesTheNativeAppend(int $next, bool $draftFlag, bool $verified, ?string $readParent = null): void {
 		$journal = new \ArrayObject();
@@ -187,6 +187,7 @@ final class Mail6DraftFlowTest extends TestCase {
 		$draft->resolve('alice', 11);
 	}
 
+	/** @return void The legacy transport cannot silently save a reply as an unthreaded draft. */
 	public function testLegacyStoreRefusesThreadBeforeCallingTransmission(): void {
 		$app = $this->createMock(MailServices::class);
 		$app->method('versionProfile')->willReturn(new MailVersionProfile($this->createStub(IAppManager::class)));
@@ -196,6 +197,7 @@ final class Mail6DraftFlowTest extends TestCase {
 			->withThread(['inReplyTo' => '<parent@example.com>']), new \stdClass());
 	}
 
+	/** @return void A mismatched staged parent blocks both the draft removal and send. */
 	public function testChangedParentReadFromOutboxPreventsConsumptionAndSmtp(): void {
 		$mail = $this->accountFixture();
 		$account = $mail->accountService('alice')->find('alice', 11);

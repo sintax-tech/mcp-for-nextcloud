@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class MailDraftThreadTest extends TestCase {
+	/** @return void Preserve the same value through a folded header. */
 	public function testNativeParentSurvivesHeaderFolding(): void {
 		self::assertSame('<parent@example.org>', MailDraftMime::parent(
 			"Subject: Example\r\nin-reply-to:\r\n\t<parent@example.org>\r\nReferences: <parent@example.org>", true,
@@ -21,6 +22,7 @@ final class MailDraftThreadTest extends TestCase {
 		self::assertNull(MailDraftMime::parent('Subject: A new draft', false));
 	}
 
+	/** @return void A legacy profile refuses a thread explicitly. */
 	public function testOlderProfileRefusesThreadWithSpecificReason(): void {
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessage(MailDraftMessages::threadUnsupported());
@@ -36,6 +38,7 @@ final class MailDraftThreadTest extends TestCase {
 		yield 'invalid message ID' => ["In-Reply-To: parent\nReferences: parent"];
 	}
 
+	/** @param string $headers Raw headers with a thread the Outbox cannot recreate. @return void */
 	#[DataProvider('incompatibleThreads')]
 	public function testDoesNotDiscardThreadHeaders(string $headers): void {
 		$this->expectException(ToolFailure::class);

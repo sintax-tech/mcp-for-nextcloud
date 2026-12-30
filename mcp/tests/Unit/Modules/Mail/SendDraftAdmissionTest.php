@@ -11,7 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\Integration\{MailDraftDelivery, MailGateway, MailLocalAttachmentCopies, MailMessageGateway, MailSendOutbox, MailVersionProfile};
 use OCA\Mcp\Modules\Mail\Locating\MailMessageLocator;
-use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
+use OCA\Mcp\Modules\Mail\Presentation\{MailReplyMessages, MailSendDraftMessages};
 use OCA\Mcp\Modules\Mail\Sending\{MailDraftSnapshot, MailSendAccount, SendDraftHandler, SendDraftPlan, SendDraftPreview};
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -66,6 +66,7 @@ final class SendDraftAdmissionTest extends TestCase {
 		yield 'reply draft' => ['<parent@example.com>'];
 	}
 
+	/** @param string|null $parent Approved parent, or null for a new conversation. @return void */
 	#[DataProvider('parents')]
 	public function testMessageIdCanPreviewAndConfirmTheSameDraft(?string $parent): void {
 		$source = $this->createMock(MailDraftSnapshot::class);
@@ -89,8 +90,11 @@ final class SendDraftAdmissionTest extends TestCase {
 		$rendered = (new \OCA\Mcp\Modules\Mail\Presentation\MailSendPlanRenderer())->render($alias);
 		if ($parent !== null) {
 			self::assertStringContainsString('Reply to the message `<parent@example.com>`', $rendered);
+			self::assertContains(MailReplyMessages::answeredCopies(), $alias['notes']);
+			self::assertStringContainsString(MailReplyMessages::answeredCopies(), $rendered);
 		} else {
 			self::assertStringNotContainsString('Reply to the message', $rendered);
+			self::assertNotContains(MailReplyMessages::answeredCopies(), $alias['notes']);
 		}
 		$locks = $this->createMock(ILockingProvider::class);
 		$locks->expects(self::once())->method('acquireLock')->with(hash('sha256', 'mcp/mail/send-draft/alice/3'), ILockingProvider::LOCK_EXCLUSIVE);

@@ -32,12 +32,15 @@ final class FileSearchCursorTest extends TestCase {
 	public function testEveryCursorFitsAndRevealsNothing(): void {
 		$cursors = new FileSearchCursor(new SealingCrypto());
 		$search = $this->search(str_repeat('u', 64), str_repeat('ç', 3000), '/' . str_repeat('a', 4000));
-		$cursor = (string)$cursors->issue($search, FileSearchCursor::CONTENT, [PHP_INT_MAX, 109, 110]);
+		$position = [PHP_INT_MAX, ...range(PHP_INT_MAX - 49, PHP_INT_MAX)];
+		$cursor = (string)$cursors->issue($search, FileSearchCursor::CONTENT_AND_TITLE, $position);
+		self::assertSame(1476, strlen($cursor), 'the documented longest cursor');
 		self::assertLessThanOrEqual(FileSearchCursor::MAX_LENGTH, strlen($cursor));
-		self::assertSame([FileSearchCursor::CONTENT, [PHP_INT_MAX, 109, 110]], $cursors->read($cursor, $search));
+		self::assertSame([FileSearchCursor::CONTENT_AND_TITLE, $position], $cursors->read($cursor, $search));
 		self::assertMatchesRegularExpression('/^[0-9a-f]+\|[0-9a-f]{32}\|[0-9a-f]{128}\|3$/', $cursor);
 		self::assertStringNotContainsString('"p":', (string)hex2bin(explode('|', $cursor)[0]));
-		self::assertLessThanOrEqual(FileSearchCursor::MAX_LENGTH, strlen((string)$cursors->issue($search, FileSearchCursor::NAME, [PHP_INT_MAX, PHP_INT_MAX])));
+		self::assertSame(strlen((string)$cursors->issue($search, FileSearchCursor::NAME, [0, 1])), strlen((string)$cursors->issue($search, FileSearchCursor::NAME, [PHP_INT_MAX, PHP_INT_MAX])),
+			'the length tells nothing of the rows passed over');
 	}
 
 	/** @return iterable<string, array{string, string, string, string}> the same search with one thing changed */
@@ -75,9 +78,11 @@ final class FileSearchCursorTest extends TestCase {
 		$crypto = new SealingCrypto();
 		$cursors = new FileSearchCursor($crypto);
 		$digest = hash('sha256', "mcp.files_search.cursor.v1\0" . json_encode(['alice', 'ata', '/Docs', 'prefix'], JSON_THROW_ON_ERROR));
-		$seal = static fn (array $change): string => $crypto->encrypt(json_encode($change + ['v' => 1, 's' => $digest, 'b' => 'name', 'p' => [3, 7]], JSON_THROW_ON_ERROR));
+		$seal = static fn (array $change): string => $crypto->encrypt(json_encode($change + ['v' => 1, 's' => $digest, 'b' => 'name', 'p' => base64_encode(pack('J*', 3, 7))], JSON_THROW_ON_ERROR));
 		self::assertSame(['name', [3, 7]], $cursors->read($seal([]), $this->search()), 'the control opens');
-		foreach ([['v' => 2], ['s' => 7], ['b' => 'tag'], ['b' => 1], ['b' => 'content'], ['p' => null], ['p' => [3]], ['p' => [-1, 0]], ['p' => ['3', 7]], ['p' => ['a' => 3, 'b' => 7]]] as $change) {
+		$pack = static fn (int ...$numbers): array => ['p' => base64_encode(pack('J*', ...$numbers))];
+		foreach ([['v' => 2], ['s' => 7], ['b' => 'tag'], ['b' => 1], ['p' => null], ['p' => [3, 7]], ['p' => ''], ['p' => '*'], ['p' => base64_encode('short')],
+			$pack(3), $pack(3, 7, 9), $pack(-1, 0), ['b' => 'content'] + $pack(1, ...range(1, 51)), ['b' => 'content'] + $pack(1, -2)] as $change) {
 			$this->assertRefused($cursors, $seal($change), $this->search());
 		}
 	}

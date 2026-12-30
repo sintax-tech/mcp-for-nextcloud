@@ -14,7 +14,6 @@ use OCA\Mcp\Modules\Files\Searching\FileSearchPage;
 use OCA\Mcp\Modules\Files\Searching\NameLikeComparison;
 use OCA\Mcp\Modules\Files\Searching\NameSearchQuery;
 use OCA\Mcp\Modules\Files\Searching\SearchOrder;
-use OCP\Files\Folder;
 use OCP\Files\Search\ISearchOrder;
 use OCP\IDBConnection;
 use OCP\IUserManager;
@@ -23,14 +22,13 @@ use OCP\IUserManager;
  * Searches file names in the database and formats only visible matches.
  *
  * Rows are ordered by file ID, so the windows of every call are the same ones. The native query offers no "ID greater
- * than", so a page goes on from the window that held its last entry and skips the IDs up to that entry. A window can
- * come back short, or empty of what a storage hides, before the end: only an empty one ends the search.
+ * than", so a page goes on from the window that showed another match and skips the IDs up to its last entry. A storage
+ * can hide rows after the window was cut, so a short or empty window proves nothing: a page that is not full always goes
+ * through the same number of rows, and answers the same with hidden matches and without any.
  */
 final class NameSearch {
 	/** Most database rows one call goes through. */
 	private const CEILING = 500;
-	/** Rows of a window after the first. */
-	private const WINDOW = 100;
 
 	/**
 	 * @param IDBConnection $db escapes the text of a filename search
@@ -62,13 +60,10 @@ final class NameSearch {
 		};
 		$found = $seen = [];
 		$window = $search->limit + FilesModule::SEARCH_OVERFETCH;
-		for ($rows = 0; $rows < self::CEILING; $rows += $size, $offset += $size, $window = max($window, self::WINDOW)) {
+		for ($rows = 0; $rows < self::CEILING; $rows += $size, $offset += $size, $window = self::CEILING) {
 			$size = min($window, self::CEILING - $rows);
 			$nodes = $search->scope->search(new NameSearchQuery(new NameLikeComparison($pattern), $size, $this->userManager->get($search->userId),
 				[new SearchOrder('fileid', ISearchOrder::DIRECTION_ASCENDING)], $offset));
-			if ($nodes === []) {
-				return new FileSearchPage($found, count($found), null);
-			}
 			foreach ($nodes as $node) {
 				$id = (int)$node->getId();
 				if ($id > 0 && ($id <= ($position[1] ?? 0) || isset($seen[$id]))) {
@@ -79,12 +74,12 @@ final class NameSearch {
 					continue;
 				}
 				if (count($found) === $search->limit) {
-					return new FileSearchPage($found, count($found), [$offset, $last]);
+					return new FileSearchPage($found, count($found) + 1, [$offset, $last]);
 				}
 				$found[] = $this->entries->describe($search->root, $search->userId, $node) + ['id' => $id];
 				$last = $id;
 			}
 		}
-		return new FileSearchPage($found, count($found), [$offset, $last], true);
+		return new FileSearchPage($found, count($found), null);
 	}
 }

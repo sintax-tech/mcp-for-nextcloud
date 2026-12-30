@@ -104,7 +104,7 @@ final class SearchReportHttpTest extends IntegrationTestCase {
 			self::assertContains("/Received-{$this->id}/s_{$this->id} shared.txt", $all, 'received shares are searched');
 			self::assertNotContains("/sx{$this->id}.txt", $all);
 			self::assertCount(self::FILES + 3, $pages, 'one entry a page, and no empty last page');
-			self::assertSame(['name', 'substring', ['path' => '/', 'shares_included' => true], 1, 1, false],
+			self::assertSame(['name', 'substring', ['path' => '/', 'shares_included' => true], 2, 1, false],
 				[$pages[0]['searched_on'], $pages[0]['match'], $pages[0]['searched_scope'], $pages[0]['inspected'], $pages[0]['returned'], $pages[0]['truncated']]);
 			[$whole] = $this->walk($client, ['query' => $query, 'limit' => 100]);
 			self::assertSame($all, $whole, 'the page size changes neither the results nor their order');
@@ -117,7 +117,8 @@ final class SearchReportHttpTest extends IntegrationTestCase {
 			self::assertSame($many, $pages[0]['searched_scope']['path']);
 
 			$foreign = $client->tool('files_search', ['query' => $query, 'cursor' => $pages[0]['next_cursor']]);
-			self::assertSame([false, SearchMessages::invalidCursor()], [$foreign->ok(), $foreign->text()]);
+			self::assertTrue($foreign->isError());
+			self::assertSame(['invalid_cursor', SearchMessages::invalidCursor(), 'none'], [$foreign->json()['status'], $foreign->json()['message'], $foreign->json()['searched_on']]);
 		}
 	}
 
@@ -127,7 +128,7 @@ final class SearchReportHttpTest extends IntegrationTestCase {
 			$refused = $client->tool('files_search', ['query' => 's_' . $this->id, 'mode' => 'content']);
 			self::assertTrue($refused->isError());
 			$report = json_decode($refused->text(), true, 512, JSON_THROW_ON_ERROR);
-			self::assertSame(['full_text_search_unavailable', false, 'content', 0, 0, false, null, []], [$report['status'], $report['full_text_active'],
+			self::assertSame(['full_text_search_unavailable', false, 'none', 0, 0, false, null, []], [$report['status'], $report['full_text_active'],
 				$report['searched_on'], $report['inspected'], $report['returned'], $report['truncated'], $report['next_cursor'], $report['files']]);
 			self::assertStringNotContainsString('.txt', $refused->text());
 			$auto = $client->tool('files_search', ['query' => 's_' . $this->id])->json();
@@ -142,14 +143,24 @@ final class SearchReportHttpTest extends IntegrationTestCase {
 		Server::get(ISystemTagObjectMapper::class)->assignTags((string)$this->home->get("Many-{$this->id}")->getId(), 'files', [$this->tag->getId()]);
 		Server::get(IConfig::class)->setAppValue('mcp', VisibilityGuard::CONFIG_KEY, json_encode([$this->tag->getId()], JSON_THROW_ON_ERROR));
 		foreach ($this->clients() as $client) {
+			$hidden = $client->tool('files_search', ['query' => 's_' . $this->id . ' 1', 'mode' => 'name']);
+			$absent = $client->tool('files_search', ['query' => 'absent_' . $this->id, 'mode' => 'name']);
+			self::assertSame($absent->text(), $hidden->text(), 'only excluded matches answer like no match');
 			[$found, $pages] = $this->walk($client, ['query' => 's_' . $this->id, 'limit' => 3]);
 			self::assertCount(3, $found);
 			self::assertSame([3, 3, false, null], [$pages[0]['inspected'], $pages[0]['returned'], $pages[0]['truncated'], $pages[0]['next_cursor']],
 				'a full page followed only by excluded files is the last one');
+			$refusals = [];
 			foreach (["/Many-{$this->id}", "/Missing-{$this->id}"] as $path) {
 				$reply = $client->tool('files_search', ['query' => 's_' . $this->id, 'path' => $path]);
-				self::assertSame([false, CommonMessages::notFound()], [$reply->ok(), $reply->text()]);
+				self::assertTrue($reply->isError());
+				$report = $reply->json();
+				self::assertSame($path, $report['searched_scope']['path']);
+				unset($report['searched_scope']['path']);
+				$refusals[] = $report;
 			}
+			self::assertSame($refusals[0], $refusals[1]);
+			self::assertSame(['folder_unavailable', CommonMessages::notFound(), 'none'], [$refusals[0]['status'], $refusals[0]['message'], $refusals[0]['searched_on']]);
 		}
 	}
 

@@ -47,7 +47,8 @@ final class FilesBrowserTransportTest extends FilesToolsTestCase {
 			], true],
 			['files_search', ['query' => 'ata', 'mode' => 'name'], [
 				'search_mode' => 'name_only', 'full_text_active' => false, 'searched_on' => 'name', 'match' => 'substring',
-				'searched_scope' => ['path' => '/', 'shares_included' => true], 'inspected' => 1, 'returned' => 1, 'truncated' => false, 'next_cursor' => null, 'files' => [$entry],
+				'searched_scope' => ['path' => '/', 'shares_included' => true], 'inspected' => 1, 'returned' => 1, 'truncated' => false,
+				'more_results' => 'not_known', 'pagination' => 'by_file_id', 'next_cursor' => null, 'files' => [$entry],
 			], true],
 			['files_tree', ['path' => '/Documentos'], [
 				'path' => '/Documentos', 'entries' => [$this->originalEntry('mime')], 'count' => 1, 'truncated' => false,

@@ -13,9 +13,11 @@ use OCA\Mcp\L10n\Translator;
 final class SearchMessages {
 	/** @return string description of files_search */
 	public static function tool(): string {
-		return 'Search files by name or content in the user folder on Nextcloud. Every answer says what was searched: searched_on is "name" or "content", '
+		return 'Search files by name or content in the user folder on Nextcloud. Every answer says what was searched: searched_on is "name", "content" or "none" (an error: nothing was searched), '
 			. 'full_text_active says whether content search is available, and searched_scope gives the folder. '
-			. 'Continue with next_cursor until it is null. truncated=true means that the call stopped at its ceiling before the end, so the results are not complete yet.';
+			. 'inspected counts the items of that folder this user can see and the call examined, including the one that shows another page follows. Continue with next_cursor until it is null; '
+			. 'truncated=true means that the call stopped before the page was full. more_results "not_known" means that nothing else was found within the items one call goes through, not that nothing else exists. '
+			. 'pagination "may_repeat_or_omit" means that the full-text index does not keep its order between pages.';
 	}
 
 	/** @return string description of the query parameter */
@@ -31,7 +33,7 @@ final class SearchMessages {
 	/** @return string description of the mode parameter */
 	public static function mode(): string {
 		return 'Search mode: "auto" uses full-text content search when available, falling back to name search and saying so in searched_on and notice; "name" searches only file names; '
-			. '"content" searches only the content and returns an error, never results by name, when full-text search is not available.';
+			. '"content" searches only the content, without titles (title_included says if the server searched them anyway), and returns an error, never results by name, when full-text search is not available.';
 	}
 
 	/** @return string description of the path parameter */

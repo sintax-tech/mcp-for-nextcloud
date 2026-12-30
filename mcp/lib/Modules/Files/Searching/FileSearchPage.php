@@ -14,15 +14,17 @@ namespace OCA\Mcp\Modules\Files\Searching;
 final class FileSearchPage {
 	/**
 	 * @param list<array<string, mixed>> $entries admitted entries with their native IDs
-	 * @param int $inspected visible items this page looked at, returned or outside the requested folder
-	 * @param list<int>|null $next where the search goes on, null when no other visible result is left
-	 * @param bool $truncated whether the page stopped at its ceiling, before the end
+	 * @param int $inspected visible items of the searched folder this page examined: the returned ones and, when another page follows, the one that proves it
+	 * @param list<int>|null $next where the search goes on, null when no other visible result was met
+	 * @param bool $truncated whether the page stopped before it was full, with more to search; only visible items decide it
+	 * @param bool $title whether titles were searched too, which only a search by content can tell
 	 */
 	public function __construct(
 		public readonly array $entries,
 		public readonly int $inspected,
 		public readonly ?array $next,
 		public readonly bool $truncated = false,
+		public readonly bool $title = true,
 	) {
 	}
 }

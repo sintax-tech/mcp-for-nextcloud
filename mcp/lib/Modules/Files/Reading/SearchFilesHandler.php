@@ -9,7 +9,6 @@ namespace OCA\Mcp\Modules\Files\Reading;
 
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Presentation\FilesBrowserResult;
@@ -54,8 +53,8 @@ final class SearchFilesHandler {
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments
 	 * @param string $userId authenticated caller
-	 * @return array<string,mixed> textual search result and structured browser entries, or an error without results
-	 * @throws ToolFailure when the folder is not a visible folder or the cursor is not one of this search
+	 * @return array<string,mixed> textual search result and structured browser entries
+	 * @throws ToolFailure with the report as its text, when the folder is not a visible folder, the cursor is not one of this search or a content search cannot run
 	 * @throws ArgumentValidationException for a malformed path, or a name match asked of the content search
 	 */
 	public function handle(array $arguments, string $userId): array {
@@ -65,46 +64,72 @@ final class SearchFilesHandler {
 			throw new ArgumentValidationException('Invalid argument: match', 'match', SearchMessages::matchNeedsNames());
 		}
 		return $this->context->run($userId, function (Folder $root) use ($arguments, $userId, $mode, $path): array {
-			$search = new FileSearch($userId, $root, $this->scope($root, $path), $path, (string)$arguments['query'],
+			$active = $this->availability->available($userId);
+			$search = new FileSearch($userId, $root, $this->scope($root, $path, $active), $path, (string)$arguments['query'],
 				(string)($arguments['match'] ?? FileSearch::SUBSTRING), (int)$arguments['limit']);
-			[$backend, $position] = isset($arguments['cursor']) ? $this->cursors->read((string)$arguments['cursor'], $search) : [null, null];
 			// Choosing how names match is asking for names: the full-text search could only ignore it.
 			$wanted = $mode === self::AUTO && isset($arguments['match']) ? FileSearchCursor::NAME : $mode;
-			if ($backend !== null && $wanted !== self::AUTO && $wanted !== $backend) {
-				throw new ToolFailure(SearchMessages::invalidCursor());
+			$position = null;
+			if (isset($arguments['cursor'])) {
+				try {
+					[$backend, $position] = $this->cursors->read((string)$arguments['cursor'], $search);
+				} catch (ToolFailure) {
+					$backend = null;
+				}
+				if ($backend === null || ($wanted !== self::AUTO && $wanted !== $backend)) {
+					throw SearchReport::refusal(SearchReport::INVALID_CURSOR, SearchMessages::invalidCursor(), $path, $active);
+				}
+				$wanted = $backend;
 			}
-			return $this->search($search, $backend ?? $wanted, $position);
+			return $this->search($search, $wanted, $position, $active);
 		});
 	}
 
-	/** @param Folder $root the actor's root @param string $path normalized folder @return Folder where to search; a hidden folder answers like a missing one @throws ToolFailure when it is not a visible folder */
-	private function scope(Folder $root, string $path): Folder {
-		$scope = $path === '/' ? $root : NodeAccess::get($root, $path, $this->visibilityGuard);
-		return $scope instanceof Folder ? $scope : throw new ToolFailure(FilesMessages::notAFolder());
+	/**
+	 * @param Folder $root the actor's root
+	 * @param string $path normalized folder
+	 * @param bool $active whether the full-text search is active, for the report
+	 * @return Folder where to search
+	 * @throws ToolFailure the report, when it is not a visible folder; a hidden folder answers like a missing one
+	 */
+	private function scope(Folder $root, string $path, bool $active): Folder {
+		if ($path === '/') {
+			return $root;
+		}
+		try {
+			$scope = NodeAccess::run(fn () => NodeAccess::get($root, $path, $this->visibilityGuard));
+			$refusal = FilesMessages::notAFolder();
+		} catch (ToolFailure $failure) {
+			$scope = null;
+			$refusal = $failure->getMessage();
+		}
+		return $scope instanceof Folder ? $scope : throw SearchReport::refusal(SearchReport::FOLDER_UNAVAILABLE, $refusal, $path, $active);
 	}
 
 	/**
 	 * @param FileSearch $search the search
 	 * @param string $wanted {@see self::AUTO}, or the only backend that may answer
 	 * @param list<int>|null $position where that backend goes on, null to start
+	 * @param bool $active whether the full-text search is active
 	 * @return array<string,mixed> MCP result
+	 * @throws ToolFailure the report, when only the content may answer and it could not be searched
 	 */
-	private function search(FileSearch $search, string $wanted, ?array $position): array {
-		$active = $this->availability->available($search->userId);
+	private function search(FileSearch $search, string $wanted, ?array $position, bool $active): array {
 		$notice = null;
 		if ($wanted !== FileSearchCursor::NAME) {
 			if ($active) {
+				// The automatic mode keeps the search it always made, over contents and titles, on every page.
+				$backend = $wanted === self::AUTO ? FileSearchCursor::CONTENT_AND_TITLE : $wanted;
 				try {
-					$page = $this->contents->page($search, $position);
-					return $this->answer($search, SearchReport::content($search, $page, $this->cursors->issue($search, FileSearchCursor::CONTENT, $page->next)), $page->entries);
+					$page = $this->contents->page($search, $backend === FileSearchCursor::CONTENT, $position);
+					return $this->answer($search, SearchReport::content($search, $page, $this->cursors->issue($search, $backend, $page->next)), $page->entries);
 				} catch (\Throwable $failure) {
-					if ($wanted === FileSearchCursor::CONTENT && !$failure instanceof FullTextSearchFailed) {
-						throw $failure;
+					if ($wanted !== self::AUTO) {
+						throw $failure instanceof FullTextSearchFailed ? SearchReport::refusal(SearchReport::FAILED, SearchMessages::contentFailed(), $search->path, true) : $failure;
 					}
 				}
-			}
-			if ($wanted === FileSearchCursor::CONTENT) {
-				return ToolResult::json(SearchReport::refused($search, $active)) + ['isError' => true];
+			} elseif ($wanted !== self::AUTO) {
+				throw SearchReport::refusal(SearchReport::UNAVAILABLE, SearchMessages::contentUnavailable(), $search->path, false);
 			}
 			$notice = $active ? SearchMessages::fallbackNotice() : SearchMessages::nameOnlyNotice();
 			$active = false;

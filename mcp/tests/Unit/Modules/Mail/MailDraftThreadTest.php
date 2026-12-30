@@ -24,7 +24,7 @@ final class MailDraftThreadTest extends TestCase {
 	public function testOlderProfileRefusesThreadWithSpecificReason(): void {
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessage(MailDraftMessages::threadUnsupported());
-		MailDraftMime::parent('In-Reply-To: <parent@example.org>', false);
+		MailDraftMime::parent('In-Reply-To : <parent@example.org>', false);
 	}
 
 	/** @return iterable<string,array{string}> Shapes the native Outbox cannot reproduce from one parent ID. */

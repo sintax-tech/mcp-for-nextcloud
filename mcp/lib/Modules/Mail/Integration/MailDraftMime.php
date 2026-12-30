@@ -16,7 +16,7 @@ final class MailDraftMime {
 	/**
 	 * @param string $raw Bounded native message source, fetched with PEEK.
 	 * @param string $messageId Expected Message-ID from the envelope and cache.
-	 * @return array{body:string, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>}
+	 * @return array{body:string, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>, inReplyTo:?string}
 	 * @throws ToolFailure When a source has headers or body parts that would be changed or omitted.
 	 */
 	public function decode(string $raw, string $messageId, bool $profiled = false): array {
@@ -74,7 +74,7 @@ final class MailDraftMime {
 	 */
 	public static function parent(string $header, bool $profiled): ?string {
 		$unfolded = preg_replace('/\r?\n[ \t]+/', ' ', $header) ?? $header;
-		preg_match_all('/^(In-Reply-To|References):([^\r\n]*)/im', $unfolded, $matches, PREG_SET_ORDER);
+		preg_match_all('/^(In-Reply-To|References)[ \t]*:([^\r\n]*)/im', $unfolded, $matches, PREG_SET_ORDER);
 		if ($matches === []) {
 			return null;
 		}

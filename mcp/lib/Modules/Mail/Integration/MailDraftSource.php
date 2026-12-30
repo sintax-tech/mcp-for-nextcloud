@@ -72,27 +72,7 @@ final class MailDraftSource implements MailDraftSnapshot {
 				|| $this->preflight->uidValidity($client, $name) !== $generation) {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}
-			$decoded = $this->mime->decode($raw, $messageId, $profiled);
-			if ($decoded['inReplyTo'] !== null) {
-				$this->requireParent($userId, $account, (int)$message->getId(), $decoded['inReplyTo']);
-			}
-			return [
-				'generation' => $generation,
-				'digest' => hash('sha256', $raw),
-				'fields' => [
-					'to' => self::addresses($envelope->getTo()),
-					'cc' => self::addresses($envelope->getCC()),
-					'bcc' => self::addresses($envelope->getBCC()),
-					'subject' => $envelope->getSubject(),
-					'body' => $decoded['body'],
-					'html' => $decoded['html'],
-				],
-				'plainAlternative' => $decoded['plainAlternative'],
-				'attachments' => $decoded['attachments'],
-				'inReplyTo' => $decoded['inReplyTo'],
-			];
-		} catch (ToolFailure $failure) {
-			throw $failure;
+
 		} catch (\Throwable $failure) {
 			throw new ToolFailure(MailSendDraftMessages::unavailable(), 0, $failure);
 		} finally {
@@ -102,6 +82,32 @@ final class MailDraftSource implements MailDraftSnapshot {
 				// The native connection may already be gone.
 			}
 		}
+
+		try {
+			$decoded = $this->mime->decode($raw, $messageId, $profiled);
+		} catch (ToolFailure $failure) {
+			throw $failure;
+		} catch (\Throwable $failure) {
+			throw new ToolFailure(MailSendDraftMessages::unavailable(), 0, $failure);
+		}
+		if ($decoded['inReplyTo'] !== null) {
+			$this->requireParent($userId, $account, (int)$message->getId(), $decoded['inReplyTo']);
+		}
+		return [
+			'generation' => $generation,
+			'digest' => hash('sha256', $raw),
+			'fields' => [
+				'to' => self::addresses($envelope->getTo()),
+				'cc' => self::addresses($envelope->getCC()),
+				'bcc' => self::addresses($envelope->getBCC()),
+				'subject' => $envelope->getSubject(),
+				'body' => $decoded['body'],
+				'html' => $decoded['html'],
+			],
+			'plainAlternative' => $decoded['plainAlternative'],
+			'attachments' => $decoded['attachments'],
+			'inReplyTo' => $decoded['inReplyTo'],
+		];
 	}
 
 	/** @param string $userId Actor. @param object $account Native account. @param int $draftId Cached draft. @param string $parent RFC Message-ID. @return void */

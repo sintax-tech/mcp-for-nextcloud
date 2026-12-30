@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailReplyMessages;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCP\Server;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use PHPUnit\Framework\Attributes\Group;
 
 /** Native reply refusals after preview and uncertain SMTP results, through the real registry and Mail services. */
@@ -63,13 +64,17 @@ final class McpMailReplyTest extends IntegrationTestCase {
 					$this->assertSame('<changed@mcp-it.example>', $this->select('mail_messages', 'id', $source['id'], 'id')[0]['message_id']);
 					$this->assertSame($fixture['parent'], $imap->messageIds($fixture['source'])[$source['uid']], 'live identity differs from cache in the same generation');
 				} else {
-					$this->assertSame([], $this->select('mail_messages', 'id', $source['id'], 'id'), 'native move invalidated the source row');
+					$cached = $this->select('mail_messages', 'id', $source['id'], 'id');
+					if ($cached !== []) {
+						$this->assertSame($this->mailbox($fixture['accountId'], $change['folder']), (int)$cached[0]['mailbox_id']);
+					}
 					$this->assertNotContains($fixture['parent'], $imap->messageIds($fixture['source']));
 					$this->assertSame($fixture['parent'], $imap->messageIds($change['folder'])[$change['uid']]);
 				}
 				$before = $this->snapshot($fixture['accountId'], $imap);
 				$refused = $this->call($args + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]);
-				$this->assertSame(['content' => [['type' => 'text', 'text' => $mutation === 'move' ? MailMessages::messageNotFound() : MailMessages::messageChanged()]], 'isError' => true], $refused, $mutation);
+				$message = $mutation === 'move' && $cached === [] ? MailMessages::messageNotFound() : MailMessages::messageChanged();
+				$this->assertSame(['content' => [['type' => 'text', 'text' => $message]], 'isError' => true], $refused, $mutation);
 				$this->assertSame($before, $this->snapshot($fixture['accountId'], $imap), "$mutation: nothing sent, saved or flagged");
 			} finally {
 				$imap->close();
@@ -142,6 +147,43 @@ final class McpMailReplyTest extends IntegrationTestCase {
 				$imap->close();
 			}
 		}
+	}
+
+	/** @return void An accepted SMTP reply whose Sent copy fails reports that distinction and is unscheduled. */
+	public function testReplyAcceptedBeforeSentCopyFails(): void {
+		$fixture = MailActor::run(MailActor::ALICE, 'reply-fixture');
+		$account = $fixture['accountId'];
+		$original = (int)$this->select('mail_accounts', 'id', $account, 'id')[0]['sent_mailbox_id'];
+		$gone = $this->mailbox($account, $fixture['outside']);
+		$imap = $this->imap();
+		try {
+			$imap->delete($fixture['outside']);
+			$this->setSent($account, $gone);
+			$args = ['message_id' => $fixture['messages'][$fixture['source']]['id'], 'body' => 'Accepted once.'];
+			$sessions = count($this->sinkSessions());
+			$plan = $this->call($args);
+			$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
+			$done = $this->decoded($this->call($args + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]));
+			$this->assertSame(['sentNotCopied', true, false], [$done['outcome'], $done['sent'], $done['copiedToSent']]);
+			$attempts = $this->newSinkSessions($sessions, 1);
+			$this->assertCount(1, $attempts);
+			$this->assertTrue($attempts[0]['answered']);
+			$outbox = $this->select('mail_local_messages', 'id', (int)$done['outboxId'], 'id')[0];
+			$this->assertNull($outbox['send_at']);
+			$this->assertSame(11, (int)$outbox['status']);
+		} finally {
+			$this->setSent($account, $original);
+			$imap->close();
+		}
+	}
+
+	/** @param int $account Synthetic account. @param int $mailbox Cell's Sent mailbox. @return void */
+	private function setSent(int $account, int $mailbox): void {
+		$qb = $this->official()->getQueryBuilder();
+		$qb->update('mail_accounts')
+			->set('sent_mailbox_id', $qb->createNamedParameter($mailbox, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($account, IQueryBuilder::PARAM_INT)))
+			->executeStatement();
 	}
 
 	/**

@@ -12,6 +12,19 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
  * and built message the Mail app's Outbox and send chain give it.
  */
 final class FakeLocalMessage {
+	public const TYPE_DRAFT = 1;
+
+	public bool $failed = false;
+	public ?string $plain = null;
+	public ?string $htmlBody = null;
+	public bool $html = false;
+
+	public function setType(int $type): void { $this->type = $type; }
+	public function setFailed(bool $failed): void { $this->failed = $failed; }
+	public function setBodyPlain(?string $body): void { $this->plain = $body; }
+	public function setBodyHtml(?string $body): void { $this->htmlBody = $body; }
+	public function setHtml(bool $html): void { $this->html = $html; }
+
 	/** Outbox id, once saved. */
 	public ?int $id = null;
 

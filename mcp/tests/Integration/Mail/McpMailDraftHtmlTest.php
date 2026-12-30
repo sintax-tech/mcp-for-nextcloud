@@ -88,7 +88,10 @@ final class McpMailDraftHtmlTest extends IntegrationTestCase {
 			$this->assertFalse($done['sent']);
 			$after = $imap->state();
 			$this->assertSame($before['Drafts']['exists'] + 1, $after['Drafts']['exists']);
-			$raw = $imap->raw('Drafts', $done['uid']);
+			$new = array_values(array_diff(array_keys($after['Drafts']['flags']), array_keys($before['Drafts']['flags'])));
+			$this->assertCount(1, $new);
+			$this->assertSame(getenv('MCP_IT_MAIL_VERSION') === '6.0.1' ? null : $new[0], $done['uid']);
+			$raw = $imap->raw('Drafts', $new[0]);
 			$this->assertMatchesRegularExpression('/^Bcc: copy@example.com/mi', $raw);
 			MailDraftHtmlMime::assertSaved($this, $raw, $plan['structuredContent']['draft']['body']);
 			$this->assertSame($outbox, $this->select('mail_local_messages', 'account_id', $account, 'id'));

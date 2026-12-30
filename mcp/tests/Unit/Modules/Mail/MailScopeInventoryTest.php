@@ -68,6 +68,7 @@ final class MailScopeInventoryTest extends TestCase {
 		[Mail\Integration\MailFlagStore::class, 'open', Mail\Editing\SetFlagsHandler::class],
 		[Mail\Integration\MailMoveStore::class, 'move', Mail\Moving\MoveMessageHandler::class],
 		[Mail\Integration\MailDraftStore::class, 'create', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailDraftAppend::class, 'append', Mail\Creation\CreateDraftHandler::class],
 		[Mail\Integration\MailSendOutbox::class, 'send', Mail\Sending\SendMessageHandler::class],
 		[Mail\MailLinks::class, 'message', Mail\Reading\ReadMessageHandler::class],
 		[Mail\Reading\ReadThreadHandler::class, 'handle', Mail\Reading\ReadThreadHandler::class],
@@ -126,7 +127,7 @@ final class MailScopeInventoryTest extends TestCase {
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(75, self::POINTS);
+		self::assertCount(76, self::POINTS);
 	}
 
 	/**

@@ -21,14 +21,14 @@ final class ImapProxy {
 	/** @var array{inbound_host:string, inbound_port:int|string} the server of the account */
 	private array $server;
 
-	/** @param int $account Mail account @param int $cutAt number of the UID STORE to lose the connection at, 0 for none @param string $cutOn STORE, or FETCH to count those instead @param bool $readOnly whether the server seems to open every folder only for reading @param list<int> $refuse numbers of the UID FETCH the server seems to refuse @param array{}|array{int, string, int, string} $change number of the UID FETCH right before which another client changes a message of alice, with its folder, UID and STORE item @param bool $omitCopyUid Whether to suppress COPYUID in test responses. */
-	public function __construct(private int $account, int $cutAt = 0, string $cutOn = 'STORE', bool $readOnly = false, array $refuse = [], array $change = [], bool $omitCopyUid = false) {
+	/** @param int $account Mail account @param int $cutAt number of the UID STORE to lose the connection at, 0 for none @param string $cutOn STORE, or FETCH to count those instead @param bool $readOnly whether the server seems to open every folder only for reading @param list<int> $refuse numbers of the UID FETCH the server seems to refuse @param array{}|array{int, string, int, string} $change number of the UID FETCH right before which another client changes a message of alice, with its folder, UID and STORE item @param bool $omitCopyUid Whether to suppress COPYUID in test responses. @param bool $omitAppendUid Whether to suppress APPENDUID in test responses. */
+	public function __construct(private int $account, int $cutAt = 0, string $cutOn = 'STORE', bool $readOnly = false, array $refuse = [], array $change = [], bool $omitCopyUid = false, bool $omitAppendUid = false) {
 		$this->log = (string)tempnam(sys_get_temp_dir(), 'imap-proxy');
 		$query = Server::get(IDBConnection::class)->getQueryBuilder();
 		$result = $query->select('inbound_host', 'inbound_port')->from('mail_accounts')->where($query->expr()->eq('id', $query->createNamedParameter($account)))->executeQuery();
 		$this->server = $result->fetch();
 		$result->closeCursor();
-		$process = proc_open([PHP_BINARY, __DIR__ . '/imap-proxy.php', (string)self::PORT, $this->server['inbound_host'], (string)$this->server['inbound_port'], $this->log, (string)$cutAt, $cutOn, $readOnly ? '1' : '0', implode(',', $refuse), json_encode($change, JSON_THROW_ON_ERROR), $omitCopyUid ? '1' : '0'],
+		$process = proc_open([PHP_BINARY, __DIR__ . '/imap-proxy.php', (string)self::PORT, $this->server['inbound_host'], (string)$this->server['inbound_port'], $this->log, (string)$cutAt, $cutOn, $readOnly ? '1' : '0', implode(',', $refuse), json_encode($change, JSON_THROW_ON_ERROR), $omitCopyUid ? '1' : '0', $omitAppendUid ? '1' : '0'],
 			[['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], ['file', $this->log . '.err', 'w']], $pipes);
 		$this->process = $process ?: throw new RuntimeException('Cannot start the IMAP proxy');
 		for ($i = 0; $i < 100 && $this->count('ready') === 0; $i++) {

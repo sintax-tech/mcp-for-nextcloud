@@ -681,6 +681,7 @@
 		{"path":"lib/Modules/Mail/Attaching/MailFileArguments.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Attaching\\MailFileArguments","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/MailAttachmentCopies.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\MailAttachmentCopies","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailAttachedDraftStore.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailAttachedDraftStore","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailDraftAppend.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailDraftAppend","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailDraftAttachmentReceipt.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailDraftAttachmentReceipt","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailLocalAttachmentCopies.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailLocalAttachmentCopies","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Presentation/MailFileMessages.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailFileMessages","target":"stays","owner":"Modules\\Mail","ticket":null},

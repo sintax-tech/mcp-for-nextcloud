@@ -88,7 +88,7 @@ final class CreateDraftHandler {
 			throw new PlanChanged($this->plans->plan($userId, $account, $drafts, $draft, true));
 		}
 		$receipt = $draft->attachmentFiles === []
-			? ['uid' => $this->store->create($userId, $account, $draft)]
+			? ['uid' => $this->store->create($userId, $account, $draft, $drafts)]
 			: $this->attached->create($userId, $account, $drafts, $draft);
 		return ToolResult::json([
 			'created' => true,

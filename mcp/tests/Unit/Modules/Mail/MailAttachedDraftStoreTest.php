@@ -71,6 +71,7 @@ final class MailAttachedDraftStoreTest extends TestCase {
 		$grants = $this->createStub(GrantPolicy::class); $grants->method('granted')->willReturn(true);
 		$files = new MailDraftFiles($grants, $source, $copies, new MailSaveBudget((new InMemoryConfig())->mock($this)), $apps);
 		$services = $this->createStub(MailServices::class);
+		$services->method('versionProfile')->willReturn(new \OCA\Mcp\Modules\Mail\Integration\MailVersionProfile($this->createStub(\OCP\App\IAppManager::class)));
 		$attachment = $this->object(['getId' => fn () => 17, 'getFileName' => fn () => 'proof.pdf', 'getMimeType' => fn () => 'application/pdf']);
 		$content = $this->object(['getSize' => fn () => 3, 'getContent' => fn () => 'one', 'getName' => fn () => 'proof.pdf', 'getType' => fn () => 'application/pdf']);
 		$services->method('attachmentService')->willReturn($this->object(['getAttachment' => fn () => [$attachment, $content]]));

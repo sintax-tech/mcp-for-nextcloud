@@ -16,7 +16,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
- * Saves one new draft through the Mail app's own draft save, IMailTransmission::saveDraft(), with no previous draft.
+ * Mail 6 stages and verifies the native APPEND. Mail 5 saves one new draft through the Mail app's own draft save, IMailTransmission::saveDraft(), with no previous draft.
  *
  * That is the save behind the Mail app's AccountsController::draft(), the same in every supported release: it builds the
  * message with Horde_Mail_Transport_Null (no SMTP), appends it with \Draft to the account's Drafts folder on one IMAP client
@@ -24,7 +24,7 @@ use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
  * It writes no LocalMessage, so nothing reaches the Mail app's Outbox, its send queue or SMTP. The other draft path,
  * DraftsService::saveMessage(), stores a LocalMessage that a background job moves later and is not used.
  *
- * A ClientException is the Mail app's refusal before anything is written (no Drafts folder configured): no draft. Any
+ * In Mail 5, a ClientException is the Mail app's refusal before anything is written (no Drafts folder configured): no draft. Any
  * other failure may come after the append (the answer lost, the event failing), so it is reported as uncertain. This class
  * calls the save once and adds no retry; the fallbacks inside the Mail app and Horde stay as they are (Horde's append,
  * for one, logs in again and appends once more after a disconnection while BINARY was in use), so one confirmation is
@@ -53,12 +53,30 @@ class MailDraftStore {
 	 * @param string $userId authenticated user UID
 	 * @param object $account OCA\Mail\Account the user owns
 	 * @param MailDraftRequest $draft the draft asked for
+	 * @param object $mailbox The approved Drafts folder.
 	 * @return int|null the UID of the new draft in the Drafts folder, or null when the save gives none, or none that is
 	 *     a positive integer
 	 * @throws ToolFailure when no draft was created, or the save has no known outcome
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function create(string $userId, object $account, MailDraftRequest $draft): ?int {
+	public function create(string $userId, object $account, MailDraftRequest $draft, object $mailbox): ?int {
+		if ($this->services->versionProfile()->forImap($account)) {
+			$receipt = new MailDraftAttachmentReceipt($this->services);
+			try {
+				$before = $receipt->before($userId, $account, $mailbox);
+			} catch (\Throwable $e) {
+				throw new ToolFailure(MailDraftMessages::notCreated(), 0, $e);
+			}
+			try {
+				(new MailDraftAppend($this->services))->append($userId, $account, $draft);
+				if (!$receipt->verify($userId, $account, $mailbox, $before, [], $draft->body, $draft->subject)) {
+					throw new \RuntimeException('Unverified native APPEND');
+				}
+			} catch (\Throwable $e) {
+				throw new UncertainWriteFailure(MailDraftMessages::uncertain(), 0, $e);
+			}
+			return null;
+		}
 		$transmission = $this->services->transmission($userId);
 		try {
 			$data = $this->services->newMessageData($userId, $account, $draft->joined('to'), $draft->joined('cc'), $draft->joined('bcc'), $draft->subject, $draft->body, $draft->html);

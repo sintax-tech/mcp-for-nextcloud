@@ -198,15 +198,14 @@ class MailServices {
 		return MailNativeMessages::newMessageData($this->isEnabledFor($userId), $account, $to, $cc, $bcc, $subject, $body, $html);
 	}
 
-	/**
-	 * OCA\Mail\Service\OutboxService, used only through saveMessage() and sendMessage().
-	 *
-	 * @param string $userId authenticated user UID, because app enablement is per user
-	 * @return object OCA\Mail\Service\OutboxService
-	 * @throws MailUnavailableException when Mail is disabled for the user or the class is not loaded
-	 */
+	/** @param string $userId Actor. @return object Native Mail OutboxService. */
 	public function outboxService(string $userId): object {
 		return $this->resolve(self::OUTBOX_SERVICE_CLASS, $userId);
+	}
+
+	/** @param string $userId Actor. @return object Native Mail 6 DraftsService. */
+	public function draftsService(string $userId): object {
+		return $this->resolve(\OCA\Mail\Service\DraftsService::class, $userId);
 	}
 
 	/**

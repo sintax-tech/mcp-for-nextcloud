@@ -50,6 +50,7 @@ final class MailDraftAttachmentReceiptTest extends TestCase {
 			'getName' => static fn (): string => 'proof.pdf', 'getType' => static fn (): string => 'application/pdf']);
 		$mapper = new RecordingDouble(label: 'mapper', journal: $journal, methods: ['getAttachment' => static fn (): object => $content]);
 		$services = $this->createMock(MailServices::class);
+		$services->method('versionProfile')->willReturn(new \OCA\Mcp\Modules\Mail\Integration\MailVersionProfile($this->createStub(\OCP\App\IAppManager::class)));
 		$services->method('clientFactory')->willReturn($factory); $services->method('mailManager')->willReturn($manager);
 		$services->method('imapMessageMapper')->willReturn($mapper);
 		$mailbox = new RecordingDouble(label: 'mailbox', journal: $journal, methods: ['getName' => static fn (): string => 'Drafts']);

@@ -38,21 +38,36 @@ final class MailDraftSource implements MailDraftSnapshot {
 			if ($generation === null || !is_string($messageId) || $messageId === '') {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}
-			$manager = $this->services->mailManager($userId);
-			$client = $this->services->clientFactory($userId)->getClient($account);
+			$profiled = $this->services->versionProfile()->forImap($account);
+			$reader = $profiled ? $this->services->imapMessageMapper($userId) : $this->services->mailManager($userId);
+			$factory = $this->services->clientFactory($userId);
+			$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
 			if ($this->preflight->uidValidity($client, $name) !== $generation) {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}
-			$size = $this->preflight->check($client, $name, $uid, $messageId);
-			$envelope = $manager->getImapMessage($client, $account, $mailbox, $uid, false);
+			if ($profiled) {
+				$client->openMailbox($name, \Horde_Imap_Client::OPEN_READONLY);
+			}
+			$size = $this->preflight->check($client, $name, $uid, $messageId, $profiled);
+			if ($profiled && ($client->currentMailbox() === null || $this->preflight->uidValidity($client, $name) !== $generation)) {
+				throw new ToolFailure(MailSendDraftMessages::unavailable());
+			}
+			$envelope = $profiled
+				? $reader->find($client, $name, $uid, $userId, false)
+				: $reader->getImapMessage($client, $account, $mailbox, $uid, false);
 			$flags = $envelope->getFlags();
 			if (($flags['draft'] ?? false) !== true || ($flags['deleted'] ?? true) !== false
 				|| !MailBodyPreflight::sameMessage($messageId, $envelope->getMessageId())
 				|| self::addresses($envelope->getFrom()) !== [$sender]) {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}
-			$raw = $manager->getSource($client, $account, $name, $uid);
-			if (!is_string($raw) || $raw === '' || strlen($raw) > $size
+			if ($profiled && ($client->currentMailbox() === null || $this->preflight->uidValidity($client, $name) !== $generation)) {
+				throw new ToolFailure(MailSendDraftMessages::unavailable());
+			}
+			$raw = $profiled
+				? $reader->getFullText($client, $name, $uid, $userId, false)
+				: $reader->getSource($client, $account, $name, $uid);
+			if (!is_string($raw) || $raw === '' || strlen($raw) > $size || ($profiled && $client->currentMailbox() === null)
 				|| $this->preflight->uidValidity($client, $name) !== $generation) {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}

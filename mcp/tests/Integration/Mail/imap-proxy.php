@@ -19,6 +19,7 @@ use OCA\Mcp\Tests\Integration\Mail\ImapProbe;
 [, $port, $host, $imapPort, $log, $cutAt, $cutOn, $readOnly, $refuse, $change] = $argv;
 require __DIR__ . '/ImapProbe.php';
 $omitCopyUid = ($argv[10] ?? '0') === '1';
+$omitAppendUid = ($argv[11] ?? '0') === '1';
 [$changeAt, $folder, $uid, $item] = json_decode($change, true, 512, JSON_THROW_ON_ERROR) ?: [0, '', '', ''];
 $write = static fn (string $line) => file_put_contents($log, $line . "\n", FILE_APPEND);
 $server = stream_socket_server("tcp://127.0.0.1:$port", $errno, $error) ?: throw new RuntimeException($error);
@@ -66,6 +67,15 @@ while (true) {
 			if ($removed > 0) {
 				$write('copyuid_omitted');
 			}
+		}
+		if ($omitAppendUid && !isset($fromClient[$id])) {
+			$data = preg_replace('/\[APPENDUID [^\]]+\]/i', '', $data, -1, $removed);
+			if ($removed > 0) {
+				$write('appenduid_omitted');
+			}
+		}
+		if (isset($fromClient[$id]) && preg_match('/^\S+ APPEND /mi', $data) === 1) {
+			$write('append');
 		}
 		if ($readOnly === '1' && !isset($fromClient[$id])) {
 			$data = str_replace('[READ-WRITE]', '[READ-ONLY]', $data);

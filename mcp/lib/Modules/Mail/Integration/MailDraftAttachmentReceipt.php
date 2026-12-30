@@ -12,7 +12,9 @@ final class MailDraftAttachmentReceipt {
 	public function __construct(private MailServices $services) {}
 	/** @param string $userId Actor. @param object $account Native account. @param object $mailbox Native Drafts mailbox. @return array{next:int,validity:string} Before-save IMAP boundary, not a guessed draft UID. */
 	public function before(string $userId, object $account, object $mailbox): array {
-		$client = $this->services->clientFactory($userId)->getClient($account);
+		$profiled = $this->services->versionProfile()->forImap($account);
+		$factory = $this->services->clientFactory($userId);
+		$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
 		try { return $this->boundary($client, (string)$mailbox->getName()); } finally { $client->logout(); }
 	}
 	/**
@@ -22,10 +24,13 @@ final class MailDraftAttachmentReceipt {
 	 * @param array{next:int,validity:string} $before Before-save boundary.
 	 * @param list<array<string,mixed>> $files Expected copy metadata and digests.
 	 * @param string $body Approved draft body, used only to bound the native MIME read.
+	 * @param string|null $subject Approved subject to check on Mail 6.
 	 * @return bool Exact attachment set read back; false includes concurrency and missing content.
 	 */
-	public function verify(string $userId, object $account, object $mailbox, array $before, array $files, string $body = ''): bool {
-		$client = $this->services->clientFactory($userId)->getClient($account);
+	public function verify(string $userId, object $account, object $mailbox, array $before, array $files, string $body = '', ?string $subject = null): bool {
+		$profiled = $this->services->versionProfile()->forImap($account);
+		$factory = $this->services->clientFactory($userId);
+		$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
 		try {
 			$name = (string)$mailbox->getName();
 			$after = $this->boundary($client, $name);
@@ -35,7 +40,11 @@ final class MailDraftAttachmentReceipt {
 			$query = new $queryClass();
 			$query->size();
 			$query->structure();
-			$fetch = $client->fetch($name, $query, ['ids' => new $idsClass([$before['next']])])->first();
+			if ($profiled) {
+				$client->openMailbox($name, constant('Horde_Imap_Client::OPEN_READONLY'));
+			}
+			$results = $client->fetch($name, $query, ['ids' => new $idsClass([$before['next']])]);
+			$fetch = $profiled ? $results->offsetGet($before['next']) : $results->first();
 			$size = $fetch?->getSize();
 			// Reject unexpected whole-message growth before the native body/attachment decoder reads it.
 			$maximum = min(128 * 1024 * 1024, 4 * array_sum(array_column($files, 'size')) + 8 * strlen($body) + 1024 * 1024);
@@ -43,8 +52,11 @@ final class MailDraftAttachmentReceipt {
 			$structure = $fetch->getStructure();
 			$count = 0;
 			if (!is_object($structure) || !$this->bounded($structure, 1, $count)) { return false; }
-			$imap = $this->services->mailManager($userId)->getImapMessage($client, $account, $mailbox, $before['next'], true);
-			$attachments = $imap->getAttachments();
+			$imap = $profiled
+				? $this->services->imapMessageMapper($userId)->find($client, $name, $before['next'], $userId, $files !== [])
+				: $this->services->mailManager($userId)->getImapMessage($client, $account, $mailbox, $before['next'], true);
+			if ($profiled && (($imap->getFlags()['draft'] ?? false) !== true || $imap->getSubject() !== $subject)) { return false; }
+			$attachments = $files === [] && $profiled ? [] : $imap->getAttachments();
 			if (!is_array($attachments) || count($attachments) !== count($files)) { return false; }
 			$remaining = $files;
 			foreach ($attachments as $part) {
@@ -62,7 +74,7 @@ final class MailDraftAttachmentReceipt {
 				}
 				if (!$matched) { return false; }
 			}
-			return $remaining === [] && $this->boundary($client, $name) === $after;
+			return $remaining === [] && (!$profiled || $client->currentMailbox() !== null) && $this->boundary($client, $name) === $after;
 		} finally { $client->logout(); }
 	}
 	/** @param object $client Native IMAP client. @param string $name Folder name. @return array{next:int,validity:string} Valid native generation and next UID. */

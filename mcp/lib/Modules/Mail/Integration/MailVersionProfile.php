@@ -26,6 +26,7 @@ final class MailVersionProfile {
 		],
 		'OCA\Mail\IMAP\MessageMapper' => [
 			'find' => ['OCA\Mail\Model\IMAPMessage', 'Horde_Imap_Client_Base client', 'string mailbox', 'int id', 'string userId', 'bool loadBody=false'],
+			'getFullText' => ['?string', 'Horde_Imap_Client_Socket client', 'string mailbox', 'int uid', 'string userId', 'bool decrypt=true'],
 			'move' => ['array', 'Horde_Imap_Client_Base client', 'string sourceFolderId', 'array uids', 'string destFolderId'],
 			'addFlag' => ['void', 'Horde_Imap_Client_Socket client', 'OCA\Mail\Db\Mailbox mailbox', 'array uids', 'string flag'],
 			'removeFlag' => ['void', 'Horde_Imap_Client_Socket client', 'OCA\Mail\Db\Mailbox mailbox', 'array uids', 'string flag'],
@@ -46,6 +47,19 @@ final class MailVersionProfile {
 		],
 		'OCA\Mail\Events\MessageDeletedEvent' => [
 			'__construct' => ['', 'OCA\Mail\Account account', 'OCA\Mail\Db\Mailbox mailbox', 'int uid'],
+		],
+		'OCA\Mail\Service\DraftsService' => [
+			'saveMessage' => ['OCA\Mail\Db\LocalMessage', 'OCA\Mail\Account account', 'OCA\Mail\Db\LocalMessage message', 'array to', 'array cc', 'array bcc', 'array attachments=[]'],
+			'sendMessage' => ['void', 'OCA\Mail\Db\LocalMessage message', 'OCA\Mail\Account account'],
+		],
+		'OCA\Mail\Service\OutboxService' => [
+			'saveMessage' => ['OCA\Mail\Db\LocalMessage', 'OCA\Mail\Account account', 'OCA\Mail\Db\LocalMessage message', 'array to', 'array cc', 'array bcc', 'array attachments=[]'],
+			'sendMessage' => ['OCA\Mail\Db\LocalMessage', 'OCA\Mail\Db\LocalMessage message', 'OCA\Mail\Account account'],
+			'getMessage' => ['OCA\Mail\Db\LocalMessage', 'int id', 'string userId'],
+			'handleDraft' => ['void', 'OCA\Mail\Account account', 'int draftId'],
+		],
+		'OCA\Mail\Protocol\ProtocolFactory' => [
+			'transmissionConnector' => ['OCA\Mail\Contracts\ITransmissionConnector', 'OCA\Mail\Account account'],
 		],
 	];
 

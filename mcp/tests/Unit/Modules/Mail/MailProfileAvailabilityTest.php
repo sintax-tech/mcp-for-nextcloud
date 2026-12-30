@@ -49,11 +49,15 @@ final class MailProfileAvailabilityTest extends TestCase {
 		[$module, $availability] = $this->module('6.0.1', true);
 		$definitions = array_column($module->definitions(), null, 'name');
 		self::assertArrayHasKey('mail_list_tags', $definitions);
+		foreach (['mail_create_draft', 'mail_send_draft', 'mail_reply_message'] as $available) {
+			self::assertArrayHasKey($available, $definitions);
+			self::assertNotContains($available, $availability->capabilityReason()['tools']);
+		}
 		self::assertArrayHasKey('subject', $definitions['mail_search_messages']['inputSchema']['properties']);
 		self::assertArrayNotHasKey('body', $definitions['mail_search_messages']['inputSchema']['properties']);
 		self::assertNull($module->unsupportedArgument('mail_search_messages', ['subject' => 'Example']));
 		self::assertSame(\OCA\Mcp\Modules\Mail\Presentation\MailMessages::bodySearchUnavailable(), $module->unsupportedArgument('mail_search_messages', ['body' => 'Example']));
-		foreach (['mail_read_attachment', 'mail_save_attachment', 'mail_set_tags'] as $hidden) {
+		foreach (['mail_read_attachment', 'mail_save_attachment', 'mail_set_tags', 'mail_send_message'] as $hidden) {
 			self::assertArrayNotHasKey($hidden, $definitions);
 			self::assertContains($hidden, $availability->capabilityReason()['tools']);
 		}

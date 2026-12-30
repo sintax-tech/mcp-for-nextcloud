@@ -17,7 +17,7 @@ final class MailGuideNotes {
 	/** @return list<string|ToolGuideNote> Mail behavior notes */
 	public static function notes(): array {
 		return [
-			new ToolGuideNote(['mail_read_message'], 'On Mail 6.0.1, use the tools shown in discovery. Drafts, sending, replies, body search, attachment access and tag edits are unavailable on this profile.'),
+			new ToolGuideNote(['mail_read_message'], 'On Mail 6.0.1, use the tools shown in discovery. Creating drafts, sending synchronized drafts and replying are supported. Direct send, body search, attachment access and tag edits remain unavailable.'),
 			'Copying a Files attachment into a draft requires the source share to allow downloads.',
 			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the Mail write plan and its receipt. Keep the readable text, including limits on what the send receipt proves. Ask for approval in chat.',
 			new ToolGuideNote(['mail_list_messages', 'mail_search_messages', 'mail_read_message', 'mail_read_thread'],

@@ -17,7 +17,7 @@ use OCP\App\IAppManager;
 final class MailProfileAvailability implements MailToolsAvailability {
 	/** Tools with native paths still awaiting their Mail 6 ports or end-to-end verification. */
 	private const DEFERRED = [
-		'mail_create_draft', 'mail_send_draft', 'mail_send_message', 'mail_reply_message',
+		'mail_send_message',
 		'mail_read_attachment', 'mail_save_attachment', 'mail_set_tags',
 	];
 
@@ -67,7 +67,7 @@ final class MailProfileAvailability implements MailToolsAvailability {
 		$supported = $this->profile->supported();
 		return [
 			'code' => $supported ? 'mail_profile_deferred' : 'mail_profile_unsupported',
-			'operations' => $supported ? ['draft', 'send', 'tags', 'read_attachments', 'save_attachments'] : GrantCatalog::CATALOG['mail'],
+			'operations' => $supported ? ['send', 'tags', 'read_attachments', 'save_attachments'] : GrantCatalog::CATALOG['mail'],
 			'tools' => $supported ? self::DEFERRED : array_map(static fn (string $tool): string => $tool::definition()->name, MailToolCatalog::TOOLS),
 		];
 	}

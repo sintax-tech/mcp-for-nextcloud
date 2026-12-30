@@ -72,6 +72,7 @@ class MailSendOutbox {
 	 * @throws ToolFailure When staging failed without making a send request.
 	 */
 	public function stage(string $userId, object $account, MailSendRequest $message, ?string $inReplyToMessageId = null, bool $html = false, array $attachments = [], ?string $plainAlternative = null): object {
+		$this->services->versionProfile()->forImap($account);
 		$outbox = $this->services->outboxService($userId);
 		$local = $this->services->newOutgoingMessage($userId, (int)$account->getId(), $message->subject, $message->body, $inReplyToMessageId);
 		if ($html) {

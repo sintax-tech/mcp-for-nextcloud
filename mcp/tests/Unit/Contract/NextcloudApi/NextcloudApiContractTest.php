@@ -145,6 +145,16 @@ final class NextcloudApiContractTest extends TestCase {
 		if (\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaSurfaceContract::handles($this, $class, $major)) return;
 		$fixture = self::fixture($major)['classes'];
 		if (!array_key_exists($class, $fixture) && \OCA\Mcp\Tests\Unit\Modules\Tables\ImportSurfaceContract::handles($this, $class, $major)) return;
+		// These names are checked only when the installed Mail package matches 6.0.1.
+		if (in_array($class, ['OCA\Mail\Service\DraftsService', 'OCA\Mail\Protocol\ProtocolFactory', 'OCA\Mail\Contracts\ITransmissionConnector'], true)) {
+			$mail = json_decode((string)file_get_contents(self::FIXTURES . '/mail-6-0-1.json'), true, flags: JSON_THROW_ON_ERROR);
+			if ($class === 'OCA\Mail\Contracts\ITransmissionConnector') {
+				$this->assertSame($class, $mail['signatures']['OCA\Mail\Protocol\ProtocolFactory']['transmissionConnector'][0]);
+			} else {
+				$this->assertArrayHasKey($class, $mail['signatures']);
+			}
+			return;
+		}
 		$this->assertArrayHasKey($class, $fixture, "$class is new in lib/: regenerate the fixtures with tests/fixtures/nextcloud-api/generate.php");
 		if (self::gated($class, $major)) {
 			$this->assertNull($fixture[$class], "$class exists in $major now: drop it from NextcloudApiUsage::VERSION_GATED");

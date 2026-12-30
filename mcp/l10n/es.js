@@ -2994,6 +2994,8 @@ OC.L10N.register(
     "Tags before: %s" : "Etiquetas antes: %s",
     "Tags after: %s" : "Etiquetas después: %s",
     "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "Las etiquetas de Mail se asocian al Message-ID y pueden aparecer en copias en otras carpetas o cuentas, incluso fuera de la selección de MCP. Cada cambio requiere un plan confirmado.",
+    "This folder does not support permanent IMAP keywords. No tags were changed." : "Esta carpeta no admite palabras clave IMAP permanentes. No se cambió ninguna etiqueta.",
+    "The tag change was verified in Nextcloud and on the selected IMAP message." : "El cambio de etiquetas se verificó en Nextcloud y en el mensaje IMAP seleccionado.",
     "The Mail tag change could not be started. Nothing was changed." : "No se pudo iniciar el cambio de etiquetas de Mail. No se cambió nada.",
     "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "La app Mail indicó que esta carpeta no admite palabras clave IMAP personalizadas. El cambio de etiquetas se verificó solo en Nextcloud; puede que otros clientes de correo no lo muestren.",
     "edit Office documents" : "editar documentos de Office",

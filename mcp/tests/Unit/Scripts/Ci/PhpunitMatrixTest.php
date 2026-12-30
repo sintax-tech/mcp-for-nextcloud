@@ -70,6 +70,14 @@ final class PhpunitMatrixTest extends TestCase {
 		PhpunitMatrix::verifyIntegration($this->root);
 	}
 
+	/** @return void Only the regular cells pinned to Mail 5 skip the Mail 6 Sent-copy test. */
+	public function testSentCopySkipIsLimitedToTheRegularIntegrationCells(): void {
+		$test = 'OCA\\Mcp\\Tests\\Integration\\Mail\\McpMailReplyTest::testReplyWhenSentCopyIsDisabled';
+		foreach (PhpunitIntegration::cells() as $cell => $shards) {
+			self::assertSame($shards > 0, in_array($test, PhpunitIntegration::expectedSkips($cell), true), $cell);
+		}
+	}
+
 	/** @return iterable<string,array{string,string}> Damaged reports and the expected gate errors. */
 	public static function integrationDefects(): iterable {
 		yield 'missing shard' => ['shard', '/integration-reports-nc34-mariadb-fresh-shard-2/inventory.xml'];

@@ -105,7 +105,8 @@ final class PhpunitIntegration {
 			'Compat\\UpgradeSnapshotTest::testTheBranchAndTheBaselineCodeGiveTheBaselineAnswersOverTheSameBytes',
 			'Compat\\UpgradeSnapshotTest::testEveryBaselineTokenAuthenticatesAndRefreshesExactlyWhenTheBaselineAllowedIt',
 			'Files\\DeleteNativeOutcomeTest::testNativeVoidVetoIsPreservedError',
-			'Files\\DeleteNativeOutcomeTest::testNativeExceptionAfterRemovalIsUncertain');
+			'Files\\DeleteNativeOutcomeTest::testNativeExceptionAfterRemovalIsUncertain',
+			'Mail\\McpMailReplyTest::testReplyWhenSentCopyIsDisabled');
 		// The one cell with Tables 2.5.0, the release these tools open with; MCP_IT_TABLES_RELEASE in the workflow.
 		if ($cell !== self::TABLES_250) {
 			array_push($skips,

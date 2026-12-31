@@ -10,6 +10,8 @@ namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tables\Integration\SheetMemory;
 use OCA\Mcp\Modules\Tables\Presentation\ImportRefusals;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /** A sheet may take half of what the process has left, and no more. */
@@ -17,10 +19,12 @@ final class SheetMemoryTest extends TestCase {
 	private const MEGABYTE = 1024 * 1024;
 
 	/** @return void the limit that counts is the one PHP applies now */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
 	public function testTheLimitOfTheProcessIsRead(): void {
 		$before = (string)ini_get('memory_limit');
 		try {
-			ini_set('memory_limit', '1G');
+			$this->assertNotFalse(ini_set('memory_limit', '1G'));
 			$free = (new SheetMemory())->free();
 			$this->assertLessThan(512 * self::MEGABYTE, $free);
 			$this->assertGreaterThan(256 * self::MEGABYTE, $free);

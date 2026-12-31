@@ -51,9 +51,21 @@ final class XlsxCellEdits {
 			$grid->write($ref, $value);
 		}
 		$grid->widenDimension($refs);
-		$xml = $grid->xml();
-		// The worksheet tree is released before the workbook is held as one, so their costs never add up.
-		unset($grid, $rules, $found, $dom);
+		$temp = tmpfile();
+		if ($temp === false) {
+			throw new \RuntimeException('Cannot create temporary worksheet');
+		}
+		try {
+			$grid->saveXml(stream_get_meta_data($temp)['uri']);
+			// Drop the tree before loading the serialized worksheet back into memory.
+			unset($grid, $rules, $found, $dom, $shared);
+			$xml = stream_get_contents($temp);
+			if ($xml === false) {
+				throw new \RuntimeException('Cannot read temporary worksheet');
+			}
+		} finally {
+			fclose($temp);
+		}
 		$budget->assertFits(strlen($xml), XlsxSheetSize::assertResult($xml, $name), 0, $name);
 		XlsxWrittenCells::assertMatches($xml, $cells);
 		return ['sheet' => $name, 'changes' => [$part => $xml, $workbook->part => $workbook->withFullCalcOnLoad()], 'cells' => $out];

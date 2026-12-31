@@ -9,6 +9,12 @@ Version for **Nextcloud 34 and 35**, the versions supported in 1.7.2. `info.xml`
 
 The exact URL of the instance appears on the administration and personal pages.
 
+## What's new in 1.8.0
+
+- **Mail.** Restores compatibility with Mail 6.0.1, shows how fresh the local cache is and adds an on-demand sync. On Mail 6.0.1, review and send threaded reply drafts.
+- **Files.** Search reports where it looked and offers folder, match and pagination controls. With exclusion tags configured, confirmed folder moves can proceed when the contents pass the exclusion checks.
+- **Forms, Tables and Deck.** Edit supported form settings and duplicate forms, work with Tables shares and applications, preview CSV or XLSX imports, and manage, duplicate or restore Deck boards. Availability depends on app versions and permissions.
+
 ## What's new in 1.7.2
 
 - Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the attachment in the page.

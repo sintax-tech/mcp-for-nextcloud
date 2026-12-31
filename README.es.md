@@ -19,6 +19,12 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 
 ---
 
+## Novedades de la 1.8.0
+
+- **Mail.** Recupera la compatibilidad con Mail 6.0.1, muestra la antigüedad de la caché local y permite sincronizar bajo demanda. En Mail 6.0.1 puedes revisar y enviar borradores de respuesta en el hilo original.
+- **Archivos.** La búsqueda indica dónde se realizó y ofrece controles de carpeta, coincidencia y paginación. Con etiquetas de exclusión configuradas, puedes confirmar el traslado de una carpeta cuyo contenido supere las comprobaciones.
+- **Forms, Tables y Deck.** Edita ajustes compatibles y duplica formularios, gestiona recursos compartidos y aplicaciones de Tables, revisa importaciones CSV o XLSX y gestiona, duplica o restaura tableros de Deck. La disponibilidad depende de las versiones y los permisos.
+
 ## Novedades de la 1.7.2
 
 - Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar el adjunto en la página.

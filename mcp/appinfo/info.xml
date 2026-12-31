@@ -7,6 +7,12 @@
     <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
     <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
+## What's new in 1.8.0
+
+- **Mail.** Restores compatibility with Mail 6.0.1, shows how fresh the local cache is and adds an on-demand sync. On Mail 6.0.1, review and send threaded reply drafts.
+- **Files.** Search reports where it looked and offers folder, match and pagination controls. With exclusion tags configured, confirmed folder moves can proceed when the contents pass the exclusion checks.
+- **Forms, Tables and Deck.** Edit supported form settings and duplicate forms, work with Tables shares and applications, preview CSV or XLSX imports, and manage, duplicate or restore Deck boards. Availability depends on app versions and permissions.
+
 ## What's new in 1.7.2
 
 - Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the attachment in the page.
@@ -180,9 +186,15 @@ Claude (claude.ai and Claude Desktop), ChatGPT and Gemini CLI sign in with OAuth
 
 ## Requirements
 
-Nextcloud 32–35 and PHP 8.2 or later; 1.7.2 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
+Nextcloud 32–35 and PHP 8.2 or later; 1.8.0 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
     ]]></description>
     <description lang="pt-br"><![CDATA[
+## Novidades da 1.8.0
+
+- **Mail.** Recupera a compatibilidade com o Mail 6.0.1, mostra a idade do cache local e oferece sincronização sob demanda. No Mail 6.0.1, você pode revisar e enviar rascunhos de resposta na conversa original.
+- **Arquivos.** A busca informa onde procurou e oferece controle de pasta, correspondência e paginação. Com etiquetas de exclusão configuradas, você pode confirmar o movimento de uma pasta cujo conteúdo passe pelas verificações.
+- **Forms, Tables e Deck.** Edite configurações compatíveis e duplique formulários, gerencie compartilhamentos e aplicações do Tables, revise importações CSV ou XLSX e gerencie, duplique ou restaure quadros do Deck. A disponibilidade depende das versões e permissões.
+
 ## Novidades da 1.7.2
 
 - Anexe um arquivo do Nextcloud a uma página do Collectives. Depois de confirmar a cópia, use o Markdown retornado para inserir o anexo na página.
@@ -356,9 +368,15 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 
 ## Requisitos
 
-Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.2 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
+Nextcloud 32–35 e PHP 8.2 ou superior; a 1.8.0 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
+## Novedades de la 1.8.0
+
+- **Mail.** Recupera la compatibilidad con Mail 6.0.1, muestra la antigüedad de la caché local y permite sincronizar bajo demanda. En Mail 6.0.1 puedes revisar y enviar borradores de respuesta en el hilo original.
+- **Archivos.** La búsqueda indica dónde se realizó y ofrece controles de carpeta, coincidencia y paginación. Con etiquetas de exclusión configuradas, puedes confirmar el traslado de una carpeta cuyo contenido supere las comprobaciones.
+- **Forms, Tables y Deck.** Edita ajustes compatibles y duplica formularios, gestiona recursos compartidos y aplicaciones de Tables, revisa importaciones CSV o XLSX y gestiona, duplica o restaura tableros de Deck. La disponibilidad depende de las versiones y los permisos.
+
 ## Novedades de la 1.7.2
 
 - Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar el adjunto en la página.
@@ -532,9 +550,15 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 
 ## Requisitos
 
-Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.2 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
+Nextcloud 32–35 y PHP 8.2 o superior; la 1.8.0 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
+## Neu in 1.8.0
+
+- **Mail.** Die Unterstützung für Mail 6.0.1 ist wieder da. Du siehst, wie alt der lokale Cache ist, und kannst ihn bei Bedarf synchronisieren. Mit Mail 6.0.1 kannst du Antwortentwürfe im ursprünglichen Gespräch prüfen und senden.
+- **Dateien.** Die Suche zeigt, wo sie gesucht hat, und bietet Optionen für Ordner, Treffer und Seiten. Sind Ausschluss-Tags eingerichtet, kannst du das Verschieben eines Ordners bestätigen, wenn sein Inhalt die Prüfungen besteht.
+- **Forms, Tables und Deck.** Bearbeite unterstützte Einstellungen und dupliziere Formulare, verwalte Freigaben und Anwendungen in Tables, prüfe CSV- oder XLSX-Importe und verwalte, dupliziere oder stelle Deck-Boards wieder her. Die Verfügbarkeit hängt von den App-Versionen und Berechtigungen ab.
+
 ## Neu in 1.7.2
 
 - Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um den Anhang auf der Seite einzufügen.
@@ -708,9 +732,9 @@ Claude (claude.ai und Claude Desktop), ChatGPT und Gemini CLI melden sich mit OA
 
 ## Voraussetzungen
 
-Nextcloud 32–35, PHP 8.2+; 1.7.2 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
+Nextcloud 32–35, PHP 8.2+; 1.8.0 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
     ]]></description>
-    <version>1.7.2</version>
+    <version>1.8.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author mail="jhonatan@sintax.tech">Jhonatan Jaworski</author>
     <namespace>Mcp</namespace>

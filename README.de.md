@@ -19,6 +19,12 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 
 ---
 
+## Neu in 1.8.0
+
+- **Mail.** Die Unterstützung für Mail 6.0.1 ist wieder da. Du siehst, wie alt der lokale Cache ist, und kannst ihn bei Bedarf synchronisieren. Mit Mail 6.0.1 kannst du Antwortentwürfe im ursprünglichen Gespräch prüfen und senden.
+- **Dateien.** Die Suche zeigt, wo sie gesucht hat, und bietet Optionen für Ordner, Treffer und Seiten. Sind Ausschluss-Tags eingerichtet, kannst du das Verschieben eines Ordners bestätigen, wenn sein Inhalt die Prüfungen besteht.
+- **Forms, Tables und Deck.** Bearbeite unterstützte Einstellungen und dupliziere Formulare, verwalte Freigaben und Anwendungen in Tables, prüfe CSV- oder XLSX-Importe und verwalte, dupliziere oder stelle Deck-Boards wieder her. Die Verfügbarkeit hängt von den App-Versionen und Berechtigungen ab.
+
 ## Neu in 1.7.2
 
 - Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um den Anhang auf der Seite einzufügen.

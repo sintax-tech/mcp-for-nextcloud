@@ -9,6 +9,12 @@ Versão para **Nextcloud 34 e 35**, as versões suportadas na 1.7.2. O `info.xml
 
 A URL exata da instância aparece nas páginas de administração e pessoal.
 
+## Novidades da 1.8.0
+
+- **Mail.** Recupera a compatibilidade com o Mail 6.0.1, mostra a idade do cache local e oferece sincronização sob demanda. No Mail 6.0.1, você pode revisar e enviar rascunhos de resposta na conversa original.
+- **Arquivos.** A busca informa onde procurou e oferece controle de pasta, correspondência e paginação. Com etiquetas de exclusão configuradas, você pode confirmar o movimento de uma pasta cujo conteúdo passe pelas verificações.
+- **Forms, Tables e Deck.** Edite configurações compatíveis e duplique formulários, gerencie compartilhamentos e aplicações do Tables, revise importações CSV ou XLSX e gerencie, duplique ou restaure quadros do Deck. A disponibilidade depende das versões e permissões.
+
 ## Novidades da 1.7.2
 
 - Anexe um arquivo do Nextcloud a uma página do Collectives. Depois de confirmar a cópia, use o Markdown retornado para inserir o anexo na página.

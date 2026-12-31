@@ -22,6 +22,8 @@ use OCA\Mcp\Modules\Mail\Tools\ReplyMessage;
 use OCA\Mcp\Modules\Mail\Tools\ListTags;
 use OCA\Mcp\Modules\Mail\Tools\SetTags;
 use OCA\Mcp\Modules\Mail\Tools\SendDraft;
+use OCA\Mcp\Modules\Mail\Tools\SetFlagsBatch;
+use OCA\Mcp\Modules\Mail\Tools\Sync;
 
 /** The Mail tools in their published order, including the conditional attachment read and the conditional reply. */
 final class MailToolCatalog {
@@ -43,6 +45,21 @@ final class MailToolCatalog {
 		ListTags::class,
 		SetTags::class,
 		SendDraft::class,
+		SetFlagsBatch::class,
+		Sync::class,
+	];
+
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'mail_set_flags' => false,
+		'mail_move_message' => false,
+		'mail_create_draft' => false,
+		'mail_send_message' => false,
+		'mail_save_attachment' => false,
+		'mail_reply_message' => false,
+		'mail_set_tags' => false,
+		'mail_send_draft' => false,
+		'mail_set_flags_batch' => false,
 	];
 
 	/** Static ordered catalog only. */

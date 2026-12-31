@@ -30,6 +30,25 @@ interface ContactStore {
 	public function cards(int $bookId): array;
 
 	/**
+	 * Lists the object URIs of one authorized address book without loading any contact.
+	 *
+	 * @param int $bookId ID of an authorized address book
+	 * @return list<string> the URI of every contact
+	 * @throws ContainerExceptionInterface when the core backend cannot be resolved
+	 */
+	public function uris(int $bookId): array;
+
+	/**
+	 * Reads the contacts the native index lists under a UID, without loading the others.
+	 *
+	 * @param int $bookId ID of an authorized address book
+	 * @param string $uid UID to look for
+	 * @return list<string> their vCards; the index cuts long values, so the caller compares the UID
+	 * @throws ContainerExceptionInterface when the core backend cannot be resolved
+	 */
+	public function withUid(int $bookId, string $uid): array;
+
+	/**
 	 * Reads one contact object, returning null when it no longer exists.
 	 *
 	 * @param int $bookId ID of an authorized address book

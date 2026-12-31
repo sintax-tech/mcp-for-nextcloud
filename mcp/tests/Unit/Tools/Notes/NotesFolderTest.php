@@ -281,7 +281,7 @@ final class NotesFolderTest extends TestCase {
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$config = $this->config->mock($this);
 		$module = NotesTestModule::build(new NotesRepository($this->root(), $config, $this->guard, $this->resolver()), $apps, $users,
-			new SharedWriteGuard($access), $access, $this->guard);
+			new SharedWriteGuard($access), $access, $this->guard, writes: $this->tree->contentOverwrite());
 		$definition = array_column($module->definitions(), null, 'name')[$name];
 		$published = WriteGate::publish($definition);
 		return $module->call($name, ArgumentValidator::validate($published['inputSchema'], $arguments), 'alice');

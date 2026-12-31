@@ -33,6 +33,8 @@ final class CreateDraft implements WriteTool {
 			'html' => ['type' => 'boolean', 'default' => false, 'description' => 'Create a sanitized HTML draft instead of plain text. Images are forbidden; no account signature is added.'],
 			'plan_state' => MailSchema::planState(),
 			'attachments' => MailSchema::attachmentPaths(),
+			'reply_to_message_id' => MailSchema::id('Cached original message ID in the same account. Requires mail.read and Mail 6.0.1. Omit to and let Mail derive the recipients.'),
+			'reply_all' => ['type' => 'boolean', 'default' => false, 'description' => 'Include the original To and Cc when creating a reply draft.'],
 		], ['account_id'], null, [], false);
 	}
 

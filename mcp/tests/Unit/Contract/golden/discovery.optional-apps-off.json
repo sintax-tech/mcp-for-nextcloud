@@ -118,7 +118,7 @@
                     {
                         "name": "files_search",
                         "title": "Search files",
-                        "description": "Search files by name or content in the user folder on Nextcloud.",
+                        "description": "Search files by name or content in the user folder on Nextcloud. Every answer says what was searched: searched_on is \"name\", \"content\", \"title\" (the query itself limited the full-text search to titles) or \"none\" (an error: nothing was searched), full_text_active says whether content search is available, and searched_scope gives the folder. inspected counts the items of that folder this user can see and the call examined, including the one that shows another page follows. Continue with next_cursor until it is null; truncated=true means that the search stopped, at an error or at its ceiling, before it looked at everything. more_results \"yes\" means that another result was seen, \"not_known\" that none was, not that none exists. A content search covers its 500 best matches over all its pages, and no page repeats a file.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -138,10 +138,31 @@
                                     "type": "string",
                                     "enum": [
                                         "auto",
-                                        "name"
+                                        "name",
+                                        "content"
                                     ],
                                     "default": "auto",
-                                    "description": "Search mode: \"auto\" uses full-text content search when available, falling back to name search; \"name\" searches only file names."
+                                    "description": "Search mode: \"auto\" uses full-text content search when available, falling back to name search and saying so in searched_on and notice; \"name\" searches only file names; \"content\" searches only the content, without titles, also when the query has in:filename, and returns an error, never results by name, when full-text search is not available or cannot leave titles out, or when the query has only options such as meta: and no text to find."
+                                },
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Folder to search in, with its subfolders; the whole of the user's files when omitted."
+                                },
+                                "match": {
+                                    "type": "string",
+                                    "enum": [
+                                        "substring",
+                                        "prefix",
+                                        "exact"
+                                    ],
+                                    "description": "How a file name matches the query, ignoring case: \"substring\" (default), \"prefix\" or \"exact\" (the whole name, extension included). Name search only: with mode \"auto\" it selects the name search, and mode \"content\" refuses it."
+                                },
+                                "cursor": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 20480,
+                                    "description": "The next_cursor of the previous page of the same search, with the same query, path and match; omit it for the first page."
                                 }
                             },
                             "additionalProperties": false,
@@ -214,7 +235,7 @@
                     {
                         "name": "files_mkdir",
                         "title": "Create folder",
-                        "description": "Create a folder, including intermediate levels when missing. Refuses if destination already exists and never deletes existing contents. If destination is outside your personal folder, ask the user first and retry with confirm_shared.",
+                        "description": "Create a folder, including intermediate levels when missing. Refuses if destination already exists and never deletes existing contents. If destination is outside your personal folder, ask the user first and retry with confirm_shared. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -229,7 +250,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan."
                                 }
                             },
                             "additionalProperties": false,
@@ -310,7 +331,7 @@
                     {
                         "name": "files_move",
                         "title": "Move file",
-                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.",
+                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared. While a tag is excluded from MCP access, a folder changes directory only when everything inside it can be checked and nothing is excluded; confirm with the plan_state of its plan. For several moves in one reorganization, prefer files_move_batch and keep the requested order. Plan cross-storage moves and moves outside the personal folder separately.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -331,6 +352,12 @@
                                 "confirm_shared": {
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
                                 },
                                 "confirm": {
                                     "type": "boolean",
@@ -363,7 +390,7 @@
                     {
                         "name": "files_move_batch",
                         "title": "Move files in bulk",
-                        "description": "Move several files and create folders, in the given order. Without confirm: true writes nothing and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs to someone else, and which folders would be created. With confirm: true it executes in order, creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item failing midway halts the batch: items already moved remain recorded and can be undone, and unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.",
+                        "description": "Use this for several coordinated file or folder moves, optionally creating destination folders. Keep them in the requested order. For a single move, use the single-item tool. Without confirm: true writes nothing and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs to someone else, and which folders would be created. With confirm: true it executes in order, creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item failing midway halts the batch: items already moved remain recorded and can be undone, and unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch. While a tag is excluded from MCP access, a folder changes directory only when everything inside it can be checked and nothing is excluded; confirm with the plan_state of its plan.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -405,6 +432,12 @@
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
                                 },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
                                 "confirm": {
                                     "type": "boolean",
                                     "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
@@ -435,7 +468,7 @@
                     {
                         "name": "files_undo_batch",
                         "title": "Undo bulk operation",
-                        "description": "Undo a files_move_batch that contains no cross-storage moves, returning each node to its source path in reverse order. Before making any changes checks the whole batch: if any item is no longer what the batch placed at destination, if the source path is already occupied, or if permissions changed, nothing is undone and the response identifies the blocking item. Removes only empty folders that the batch itself created; a folder with content is preserved and listed in kept_dirs.",
+                        "description": "Undo a files_move_batch that contains no cross-storage moves, returning each node to its source path in reverse order. Before making any changes checks the whole batch: if any item is no longer what the batch placed at destination, if the source path is already occupied, or if permissions changed, nothing is undone and the response identifies the blocking item. Removes only empty folders that the batch itself created; a folder with content is preserved and listed in kept_dirs. While a tag is excluded from MCP access, a folder changes directory only when everything inside it can be checked and nothing is excluded; confirm with the plan_state of its plan.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -443,6 +476,12 @@
                                     "type": "integer",
                                     "minimum": 1,
                                     "description": "The batch_id returned by files_move_batch."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
                                 },
                                 "confirm": {
                                     "type": "boolean",
@@ -474,7 +513,7 @@
                     {
                         "name": "files_read",
                         "title": "Read file",
-                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets as one \"## sheet\" section per sheet, one line per row and tab-separated cells; PPTX and PPTM as one \"## Slide N\" section per slide with its notes; macros are never run nor read). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
+                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets as one \"## sheet\" section per sheet, one line per row and tab-separated cells; PPTX and PPTM as one \"## Slide N\" section per slide with its notes; macros are never run nor read). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the corresponding file text only when lossless=true. When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes. For valid UTF-8 plain text, set limit to read a page and continue with next_offset as offset plus the returned etag as expected_etag. Stop when has_more=false. A partial page is never a full file; never use it for whole-file replacement. Offsets refer to source Unicode characters, before any hidden-character markers are applied. The existing byte limit still applies.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -482,6 +521,23 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "Zero-based Unicode character offset in plain UTF-8 text. Supply the previous page etag for a continuation."
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100000,
+                                    "description": "Maximum Unicode characters per page (plain UTF-8 text only)."
+                                },
+                                "expected_etag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Exact etag from the preceding page. Required when offset is greater than zero."
                                 }
                             },
                             "additionalProperties": false,
@@ -528,6 +584,12 @@
                                 "confirm_shared": {
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the file changed since the plan, nothing is written and the answer is a conflict: ask for a new plan.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
                                 },
                                 "confirm": {
                                     "type": "boolean",
@@ -586,6 +648,12 @@
                                 "confirm_shared": {
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the file changed since the plan, nothing is written and the answer is a conflict: ask for a new plan.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
                                 },
                                 "confirm": {
                                     "type": "boolean",
@@ -1027,7 +1095,7 @@
                     {
                         "name": "files_create",
                         "title": "Create text file",
-                        "description": "Create a NEW small text file with its content inline: .md, .txt, .csv, .json, .html, .xml, .yaml, .yml, up to 1 MB of UTF-8. Never overwrites a file with content: an existing name is refused (use files_edit or files_checkout to change it). For any other type or a larger file use files_upload. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.",
+                        "description": "Create a NEW small text file with its content inline: .md, .txt, .csv, .json, .html, .xml, .yaml, .yml, up to 1 MB of UTF-8. Never overwrites a file with content: an existing name is refused (use files_edit or files_checkout to change it). For any other type or a larger file use files_upload. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1046,7 +1114,7 @@
                                 },
                                 "confirm": {
                                     "type": "boolean",
-                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                    "description": "Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan."
                                 }
                             },
                             "additionalProperties": false,
@@ -1764,6 +1832,147 @@
                                 ]
                             },
                             "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "files_upload_base64",
+                        "title": "Save file sent in the chat",
+                        "description": "Create a NEW small file of any type (docx, xlsx, pdf, image, zip) from base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_upload, and for plain text files_create. Without confirm: true it returns the plan with the size and detected type and writes nothing. An occupied name is refused, never overwritten. The folder must exist; outside your personal folder ask the user and retry with confirm_shared.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Full path of the new file, including its name, e.g. /Reports/Report.docx"
+                                },
+                                "content_base64": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Complete file content in standard base64 (RFC 4648, with padding): no spaces, line breaks or data: prefix. The decoded size is limited by the administrator, 512 KiB by default"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "content_base64"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Save file sent in the chat",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "files_replace_base64",
+                        "title": "Replace file with content sent in the chat",
+                        "description": "Replace the whole content of an EXISTING small file of any type with base64 content sent in this call. Use it when you cannot run curl; for a file over the size limit use files_checkout. Without confirm: true it returns the plan with the current etag, size and detected type and writes nothing; confirming requires that etag and plan_state. The file keeps its id, a native version and the Files pre-write copy. Outside your personal folder ask the user and retry with confirm_shared.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Full path of the existing file to replace, e.g. /Reports/Report.docx"
+                                },
+                                "content_base64": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Complete file content in standard base64 (RFC 4648, with padding): no spaces, line breaks or data: prefix. The decoded size is limited by the administrator, 512 KiB by default"
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "description": "etag shown in the plan, required with confirm: true; a file changed since is refused"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the file changed since the plan, nothing is written and the answer is a conflict: ask for a new plan.",
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "content_base64"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Replace file with content sent in the chat",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "files_download",
+                        "title": "Download file into the chat",
+                        "description": "Return the exact bytes of one small file of any type (pdf, docx, xlsx, image, zip) as an embedded resource, base64 in `blob`, with its size, etag, type and sha256. Read-only. To read the text of a document use files_read; for a file over the size limit use files_checkout.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Download file into the chat",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "visibility": [
+                                    "model"
+                                ]
+                            }
                         }
                     },
                     {

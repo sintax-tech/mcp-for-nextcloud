@@ -38,6 +38,31 @@ declare(strict_types=1);
                 </span>
             </div>
             <div class="mcp-card">
+                <span class="mcp-card-label"><?php p($l->t('Activity')); ?></span>
+                <span>
+                    <input type="checkbox" class="checkbox" id="mcp-write-activity" aria-describedby="mcp-write-activity-hint mcp-write-activity-status" <?php if ($_['writeActivityEnabled']) { print_unescaped('checked'); } ?>>
+                    <label for="mcp-write-activity"><?php p($l->t('Show actions through MCP in Activity')); ?></label>
+                    <span class="mcp-status" id="mcp-write-activity-status" role="status"></span>
+                </span>
+                <span class="mcp-hint" id="mcp-write-activity-hint"><?php p($l->t('Each user sees only their own actions, with the tool and the app, never titles or content.')); ?></span>
+            </div>
+            <div class="mcp-card">
+                <span class="mcp-card-label"><?php p($l->t('Audit log')); ?></span>
+                <span>
+                    <input type="checkbox" class="checkbox" id="mcp-write-audit" aria-describedby="mcp-write-audit-hint mcp-write-audit-status" <?php if ($_['writeAuditEnabled']) { print_unescaped('checked'); } ?>>
+                    <label for="mcp-write-audit"><?php p($l->t('Record actions through MCP in the audit log')); ?></label>
+                    <span class="mcp-status" id="mcp-write-audit-status" role="status"></span>
+                </span>
+                <span class="mcp-hint" id="mcp-write-audit-hint"><?php p($l->t('Records the account, tool, app and result for the actions of all users. When an item is confirmed, the log also includes its type and ID. Titles, paths and content are omitted. The Auditing / Logging app decides where the log is and how long it is kept.')); ?></span>
+<?php if ($_['auditLogState'] === 'app'): ?>
+                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled.')); ?> <a href="<?php p($_['auditAppUrl']); ?>"><?php p($l->t('Open Apps')); ?></a></span>
+<?php elseif ($_['auditLogState'] === 'level'): ?>
+                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster.')); ?> <a href="<?php p($_['logLevelUrl']); ?>"><?php p($l->t('Open Logging')); ?></a></span>
+<?php elseif ($_['auditLogState'] === 'conditional'): ?>
+                <span class="mcp-hint" id="mcp-write-audit-missing"><?php p($l->t('Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging.')); ?> <a href="<?php p($_['logLevelUrl']); ?>"><?php p($l->t('Open Logging')); ?></a></span>
+<?php endif; ?>
+            </div>
+            <div class="mcp-card">
                 <span class="mcp-card-label"><?php p($l->t('App version')); ?></span>
                 <span class="mcp-card-value"><?php p($_['version']); ?></span>
             </div>
@@ -63,6 +88,14 @@ declare(strict_types=1);
                     <span class="mcp-status" id="mcp-checkout-limit-status" aria-live="polite"></span>
                 </span>
                 <span class="mcp-hint" id="mcp-checkout-limit-info"></span>
+                <label class="mcp-card-label" for="mcp-inline-limit"><?php p($l->t('File size limit inside a call')); ?></label>
+                <span>
+                    <input type="number" id="mcp-inline-limit" class="mcp-checkout-limit" min="1" max="4096" step="1" inputmode="numeric" aria-describedby="mcp-inline-limit-info">
+                    <span><?php p($l->t('KiB')); ?></span>
+                    <button type="button" id="mcp-inline-limit-save"><?php p($l->t('Save')); ?></button>
+                    <span class="mcp-status" id="mcp-inline-limit-status" aria-live="polite"></span>
+                </span>
+                <span class="mcp-hint" id="mcp-inline-limit-info"></span>
             </div>
             <div class="mcp-card mcp-card-wide">
                 <label class="mcp-card-label" for="mcp-file-read-limit"><?php p($l->t('File read limit')); ?></label>

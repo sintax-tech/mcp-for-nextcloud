@@ -12,6 +12,10 @@ use OCA\Mcp\Modules\Deck\Failures\DeckConflictException;
 
 /** The label catalog of a board: read, created, changed and deleted; and labels put on a card just created. */
 interface DeckLabelCatalog {
+	/** @param string $userId Authenticated reader. @param int $boardId Board requiring READ.
+	 * @return list<array{id:int,boardId:int,title:string,color:string}> Board labels in ID order. */
+	public function readBoardLabels(string $userId, int $boardId): array;
+
 	/**
 	 * Catalog of a board the caller manages, with the number of cards carrying each label.
 	 * @param string $userId Authenticated caller.

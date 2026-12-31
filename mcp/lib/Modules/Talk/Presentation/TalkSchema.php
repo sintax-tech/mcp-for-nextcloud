@@ -26,15 +26,16 @@ final class TalkSchema {
 	 * @param array<string,mixed>|stdClass $properties declared properties; stdClass preserves an empty JSON object
 	 * @param list<string> $required required fields in their existing order; an empty list omits the key
 	 * @param ToolUi|null $ui optional MCP Apps presentation metadata
+	 * @param array<string,string> $descriptionHints optional English guidance keyed by another visible tool
 	 * @return ToolDefinition the existing Talk/spreed definition without a native service lookup
 	 */
-	public static function definition(string $name, string $operation, string $description, array|stdClass $properties, array $required = [], ?ToolUi $ui = null): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array|stdClass $properties, array $required = [], ?ToolUi $ui = null, array $descriptionHints = []): ToolDefinition {
 		$schema = ['type' => 'object', 'properties' => $properties];
 		if ($required !== []) {
 			$schema['required'] = $required;
 		}
 		$schema['additionalProperties'] = false;
-		return new ToolDefinition($name, 'talk', $operation, $description, $schema, app: 'spreed', ui: $ui);
+		return new ToolDefinition($name, 'talk', $operation, $description, $schema, app: 'spreed', ui: $ui, descriptionHints: $descriptionHints);
 	}
 
 	/** @return array{type:string,minLength:int,maxLength:int} public room token bounds */

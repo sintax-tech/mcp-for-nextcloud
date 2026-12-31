@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Presentation;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Confirmation\PlanText;
 
 /** Renders the recorded Files reorganization plan as Markdown lines. */
 final class ReorganizationPlanText {
@@ -64,7 +65,7 @@ final class ReorganizationPlanText {
 		if (($plan['crossStorage'] ?? false) !== true && isset($plan['versions']) && is_int($plan['versions']) && $plan['versions'] > 0) {
 			$lines[] = '- ' . Translator::n('Its %n earlier version goes along.', 'Its %n earlier versions go along.', $plan['versions']);
 		}
-		return array_merge($lines, ($plan['crossStorage'] ?? false) === true ? CrossStoragePlanText::lines($plan) : [], PlanConsequences::sharing($plan));
+		return array_merge($lines, ($plan['crossStorage'] ?? false) === true ? CrossStoragePlanText::lines($plan) : [], FolderMovePlanText::one($plan), PlanConsequences::sharing($plan));
 	}
 
 	/**
@@ -91,7 +92,7 @@ final class ReorganizationPlanText {
 		if ($moving !== []) {
 			$lines = [Translator::n('Move %n item:', 'Move %n items:', count($moving)), ''];
 			foreach ($moving as $item) {
-				$lines[] = '- ' . PlanFormatting::path((string)$item['from']) . ' → ' . PlanFormatting::path((string)$item['to']);
+				$lines[] = '- ' . self::pair((string)$item['from'], (string)$item['to']);
 			}
 		}
 		$created = [];
@@ -123,7 +124,7 @@ final class ReorganizationPlanText {
 				: Translator::t('Not allowed by Nextcloud:');
 			foreach ($items as $item) {
 				$reason = isset($item['reason']) ? ' — ' . PlanFormatting::excerpt((string)$item['reason']) : '';
-				$lines[] = '- ' . PlanFormatting::path((string)($item['from'] ?? '')) . ' → ' . PlanFormatting::path((string)($item['to'] ?? '')) . $reason;
+				$lines[] = '- ' . self::pair((string)($item['from'] ?? ''), (string)($item['to'] ?? '')) . $reason;
 			}
 		}
 		$shared = array_filter((array)($plan['shared'] ?? []), 'is_array');
@@ -131,7 +132,7 @@ final class ReorganizationPlanText {
 			$lines[] = '';
 			$lines[] = Translator::t('These items belong to someone else or are shared, so moving them also needs the shared-content confirmation:');
 			foreach ($shared as $item) {
-				$lines[] = '- ' . PlanFormatting::path((string)($item['from'] ?? '')) . ' → ' . PlanFormatting::path((string)($item['to'] ?? ''));
+				$lines[] = '- ' . self::pair((string)($item['from'] ?? ''), (string)($item['to'] ?? ''));
 			}
 		}
 		$sharedDirs = array_filter((array)($plan['sharedDirs'] ?? []), static fn ($dir): bool => is_array($dir) && isset($dir['path']));
@@ -148,9 +149,10 @@ final class ReorganizationPlanText {
 		}
 		foreach ((array)($plan['crossStorageMoves'] ?? []) as $item) {
 			$lines[] = '';
-			$lines[] = PlanFormatting::path((string)$item['from']) . ' → ' . PlanFormatting::path((string)$item['to']);
+			$lines[] = self::pair((string)$item['from'], (string)$item['to']);
 			array_push($lines, ...CrossStoragePlanText::lines($item));
 		}
+		array_push($lines, ...FolderMovePlanText::many($plan));
 		if (($lines[0] ?? null) === '') {
 			array_shift($lines);
 		}
@@ -168,13 +170,22 @@ final class ReorganizationPlanText {
 		$lines = [Translator::n('Undo a batch and put %n item back where it was:', 'Undo a batch and put %n items back where they were:', count($plan['undo'])), ''];
 		foreach ($plan['undo'] as $item) {
 			if (is_array($item) && isset($item['from'], $item['to'])) {
-				$lines[] = '- ' . PlanFormatting::path((string)$item['to']) . ' → ' . PlanFormatting::path((string)$item['from']);
+				$lines[] = '- ' . self::pair((string)$item['to'], (string)$item['from']);
 			}
 		}
 		$removed = PlanFormatting::strings($plan['removed_dirs'] ?? []);
 		if ($removed !== []) {
 			$lines[] = '';
 			$lines[] = Translator::t('Empty folders the batch created will be removed: %s', [implode(', ', array_map([PlanFormatting::class, 'path'], $removed))]);
+		}
+		array_push($lines, ...FolderMovePlanText::many($plan));
+		$uncertain = array_filter((array)($plan['uncertain'] ?? []), 'is_array');
+		if ($uncertain !== []) {
+			$lines[] = '';
+			$lines[] = Translator::t('An earlier undo may already have put these items back. They are not tried again; check them in the Nextcloud Files interface:');
+			foreach ($uncertain as $item) {
+				$lines[] = '- ' . self::pair((string)($item['to'] ?? ''), (string)($item['from'] ?? ''));
+			}
 		}
 		$conflicts = array_filter((array)($plan['conflicts'] ?? []), 'is_array');
 		if ($conflicts !== []) {
@@ -186,5 +197,10 @@ final class ReorganizationPlanText {
 			}
 		}
 		return $lines;
+	}
+
+	/** @param string $from current path @param string $to new path @return string one move the person approves */
+	private static function pair(string $from, string $to): string {
+		return PlanText::item(PlanFormatting::path($from) . ' → ' . PlanFormatting::path($to));
 	}
 }

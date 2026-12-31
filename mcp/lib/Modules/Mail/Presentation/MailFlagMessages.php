@@ -26,7 +26,8 @@ final class MailFlagMessages {
 	/** Guide note of the flag tool. */
 	public const GUIDE_NOTES = [
 		'Marking a message read or unread, or flagged, needs the separate Mail flags permission, which an administrator grants and '
-			. 'which starts off; it is a write: a plan first, then the same call with confirm: true once the user agreed.',
+			. 'which starts off; it is a write: a plan first, then the same call with confirm: true once the user agreed. The plan reads the current state of the message on the '
+			. 'mail server; if another mail app changes it before the confirmation, nothing is changed and a new plan comes back.',
 	];
 
 	/**
@@ -52,7 +53,7 @@ final class MailFlagMessages {
 	 * @return string the message in the language of the current user
 	 */
 	public static function planChanged(): string {
-		return Translator::t('The message is not the one of the plan the user approved; nothing was changed. Show this new plan and ask again.');
+		return Translator::t('The message, its current state or the asked flags are not the ones of the plan the user approved; nothing was changed. Show this new plan and ask again.');
 	}
 
 	/**
@@ -80,6 +81,26 @@ final class MailFlagMessages {
 	 */
 	public static function unavailable(): string {
 		return Translator::t('The mail server did not accept the change now; the flags of the message are as they were before, or partly changed. Read the message in Mail to see them.');
+	}
+
+	/** @return string warning of a plan whose message the mail server gave no state for */
+	public static function stateUnknown(): string {
+		return Translator::t('The mail server did not tell the current state of this message. No change is sent without it: once the server tells it, a confirmation shows a new plan.');
+	}
+
+	/** @return string a message whose state the mail server did not tell right before its change */
+	public static function unread(): string {
+		return Translator::t('The mail server did not tell the current state of this message, so no change was sent for it. Read it in Mail to see its state.');
+	}
+
+	/** @return string a message that changed between the check of the whole list and its own turn */
+	public static function drifted(): string {
+		return Translator::t('Another mail app changed this message during the call, so it was left as it is. Plan it again.');
+	}
+
+	/** @return string a folder the server opens only for reading */
+	public static function readOnly(): string {
+		return Translator::t('The mail server opens this folder only for reading, so its messages cannot be marked.');
 	}
 
 	/**

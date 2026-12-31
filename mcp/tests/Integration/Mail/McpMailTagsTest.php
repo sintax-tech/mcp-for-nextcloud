@@ -56,11 +56,29 @@ final class McpMailTagsTest extends IntegrationTestCase {
 			$plan = $this->call('mail_set_tags', $args)['structuredContent'];
 			self::assertSame([], array_values(array_filter($plan['before'], static fn (array $t): bool => $t['id'] === $tag['id'])));
 			self::assertContains(MailTagMessages::copies(), array_column($plan['warnings'], 'message'));
+			self::assertContains(MailTagMessages::keywordPlan(), array_column($plan['warnings'], 'message'));
 			self::assertSame($before, $imap->state(), 'preview sends no STORE');
-			$done = $this->decoded($this->call('mail_set_tags', $args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]]));
+			$confirmed = $args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]];
+			$modern = getenv('MCP_IT_MAIL_VERSION') === '6.0.1';
+			if ($modern) {
+				$readOnly = new ImapProxy($fixture['accountId'], readOnly: true);
+				try {
+					$refused = $this->call('mail_set_tags', $confirmed);
+					self::assertTrue($refused['isError'] ?? false);
+					self::assertStringContainsString(MailTagMessages::readOnly(), $refused['content'][0]['text']);
+					self::assertSame(0, $readOnly->count('store'));
+				} finally { $readOnly->close(); }
+			}
+			$proxy = new ImapProxy($fixture['accountId']);
+			try {
+				$done = $this->decoded($this->call('mail_set_tags', $confirmed));
+				self::assertSame(1, $proxy->count('connect'));
+				self::assertSame(1, $proxy->count('store'));
+			} finally { $proxy->close(); }
 			self::assertSame('verified', $done['outcome']);
 			self::assertContains($tag['id'], array_column($done['tags'], 'id'));
-			self::assertContains(MailTagMessages::local(), $done['notes']);
+			self::assertSame($modern ? 'verified' : 'unverified', $done['imapKeywords']);
+			self::assertContains($modern ? MailTagMessages::keywordsVerified() : MailTagMessages::local(), $done['notes']);
 			$after = $imap->state();
 			self::assertContains(strtolower($tag['imapLabel']), array_map('strtolower', $after[$fixture['source']]['flags'][$source['uid']]));
 			self::assertSame($before[$fixture['outside']], $after[$fixture['outside']], 'no keyword is written on another copy');

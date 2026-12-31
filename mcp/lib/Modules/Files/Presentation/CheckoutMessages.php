@@ -102,10 +102,14 @@ final class CheckoutMessages {
 	}
 
 	/**
-	 * @param string $backup path of the verified copy of the original, '' when the failure came before it
+	 * @param string $backup path of the pre-write copy, '' when the failure came before it
+	 * @param bool $holds whether that copy was found to hold the original
 	 * @return string a failed write, naming where the original still is
 	 */
-	public static function uploadFailed(string $backup): string {
+	public static function uploadFailed(string $backup, bool $holds = true): string {
+		if ($backup !== '' && !$holds) {
+			return EditingMessages::writeFailed($backup, false);
+		}
 		return $backup === ''
 			? Translator::t('Failed to write file.')
 			: Translator::t('Failed to write file; original preserved in %s.', [$backup]);

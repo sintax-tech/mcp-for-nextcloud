@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Deck\Structure;
 
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Mcp\Modules\Deck\Integration\TrashRetention;
 
 /**
  * Backs `deck_delete_stack`: deletes a list, but only while it holds no card.
@@ -23,8 +24,9 @@ final class DeleteStackHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	/**
 	 * @param DeckGatewayInterface $gateway Deck access, the only door to the Deck app.
 	 * @param LoggerInterface $logger Receives tool name and exception class on failure.
+	 * @param TrashRetention|null $retention Native deadline for the deletion receipt.
 	 */
-	public function __construct(DeckGatewayInterface $gateway, LoggerInterface $logger) {
+	public function __construct(DeckGatewayInterface $gateway, LoggerInterface $logger, private ?TrashRetention $retention = null) {
 		parent::__construct($gateway, $logger);
 	}
 
@@ -59,7 +61,7 @@ final class DeleteStackHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				'boardId' => (int)$stack->getBoardId(),
 				'title' => (string)$stack->getTitle(),
 				'deleted' => true,
-			] + ($warnings === [] ? [] : ['warnings' => $warnings]);
+			] + ($this->retention?->forDelete((int)$stack->getDeletedAt()) ?? []) + ($warnings === [] ? [] : ['warnings' => $warnings]);
 		});
 	}
 

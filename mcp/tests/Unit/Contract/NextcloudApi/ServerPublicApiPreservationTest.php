@@ -19,6 +19,7 @@ final class ServerPublicApiPreservationTest extends TestCase {
 		try {
 			foreach ($classes as $class) {
 				$relative = match (true) {
+					str_starts_with($class, 'OC\\') => 'lib/private/' . substr($class, 3),
 					str_starts_with($class, 'OCP\\') => 'lib/public/' . substr($class, 4),
 					str_starts_with($class, 'OCA\\Theming\\') => 'apps/theming/lib/' . substr($class, strlen('OCA\\Theming\\')),
 					default => 'apps/dav/lib/' . substr($class, 8),

@@ -25,7 +25,11 @@ final class MailDraftHtmlMime {
 		}
 		$test->assertArrayHasKey('text/plain', $parts);
 		$test->assertArrayHasKey('text/html', $parts);
-		// Horde serializes MIME with CRLF. It does not otherwise change the fragment.
+		// Mail 6 MimeMessage wraps the approved fragment in a UTF-8 HTML document.
+		if (getenv('MCP_IT_MAIL_VERSION') === '6.0.1') {
+			$expected = '<!DOCTYPE html>' . "\n" . '<html><meta http-equiv="content-type" content="text/html; charset=UTF-8"><body>'
+				. "\n" . $expected . "\n</body></html>\n";
+		}
 		$test->assertSame(str_replace("\r\n", "\n", $expected), str_replace("\r\n", "\n", $parts['text/html']));
 		$test->assertStringNotContainsString('<script', $parts['text/html']);
 		$test->assertStringNotContainsString('<img', $parts['text/html']);

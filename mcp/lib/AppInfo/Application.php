@@ -82,6 +82,8 @@ class Application extends App implements IBootstrap {
 	/** @param IRegistrationContext $context registration context of the app */
 	public function register(IRegistrationContext $context): void {
 		$context->registerEventListener(\OCP\User\Events\UserChangedEvent::class, \OCA\Mcp\OAuth\Revocation\UserRevocationListener::class);
+		$context->registerEventListener(\OCP\User\Events\UserDeletedEvent::class, \OCA\Mcp\Listener\ConfirmationPolicyCleanupListener::class);
+		$context->registerEventListener(\OCP\Group\Events\GroupDeletedEvent::class, \OCA\Mcp\Listener\ConfirmationPolicyCleanupListener::class);
 		// Recheck causes of account deletion and group removal (contracts §3.3.2); the deletion's cut comes from its
 		// account cause, so a late UserDeletedEvent never cuts a consent made after the cause was consumed.
 		foreach ([\OCP\User\Events\BeforeUserDeletedEvent::class, \OCP\User\Events\UserDeletedEvent::class,
@@ -101,6 +103,7 @@ class Application extends App implements IBootstrap {
 		}
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\WriteVisibility::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\WriteVisibility => $c->get(VisibilityGuard::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ActorRoot::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Platform\FileAccess\ActorRoot($c->get(\OCP\Files\IRootFolder::class), $c->get(IUserSession::class)));
+		$context->registerService(\OCA\Mcp\Mcp\Batch\BatchClock::class, static fn (): \OCA\Mcp\Mcp\Batch\BatchClock => new \OCA\Mcp\Mcp\Batch\BatchClock());
 		$context->registerService(CollectionExclusions::class, static fn (ContainerInterface $c): CollectionExclusions => $c->get(CollectionExclusionStore::class));
 		$context->registerService(CollectionResources::class, static fn (ContainerInterface $c): CollectionResources => $c->get(NativeCollectionResources::class));
 		$context->registerService(PersonalMarks::class, static fn (ContainerInterface $c): PersonalMarks => $c->get(PersonalMarksFacade::class));
@@ -125,6 +128,8 @@ class Application extends App implements IBootstrap {
 			$c->get(GuestRestrictions::class),
 			$c->get(CapabilityRegistry::class),
 			$c->get(WriteReceiptLinks::class),
+			$c->get(\OCA\Mcp\Mcp\Confirmation\WriteGate::class),
+			$c->get(\OCA\Mcp\Mcp\Tools\WriteRecords::class),
 		));
 		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
 			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));

@@ -24,11 +24,12 @@ final class PlanCard {
 	 * @param string $mode plan or receipt
 	 * @param string $title title already shown to the person
 	 * @param iterable<array<string, string>> $rows display rows in reading order
-	 * @return array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int}
+	 * @return array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int, replyInChat?:true} replyInChat only for a plan whose target or list item was cut, or with a value not shown exactly
 	 */
 	public static function make(string $mode, string $title, iterable $rows): array {
 		$visible = [];
 		$truncated = false;
+		$unidentified = false;
 		$size = 0;
 		$omitted = 0;
 		foreach ($rows as $row) {
@@ -36,11 +37,17 @@ final class PlanCard {
 				$omitted++;
 				continue;
 			}
+			$identifies = $mode === 'plan' && (($row['kind'] ?? '') === 'target' || isset($row[PlanText::ITEM]));
+			if ($mode === 'plan' && isset($row[PlanText::INEXACT])) {
+				$truncated = $unidentified = true;
+			}
+			unset($row[PlanText::ITEM], $row[PlanText::INEXACT]);
 			foreach ($row as &$value) {
 				$value = VisibleText::markControls($value, multiline: true);
 				if (strlen($value) > self::MAX_CELL_BYTES) {
 					$value = mb_strcut($value, 0, self::MAX_CELL_BYTES, 'UTF-8') . '…';
 					$truncated = true;
+					$unidentified = $unidentified || $identifies;
 				}
 			}
 			unset($value);
@@ -52,7 +59,8 @@ final class PlanCard {
 			$visible[] = $row;
 		}
 		$title = VisibleText::markControls($title);
-		return ['mode' => $mode, 'title' => $title, 'rows' => $visible, 'truncated' => $truncated || $omitted > 0, 'omittedRows' => $omitted];
+		return ['mode' => $mode, 'title' => $title, 'rows' => $visible, 'truncated' => $truncated || $omitted > 0, 'omittedRows' => $omitted]
+			+ ($unidentified ? ['replyInChat' => true] : []);
 	}
 
 	/**

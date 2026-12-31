@@ -9,18 +9,26 @@ namespace OCA\Mcp\Modules\Tables\Integration;
 
 /** Routes only evidence-bounded native families, independently of actor grants. */
 final class SchemaVersionFamily {
+	/** @var array<string,string> Stable Tables versions and their proven profiles on Nextcloud 33–35. */
+	private const MODERN = ['2.2.2' => '2.2.2', '2.3.1' => '2.3.2', '2.3.2' => '2.3.2', '2.4.0' => '2.4.0', '2.5.0' => '2.4.0'];
+
 	/**
-	 * @param string $version Installed stable Tables version.
+	 * @param string $version Installed Tables version.
 	 * @param int $major Installed Nextcloud major.
 	 * @return string|null Proven profile, or no schema/sharing capability.
 	 */
 	public static function of(string $version, int $major): ?string {
-		if (!preg_match('/^\d+\.\d+\.\d+$/D', $version) || !in_array($major, [32, 33, 34, 35], true)) return null;
-		if ($version === '2.4.0') return in_array($major, [33, 34, 35], true) ? '2.4.0' : null;
-		foreach ([['1.0.10', '1.0.11', [32], '1.0.10'], ['2.2.2', '2.2.3', [33, 34, 35], '2.2.2'], ['2.3.1', '2.3.3', [33, 34, 35], '2.3.2']] as [$min, $max, $majors, $profile]) {
-			if (in_array($major, $majors, true) && version_compare($version, $min, '>=') && version_compare($version, $max, '<')) return $profile;
-		}
-		return null;
+		if (in_array($major, [33, 34, 35], true)) return self::MODERN[$version] ?? null;
+		return $major === 32 && $version === '1.0.10' ? '1.0.10' : null;
+	}
+
+	/**
+	 * @param int $major Installed Nextcloud major.
+	 * @return list<string> Proven Tables versions on this server.
+	 */
+	public static function supportedVersions(int $major): array {
+		if (in_array($major, [33, 34, 35], true)) return array_keys(self::MODERN);
+		return $major === 32 ? ['1.0.10'] : [];
 	}
 
 	/**

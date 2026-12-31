@@ -15,7 +15,7 @@ final class DeckCommentsGrantFold {
 	public const NOTICE = 'deck_comments';
 
 	/** The operations stored by Deck Full through 1.6.0. */
-	private const PREVIOUS_FULL = ['read', 'create', 'edit', 'move', 'delete', 'labels'];
+	public const PREVIOUS_FULL = ['read', 'create', 'edit', 'move', 'delete', 'labels'];
 	/** New operations in matrix order. */
 	private const ADDED = ['comments.read', 'comments.write'];
 

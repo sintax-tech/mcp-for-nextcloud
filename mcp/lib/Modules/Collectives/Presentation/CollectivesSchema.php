@@ -35,10 +35,11 @@ final class CollectivesSchema {
 	 * @param list<string> $requires capabilities besides `collectives.native`
 	 * @param list<string>|null $grantAnyOf the grants that admit the tool instead of its operation, null for the operation
 	 * @param bool $destructiveHint whether the tool may take something away beyond what its operation says
+	 * @param array<string,string> $descriptionHints guidance keyed by a sibling tool that must be visible
 	 * @return ToolDefinition the definition of one Collectives tool
 	 */
 	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [],
-		array $requires = [], ?array $grantAnyOf = null, bool $destructiveHint = false): ToolDefinition {
+		array $requires = [], ?array $grantAnyOf = null, bool $destructiveHint = false, array $descriptionHints = []): ToolDefinition {
 		$schema = ['type' => 'object', 'properties' => $properties === [] ? new \stdClass() : $properties, 'additionalProperties' => false];
 		return new ToolDefinition(
 			name: $name,
@@ -50,6 +51,7 @@ final class CollectivesSchema {
 			grantAnyOf: $grantAnyOf,
 			destructiveHint: $destructiveHint,
 			requires: [CollectivesCapabilities::KEY, ...$requires],
+			descriptionHints: $descriptionHints,
 		);
 	}
 

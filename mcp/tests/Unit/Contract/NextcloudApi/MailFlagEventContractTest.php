@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
 
+use OCA\Mcp\Modules\Mail\Integration\MailFlagEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -47,6 +48,7 @@ final class MailFlagEventContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTwoShapesAreTheOnesMailFlagEventBuilds(): void {
+		$recorded = [];
 		$shapes = [
 			'5.10.11' => ['int $uid', '$uid'],
 			'5.11.0' => ['Message $message', '$message'],
@@ -56,8 +58,13 @@ final class MailFlagEventContractTest extends TestCase {
 			[$third, $argument] = $shapes[$version];
 			$this->assertSame(['Account $account', 'Mailbox $mailbox', $third, 'string $flag', 'bool $set'], $release['constructor'], "Mail $version");
 			$this->assertSame($argument, $release['flagMessageThirdArgument'], "Mail $version");
+			$recorded[] = $release['constructor'];
 		}
-		$source = (string)file_get_contents((new \ReflectionClass(\OCA\Mcp\Modules\Mail\Integration\MailFlagEvent::class))->getFileName());
+		// The probe of mail_set_flags_batch admits exactly these constructors and no other.
+		$admitted = array_map(static fn (array $shape): array => array_map(static fn (string $name, string $type): string => basename(str_replace('\\', '/', $type)) . ' $' . $name,
+			array_keys($shape), $shape), MailFlagEvent::SHAPES);
+		$this->assertSame(array_values(array_unique($recorded, SORT_REGULAR)), $admitted);
+		$source = (string)file_get_contents((new \ReflectionClass(MailFlagEvent::class))->getFileName());
 		$this->assertStringContainsString("\$type->getName() === 'int'", $source);
 		$this->assertStringContainsString('self::takesUid($eventClass) ? (int)$message->getUid() : $message', $source);
 	}

@@ -216,4 +216,30 @@ final class CollectivesMovingTest extends TestCase {
 		$this->assertNull($receipt['observed']['position']);
 		$this->assertSame(1, count(array_keys(CollectivesScene::$calls, 'move', true)));
 	}
+
+	/** A page on a restricted mount cannot move to a parent on another storage. */
+	public function testMovingPageAcrossStoragesChecksDownloadPermission(): void {
+		$path = CollectivesScene::ROOT . '/Guide.md';
+		CollectivesScene::$tree->nodes[$path] = ['scope' => 'shared', 'storageId' => 'received', 'download' => false]
+			+ CollectivesScene::$tree->nodes[$path];
+		$args = ['page_id' => CollectivesScene::$ids['Guide.md'], 'parent_id' => CollectivesScene::$ids['Team/Readme.md']];
+		self::assertSame('Downloading the contents of this item is not allowed.', $this->refusal($args));
+		self::assertNotContains('move', CollectivesScene::$calls);
+	}
+
+
+	/** Converting a target leaf must respect the download restriction on that leaf's own storage. */
+	public function testMovingUnderRestrictedLeafChecksDestinationConversion(): void {
+		$path = CollectivesScene::ROOT . '/Guide.md';
+		$tree = CollectivesScene::$tree;
+		$tree->nodes[$path] = ['scope' => 'shared', 'storageId' => 'received', 'download' => false] + $tree->nodes[$path];
+		$args = ['page_id' => CollectivesScene::$ids['Team/Onboarding.md'], 'parent_id' => CollectivesScene::$ids['Guide.md']];
+		self::assertSame('Downloading the contents of this item is not allowed.', $this->refusal($args));
+		self::assertSame([], $tree->ops);
+		self::assertNotContains('move', CollectivesScene::$calls);
+
+		$tree->nodes[$path]['download'] = true;
+		self::assertTrue($this->plan($args)['parent_becomes_folder']);
+	}
+
 }

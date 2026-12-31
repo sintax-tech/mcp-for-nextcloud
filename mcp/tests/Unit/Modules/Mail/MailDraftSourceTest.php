@@ -8,10 +8,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Mail\Integration\{MailDraftMime, MailDraftSource, MailServices};
+use OCA\Mcp\Modules\Mail\Integration\{MailDraftMime, MailDraftSource, MailServices, MailVersionProfile};
 use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
-use OCA\Mcp\Tests\Unit\Tools\Mail\RecordingDouble;
+use OCA\Mcp\Tests\Unit\Tools\Mail\{FakeMailMessageApp, RecordingDouble};
+use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -54,6 +55,7 @@ final class MailDraftSourceTest extends TestCase {
 		$manager = new RecordingDouble('MailManager', ['getImapMessage' => static fn (): object => $envelope], $journal);
 		$factory = new RecordingDouble('Factory', ['getClient' => static fn (): object => $client], $journal);
 		$services = $this->createMock(MailServices::class);
+		$services->method('versionProfile')->willReturn(new \OCA\Mcp\Modules\Mail\Integration\MailVersionProfile($this->createStub(\OCP\App\IAppManager::class)));
 		$services->expects(self::once())->method('mailManager')->with('alice')->willReturn($manager);
 		$services->expects(self::once())->method('clientFactory')->with('alice')->willReturn($factory);
 		$preflight = $this->createMock(MailBodyPreflight::class);
@@ -72,4 +74,90 @@ final class MailDraftSourceTest extends TestCase {
 			self::assertSame('Client::logout', end($calls));
 		}
 	}
+	/** @return iterable<string,array{string,bool,bool}> Source faults and the last native reads they allow. */
+	public static function profiledFailures(): iterable {
+		yield 'generation after preflight' => ['preflight', false, false];
+		yield 'generation after envelope' => ['envelope', true, false];
+		yield 'lost selection after source' => ['session', true, true];
+		yield 'generation after source' => ['generation', true, true];
+		yield 'oversized source' => ['size', true, true];
+	}
+
+	/** @return void The profiled source must stop at the failed protection before decoding MIME. */
+	#[DataProvider('profiledFailures')]
+	public function testMail6UsesRawPeekSourceOnTheSelectedClient(string $fault, bool $finds, bool $reads): void {
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('getAppVersion')->willReturn('6.0.1');
+		$profile = new MailVersionProfile($apps, static fn (): bool => true);
+		$mail = (new FakeMailMessageApp())->withAccount(11, 'alice', 'Work', self::SENDER);
+		$account = $mail->accountService('alice')->find('alice', 11);
+		$journal = new \ArrayObject();
+		$mailbox = new RecordingDouble('Mailbox', [
+			'getName' => static fn () => 'Drafts',
+			'getSyncNewToken' => static fn () => FakeMailMessageApp::syncToken('7'),
+			'getSyncChangedToken' => static fn () => FakeMailMessageApp::syncToken('7'),
+			'getSyncVanishedToken' => static fn () => FakeMailMessageApp::syncToken('7'),
+		], $journal);
+		$message = new RecordingDouble('Cache', ['getUid' => static fn () => 23, 'getMessageId' => static fn () => self::MESSAGE_ID], $journal);
+		$address = new RecordingDouble('Address', ['getEmail' => static fn () => self::SENDER], $journal);
+		$addresses = new RecordingDouble('Addresses', ['iterate' => static fn () => [$address]], $journal);
+		$envelope = new RecordingDouble('Envelope', ['getFlags' => static fn () => ['draft' => true, 'deleted' => false],
+			'getFrom' => static fn () => $addresses, 'getMessageId' => static fn () => self::MESSAGE_ID], $journal);
+		$opened = $found = $rawRead = $cached = null;
+		$preflightDone = false;
+		$client = new RecordingDouble('Client', [
+			'openMailbox' => static function (string $name, int $mode) use (&$opened): void {
+				$opened = [$name, $mode];
+			},
+			'currentMailbox' => static function () use ($fault, &$rawRead): ?array {
+				return $fault === 'session' && $rawRead !== null ? null : ['mailbox' => 'Drafts'];
+			},
+			'logout' => static fn () => null,
+		], $journal);
+		$mapper = new RecordingDouble('Mapper', [
+			'find' => static function (object $session, string $folder, int $uid, string $owner, bool $body) use ($envelope, &$found): object {
+				$found = [$session, $folder, $uid, $owner, $body];
+				return $envelope;
+			},
+			'getFullText' => static function (object $session, string $folder, int $uid, string $owner, bool $decrypt) use (&$rawRead, $fault): string {
+				$rawRead = [$session, $folder, $uid, $owner, $decrypt];
+				return str_repeat('X', $fault === 'size' ? 513 : 512);
+			},
+		], $journal);
+		$services = $this->createMock(MailServices::class);
+		$services->method('versionProfile')->willReturn($profile);
+		$services->expects(self::never())->method('mailManager');
+		$services->method('imapMessageMapper')->willReturn($mapper);
+		$services->method('clientFactory')->willReturn(new RecordingDouble('Factory', [
+			'getClient' => static function (object $account, bool $cache) use ($client, &$cached): object {
+				$cached = $cache;
+				return $client;
+			},
+		], $journal));
+		$preflight = $this->createMock(MailBodyPreflight::class);
+		$preflight->method('uidValidity')->willReturnCallback(static function () use ($fault, &$preflightDone, &$found, &$rawRead): string {
+			return match (true) {
+				$fault === 'preflight' && $preflightDone,
+				$fault === 'envelope' && $found !== null,
+				$fault === 'generation' && $rawRead !== null => '8',
+				default => '7',
+			};
+		});
+		$preflight->expects(self::once())->method('check')->with($client, 'Drafts', 23, self::MESSAGE_ID, true)
+			->willReturnCallback(static function () use (&$preflightDone): int { $preflightDone = true; return 512; });
+		try {
+			(new MailDraftSource($services, $preflight, new MailDraftMime()))->read('alice', compact('account', 'mailbox', 'message'), self::SENDER);
+			self::fail('Unsafe source passed');
+		} catch (ToolFailure $error) {
+			self::assertSame(MailSendDraftMessages::unavailable(), $error->getMessage());
+			// A parser error on the fake MIME would mask a removed size or session guard.
+			self::assertSame('MailDraftSource.php', basename($error->getPrevious()?->getFile() ?? ''));
+		}
+		self::assertFalse($cached);
+		self::assertSame(['Drafts', \Horde_Imap_Client::OPEN_READONLY], $opened);
+		self::assertSame($finds ? [$client, 'Drafts', 23, 'alice', false] : null, $found);
+		self::assertSame($reads ? [$client, 'Drafts', 23, 'alice', false] : null, $rawRead);
+		self::assertSame('Client::logout', $journal[count($journal) - 1]);
+	}
+
 }

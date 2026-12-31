@@ -42,6 +42,15 @@ class SchemaTargetReader {
 		return $node;
 	}
 	/**
+	 * A column for the receipt, authorized by its table. What a relation points to is decided by the receipt, which hides it.
+	 *
+	 * @param int $id Column.
+	 * @param string $uid Caller.
+	 * @param int $parent Expected table.
+	 * @return object Authorized native column.
+	 */
+	public function written(int $id, string $uid, int $parent): object { return $this->target('column', $id, $uid, $parent); }
+	/**
 	 * @param int $tableId Managed table.
 	 * @param string $uid Caller.
 	 * @param object|null $view Already-authorized native view; null reads the whole managed table.

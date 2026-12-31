@@ -32,18 +32,18 @@ final class WriteGateContractTest extends TestCase {
 			$apps->method('getAppVersion')->willReturn('5.10.11');
 			return new \OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe($apps);
 		}
-		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class));
+		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class), '2.5.0');
 		if ($class === \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities::class) {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('1.19.0');
+			$apps->method('getAppVersion')->willReturn('1.19.4');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			return new \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities($apps, 35, static fn (): bool => true);
 		}
 		if ($class === \OCA\Mcp\Modules\Forms\Integration\StructureCapabilities::class) {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('5.4.1');
+			$apps->method('getAppVersion')->willReturn('5.5.2');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
-			return new \OCA\Mcp\Modules\Forms\Integration\StructureCapabilities($apps, 35, static fn (): bool => true);
+			return new \OCA\Mcp\Modules\Forms\Integration\StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		}
 		if ($class === \OCA\Mcp\Modules\Collectives\Integration\CollectivesCapabilities::class) {
 			$apps = $this->createMock(\OCP\App\IAppManager::class);
@@ -74,7 +74,7 @@ final class WriteGateContractTest extends TestCase {
 		foreach ($constructor?->getParameters() ?? [] as $parameter) {
 			$type = $parameter->getType();
 			$name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
-			if ($name === null || $type->isBuiltin()) {
+			if ($name === null || $type->isBuiltin() || ($name === \Closure::class && $parameter->isDefaultValueAvailable())) {
 				$args[] = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : ($name === 'string' ? 'mcp' : null);
 				continue;
 			}
@@ -101,6 +101,7 @@ final class WriteGateContractTest extends TestCase {
 		return new ToolRegistry($modules, $policy, $apps, $users, $logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([
 			$this->build(\OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe::class),
 			new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe(),
+			new \OCA\Mcp\Tests\Unit\Modules\Mail\MailFlagBatchDiscoveryProbe(),
 			$this->build(\OCA\Mcp\Modules\Deck\Integration\DeckCapabilities::class),
 			$this->build(\OCA\Mcp\Modules\Forms\Integration\StructureCapabilities::class),
 			\OCA\Mcp\Tests\Unit\Modules\Polls\PollsDiscoveryProbe::build($this),
@@ -179,7 +180,10 @@ final class WriteGateContractTest extends TestCase {
 				$this->assertArrayHasKey(WriteGate::CONFIRM, $properties, "$name must have 'confirm' in properties");
 				$confirm = $properties[WriteGate::CONFIRM];
 				$this->assertSame('boolean', $confirm['type'], "$name: confirm must be boolean");
-				$this->assertSame(CommonMessages::confirmParameter(), $confirm['description'], "$name: confirm must have standard message");
+				$expected = in_array($name, ['notifications_send', 'files_create', 'files_mkdir'], true)
+					? 'Send true only after the user approves the plan. An administrator policy may waive confirmation for this operation. Pass confirm: false to request a plan.'
+					: CommonMessages::confirmParameter();
+				$this->assertSame($expected, $confirm['description'], "$name: confirm must describe the applicable rule");
 				$this->assertArrayNotHasKey('const', $confirm, "$name: confirm must not have const");
 				$this->assertNotContains(WriteGate::CONFIRM, $listedTool['inputSchema']['required'] ?? [], "$name: confirm must never be required");
 
@@ -210,7 +214,7 @@ final class WriteGateContractTest extends TestCase {
 			foreach($this->build($class)->definitions() as $definition) { $definitions[$definition['name']]=$definition; }
 		}
 		foreach([
-			'contacts_create_contact'=>'create','contacts_edit_contact'=>'edit','contacts_delete_contact'=>'delete',
+			'contacts_create_contact'=>'create','contacts_edit_contact'=>'edit','contacts_delete_contact'=>'delete','contacts_move_contact'=>'edit','contacts_import_contact'=>'edit',
 			'tasks_create_task'=>'create','tasks_edit_task'=>'edit','tasks_complete_task'=>'edit','tasks_delete_task'=>'delete',
 		] as $name=>$operation) {
 			self::assertArrayHasKey($name,$definitions);

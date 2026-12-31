@@ -25,7 +25,7 @@ final class GrantCatalog {
 		// file (with 'create') or over an existing one (with 'edit'). It starts denied by default and Full grants it.
 		'files' => ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'],
 		'notes' => ['read', 'create', 'edit', 'move', 'delete'],
-		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'],
+		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write', 'share', 'boards'],
 		'contacts' => ['read', 'create', 'edit', 'delete'],
 		'tasks' => ['read', 'create', 'edit', 'delete'],
 		// 1.6.0 (#74): the base operations cover recurring events, so the list is about what the AI may do, not how.
@@ -47,9 +47,11 @@ final class GrantCatalog {
 		// Mail read covers the mailbox and its messages. Tags are an independent opt-in, outside the cumulative levels.
 		'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send', 'tags'],
 		// Nextcloud Tables: 'read' lists the tables, views, columns and rows the user can open; 'create' adds one row and
-		// 'edit' changes cells of one row. 'schema' manages structure and 'share' manages access; these four writes start denied.
-		'tables' => ['read', 'create', 'edit', 'schema', 'share'],
-		'forms' => ['read', 'results', 'create', 'edit'],
+		// 'edit' changes cells of one row. 'schema' manages structure and 'share' manages access. 'delete' (1.8.0) removes one
+		// row or one view for good, since Tables has no trash. 'import_file' (1.8.0) adds the rows of a file from Files, which it also needs files.read for;
+		// these seven writes start denied.
+		'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file'],
+		'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'],
 		// 'options.remove' is one literal operation, independent of 'options'; all new writes start denied.
 		'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 		// Collectives (#22): 'read' lists collectives and pages, reads and searches them; on by default like every read.

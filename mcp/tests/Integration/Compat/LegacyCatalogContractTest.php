@@ -21,12 +21,43 @@ final class LegacyCatalogContractTest extends TestCase {
 			'notes' => ['read', 'create'],
 			'calendar' => ['read'],
 			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
-			'tables' => ['read', 'create', 'edit', 'schema', 'share'],
-			'forms' => ['read', 'results', 'create', 'edit'],
+			'tables' => ['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file'],
+			'forms' => ['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
 			'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
 		]);
+	}
+
+	/** @return void The documented Forms analysis surface matches the published tools and argument names. */
+	public function testApprovedFormsAnalysisAdditions(): void {
+		$tools = [];
+		foreach (\OCA\Mcp\Modules\Forms\FormsToolCatalog::TOOLS as $toolClass) {
+			$definition = $toolClass::definition();
+			$tools[$definition->name] = $definition;
+		}
+		self::assertSame(['forms_summarize_submissions' => 'read', 'forms_export_submissions' => 'results'],
+			LegacyCatalogContract::FORMS_ANALYSIS_TOOLS_1_8_0);
+		foreach (LegacyCatalogContract::FORMS_ANALYSIS_TOOLS_1_8_0 as $name => $operation) {
+			self::assertSame($operation, $tools[$name]->operation);
+		}
+		self::assertSame(['forms_list_submissions' => ['query'], 'forms_export_submissions' => ['name']],
+			LegacyCatalogContract::FORMS_ANALYSIS_ARGUMENTS_1_8_0);
+		foreach (LegacyCatalogContract::FORMS_ANALYSIS_ARGUMENTS_1_8_0 as $name => $arguments) {
+			foreach ($arguments as $argument) {
+				self::assertArrayHasKey($argument, $tools[$name]->inputSchema['properties']);
+				self::assertNotContains($argument, $tools[$name]->inputSchema['required'] ?? []);
+			}
+		}
+	}
+
+	public function testApprovedFormDeletionIsTheLastToolAndRequiresItsOwnGrant(): void {
+		$catalog = \OCA\Mcp\Modules\Forms\FormsToolCatalog::TOOLS;
+		$definition = $catalog[array_key_last($catalog)]::definition();
+		self::assertSame(['forms_delete_form' => 'delete'], LegacyCatalogContract::FORMS_DELETE_TOOLS_1_8_0);
+		self::assertSame(LegacyCatalogContract::FORMS_DELETE_TOOLS_1_8_0, [$definition->name => $definition->operation]);
+		self::assertArrayHasKey('confirm_shared', $definition->inputSchema['properties']);
+		self::assertArrayHasKey('plan_state', $definition->inputSchema['properties']);
 	}
 
 	/** @return void Only the reviewed additions are removed from the legacy comparison. */

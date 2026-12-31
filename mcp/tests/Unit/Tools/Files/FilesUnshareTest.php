@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Modules\Files\Presentation\SharingMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\Share\Exceptions\GenericShareException;
 use OCP\Share\IShare;
 
@@ -20,6 +21,8 @@ use OCP\Share\IShare;
  * refuses everything else without telling the person what exists. Plan 0.10, decisions 3 and 8, invariant 5.
  */
 final class FilesUnshareTest extends FilesToolsTestCase {
+	use ReadsWriteOutcome;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->tree->addFolder('/alice/files/Projetos');
@@ -312,6 +315,15 @@ final class FilesUnshareTest extends FilesToolsTestCase {
 			self::assertStringNotContainsString('secret', $e->getMessage());
 		}
 		self::assertSame([], $this->tree->ops);
+	}
+
+	/** @return void a listener that fails after the core removed the share does not prove that the access remains */
+	public function testAFailureThatIsNotARefusalOfTheCoreIsUncertain(): void {
+		$share = $this->share();
+		$this->shares->failWrite = new \RuntimeException('Listener failed for /secret/path');
+		$failure = self::incompleteAnswer(fn (): array => $this->confirm(['shareId' => $share->getFullId()]));
+		self::assertInstanceOf(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class, $failure);
+		self::assertSame(SharingMessages::unshareRefused(), $failure->getMessage());
 	}
 
 	/** @return array<string, array{array<string, string>, string}> */

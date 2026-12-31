@@ -75,10 +75,10 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 			$args = ['title' => 'HTTP schema proof'];
 			$capabilities = Server::get(TablesWriteCapabilities::class);
 			if ($capabilities->profile() === null) {
-				foreach (['schema', 'share'] as $operation) {
+				foreach (['schema', 'share', 'delete'] as $operation) {
 					$policy->setGrant($uid, 'tables', $operation, true);
 				}
-				foreach (['tables.native_schema_api', 'tables.native_sharing_api'] as $key) {
+				foreach (['tables.native_schema_api', 'tables.native_sharing_api', 'tables.native_deletion_api'] as $key) {
 					self::assertFalse($capabilities->supports($key));
 				}
 				$requests = [
@@ -86,6 +86,8 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 					['tables_share_node', ['node_type' => 'table', 'node_id' => WriteCellScene::ids()['tables']['plans'],
 						'recipient' => ['type' => 'user', 'id' => WriteCellScene::READER],
 						'permissions' => ['read' => true, 'create' => false, 'update' => false, 'delete' => false, 'manage' => false]]],
+					['tables_delete_row', ['table_id' => WriteCellScene::ids()['tables']['plans'], 'row_id' => 1]],
+					['tables_delete_view', ['view_id' => 1]],
 				];
 				foreach ($requests as [$tool, $request]) {
 					$before = TablesSchemaScene::snapshot();
@@ -99,8 +101,12 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 			$policy->setGrant($uid, 'tables', 'schema', false);
 			$before = TablesSchemaScene::snapshot();
 			self::assertFalse($client->tool('tables_create_table', $args)->ok());
+			self::assertFalse($client->tool('tables_list_relation_targets', [])->ok(), 'reading alone does not list the targets');
 			self::assertSame($before, TablesSchemaScene::snapshot());
 			$policy->setGrant($uid, 'tables', 'schema', true);
+			$policy->setGrant($uid, 'tables', 'read', false);
+			self::assertFalse($client->tool('tables_list_relation_targets', [])->ok(), 'nor does the schema grant alone');
+			$policy->setGrant($uid, 'tables', 'read', true);
 			$table = $this->apply($client, 'tables_create_table', $args)['observed'];
 			$id = $table['id'];
 			self::assertSame('HTTP schema proof', $native->api('GET', "tables/$id")['title']);
@@ -114,6 +120,14 @@ final class McpTablesSchemaShareHttpTest extends IntegrationTestCase {
 			self::assertSame($id, $nativeView['tableId']);
 			self::assertSame('HTTP view', $nativeView['title']);
 			Tables240HttpProof::run($client, $native, $id, $column['id'], $view['id']);
+			// On a table of its own: the rest of this test counts the columns of the first one.
+			$policy->setGrant($uid, 'tables', 'create', true);
+			$related = $this->apply($client, 'tables_create_table', ['title' => 'HTTP relation proof'])['observed']['id'];
+			try {
+				TablesRelationHttpProof::run($client, $native, $related);
+			} finally {
+				$native->api('DELETE', "tables/$related");
+			}
 
 			$shareArgs = ['node_type' => 'table', 'node_id' => $id,
 				'recipient' => ['type' => 'user', 'id' => WriteCellScene::READER],

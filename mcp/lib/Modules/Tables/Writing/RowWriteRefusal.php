@@ -15,14 +15,14 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * A row write refused before the Tables app is asked to write, with one of the fixed messages of
  * {@see RowWriteMessages}: nothing was written.
  */
-final class RowWriteRefusal extends ToolFailure {
+class RowWriteRefusal extends ToolFailure {
 	/**
 	 * A cell on a column the target does not let the user write.
 	 *
 	 * @return self the refusal
 	 */
 	public static function column(): self {
-		return new self(RowWriteMessages::columnRefused());
+		return new RowCellRefusal(RowWriteMessages::columnRefused());
 	}
 
 	/**
@@ -31,7 +31,7 @@ final class RowWriteRefusal extends ToolFailure {
 	 * @return self the refusal
 	 */
 	public static function value(): self {
-		return new self(RowWriteMessages::valueRefused());
+		return new RowCellRefusal(RowWriteMessages::valueRefused());
 	}
 
 	/**
@@ -40,7 +40,7 @@ final class RowWriteRefusal extends ToolFailure {
 	 * @return self the refusal
 	 */
 	public static function mandatory(): self {
-		return new self(RowWriteMessages::mandatoryMissing());
+		return new RowCellRefusal(RowWriteMessages::mandatoryMissing());
 	}
 
 	/**
@@ -49,7 +49,7 @@ final class RowWriteRefusal extends ToolFailure {
 	 * @return self the refusal
 	 */
 	public static function relation(): self {
-		return new self(RowWriteMessages::relationRefused());
+		return new RowCellRefusal(RowWriteMessages::relationRefused());
 	}
 
 	/**

@@ -13,6 +13,7 @@ use OCA\Mcp\L10n\UserL10n;
 use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
@@ -25,7 +26,27 @@ use PHPUnit\Framework\TestCase;
 
 final class TestableMcpController extends McpController {
 	public string $body = '';
-	protected function readBody(): string|false { return $this->body; }
+	/** @var int|null largest read asked, null when the body was never read */
+	public ?int $asked = null;
+	/** @var bool whether the real php://input is read instead of $body */
+	public bool $native = false;
+	protected function readBody(int $bytes): string|false {
+		$this->asked = $bytes;
+		return $this->native ? parent::readBody($bytes) : $this->body;
+	}
+}
+
+/** A php://input that never ends and counts what it handed out. */
+final class EndlessInput {
+	public static int $served = 0;
+	/** @var resource|null */
+	public $context;
+	public function stream_open(string $path, string $mode, int $options, ?string &$opened): bool { return true; }
+	public function stream_read(int $count): string { self::$served += $count; return str_repeat(' ', $count); }
+	public function stream_eof(): bool { return false; }
+	/** @return array<string, int> */
+	public function stream_stat(): array { return []; }
+	public function stream_set_option(int $option, int $arg1, ?int $arg2): bool { return false; }
 }
 
 final class McpControllerTest extends TestCase {
@@ -105,7 +126,7 @@ final class McpControllerTest extends TestCase {
 		$controller = new TestableMcpController('mcp', $request, $session, $urls, $this->policy, $protocol ?? McpProtocolTest::protocol($this),
 			new ResourceUrl($resourceRequest), $this->authenticator,
 			new UserL10n(JsonL10n::wire($this->createMock(\OCP\L10N\IFactory::class), $this->languages)),
-			$this->causes, $this->guests());
+			$this->causes, $this->guests(), new InlineTransferLimit($this->config));
 		$controller->body = $body;
 		return $controller;
 	}
@@ -189,8 +210,54 @@ final class McpControllerTest extends TestCase {
 		$this->assertSame(200, $this->listTools()[0]);
 	}
 
-	public function testOversizedBodyIs413(): void {
-		$this->assertSame(413, $this->controller(str_repeat(' ', 1048577))->post()->getStatus());
+	/** The default body holds a file of 512 KiB with every slash escaped, and never more than one byte past it is read. */
+	public function testDefaultBodyLimit(): void {
+		$controller = $this->controller(str_pad('{"jsonrpc":"2.0","id":1,"method":"tools/list"}', 1463640));
+		$this->assertSame(200, $controller->post()->getStatus());
+		$this->assertSame(1463641, $controller->asked);
+	}
+
+	/** A declared size over the limit is refused before a single byte is read. */
+	public function testDeclaredOversizedBodyIsNeverRead(): void {
+		$this->headers['Content-Length'] = '1463641';
+		$controller = $this->controller('{}');
+		$this->assertSame(413, $controller->post()->getStatus());
+		$this->assertNull($controller->asked);
+	}
+
+	/** An endless body without a declared size stops at the limit: the excess never reaches memory. */
+	public function testUndeclaredOversizedBodyStopsAtTheLimit(): void {
+		$controller = $this->controller('');
+		$controller->native = true;
+		EndlessInput::$served = 0;
+		stream_wrapper_unregister('php');
+		stream_wrapper_register('php', EndlessInput::class);
+		try {
+			$status = $controller->post()->getStatus();
+		} finally {
+			stream_wrapper_restore('php');
+		}
+		$this->assertSame(413, $status);
+		$this->assertGreaterThan(1463640, EndlessInput::$served);
+		$this->assertLessThanOrEqual(1463641 + 8192, EndlessInput::$served, 'at most one stream buffer past the limit');
+	}
+
+	/** The body follows a limit the administrator raised, whatever PHP itself allows. */
+	public function testBodyFollowsTheRaisedInlineLimit(): void {
+		$this->store->app['mcp'][InlineTransferLimit::KEY] = (string)(4 * 1024 * 1024);
+		$expected = (new InlineTransferLimit($this->config))->bodyBytes();
+		$controller = $this->controller('{"jsonrpc":"2.0","id":1,"method":"tools/list"}');
+		$this->assertSame(200, $controller->post()->getStatus());
+		$this->assertSame($expected + 1, $controller->asked);
+		$this->assertGreaterThan(1463641, $controller->asked);
+	}
+
+	public function testOversizedBodyIs413WithTheWayOut(): void {
+		$response = $this->controller(str_repeat(' ', 1463641))->post();
+		$this->assertSame(413, $response->getStatus());
+		$error = json_decode($response->render(), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['2.0', null, -32600, ['maxBodyBytes' => 1463640]], [$error['jsonrpc'], $error['id'], $error['error']['code'], $error['error']['data']]);
+		$this->assertStringContainsString('files_checkout', $error['error']['message']);
 	}
 
 	public function testGetAndDeleteAre405WithoutSse(): void {

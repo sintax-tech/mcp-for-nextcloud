@@ -15,7 +15,6 @@ use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\ModuleDenial;
-use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
@@ -55,7 +54,7 @@ class PolicyResolver {
 		private LogsRoleReader $logs,
 		private ResourceScopeMapper $scopes,
 		private GroupScopeReader $groupScopes,
-		private NewsAvailability $news,
+		private ModuleCapabilityReasons $capabilities,
 		private ?GrantFoldGate $foldGate = null,
 	) {}
 
@@ -223,8 +222,7 @@ class PolicyResolver {
 				}
 				$service = $this->config->getAppValue(GrantPolicy::APP, GrantPolicy::SERVICE_KEY, '0') === '1';
 				$blocked = ($this->foldGate ??= new GrantFoldGate($this->config))->blocked();
-				$newsIncompatibility = $grantsOnly ? null : $this->news->incompatibility();
-				$newsUnsupportedVersion = $newsIncompatibility === NewsAvailability::VERSION ? $this->news->unsupportedVersion() : null;
+				$capabilityReasons = $grantsOnly ? [] : $this->capabilities->all();
 				$parts = [];
 				foreach ($uids as $uid) {
 					$user = $users[$uid];
@@ -253,7 +251,7 @@ class PolicyResolver {
 					$contexts = [];
 					foreach ($parts as $uid => [$userRaw, $candidates, $account, $enabled, $logs, $scope]) {
 						$contexts[$uid] = new PolicyOperationContext($after['revision'], $this->writer, $userRaw, $candidates,
-							$account, $service, $enabled, $logs['available'], $logs['permitted'], $scope, $grantsOnly, $blocked, $newsIncompatibility, $newsUnsupportedVersion);
+							$account, $service, $enabled, $logs['available'], $logs['permitted'], $scope, $grantsOnly, $blocked, $capabilityReasons);
 					}
 					return $contexts;
 				}

@@ -47,6 +47,7 @@ final class RowsRequest {
 	 * @param list<array{column_id:int, mode:string}> $sort the user's sort, empty when absent
 	 * @param int $limit page size
 	 * @param string|null $cursor the cursor of the previous page, null for the first page
+	 * @param bool $includeTotal whether the answer also has the total of the table or view
 	 * @return void
 	 */
 	private function __construct(
@@ -57,6 +58,7 @@ final class RowsRequest {
 		public readonly array $sort,
 		public readonly int $limit,
 		public readonly ?string $cursor,
+		public readonly bool $includeTotal,
 	) {
 	}
 
@@ -92,7 +94,8 @@ final class RowsRequest {
 		}
 		return new self($viewId !== null ? 'view' : 'table', (int)($viewId ?? $tableId), $filter, $search,
 			array_map(static fn (array $rule): array => ['column_id' => (int)$rule['column_id'], 'mode' => strtoupper((string)$rule['mode'])], $sort),
-			(int)($arguments['limit'] ?? self::DEFAULT_LIMIT), isset($arguments['cursor']) ? (string)$arguments['cursor'] : null);
+			(int)($arguments['limit'] ?? self::DEFAULT_LIMIT), isset($arguments['cursor']) ? (string)$arguments['cursor'] : null,
+			($arguments['include_total'] ?? false) === true);
 	}
 
 	/**
@@ -133,6 +136,8 @@ final class RowsRequest {
 				'description' => 'Rows per page (default 25, at most 100).'],
 			'cursor' => ['type' => 'string', 'minLength' => 1, 'maxLength' => RowCursor::MAX_LENGTH,
 				'description' => 'nextCursor of the previous page, with the same other arguments.'],
+			'include_total' => ['type' => 'boolean', 'default' => false,
+				'description' => 'Also return total: how many rows the table or view has, whatever filter, search or page this call uses. null with totalUnknown when it cannot be told; never read null as zero.'],
 		];
 	}
 }

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Write;
 
+use OCA\Mcp\Mcp\Confirmation\PlanCard;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -15,6 +16,8 @@ use OCA\Mcp\Mcp\Tools\RendersPlans;
 use OCA\Mcp\Modules\Tables\Editing\UpdateRowHandler;
 use OCA\Mcp\Modules\Tables\Presentation\RowWritePlanRenderer;
 use OCA\Mcp\Mcp\Tools\ToolModule;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesHandlers;
+use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesScene;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesWriteWiring;
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\WriteScene;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +54,56 @@ final class RowWritePlanNoticeTest extends TestCase {
 			$this->assertStringContainsString('2000', $text);
 			$this->assertNotSame($before, $text);
 			$this->assertSame([], $app->callsOf('RowService', 'updateSet'));
+		}
+	}
+
+	/** @return void a column name the card cuts asks for the answer in the chat, which has it whole */
+	public function testALongColumnNameGoesToTheChat(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		foreach ([[200, false], [201, true]] as [$length, $chat]) {
+			$title = str_repeat('n', $length - 3) . 'END';
+			$app = WriteScene::app()->withColumn(['id' => 12, 'tableId' => 1, 'title' => $title, 'type' => 'number', 'subtype' => '']);
+			$plan = TablesWriteWiring::flow($this, $app, 'alice')->preview(UpdateRowHandler::TOOL,
+				['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 12, 'value' => 20]]], 'alice', true);
+			$result = PlanRenderer::result($module, UpdateRowHandler::TOOL, $plan, true, false);
+			$this->assertSame($chat, $result['structuredContent'][PlanCard::KEY]['replyInChat'] ?? false, (string)$length);
+			$this->assertStringContainsString("**$title**", $result['content'][0]['text']);
+		}
+	}
+
+	/** @return void the chat has the stored and the new value exactly; a card that cuts or flattens one asks for the answer in the chat */
+	public function testAValueIsExactInTheChatAndACutOneLeavesTheCard(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		$long = str_repeat('0123456789', 130) . 'END-OF-TEXT';
+		foreach ([['short *text*', false], [str_repeat('x', 1000), false], [str_repeat('á', 650), true], [$long, true], ["line  1\nline\t2", true]] as [$value, $chat]) {
+			foreach ([[$value, 'new'], ['old', $value]] as [$before, $after]) {
+				$app = WriteScene::app()->withRow(1, 5, [11 => 'Alpha', 14 => 'ok', 22 => $before]);
+				$plan = TablesWriteWiring::flow($this, $app, 'alice')->preview(UpdateRowHandler::TOOL,
+					['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 22, 'value' => $after]]], 'alice', true);
+				$result = PlanRenderer::result($module, UpdateRowHandler::TOOL, $plan, true, false);
+				$this->assertSame(1, preg_match('/^- \*\*Notes\*\*: (.*) → (.*)$/mu', $result['content'][0]['text'], $match));
+				$shown = array_map(static fn (string $text): string => (string)preg_replace('/\\\\([^\w\s])/u', '$1', $text), [$match[1], $match[2]]);
+				$exact = array_map(static fn (string $text): string => str_starts_with($text, '"') ? json_decode($text, flags: JSON_THROW_ON_ERROR) : $text, $shown);
+				$this->assertSame([$before, $after], $exact);
+				$card = $result['structuredContent'][PlanCard::KEY];
+				$this->assertSame($chat, $card['replyInChat'] ?? false, mb_substr($value, 0, 20));
+				$this->assertStringNotContainsString('END-OF-TEXT', (string)json_encode($card));
+			}
+		}
+	}
+
+	/** @return void a stored value too long to be read whole is said to be incomplete in the chat, with its size, and leaves the card */
+	public function testAStoredValueReadInPartSaysSo(): void {
+		$module = TablesHandlers::module($this, TablesScene::app());
+		foreach ([[20000, false], [20004, true]] as [$length, $cut]) {
+			$app = WriteScene::app()->withRow(1, 5, [11 => 'Alpha', 14 => 'ok', 22 => str_repeat('x', $length)]);
+			$plan = TablesWriteWiring::flow($this, $app, 'alice')->preview(UpdateRowHandler::TOOL,
+				['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 22, 'value' => 'new']]], 'alice', true);
+			$this->assertSame($cut ? ['truncated' => true, 'totalChars' => 20004] : null, $plan['cells'][0]['beforeCut'] ?? null);
+			$result = PlanRenderer::result($module, UpdateRowHandler::TOOL, $plan, true, false);
+			$this->assertSame($cut, str_contains($result['content'][0]['text'], 'x… (incomplete: the whole value has 20004 characters) → new'), (string)$length);
+			$card = $result['structuredContent'][PlanCard::KEY];
+			$this->assertTrue($card['replyInChat'] ?? false);
 		}
 	}
 

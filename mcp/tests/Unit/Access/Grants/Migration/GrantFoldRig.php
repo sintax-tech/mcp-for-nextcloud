@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
+use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldMembership;
@@ -153,7 +154,7 @@ final class GrantFoldRig {
 			$this->appConfig, $users, new MembershipReader($groups), new GroupSourceClassifier($groups),
 			new GroupGrantsMapper($this->db), $life, new GroupTrustObserver($this->db, $this->writer, $life, new NullLogger()),
 			$apps, $logs, new ResourceScopeMapper($this->db),
-			new GroupScopeReader(new GroupResourceScopeMapper($this->db), new GroupScopeSource($groups)), $mock(NewsAvailability::class), $gate);
+			new GroupScopeReader(new GroupResourceScopeMapper($this->db), new GroupScopeSource($groups)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($mock(NewsAvailability::class), $mock(ActivityAvailability::class), $mock(\OCA\Mcp\Access\Grants\TablesAvailability::class), $mock(\OCA\Mcp\Access\Grants\FormsAvailability::class)), $gate);
 	}
 
 	/**

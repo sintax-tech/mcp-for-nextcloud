@@ -9,21 +9,32 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files;
 
 use OCA\Files_Versions\Versions\FakeVersion;
 use OCA\Files_Versions\Versions\FakeVersionManager;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Integration\VersionRestore;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\Writing\ContentCommit;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
+use OCA\Mcp\Modules\Files\Writing\PreWriteCheck;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Tests\Unit\Tools\FakeLockingStorage;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
+use OCP\Files\Storage\ILockingStorage;
+use OCP\Files\Storage\IStorage;
+use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -46,7 +57,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/** @return iterable<string,array{string,string,bool,bool}> Operation, failing metadata, NotFound control, suspension. */
 	public static function failures(): iterable {
-		foreach (['content', 'restore stream', 'restore rollback'] as $operation) {
+		foreach (['content', 'restore current version', 'restore stored version'] as $operation) {
 			foreach (['getOwner', 'getStorage'] as $method) {
 				foreach ([false, true] as $missing) {
 					foreach ([false, true] as $suspended) {
@@ -59,7 +70,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/**
 	 * An exception from real NodeAccessInfo happens after one write; the copy survives and no retry or deletion occurs.
-	 * @param string $operation Content commit or either native version-restore path.
+	 * @param string $operation Content commit or either version restore.
 	 * @param string $method Native metadata accessor that throws only after the write.
 	 * @param bool $missing Preserve the existing NotFound wording instead of changing it to the generic uncertainty.
 	 * @param bool $suspended The administrator suspended MCP copies with native versioning active.
@@ -91,9 +102,48 @@ final class FileWriteReceiptTest extends TestCase {
 		self::assertSame(1, $this->writes);
 	}
 
+	/**
+	 * An unreadable policy keeps its 503 and is marked as coming after the write.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testAnUnreadablePolicyAfterTheWriteIsMarked(string $operation): void {
+		[$run] = $this->operation($operation, 'getOwner', new PolicyUnavailable('Policy'));
+		try {
+			$run();
+			self::fail('the policy failure was lost');
+		} catch (PolicyUnavailable $failure) {
+			self::assertSame(['Policy', true], [$failure->getMessage(), $failure->uncertain]);
+		}
+		self::assertSame(1, $this->writes);
+	}
+
+	/**
+	 * The copy already exists when the scope stops being readable before the write: still a 503, marked as an effect.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testAnUnreadablePolicyAfterTheCopyIsMarked(string $operation): void {
+		foreach ([false, true] as $suspended) {
+			$this->copied = null;
+			[$run, $backup] = $this->operation($operation, 'getOwner', new RuntimeException('unused'), $suspended, expectWrite: false);
+			$backup->method('assertWritablePath')->willThrowException(new PolicyUnavailable('Policy'));
+			try {
+				$run();
+				self::fail('the policy failure was lost');
+			} catch (PolicyUnavailable $failure) {
+				self::assertSame(['Policy', 503, !$suspended], [$failure->getMessage(), $failure->getCode(), $failure->uncertain]);
+				self::assertSame($suspended ? WriteOutcome::Nothing : WriteOutcome::Incomplete, (new WriteOutcomeReader())->failure($failure));
+			}
+			self::assertSame(0, $this->writes);
+		}
+	}
+
 	/** @return iterable<string,array{string}> All effect paths share the receipt-failure policy. */
 	public static function operations(): iterable {
-		foreach (['content', 'restore stream', 'restore rollback'] as $operation) {
+		foreach (['content', 'restore current version', 'restore stored version'] as $operation) {
 			yield $operation => [$operation];
 		}
 	}
@@ -130,7 +180,7 @@ final class FileWriteReceiptTest extends TestCase {
 
 	/**
 	 * Build only native file, backup and version-manager doubles; commit, NodeAccessInfo and error mapping stay real.
-	 * @param string $operation Content commit, version stream or version rollback.
+	 * @param string $operation Content commit, or restore of the listed current or of a stored version.
 	 * @param string $method Accessor whose failure reproduces the unreadable receipt.
 	 * @param \Throwable $error Exception raised by that accessor.
 	 * @param bool $suspended Whether the configured copy path is empty.
@@ -144,21 +194,36 @@ final class FileWriteReceiptTest extends TestCase {
 		$file->method('getMTime')->willReturn(2);
 		$file->method('getSize')->willReturnCallback(fn () => strlen($this->bytes));
 		$file->method('isReadable')->willReturn(true);
+		$file->method('fopen')->willReturnCallback(fn () => fopen('data://text/plain,' . rawurlencode($this->bytes), 'r'));
 		$file->expects(self::never())->method('delete');
 		$file->expects($expectWrite ? self::once() : self::never())->method('putContent')->willReturnCallback(function ($content): void {
+			// The View asks its listeners under the shared lock, before the bytes change.
+			$run = true;
+			\OC_Hook::emit('OC_Filesystem', 'write', ['path' => '/note.txt', 'run' => &$run]);
+			self::assertTrue($run, 'the unchanged original with its copy is not vetoed');
 			$this->bytes = is_resource($content) ? stream_get_contents($content) : $content;
 			++$this->writes;
 		});
 		$owner = $this->createMock(IUser::class);
-		$file->method($method)->willReturnCallback(function () use ($error): never {
+		$storage = $this->createMock(FakeLockingStorage::class);
+		$storage->method('instanceOfStorage')->willReturnCallback(static fn (string $class): bool => $class === ILockingStorage::class);
+		$file->method($method)->willReturnCallback(function () use ($error, $method, $storage): IStorage {
+			if ($method === 'getStorage' && $this->writes === 0) {
+				return $storage;
+			}
 			self::assertSame(1, $this->writes, 'metadata failure is reached only after the native write');
 			throw $error;
 		});
 		if ($method === 'getStorage') {
 			$file->method('getOwner')->willReturn($owner);
+		} else {
+			$file->method('getStorage')->willReturn($storage);
 		}
 		$root = $this->createMock(Folder::class);
-		$root->method('get')->with('note.txt')->willReturn($file);
+		$kept = $this->createMock(File::class);
+		$kept->method('fopen')->willReturnCallback(fn () => fopen('data://text/plain,' . rawurlencode((string)$this->copied), 'r'));
+		$kept->method('getStorage')->willReturn($storage);
+		$root->method('get')->willReturnMap([['note.txt', $file], [ltrim(self::COPY, '/'), $kept]]);
 		$root->expects(self::never())->method('delete');
 		$backup = $this->createMock(FileBackup::class);
 		$backup->expects(self::once())->method('prepare')->willReturnCallback(function () use ($suspended): string {
@@ -177,20 +242,26 @@ final class FileWriteReceiptTest extends TestCase {
 		$access = new NodeAccessInfo($users);
 		$types = $this->createMock(ContentTypeGate::class);
 		if ($operation === 'content') {
-			$commit = new ContentCommit($types, $access, visibilityGuard: $guard);
-			return [fn () => $commit->commit($backup, $root, 'alice', $file, '/note.txt', 'after', null, 'before'), $backup];
+			$commit = new ContentCommit($types, $access, $this->checkedWrites(), visibilityGuard: $guard);
+			return [fn () => $commit->commit($backup, $root, 'alice', $file, '/note.txt', 'after', null, 'before', ExpectedFile::holding($file, 'before')), $backup];
 		}
 		require_once dirname(__DIR__, 2) . '/Tools/Files/Stubs/versions_api.php';
-		$revision = $operation === 'restore stream' ? '2' : '1';
+		$revision = $operation === 'restore current version' ? '2' : '1';
 		$version = (new FakeVersion($revision, 1, 5, 'text/plain', 'note.txt'))->withContent('after');
 		$manager = FakeVersionManager::with([$version]);
-		$manager->onRollback = static fn () => $file->putContent('after');
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\Files_Versions\Versions\IVersionManager')->willReturn($manager);
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
-		$restore = new VersionRestore($apps, $users, $types, $access, $container, visibilityGuard: $guard);
+		$restore = new VersionRestore($apps, $users, $types, $access, $container, $this->checkedWrites(), visibilityGuard: $guard);
 		return [fn () => $restore->restore($root, $file, '/note.txt', $revision, 'alice', $backup), $backup];
+	}
+
+	/** @return UnchangedWrite The real conditional write, with the native locking of the server on. */
+	private function checkedWrites(): UnchangedWrite {
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturn(true);
+		return new UnchangedWrite(new PreWriteCheck(), $config, $this->createMock(ILockingProvider::class));
 	}
 
 	/**
@@ -204,5 +275,30 @@ final class FileWriteReceiptTest extends TestCase {
 			return $error;
 		}
 		self::fail('An unreadable receipt must not report success');
+	}
+
+	/**
+	 * The file is untouched, but the copy stays: the refusal keeps its words and is marked, unless copies are suspended.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testARefusalAfterTheCopyIsMarked(string $operation): void {
+		$refusals = [
+			CommonMessages::conflict() => new ToolFailure(CommonMessages::conflict()),
+			CommonMessages::locked() => new LockedException('/private/storage'),
+		];
+		foreach ($refusals as $message => $refusal) {
+			foreach ([false, true] as $suspended) {
+				$this->copied = null;
+				[$run, $backup] = $this->operation($operation, 'getOwner', new RuntimeException('unused'), $suspended, expectWrite: false);
+				$backup->method('assertWritablePath')->willThrowException($refusal);
+				$failure = $this->failure($run);
+				$copy = $suspended ? '' : self::COPY;
+				self::assertSame($refusal instanceof LockedException ? EditingMessages::writeFailed($copy) : $message . ' ' . EditingMessages::originalKept($copy), $failure->getMessage());
+				self::assertSame($suspended ? WriteOutcome::Nothing : WriteOutcome::Incomplete, (new WriteOutcomeReader())->failure($failure));
+				self::assertSame(0, $this->writes);
+			}
+		}
 	}
 }

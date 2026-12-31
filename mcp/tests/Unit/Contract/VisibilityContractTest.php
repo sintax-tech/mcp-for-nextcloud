@@ -93,6 +93,9 @@ final class VisibilityContractTest extends TestCase {
 		'files_office_xlsx_set_cells' => 'office_xlsx_set_cells',
 		'files_import_attachment' => 'import_attachment',
 		'files_replace_with_attachment' => 'replace_with_attachment',
+		'files_upload_base64' => 'upload_base64',
+		'files_replace_base64' => 'replace_base64',
+		'files_download' => 'download',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -153,7 +156,7 @@ final class VisibilityContractTest extends TestCase {
 		foreach ($constructor?->getParameters() ?? [] as $parameter) {
 			$type = $parameter->getType();
 			$name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
-			if ($name === null || $type->isBuiltin()) {
+			if ($name === null || $type->isBuiltin() || $name === \Closure::class) {
 				$args[] = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : ($name === 'string' ? 'mcp' : null);
 				continue;
 			}
@@ -651,7 +654,7 @@ final class VisibilityContractTest extends TestCase {
 
 		// 14b. files_upload and files_create (collision with a hidden file, inside a hidden folder), confirmed and planned:
 		// a hidden folder answers like a missing one and nothing names it; no link is minted and nothing is written.
-		foreach (['files_upload' => [], 'files_create' => ['content' => 'x']] as $tool => $extra) {
+		foreach (['files_upload' => [], 'files_create' => ['content' => 'x'], 'files_upload_base64' => ['content_base64' => 'eA==']] as $tool => $extra) {
 			$res = $registry->call($tool, ['path' => '/secret_direct.txt', 'confirm' => true, 'confirm_shared' => true] + $extra, 'alice');
 			$this->assertTrue($res['isError'] ?? false, $tool);
 			$this->assertSame(CommonMessages::notFound(), $res['content'][0]['text'], $tool);
@@ -1075,6 +1078,7 @@ final class VisibilityContractTest extends TestCase {
 				['files_move', ['from' => '/source.txt', 'to' => '/private.txt']],
 				['files_create', ['path' => '/private.txt', 'content' => 'new']],
 				['files_upload', ['path' => '/private.txt']],
+				['files_upload_base64', ['path' => '/private.txt', 'content_base64' => 'eA==']],
 			] as [$tool, $args]) {
 				foreach ([false, true] as $confirm) {
 					$out = $registry->call($tool, $args + ['confirm' => $confirm], 'alice');
@@ -1109,6 +1113,9 @@ final class VisibilityContractTest extends TestCase {
 			['files_versions_list', ['path' => '/private.jpg']],
 			['files_hash', ['path' => '/private.jpg']],
 			['files_hash', ['path' => '/private']],
+			['files_download', ['path' => '/private.jpg']],
+			['files_download', ['path' => '/private']],
+			['files_replace_base64', ['path' => '/private.jpg', 'content_base64' => 'eA==', 'etag' => 'e']],
 			['files_list_tags', ['path' => '/private.jpg']],
 			['files_list_tags', ['path' => '/private']],
 			['files_read_comments', ['path' => '/private.jpg']],

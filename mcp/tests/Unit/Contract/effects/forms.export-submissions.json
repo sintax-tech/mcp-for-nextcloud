@@ -1,0 +1,406 @@
+{
+    "tool": "forms_export_submissions",
+    "grant": "forms.results",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_export_submissions",
+                            "title": "Export form responses",
+                            "action": "forms_export_submissions",
+                            "formId": 5,
+                            "format": "csv",
+                            "path": "/forms-5.csv",
+                            "submissionCount": 0,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice"
+                            },
+                            "audience": {
+                                "userCount": 0,
+                                "mailCount": 0,
+                                "users": [],
+                                "mail": [],
+                                "public": false,
+                                "remote": false,
+                                "identitiesVisible": true,
+                                "fullyEnumerated": true
+                            },
+                            "shared": false,
+                            "notice": "This file can contain respondent identities, answers and references to uploaded files.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": []
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": []
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_export_submissions",
+                            "title": "Export form responses",
+                            "action": "forms_export_submissions",
+                            "formId": 5,
+                            "format": "csv",
+                            "path": "/forms-5.csv",
+                            "submissionCount": 0,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice"
+                            },
+                            "audience": {
+                                "userCount": 0,
+                                "mailCount": 0,
+                                "users": [],
+                                "mail": [],
+                                "public": false,
+                                "remote": false,
+                                "identitiesVisible": true,
+                                "fullyEnumerated": true
+                            },
+                            "shared": false,
+                            "notice": "This file can contain respondent identities, answers and references to uploaded files.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": []
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\n- Accounts: 1 — bob\n- Shared access needs separate confirmation.\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_export_submissions",
+                            "title": "Export form responses",
+                            "action": "forms_export_submissions",
+                            "formId": 5,
+                            "format": "csv",
+                            "path": "/forms-5.csv",
+                            "submissionCount": 0,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice"
+                            },
+                            "audience": {
+                                "userCount": 1,
+                                "mailCount": 0,
+                                "users": [
+                                    "bob"
+                                ],
+                                "mail": [],
+                                "public": false,
+                                "remote": false,
+                                "identitiesVisible": true,
+                                "fullyEnumerated": true
+                            },
+                            "shared": true,
+                            "notice": "This file can contain respondent identities, answers and references to uploaded files.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": []
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Export form responses**\n\n- Destination: /forms-5.csv\n- Format: csv\n- Responses: 0\n- Folder scope: personal\n- Accounts: 1 — bob\n- Shared access needs separate confirmation.\nThis file can contain respondent identities, answers and references to uploaded files.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_export_submissions",
+                            "title": "Export form responses",
+                            "action": "forms_export_submissions",
+                            "formId": 5,
+                            "format": "csv",
+                            "path": "/forms-5.csv",
+                            "submissionCount": 0,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice"
+                            },
+                            "audience": {
+                                "userCount": 1,
+                                "mailCount": 0,
+                                "users": [
+                                    "bob"
+                                ],
+                                "mail": [],
+                                "public": false,
+                                "remote": false,
+                                "identitiesVisible": true,
+                                "fullyEnumerated": true
+                            },
+                            "shared": true,
+                            "notice": "This file can contain respondent identities, answers and references to uploaded files.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": []
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/forms-5.csv\",\n    \"size\": 24,\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"formId\": 5,\n    \"format\": \"csv\",\n    \"submissionCount\": 0\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": [
+                [
+                    "/forms-5.csv",
+                    true,
+                    8
+                ]
+            ]
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                [
+                    "/forms-5.csv",
+                    true,
+                    8
+                ]
+            ]
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                [
+                    "/forms-5.csv",
+                    true,
+                    8
+                ]
+            ]
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": [
+                [
+                    "/forms-5.csv",
+                    true,
+                    8
+                ]
+            ]
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "form_id": 5,
+                "folder": "/",
+                "format": "csv",
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": [
+                [
+                    "/forms-5.csv",
+                    true,
+                    8
+                ]
+            ]
+        }
+    ]
+}

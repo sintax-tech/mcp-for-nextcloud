@@ -12,6 +12,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 use OCA\Mcp\Modules\Contacts\Locating\AddressBook;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
@@ -73,7 +74,7 @@ final class CreateContactPreview {
 			'addressbook' => (array)$book,
 			'etag' => null,
 			'before' => null,
-			'after' => $this->cards->displayItem($card),
+			'after' => ContactFields::touched($this->cards->displayItem($card), $arguments),
 			'shared' => $this->notice->shared($book, $userId),
 			'recoverable' => false,
 			'consequence' => Translator::t('Contacts have no native trash or edit history; review the changes carefully.'),

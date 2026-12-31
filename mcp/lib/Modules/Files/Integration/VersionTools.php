@@ -115,7 +115,7 @@ final class VersionTools {
 	/**
 	 * Brings a stored version back, after the same backup files_edit performs.
 	 *
-	 * The backup, the lock-aware write and the native rollback live in {@see VersionRestore}. This method only
+	 * The backup and the lock-aware write live in {@see VersionRestore}. This method only
 	 * forwards the call, including the backup this object was constructed with.
 	 *
 	 * @param Folder $root the user's folder
@@ -125,11 +125,20 @@ final class VersionTools {
 	 * @param string $viewerUid authenticated user
 	 * @return array{path:string, size:int, etag:string, access:array<string, mixed>, backup:string, version:string}
 	 * @throws ToolFailure when versioning is off, the version does not exist or cannot be read, the backup fails, a
-	 *         lock refuses the write or the rollback reports failure
+	 *         lock refuses the write or the file changed meanwhile
 	 */
 	public function restore(Folder $root, File $file, string $path, string $revision, string $viewerUid): array {
 		return ($this->versionRestore ?? throw new \LogicException('VersionRestore is not wired'))
 			->restore($root, $file, $path, $revision, $viewerUid, $this->backup);
+	}
+
+	/**
+	 * @param File $file file a plan proposes to overwrite with a version
+	 * @return void
+	 * @throws ToolFailure when {@see self::restore()} would refuse it whatever the version
+	 */
+	public function assertReplaceable(File $file): void {
+		($this->versionRestore ?? throw new \LogicException('VersionRestore is not wired'))->assertReplaceable($file);
 	}
 
 	/**

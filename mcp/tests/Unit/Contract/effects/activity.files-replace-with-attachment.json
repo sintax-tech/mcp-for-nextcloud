@@ -1,0 +1,34 @@
+{
+    "tool": "files_replace_with_attachment",
+    "receipt": {
+        "path": "/Documentos/Contract.pdf",
+        "replaced": {
+            "fileId": 103,
+            "size": 11,
+            "etag": "e103"
+        },
+        "backup": "/MCP backups/Documentos/Contract.pdf.20260921-141320.bak",
+        "backupNote": "The original is kept in /MCP backups/Documentos/Contract.pdf.20260921-141320.bak.",
+        "backupVerified": true,
+        "backupSize": 11,
+        "size": 19,
+        "etag": "e103+",
+        "fileId": 103,
+        "access": {
+            "scope": "personal",
+            "owner": "alice",
+            "ownerDisplayName": "Alice",
+            "permissions": {
+                "read": true,
+                "update": true,
+                "create": true,
+                "delete": true,
+                "share": true
+            }
+        },
+        "sha256": "b3a7d596fabe17d886b85c28c2c399f31866d64bf9e710de76e09b640854c848",
+        "outcome": "replaced",
+        "verified": true,
+        "maxBytes": 20971520
+    }
+}

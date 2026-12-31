@@ -17,6 +17,14 @@ final class VisibleText {
 		. '|' . self::VARIATION . '(?=' . self::VARIATION . ')';
 
 	/**
+	 * @param string $character one source character
+	 * @return bool whether a variation selector can immediately follow the character
+	 */
+	public static function isVariationBase(string $character): bool {
+		return preg_match('/\A' . self::BASE . '\z/u', $character) === 1;
+	}
+
+	/**
 	 * @param string $text display value with its formatting intact
 	 * @return string value with format controls marked, except joiners, soft hyphens and an initial BOM
 	 */

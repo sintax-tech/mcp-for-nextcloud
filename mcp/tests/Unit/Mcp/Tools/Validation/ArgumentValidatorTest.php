@@ -320,6 +320,25 @@ final class ArgumentValidatorTest extends TestCase {
 		}
 	}
 
+	/** An entry may be a plain string or an object; each form follows its own rules and a failure names the exact field. */
+	public function testAStringOrObjectEntryFollowsTheRulesOfItsForm(): void {
+		$schema = ['type' => 'object', 'additionalProperties' => false, 'properties' => ['emails' => ['type' => 'array', 'items' => [
+			'type' => ['string', 'object'], 'minLength' => 1, 'maxLength' => 5, 'additionalProperties' => false,
+			'required' => ['value'], 'properties' => ['value' => ['type' => 'string', 'maxLength' => 5], 'preferred' => ['type' => 'boolean']],
+		]]]];
+		$valid = ['emails' => ['a@b', ['value' => 'c@d', 'preferred' => true]]];
+		$this->assertSame($valid, ArgumentValidator::validate($schema, $valid));
+		foreach ([['a@b', ''], ['a@b', '123456'], ['a@b', 7], ['a@b', null], ['a@b', []], ['a@b', ['x']], ['a@b', ['preferred' => true]],
+			['a@b', ['value' => 7]], ['a@b', ['value' => '123456']], ['a@b', ['value' => 'x', 'other' => 1]]] as $emails) {
+			try {
+				ArgumentValidator::validate($schema, ['emails' => $emails]);
+				$this->fail('accepted ' . json_encode($emails));
+			} catch (InvalidArgumentException $e) {
+				$this->assertStringStartsWith('emails[1]', $e->details()['field']);
+			}
+		}
+	}
+
 	/** A map is never the root of a call, and declares no properties of its own. */
 	public function testAMapWithDeclaredPropertiesOrAtTheRootIsAProgrammingError(): void {
 		$this->expectException(\LogicException::class);

@@ -1,0 +1,596 @@
+{
+    "tool": "deck_edit_comment",
+    "grant": "deck.comments.write",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit Deck card comment**\n\nEdit comment 11 on Deck card 70 in \"Board\".\n\nPrevious comment: \"Unsafe� text\"\n\nUpdated comment: \"Now mentions @bob\"\n\nMentions in the comment: \"bob\"\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Now mentions @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_edit_comment",
+                            "title": "Edit Deck card comment",
+                            "action": "deck_edit_comment",
+                            "card_id": 70,
+                            "comment_id": 11,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "bob"
+                                    }
+                                ]
+                            },
+                            "before_message": "Unsafe� text",
+                            "parent_id": 0,
+                            "message": "Now mentions @bob",
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "notified_mentions": [],
+                            "untrusted_content": true,
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#1>",
+                            "timezone": "UTC"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit Deck card comment**\n\nEdit comment 11 on Deck card 70 in \"Board\".\n\nPrevious comment: \"Unsafe� text\"\n\nUpdated comment: \"Now mentions @bob\"\n\nMentions in the comment: \"bob\"\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Now mentions @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_edit_comment",
+                            "title": "Edit Deck card comment",
+                            "action": "deck_edit_comment",
+                            "card_id": 70,
+                            "comment_id": 11,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "bob"
+                                    }
+                                ]
+                            },
+                            "before_message": "Unsafe� text",
+                            "parent_id": 0,
+                            "message": "Now mentions @bob",
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "notified_mentions": [],
+                            "untrusted_content": true,
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#1>",
+                            "timezone": "UTC"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit Deck card comment**\n\nEdit comment 11 on Deck card 70 in \"Board\".\n\nPrevious comment: \"Updated in Deck\"\n\nUpdated comment: \"Now mentions @bob\"\n\nMentions in the comment: \"bob\"\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Now mentions @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_edit_comment",
+                            "title": "Edit Deck card comment",
+                            "action": "deck_edit_comment",
+                            "card_id": 70,
+                            "comment_id": 11,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "bob"
+                                    }
+                                ]
+                            },
+                            "before_message": "Updated in Deck",
+                            "parent_id": 0,
+                            "message": "Now mentions @bob",
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "notified_mentions": [],
+                            "untrusted_content": true,
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Updated in Deck",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit Deck card comment**\n\nEdit comment 11 on Deck card 70 in \"Board\".\n\nPrevious comment: \"Updated in Deck\"\n\nUpdated comment: \"Now mentions @bob\"\n\nMentions in the comment: \"bob\"\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Now mentions @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_edit_comment",
+                            "title": "Edit Deck card comment",
+                            "action": "deck_edit_comment",
+                            "card_id": 70,
+                            "comment_id": 11,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "bob"
+                                    }
+                                ]
+                            },
+                            "before_message": "Updated in Deck",
+                            "parent_id": 0,
+                            "message": "Now mentions @bob",
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "notified_mentions": [],
+                            "untrusted_content": true,
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#2>",
+                            "timezone": "UTC"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Updated in Deck",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"card_id\": 70,\n    \"comment_id\": 11,\n    \"untrusted_content\": true,\n    \"comment\": {\n        \"id\": 11,\n        \"author\": {\n            \"id\": \"alice\",\n            \"type\": \"users\",\n            \"display_name\": \"Alice\"\n        },\n        \"created_at\": \"1970-01-01T00:01:40+00:00\",\n        \"message\": \"Now mentions @bob\",\n        \"is_reply\": false,\n        \"reply_to\": null,\n        \"mentions\": [\n            {\n                \"type\": \"user\",\n                \"id\": \"bob\",\n                \"display_name\": \"Bob\"\n            }\n        ]\n    }\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Now mentions @bob",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Now mentions @bob",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Now mentions @bob",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Now mentions @bob",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "card_id": 70,
+                "comment_id": 11,
+                "message": "Now mentions @bob",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Now mentions @bob",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 1
+            }
+        }
+    ]
+}

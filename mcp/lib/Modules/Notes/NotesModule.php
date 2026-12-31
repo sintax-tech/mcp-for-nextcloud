@@ -28,6 +28,11 @@ final class NotesModule extends CatalogModule {
 		return NotesToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return NotesToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/**
 	 * @return class-string<NotesRegistration> the DI of this module
 	 */

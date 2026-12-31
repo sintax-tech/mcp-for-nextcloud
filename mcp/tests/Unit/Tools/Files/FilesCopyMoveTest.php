@@ -374,4 +374,18 @@ final class FilesCopyMoveTest extends FilesToolsTestCase {
 		$this->assertStringNotContainsString('receipt-secret', $out);
 	}
 
+
+	/** A recursive copy cannot turn a download-disabled descendant into ordinary content. */
+	public function testFolderCopyChecksTheDownloadAttributeOnDescendants(): void {
+		$source = '/alice/files/Documentos/2026/plano.md';
+		$this->tree->nodes[$source]['scope'] = 'shared';
+		$this->tree->nodes[$source]['download'] = false;
+		$args = ['from' => '/Documentos/2026', 'to' => '/Copia/2026'];
+		self::assertSame('Downloading the contents of this item is not allowed.', $this->failure('files_copy', $args));
+		self::assertArrayNotHasKey('/alice/files/Copia/2026', $this->tree->nodes);
+
+		$this->tree->nodes[$source]['download'] = true;
+		self::assertSame(2, $this->json('files_copy', $args)['nodes']);
+	}
+
 }

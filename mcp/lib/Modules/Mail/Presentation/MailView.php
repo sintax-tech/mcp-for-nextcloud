@@ -31,6 +31,7 @@ final class MailView {
 	 * @return array<string,mixed> answer with its inbox projection
 	 */
 	public static function inbox(array $result, MailMessageScope $scope, array $rows, ?string $nextCursor, array $navigation): array {
+		unset($navigation['arguments']['sync_before'], $navigation['arguments']['live']);
 		return self::attach($result, 'inbox', [
 			'folders' => array_map(static fn (array $folder): array => [
 				'mailboxId' => $folder['mailboxId'],

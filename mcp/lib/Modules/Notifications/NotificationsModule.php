@@ -15,6 +15,11 @@ use OCA\Mcp\Modules\Notifications\Presentation\NotificationsPlanRenderer;
 final class NotificationsModule extends CatalogModule {
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> ordered public reads */
 	public static function catalog(): array { return NotificationsToolCatalog::TOOLS; }
+
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return NotificationsToolCatalog::ACTIVITY_TARGETS;
+	}
 	/** @return class-string<NotificationsRegistration> native capability registration */
 	public static function registration(): ?string { return NotificationsRegistration::class; }
 	/** @return list<string> bounded coverage guidance */

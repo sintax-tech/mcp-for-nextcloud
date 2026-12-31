@@ -8,11 +8,12 @@ namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftRequest;
 use OCA\Mcp\Modules\Mail\Presentation\MailFileMessages;
 
-/** Saves an attachment-bearing LocalMessage through saveLocalDraft, then verifies the IMAP copy without ever sending. */
+/** Saves an attachment-bearing LocalMessage through the installed Mail draft path, then verifies the IMAP copy without ever sending. */
 final class MailAttachedDraftStore {
 	/** @param MailServices $services Native Mail services. @param MailDraftFiles $files Protected file copies. @param MailDraftAttachmentReceipt $receipt Native IMAP read-back. */
 	public function __construct(private MailServices $services, private MailDraftFiles $files, private MailDraftAttachmentReceipt $receipt) {}
@@ -24,6 +25,7 @@ final class MailAttachedDraftStore {
 	 * @return array<string,mixed> Receipt only after read-back proves the complete attachment set.
 	 */
 	public function create(string $userId, object $account, object $mailbox, MailDraftRequest $draft): array {
+		$profiled = $this->services->versionProfile()->forImap($account);
 		$prepared = $this->files->prepare($userId, $draft->attachmentFiles);
 		$ids = array_column($prepared, 'localId');
 		$attempted = false;
@@ -31,21 +33,26 @@ final class MailAttachedDraftStore {
 		$stage = 'copy';
 		$verified = false;
 		try {
-			$local = $this->message($userId, $account, $draft, $prepared);
+			$local = $profiled ? null : $this->message($userId, $account, $draft, $prepared);
 			$stage = 'before';
 			$boundary = $this->receipt->before($userId, $account, $mailbox);
-			$transmission = $this->services->transmission($userId);
-			if (!method_exists($transmission, 'saveLocalDraft')) { throw new \RuntimeException('Native attachment draft path unavailable'); }
-			$attempted = true;
-			$transmission->saveLocalDraft($account, $local);
-			if (!$this->receipt->verify($userId, $account, $mailbox, $boundary, $prepared, $draft->body)) { throw new \RuntimeException('Unverified native draft'); }
+			if ($profiled) {
+				$attempted = true;
+				(new MailDraftAppend($this->services))->append($userId, $account, $draft, $ids);
+			} else {
+				$transmission = $this->services->transmission($userId);
+				if (!method_exists($transmission, 'saveLocalDraft')) { throw new \RuntimeException('Native attachment draft path unavailable'); }
+				$attempted = true;
+				$transmission->saveLocalDraft($account, $local);
+			}
+			if (!$this->receipt->verify($userId, $account, $mailbox, $boundary, $prepared, $draft->body, $profiled ? $draft->subject : null, $draft->thread['inReplyTo'] ?? null)) { throw new \RuntimeException('Unverified native draft'); }
 			$verified = true;
 		} catch (\Throwable $error) { $failure = $error; }
 		$cleaned = $this->files->cleanup($userId, $ids);
 		if ($failure !== null) {
 			$message = $attempted ? MailFileMessages::uncertain() : ($stage === 'before' ? MailFileMessages::beforeSaveFailed() : MailFileMessages::copyFailed());
 			if (!$cleaned) { $message .= ' ' . MailFileMessages::cleanupFailed(); }
-			throw new ToolFailure($message, 0, $failure);
+			throw $attempted ? new UncertainWriteFailure($message, 0, $failure) : new ToolFailure($message, 0, $failure);
 		}
 		return ['uid' => null, 'attachmentsVerified' => $verified, 'attachments' => array_map(static function (array $file): array {
 			unset($file['localId']);

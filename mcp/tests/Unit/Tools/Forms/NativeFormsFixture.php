@@ -10,6 +10,10 @@ namespace OCA\Forms;
 /** Native constants plus an artificial future answer type only for isolated unit doubles; four source contracts verify their actual definitions. */
 final class Constants {
 	public const ANSWER_TYPES = ['short','long','multiple','multiple_unique','dropdown','file','grid','ranking','linearscale','color','date','time','datetime','future'];
+	public const FORM_STATE_ACTIVE = 0;
+	public const FORM_STATE_CLOSED = 1;
+	public const FORM_STATE_ARCHIVED = 2;
+	public const FILES_FOLDER = 'Forms';
 	public const PERMISSION_EDIT = 'edit';
 	public const PERMISSION_EMBED = 'embed';
 	public const PERMISSION_RESULTS = 'results';

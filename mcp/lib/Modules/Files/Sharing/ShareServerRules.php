@@ -9,12 +9,15 @@ namespace OCA\Mcp\Modules\Files\Sharing;
 
 use OCA\Mcp\Modules\Files\Presentation\SharingMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\ShareAudienceRules;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\Share\IManager as IShareManager;
 
 /** Checks administrator restrictions before sharing. */
 final class ShareServerRules {
+	private ShareAudienceRules $audience;
+
 	/**
 	 * Constructs the sharing collaborator.
 	 *
@@ -25,8 +28,10 @@ final class ShareServerRules {
 	public function __construct(
 		private IShareManager $shareManager,
 		private IUserManager $userManager,
-		private IGroupManager $groupManager,
-	) {}
+		IGroupManager $groupManager,
+	) {
+		$this->audience = new ShareAudienceRules($shareManager, $userManager, $groupManager);
+	}
 
 	/**
 	 * The administrator's rules on links the core would refuse with an untranslated exception (Manager::canShare and
@@ -56,34 +61,18 @@ final class ShareServerRules {
 	 * @throws ToolFailure naming the rule that refuses
 	 */
 	public function assertServerAllows(string $uid, ShareRecipient $recipient): void {
-		if (!$this->shareManager->shareApiEnabled()) {
-			throw new ToolFailure(SharingMessages::shareDisabled());
-		}
-		if ($this->shareManager->sharingDisabledForUser($uid)) {
-			throw new ToolFailure(SharingMessages::shareDisabledForYou());
-		}
-		if ($recipient->kind === ShareRecipient::GROUP && !$this->shareManager->allowGroupSharing()) {
-			throw new ToolFailure(SharingMessages::shareGroupsDisabled());
-		}
-		if (!$this->shareManager->shareWithGroupMembersOnly()) {
-			return;
-		}
-		$sharer = $this->userManager->get($uid);
-		$excluded = $this->shareManager->shareWithGroupMembersOnlyExcludeGroupsList();
-		if ($recipient->kind === ShareRecipient::GROUP) {
-			$group = $this->groupManager->get($recipient->id);
-			if ($sharer === null || $group === null || in_array($recipient->id, $excluded, true) || !$group->inGroup($sharer)) {
-				throw new ToolFailure(SharingMessages::shareOnlyOwnGroups());
-			}
-			return;
-		}
-		$other = $this->userManager->get($recipient->id);
-		$common = $sharer === null || $other === null ? [] : array_diff(
-			array_intersect($this->groupManager->getUserGroupIds($sharer), $this->groupManager->getUserGroupIds($other)),
-			$excluded,
-		);
-		if ($common === []) {
-			throw new ToolFailure(SharingMessages::shareOnlyGroupMembers());
+		$reason = $this->audience->serverDenial($uid, $recipient->kind)
+			?? $this->audience->groupDenial($uid, $recipient->kind, $recipient->id);
+		$message = match ($reason) {
+			'disabled' => SharingMessages::shareDisabled(),
+			'account' => SharingMessages::shareDisabledForYou(),
+			'groups' => SharingMessages::shareGroupsDisabled(),
+			'own_groups' => SharingMessages::shareOnlyOwnGroups(),
+			'group_members' => SharingMessages::shareOnlyGroupMembers(),
+			default => null,
+		};
+		if ($message !== null) {
+			throw new ToolFailure($message);
 		}
 	}
 }

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Status\Editing;
 
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Status\Integration\StatusEditor;
 use OCA\Mcp\Modules\Status\Integration\StatusGateway;
 use OCA\Mcp\Modules\Status\Presentation\StatusMessageRequest;
@@ -39,7 +40,8 @@ final class SetOwnStatusMessageHandler {
 	public function apply(string $actor, array $arguments): array {
 		$request = StatusMessageRequest::parse($arguments, $this->time->getTime());
 		$removed = $this->editor->setOwnMessage($actor, $request);
-		$snapshot = $this->snapshot->project($this->native->find($actor), $this->time->getTime());
+		// The message is set from here on, whatever its read back answers.
+		$snapshot = UncertainWriteFailure::after(fn (): array => $this->snapshot->project($this->native->find($actor), $this->time->getTime()));
 		return $snapshot + ['removed_backup' => $removed];
 	}
 }

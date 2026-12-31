@@ -15,6 +15,12 @@ use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 final class NotificationsToolCatalog {
 	/** Own-notification read, the one-id dismiss, then the send to oneself. */
 	public const TOOLS = [ListNotifications::class, DismissNotification::class, SendNotification::class];
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'notifications_dismiss' => false,
+		'notifications_send' => false,
+	];
+
 	/** Static catalog only. */
 	private function __construct() {}
 }

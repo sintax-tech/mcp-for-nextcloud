@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\GoldenFile;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use PHPUnit\Framework\TestCase;
@@ -82,6 +83,27 @@ abstract class SchemaToolTestCase extends TestCase {
 		$this->expectException(PlanChanged::class);
 		$this->flow->handle(SchemaActionFixture::of($this, static::ACTION), $this->arguments() + ['confirm' => true, 'plan_state' => 'wrong'], 'alice');
 	}
+	/** @return void The Activity catalog can read the identity of a verified schema write. */
+	public function testSuccessfulReceiptContainsTheObservedIdentity(): void {
+		if ($this->sharing()) {
+			self::assertFalse(\OCA\Mcp\Modules\Tables\TablesModule::activityTarget('tables_' . static::ACTION));
+			return;
+		}
+		$action = SchemaActionFixture::of($this, static::ACTION);
+		$arguments = $this->arguments();
+		$plan = $this->flow->preview($action, $arguments, 'alice');
+		$id = $arguments['column_id'] ?? $arguments['view_id'] ?? (static::ACTION === 'update_table' ? $arguments['table_id'] : 3);
+		$this->gateway->expects($this->once())->method('apply')->willReturn($id);
+		$this->gateway->expects($this->once())->method('observe')->willReturn(['title' => 'new', 'id' => $id] +
+			(isset($arguments['table_id']) && static::ACTION !== 'update_table' ? ['tableId' => 1] : []));
+		$answer = $this->flow->handle($action, $arguments + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		$receipt = json_decode($answer['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame('observed', $receipt['status']);
+		self::assertFalse($receipt['attemptFailed']);
+		GoldenFile::assertMatches($this, __DIR__ . '/../../Contract/effects/activity.tables-' . str_replace('_', '-', static::ACTION) . '.json',
+			['tool' => 'tables_' . static::ACTION, 'receipt' => $receipt]);
+	}
+
 	/** @return void A confirmed call executes once and observes after an exception too. */
 	public function testSingleAttemptAndReadbackAfterFailure(): void {
 		$plan = $this->flow->preview(SchemaActionFixture::of($this, static::ACTION), $this->arguments(), 'alice');

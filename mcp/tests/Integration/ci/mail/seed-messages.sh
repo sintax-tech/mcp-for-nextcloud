@@ -90,13 +90,15 @@ seed_regen() {
 
 # regenerate_folder <folder> <message-id or empty>: the folder recreated with a new UIDVALIDITY and another message at UID 1.
 regenerate_folder() {
-	old=$(docker exec "$IMAP" doveadm -f flow mailbox status -u alice uidvalidity "$1" | sed -n 's/.*uidvalidity=\([0-9][0-9]*\).*/\1/p')
+	old=$(docker exec "$IMAP" doveadm -f flow mailbox status -u alice uidvalidity "$1")
+	old=$(printf '%s\n' "$old" | sed -n 's/.*uidvalidity=\([0-9][0-9]*\).*/\1/p')
 	case "$old" in ''|*[!0-9]*) echo "No UIDVALIDITY for $1" >&2; return 1 ;; esac
 	docker exec "$IMAP" doveadm mailbox delete -u alice "$1"
 	docker exec "$IMAP" doveadm mailbox create -u alice "$1"
 	{ header "$1 replacement" "$2"; printf 'Another message at the same UID.\r\n'; } | save_raw alice "$1"
 	docker exec "$IMAP" doveadm mailbox update -u alice --uid-validity "$((old + 1000))" "$1"
-	echo "$1: uidvalidity $old -> $(docker exec "$IMAP" doveadm -f flow mailbox status -u alice 'uidvalidity uidnext' "$1")"
+	new=$(docker exec "$IMAP" doveadm -f flow mailbox status -u alice 'uidvalidity uidnext' "$1")
+	echo "$1: uidvalidity $old -> $new"
 }
 
 case "${1:-}" in

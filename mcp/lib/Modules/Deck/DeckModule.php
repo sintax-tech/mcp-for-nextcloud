@@ -22,6 +22,11 @@ final class DeckModule extends \OCA\Mcp\Mcp\Tools\CatalogModule {
 	public static function catalog(): array {
 		return DeckToolCatalog::TOOLS;
 	}
+
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return DeckToolCatalog::ACTIVITY_TARGETS;
+	}
 	/** @return class-string<DeckRegistration> the existing Deck native boundary */
 	public static function registration(): ?string {
 		return DeckRegistration::class;

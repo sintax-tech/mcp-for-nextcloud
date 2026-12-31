@@ -152,7 +152,7 @@ final class ToolRegistryTest extends TestCase {
 					throw new \LogicException('Unconfirmed writes must not execute');
 				}
 			};
-			$registry = new ToolRegistry([$module], $this->policy, $apps, $users, $this->logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class)), \OCA\Mcp\Tests\Unit\Modules\Polls\PollsDiscoveryProbe::build($this)], $this->logger));
+			$registry = new ToolRegistry([$module], $this->policy, $apps, $users, $this->logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class), '2.5.0'), \OCA\Mcp\Tests\Unit\Modules\Polls\PollsDiscoveryProbe::build($this)], $this->logger));
 			foreach ($definitions as $definition) {
 				if (!\OCA\Mcp\Mcp\Confirmation\WriteGate::isWrite($definition)) { continue; }
 				foreach ([[], ['confirm' => false]] as $arguments) {
@@ -206,6 +206,39 @@ final class ToolRegistryTest extends TestCase {
 		self::assertSame(['requiresConfirmation' => true, 'tool' => 'fake_edit', 'title' => 'Edit'] + $plan, $result['structuredContent']);
 		self::assertStringContainsString('Custom body', $result['content'][0]['text']);
 		self::assertStringContainsString('*Review this.*', $result['content'][0]['text']);
+	}
+
+	/** A client that kept the schema of another Tables version gets the reason, before the schema error and after the grant. */
+	public function testAnArgumentOnlyTheInstalledVersionLacksIsExplained(): void {
+		$capabilities = $this->createMock(\OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class);
+		$capabilities->method('supports')->willReturn(false);
+		$profile = '2.3.2';
+		$capabilities->method('profile')->willReturnCallback(static function () use (&$profile): string { return $profile; });
+		$module = new \OCA\Mcp\Modules\Tables\TablesModule($this->createMock(\Psr\Container\ContainerInterface::class), $capabilities);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$apps->method('getEnabledAppsForUser')->willReturn(['tables']);
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturn($this->createMock(IUser::class));
+		$probe = $this->createMock(\OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class);
+		$probe->method('keys')->willReturn(['tables.native_schema_api']);
+		$probe->method('supports')->willReturn(true);
+		$registry = new ToolRegistry([$module], $this->policy, $apps, $users, $this->logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([$probe], $this->logger));
+		$create = ['table_id' => 1, 'title' => 'Client', 'type' => 'relation', 'subtype' => '', 'relation' => ['target_type' => 'table', 'target_id' => 5, 'label_column_id' => 51]];
+		$text = \OCA\Mcp\Modules\Tables\Presentation\RelationMessages::unsupported();
+		$this->policy->setGrant('alice', 'tables', 'schema', false);
+		try { $registry->call('tables_create_column', $create, 'alice'); $this->fail('The grant was not checked first'); }
+		catch (\InvalidArgumentException $e) { $this->assertStringContainsString('Unknown tool', $e->getMessage()); }
+		$this->policy->setGrant('alice', 'tables', 'schema', true);
+		foreach ([['tables_create_column', $create], ['tables_update_column', ['table_id' => 1, 'column_id' => 3, 'patch' => ['relation_label_column_id' => 51]]]] as [$tool, $arguments]) {
+			$answer = $registry->call($tool, $arguments, 'alice');
+			$this->assertSame([true, $text], [$answer['isError'] ?? false, $answer['content'][0]['text']], $tool);
+		}
+		$profile = '1.0.10';
+		$answer = $registry->call('tables_update_column', ['table_id' => 1, 'column_id' => 3, 'patch' => ['technical_name' => 'client']], 'alice');
+		$this->assertSame(\OCA\Mcp\Modules\Tables\Presentation\SchemaMessages::incompatible(), $answer['content'][0]['text']);
+		$this->expectException(\InvalidArgumentException::class);
+		$registry->call('tables_update_column', ['table_id' => 1, 'column_id' => 3, 'patch' => ['no_such_field' => 1]], 'alice');
 	}
 
 	public function testListFollowsGrantsAndApps(): void {

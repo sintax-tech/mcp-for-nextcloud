@@ -71,6 +71,21 @@ final class ImapProbe {
 		$this->command('CREATE ' . self::quote($name));
 	}
 
+	/** @param string $name Folder. @param string $message Complete RFC 5322 message. @return int UID returned by the fixture IMAP server. */
+	public function append(string $name, string $message): int {
+		$tag = 'a' . ++$this->tag;
+		fwrite($this->socket, $tag . ' APPEND ' . self::quote($name) . ' {' . strlen($message) . "}\r\n");
+		if (!str_starts_with($this->line(), '+')) {
+			throw new RuntimeException('IMAP APPEND literal refused');
+		}
+		fwrite($this->socket, $message . "\r\n");
+		do { $line = $this->line(); } while (!str_starts_with($line, $tag . ' '));
+		if (preg_match('/ OK \[APPENDUID \d+ (\d+)\]/i', $line, $match) !== 1) {
+			throw new RuntimeException('IMAP APPEND refused or returned no UID');
+		}
+		return (int)$match[1];
+	}
+
 	/**
 	 * Deletes a folder.
 	 *
@@ -80,6 +95,25 @@ final class ImapProbe {
 	 */
 	public function delete(string $name): void {
 		$this->command('DELETE ' . self::quote($name));
+	}
+
+	/**
+	 * Changes the flags of messages as another mail program would, and optionally expunges the ones marked \Deleted.
+	 *
+	 * @param string $name folder name
+	 * @param string $uids UID set, as in 1:* or 3,4
+	 * @param string $change STORE item with its flags, as in -FLAGS.SILENT (\Seen)
+	 * @param bool $expunge whether to expunge afterwards
+	 * @return void
+	 * @throws RuntimeException when the server refuses
+	 */
+	public function store(string $name, string $uids, string $change, bool $expunge = false): void {
+		$this->command('SELECT ' . self::quote($name));
+		$this->command("UID STORE $uids $change");
+		if ($expunge) {
+			$this->command('EXPUNGE');
+		}
+		$this->command('UNSELECT');
 	}
 
 	/**

@@ -1,0 +1,165 @@
+{
+    "version": "6.0.1",
+    "url": "https://github.com/nextcloud-releases/mail/releases/download/v6.0.1/mail-v6.0.1.tar.gz",
+    "sha256": "8066d5158a561dd37c211fcef262a2af1bba2344518328b58e70237384889a80",
+    "hordeImapClient": "2.34.8",
+    "signatures": {
+        "OCA\\Mail\\IMAP\\IMAPClientFactory": {
+            "getClient": [
+                "OCA\\Mail\\IMAP\\HordeImapClient",
+                "OCA\\Mail\\Account account",
+                "bool useCache=true"
+            ]
+        },
+        "OCA\\Mail\\IMAP\\MessageMapper": {
+            "find": [
+                "OCA\\Mail\\Model\\IMAPMessage",
+                "Horde_Imap_Client_Base client",
+                "string mailbox",
+                "int id",
+                "string userId",
+                "bool loadBody=false"
+            ],
+            "getFullText": [
+                "?string",
+                "Horde_Imap_Client_Socket client",
+                "string mailbox",
+                "int uid",
+                "string userId",
+                "bool decrypt=true"
+            ],
+            "move": [
+                "array",
+                "Horde_Imap_Client_Base client",
+                "string sourceFolderId",
+                "array uids",
+                "string destFolderId"
+            ],
+            "addFlag": [
+                "void",
+                "Horde_Imap_Client_Socket client",
+                "OCA\\Mail\\Db\\Mailbox mailbox",
+                "array uids",
+                "string flag"
+            ],
+            "removeFlag": [
+                "void",
+                "Horde_Imap_Client_Socket client",
+                "OCA\\Mail\\Db\\Mailbox mailbox",
+                "array uids",
+                "string flag"
+            ]
+        },
+        "OCA\\Mail\\Db\\MessageMapper": {
+            "update": [
+                "OCP\\AppFramework\\Db\\Entity",
+                "OCP\\AppFramework\\Db\\Entity entity"
+            ],
+            "updateBulk": [
+                "array",
+                "OCA\\Mail\\Account account",
+                "bool permflagsEnabled",
+                "OCA\\Mail\\Db\\Message ...messages"
+            ]
+        },
+        "OCA\\Mail\\Service\\MailManager": {
+            "findMessages": [
+                "array",
+                "OCA\\Mail\\Account account",
+                "OCA\\Mail\\Db\\Mailbox mailbox",
+                "OCA\\Mail\\Service\\Search\\SearchQuery searchQuery"
+            ]
+        },
+        "OCA\\Mail\\Db\\Message": {
+            "setFlag": [
+                "",
+                "string flag",
+                "bool value=true"
+            ],
+            "setTags": [
+                "void",
+                "array tags"
+            ]
+        },
+        "OCA\\Mail\\Service\\Sync\\SyncService": {
+            "syncMailbox": [
+                "OCA\\Mail\\IMAP\\Sync\\Response",
+                "OCA\\Mail\\Account account",
+                "OCA\\Mail\\Db\\Mailbox mailbox",
+                "int criteria",
+                "bool partialOnly",
+                "?int lastMessageTimestamp",
+                "?array knownIds=null",
+                "string sortOrder=\"DESC\"",
+                "?string filter=null",
+                "bool threaded=false"
+            ]
+        },
+        "OCA\\Mail\\Events\\MessageFlaggedEvent": {
+            "__construct": [
+                "",
+                "OCA\\Mail\\Account account",
+                "OCA\\Mail\\Db\\Mailbox mailbox",
+                "OCA\\Mail\\Db\\Message message",
+                "string flag",
+                "bool set"
+            ]
+        },
+        "OCA\\Mail\\Events\\MessageDeletedEvent": {
+            "__construct": [
+                "",
+                "OCA\\Mail\\Account account",
+                "OCA\\Mail\\Db\\Mailbox mailbox",
+                "int uid"
+            ]
+        },
+        "OCA\\Mail\\Service\\DraftsService": {
+            "saveMessage": [
+                "OCA\\Mail\\Db\\LocalMessage",
+                "OCA\\Mail\\Account account",
+                "OCA\\Mail\\Db\\LocalMessage message",
+                "array to",
+                "array cc",
+                "array bcc",
+                "array attachments=[]"
+            ],
+            "sendMessage": [
+                "void",
+                "OCA\\Mail\\Db\\LocalMessage message",
+                "OCA\\Mail\\Account account"
+            ]
+        },
+        "OCA\\Mail\\Service\\OutboxService": {
+            "saveMessage": [
+                "OCA\\Mail\\Db\\LocalMessage",
+                "OCA\\Mail\\Account account",
+                "OCA\\Mail\\Db\\LocalMessage message",
+                "array to",
+                "array cc",
+                "array bcc",
+                "array attachments=[]"
+            ],
+            "sendMessage": [
+                "OCA\\Mail\\Db\\LocalMessage",
+                "OCA\\Mail\\Db\\LocalMessage message",
+                "OCA\\Mail\\Account account"
+            ],
+            "getMessage": [
+                "OCA\\Mail\\Db\\LocalMessage",
+                "int id",
+                "string userId"
+            ],
+            "handleDraft": [
+                "void",
+                "OCA\\Mail\\Account account",
+                "int draftId"
+            ]
+        },
+        "OCA\\Mail\\Protocol\\ProtocolFactory": {
+            "transmissionConnector": [
+                "OCA\\Mail\\Contracts\\ITransmissionConnector",
+                "OCA\\Mail\\Account account"
+            ]
+        }
+    }
+}

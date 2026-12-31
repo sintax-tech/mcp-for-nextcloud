@@ -1,0 +1,512 @@
+{
+    "tool": "forms_clone_form",
+    "grant": "forms.create",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "form_id": 1
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form**\n\nForm #1: Survey\n- Copy title: Survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_form",
+                            "title": "Duplicate a form",
+                            "action": "forms_clone_form",
+                            "formId": 1,
+                            "target": {
+                                "title": "Survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The copy belongs to your account and starts private with a new title and active state.",
+                                "Responses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.",
+                                "Opening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.",
+                                "The response limit, completion message and setting that allows comments are copied.",
+                                "Confirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email."
+                            ],
+                            "sourceOwner": "bob",
+                            "copyTitle": "Survey - Copy",
+                            "questionCount": 2,
+                            "confirmationEmail": {
+                                "enabled": true,
+                                "allowedByServer": true,
+                                "copiesRecipientQuestion": true
+                            },
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "form_id": 1,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "form_id": 1,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form**\n\nForm #1: Survey\n- Copy title: Survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_form",
+                            "title": "Duplicate a form",
+                            "action": "forms_clone_form",
+                            "formId": 1,
+                            "target": {
+                                "title": "Survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The copy belongs to your account and starts private with a new title and active state.",
+                                "Responses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.",
+                                "Opening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.",
+                                "The response limit, completion message and setting that allows comments are copied.",
+                                "Confirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email."
+                            ],
+                            "sourceOwner": "bob",
+                            "copyTitle": "Survey - Copy",
+                            "questionCount": 2,
+                            "confirmationEmail": {
+                                "enabled": true,
+                                "allowedByServer": true,
+                                "copiesRecipientQuestion": true
+                            },
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "form_id": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form**\n\nForm #1: Updated survey\n- Copy title: Updated survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_form",
+                            "title": "Duplicate a form",
+                            "action": "forms_clone_form",
+                            "formId": 1,
+                            "target": {
+                                "title": "Updated survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The copy belongs to your account and starts private with a new title and active state.",
+                                "Responses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.",
+                                "Opening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.",
+                                "The response limit, completion message and setting that allows comments are copied.",
+                                "Confirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email."
+                            ],
+                            "sourceOwner": "bob",
+                            "copyTitle": "Updated survey - Copy",
+                            "questionCount": 2,
+                            "confirmationEmail": {
+                                "enabled": true,
+                                "allowedByServer": true,
+                                "copiesRecipientQuestion": true
+                            },
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "form_id": 1
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form**\n\nForm #1: Updated survey\n- Copy title: Updated survey - Copy\n- Questions: 2\nThe copy inherits enabled confirmation email settings.\nThe source form belongs to bob.\nThis duplication requires separate confirmation of shared content.\nConfirming again can create another copy.\nThe copy belongs to your account and starts private with a new title and active state.\nResponses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\nOpening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\nThe response limit, completion message and setting that allows comments are copied.\nConfirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_form",
+                            "title": "Duplicate a form",
+                            "action": "forms_clone_form",
+                            "formId": 1,
+                            "target": {
+                                "title": "Updated survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The copy belongs to your account and starts private with a new title and active state.",
+                                "Responses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.",
+                                "Opening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.",
+                                "The response limit, completion message and setting that allows comments are copied.",
+                                "Confirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email."
+                            ],
+                            "sourceOwner": "bob",
+                            "copyTitle": "Updated survey - Copy",
+                            "questionCount": 2,
+                            "confirmationEmail": {
+                                "enabled": true,
+                                "allowedByServer": true,
+                                "copiesRecipientQuestion": true
+                            },
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "form_id": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"status\": \"applied\",\n    \"formId\": 2,\n    \"submissionCount\": 0,\n    \"private\": true,\n    \"title\": \"Updated survey - Copy\",\n    \"confirmationEmail\": {\n        \"enabled\": true,\n        \"allowedByServer\": true,\n        \"copiesRecipientQuestion\": true\n    },\n    \"notes\": [\n        \"The copy belongs to your account and starts private with a new title and active state.\",\n        \"Responses, uploaded files, shares, public links, deleted questions, existing comments and linked result files are not copied.\",\n        \"Opening and expiration dates, expiration display, anonymity, multiple responses and response editing reset to the defaults.\",\n        \"The response limit, completion message and setting that allows comments are copied.\",\n        \"Confirmation email settings are copied. The recipient question is mapped to its copy when present. Duplicating does not send email.\"\n    ]\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1,
+                    2
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ],
+                    "2": [
+                        203,
+                        204
+                    ]
+                },
+                "calls": [
+                    [
+                        "form",
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "form_id": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1,
+                    2
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ],
+                    "2": [
+                        203,
+                        204
+                    ]
+                },
+                "calls": [
+                    [
+                        "form",
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "form_id": 1
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1,
+                    2
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ],
+                    "2": [
+                        203,
+                        204
+                    ]
+                },
+                "calls": [
+                    [
+                        "form",
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "form_id": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1,
+                    2
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ],
+                    "2": [
+                        203,
+                        204
+                    ]
+                },
+                "calls": [
+                    [
+                        "form",
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "form_id": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "The form or question is unavailable for duplication."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1,
+                    2
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ],
+                    "2": [
+                        203,
+                        204
+                    ]
+                },
+                "calls": [
+                    [
+                        "form",
+                        1
+                    ]
+                ]
+            }
+        }
+    ]
+}

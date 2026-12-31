@@ -43,6 +43,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 	/** A size that is not a number is not a length, so the file is not read. */
 	public function testANonNumericSizeIsRefusedBeforeGetContent(): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getSize')->willReturn(null);
 		$file->expects($this->never())->method('getContent');
 		$file->expects($this->never())->method('fopen');
@@ -92,14 +93,14 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 	/** The plan of an oversized file refuses before getContent() and writes nothing. */
 	public function testThePlanRefusesAnOversizedFileBeforeReadingIt(): void {
 		$this->oversized();
-		$this->assertSame(ReadingMessages::readTooLarge(TextExtractor::MAX_BYTES), $this->planFailure('files_replace', $this->args()));
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalTooLarge(TextExtractor::MAX_BYTES), $this->planFailure('files_replace', $this->args()));
 		$this->assertNeverReadOrWritten();
 	}
 
 	/** The confirmed write refuses the same file on its own, also before getContent(). */
 	public function testTheConfirmedWriteRefusesAnOversizedFileBeforeReadingIt(): void {
 		$this->oversized();
-		$this->assertSame(ReadingMessages::readTooLarge(TextExtractor::MAX_BYTES), $this->failure('files_replace', $this->args()));
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalTooLarge(TextExtractor::MAX_BYTES), $this->failure('files_replace', $this->args()));
 		$this->assertNeverReadOrWritten();
 	}
 
@@ -124,7 +125,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 	public function testAConfirmedSharedOversizedFileIsRefusedWithoutWriting(): void {
 		$this->tree->addFile(self::ABS, "hello UNIQ\n", 'text/plain', ['scope' => 'shared', 'size' => TextExtractor::MAX_BYTES + 1]);
 		$this->assertSame(
-			ReadingMessages::readTooLarge(TextExtractor::MAX_BYTES),
+			\OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalTooLarge(TextExtractor::MAX_BYTES),
 			$this->failure('files_replace', $this->args() + ['confirm_shared' => true]),
 		);
 		$this->assertSame("hello UNIQ\n", $this->tree->nodes[self::ABS]['content']);
@@ -142,7 +143,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 		$this->tree->contentReads = [];
 		$this->tree->opened = [];
 		$this->tree->ops = [];
-		$this->assertSame(ReadingMessages::readTooLarge(TextExtractor::MAX_BYTES), $this->failure('files_replace', $this->args()));
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalTooLarge(TextExtractor::MAX_BYTES), $this->failure('files_replace', $this->args()));
 		$this->assertSame("hello UNIQ\n", $this->tree->nodes[self::ABS]['content']);
 		$this->assertNeverReadOrWritten();
 	}
@@ -167,7 +168,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 		$this->tree->addFile(self::ABS, "hello UNIQ\n", 'text/plain');
 		$out = $this->json('files_replace', $this->args());
 		$this->assertSame("hello NOVO\n", $this->tree->nodes[self::ABS]['content']);
-		$this->assertSame([self::ABS], $this->tree->contentReads);
+		$this->assertSame([self::ABS, '/alice/files' . $out['backup']], $this->tree->contentReads);
 		$this->assertStringContainsString('NOVO', $out['diff']);
 	}
 
@@ -189,6 +190,7 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 	 */
 	private function sized(int|float $size): File {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getSize')->willReturn($size);
 		return $file;
 	}
@@ -234,4 +236,46 @@ final class ReplaceSourceTest extends FilesToolsTestCase {
 		}
 		$this->fail("the plan of $name did not fail");
 	}
+
+	/** The replacement source checks the attribute before and after reading the bytes. */
+	public function testReplaceSourceRefusesInitialAndMidReadDownloadDenial(): void {
+		$this->tree->addFile(self::ABS, 'fixture', 'text/plain', ['scope' => 'shared', 'download' => false]);
+		$file = $this->tree->node(self::ABS);
+		foreach ([false, true] as $allowedOnOpen) {
+			$this->tree->nodes[self::ABS]['download'] = $allowedOnOpen;
+			$this->tree->afterContentRead = function (): void {
+				$this->tree->nodes[self::ABS]['download'] = false;
+			};
+			try {
+				ReplaceSource::read($file, TextExtractor::MAX_BYTES);
+				self::fail('A restricted source was returned');
+			} catch (ToolFailure $e) {
+				self::assertSame('Downloading the contents of this item is not allowed.', $e->getMessage());
+			}
+			self::assertSame($allowedOnOpen ? [self::ABS] : [], $this->tree->contentReads);
+		}
+	}
+
+
+	/** A digest is absent from the replacement receipt on denial before or during the stream read. */
+	public function testReplacementReceiptOmitsDigestOnInitialAndMidReadDenial(): void {
+		$id = $this->tree->addFile(self::ABS, 'fixture', 'text/plain', ['scope' => 'shared', 'download' => false]);
+		$receipt = new \OCA\Mcp\Modules\Files\Editing\ReplacementReceipt(
+			$this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
+			$this->createMock(\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class),
+		);
+		$expected = \OCA\Mcp\Modules\Files\Writing\ExpectedFile::holding($this->tree->node(self::ABS), 'fixture');
+		foreach ([false, true] as $allowedOnOpen) {
+			$this->tree->nodes[self::ABS]['download'] = $allowedOnOpen;
+			$this->tree->afterOpen = function (): void {
+				$this->tree->nodes[self::ABS]['download'] = false;
+			};
+			$result = $receipt->read($this->tree->rootFolder(), 'alice', self::REL, 7, hash('sha256', 'fixture'),
+				['size' => 7, 'fileId' => $id, 'etag' => $expected->etag], '', $expected, false);
+			self::assertSame('uncertain', $result['outcome']);
+			self::assertArrayNotHasKey('sha256', $result);
+			self::assertSame($allowedOnOpen ? [self::ABS] : [], $this->tree->opened);
+		}
+	}
+
 }

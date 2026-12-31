@@ -18,8 +18,9 @@ class ConversationAccessException extends RuntimeException {
 	 * Retains the existing conversation refusal and its optional original cause.
 	 * @param string $message existing public refusal message
 	 * @param \Throwable|null $previous original failure retained for the server log
+	 * @param bool $attempted whether Talk had already been asked to write, so the effect may exist
 	 */
-	public function __construct(string $message, ?\Throwable $previous = null) {
+	public function __construct(string $message, ?\Throwable $previous = null, public readonly bool $attempted = false) {
 		parent::__construct($message, 0, $previous);
 	}
 }

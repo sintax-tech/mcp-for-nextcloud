@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Files\Writing\FileWriteBoundary;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\ExclusiveLocking;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
+use OCA\Mcp\Platform\FileAccess\DestinationAbsence;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\InvalidPathException;
@@ -48,7 +49,6 @@ use Throwable;
  * refuses us; nothing is merged. A failure after the file opened leaves it in place and names it; nothing is deleted
  * or retried.
  *
- * When the administrator has turned server locking off, FileCreationWriter uses the node API path instead.
  */
 final class ExclusiveFileCreation {
 	/**
@@ -61,11 +61,6 @@ final class ExclusiveFileCreation {
 		private IConfig $config,
 		private NativeFileHooks $hooks,
 	) {
-	}
-
-	/** @return bool whether the Nextcloud transactional file locking setting is enabled */
-	public function enabled(): bool {
-		return $this->config->getSystemValueBool('filelocking.enabled', true);
 	}
 
 	/**
@@ -98,7 +93,7 @@ final class ExclusiveFileCreation {
 			throw new ArgumentValidationException('Invalid argument: path', 'path', CreationMessages::newFileNameRule());
 		}
 		$base = trim((string)$folder->getInternalPath(), '/');
-		$targetInternal = $base === '' ? $name : $base . '/' . $name;
+		$targetInternal = DestinationAbsence::internal($folder, $name);
 		$expectedSize = NewFileBytes::expectedSize($content);
 
 		$targetLock = null;
@@ -112,13 +107,13 @@ final class ExclusiveFileCreation {
 			$folder->lock(ILockingProvider::LOCK_SHARED);
 			$parentLocked = true;
 
-			$this->assertTargetFree($folder, $storage, $base, $name, $targetInternal, $visibilityGuard);
+			$this->assertTargetFree($folder, $storage, $base, $name, $visibilityGuard);
 			if (!$this->hooks->beforeCreate($folder, $name)) {
 				throw new NotPermittedException($targetInternal);
 			}
 			$storage->changeLock($targetInternal, ILockingProvider::LOCK_EXCLUSIVE, $this->locking);
 			$targetLock = ILockingProvider::LOCK_EXCLUSIVE;
-			$this->assertTargetFree($folder, $storage, $base, $name, $targetInternal, $visibilityGuard);
+			$this->assertTargetFree($folder, $storage, $base, $name, $visibilityGuard);
 			FileWriteBoundary::check($fileTypes, $name);
 			$free = $folder->getFreeSpace();
 			if (NewFileBytes::quotaExceeded($free, $expectedSize)) {
@@ -193,24 +188,15 @@ final class ExclusiveFileCreation {
 	}
 
 	/** Verifies parent directory and complete absence of the target across node view, storage and cache under lock. */
-	private function assertTargetFree(Folder $folder, IStorage $storage, string $base, string $name, string $targetInternal, FilesAccessGuard $visibilityGuard): void {
+	private function assertTargetFree(Folder $folder, IStorage $storage, string $base, string $name, FilesAccessGuard $visibilityGuard): void {
 		if ($base !== '' && !$storage->is_dir($base)) {
 			throw new NotFoundException($base);
 		}
 		if (!$folder->isCreatable()) {
 			throw new NotPermittedException($base);
 		}
-		if ($folder->nodeExists($name)) {
-			try {
-				$visibilityGuard->assertVisible($folder->get($name));
-			} catch (Throwable) {
-				throw new ToolFailure(CommonMessages::notFound());
-			}
-			throw new FileExists(CreationMessages::fileExists());
-		}
-		if ($storage->file_exists($targetInternal) || (int)$storage->getCache($targetInternal)->getId($targetInternal) > 0) {
-			throw new FileExists(CreationMessages::fileExists());
-		}
+		DestinationAbsence::check($folder, $storage, $name, $visibilityGuard,
+			static fn (): FileExists => new FileExists(CreationMessages::fileExists()));
 	}
 
 	/**

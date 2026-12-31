@@ -21,6 +21,11 @@ final class DiAcyclicTest extends TestCase {
 	/** Ports a composition resolves directly, before any tool consumes them: roots of the construction like the modules. */
 	private const COMPOSITION_PORTS = [
 		\OCA\Mcp\Access\Grants\NewsAvailability::class,
+		\OCA\Mcp\Access\Grants\ActivityAvailability::class,
+		\OCA\Mcp\Access\Grants\FormsAvailability::class,
+		\OCA\Mcp\Access\Grants\TablesAvailability::class,
+		\OCA\Mcp\Access\Grants\DeckMembershipAvailability::class,
+		\OCA\Mcp\Access\Grants\MailToolsAvailability::class,
 		\OCA\Mcp\Access\ResourceScope\MailObjectScope::class,
 		\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class,
 		\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class,
@@ -193,7 +198,7 @@ final class DiAcyclicTest extends TestCase {
 	}
 
 	public function testMissingPortsFailWithoutGenericInternalDoubles(): void {
-		foreach ([\OCA\Mcp\Mcp\Apps\InstanceBranding::class, \OCA\Mcp\Platform\FileAccess\AttachmentFiles::class, \OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, \OCA\Mcp\Platform\FileAccess\NewFileDestination::class, \OCA\Mcp\Platform\FileAccess\FileReplacement::class, \OCA\Mcp\Mcp\Resources\FileTextResource::class, WriteVisibility::class, NativeCalendars::class, \OCA\Mcp\Access\ResourceScope\NativeNotes::class, \OCA\Mcp\Access\ResourceScope\NotesObjectScope::class, \OCA\Mcp\Access\Guests\NativeGuests::class, \OCA\Mcp\Mcp\Resources\NoteResource::class, \OCA\Mcp\Platform\Dav\CalDavObjects::class, \OCA\Mcp\Platform\Dav\CalDavWrite::class, \OCA\Mcp\Platform\Dav\MetadataServer::class, \OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup::class, \OCA\Mcp\Access\References\ReadableDeckCard::class, \OCA\Mcp\Access\References\ReadableCalendarEvent::class, ...self::COMPOSITION_PORTS] as $port) {
+		foreach ([\OCA\Mcp\Mcp\Confirmation\PrivateCreationBoundary::class, \OCA\Mcp\Mcp\Apps\InstanceBranding::class, \OCA\Mcp\Platform\FileAccess\AttachmentFiles::class, \OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, \OCA\Mcp\Platform\FileAccess\NewFileDestination::class, \OCA\Mcp\Platform\FileAccess\FileReplacement::class, \OCA\Mcp\Mcp\Resources\FileTextResource::class, WriteVisibility::class, NativeCalendars::class, \OCA\Mcp\Access\ResourceScope\NativeNotes::class, \OCA\Mcp\Access\ResourceScope\NotesObjectScope::class, \OCA\Mcp\Access\Guests\NativeGuests::class, \OCA\Mcp\Mcp\Resources\NoteResource::class, \OCA\Mcp\Platform\Dav\CalDavObjects::class, \OCA\Mcp\Platform\Dav\CalDavWrite::class, \OCA\Mcp\Platform\Dav\MetadataServer::class, \OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup::class, \OCA\Mcp\Access\References\ReadableDeckCard::class, \OCA\Mcp\Access\References\ReadableCalendarEvent::class, ...self::COMPOSITION_PORTS] as $port) {
 			$factories = Registrations::capture($this); unset($factories[$port]);
 			try { $this->resolver($factories)->get($port); self::fail('Missing port resolved'); }
 			catch (LogicException $error) { self::assertStringContainsString('Missing internal binding', $error->getMessage()); }

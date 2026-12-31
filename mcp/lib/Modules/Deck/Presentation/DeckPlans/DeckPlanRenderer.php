@@ -28,7 +28,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 	public function render(string $tool, array $plan): ?string {
 		try {
 			$zone = $this->resolveZone($plan);
-			return match ($tool) {
+			$body = match ($tool) {
 				'deck_set_card_done', 'deck_set_card_archived' => (new CardStatusText())->render($plan),
 				'deck_link_card_file' => \OCA\Mcp\Modules\Deck\Attachments\CardLinkPlan::render($plan),
 				'deck_unlink_card_file' => $this->renderUnlinkFile($plan),
@@ -39,16 +39,27 @@ final class DeckPlanRenderer extends DeckPlanValues {
 				'deck_delete_label' => (new LabelPlanText())->renderDelete($plan),
 				'deck_create_card' => (new CardPlanText())->renderCreate($plan, $zone),
 				'deck_create_comment' => \OCA\Mcp\Modules\Deck\Presentation\DeckCommentText::plan($plan),
+				'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member' => \OCA\Mcp\Modules\Deck\Presentation\DeckMemberText::render($plan),
+				'deck_edit_comment', 'deck_delete_comment' => \OCA\Mcp\Modules\Deck\Presentation\DeckCommentChangeText::render($plan),
 				'deck_edit_card' => (new CardPlanText())->renderEdit($plan, $zone),
 				'deck_move_card' => (new CardPlanText())->renderMove($plan),
+				'deck_align_labels' => \OCA\Mcp\Modules\Deck\Presentation\AlignmentText::render($plan),
+				'deck_clone_board' => \OCA\Mcp\Modules\Deck\Presentation\BoardCloneText::render($plan),
 				'deck_clone_card' => (new ClonePlanText())->render($plan),
 				'deck_delete_card' => (new CardPlanText())->renderDelete($plan),
+				'deck_edit_board', 'deck_set_board_archived', 'deck_edit_stack', 'deck_reorder_stacks' => \OCA\Mcp\Modules\Deck\Presentation\BoardEditText::render($tool, $plan),
+				'deck_restore_item' => \OCA\Mcp\Modules\Deck\Presentation\DeckTrashText::render($plan, $zone),
 				'deck_create_board' => (new StructurePlanText())->renderCreateBoard($plan, $zone),
 				'deck_create_stack' => (new StructurePlanText())->renderCreateStack($plan),
 				'deck_delete_stack' => (new StructurePlanText())->renderDeleteStack($plan),
 				'deck_delete_board' => (new StructurePlanText())->renderDeleteBoard($plan),
 				default => null,
 			};
+			if ($body !== null && in_array($tool, ['deck_delete_card', 'deck_delete_stack', 'deck_delete_board'], true)
+				&& isset($plan['restore_until'])) {
+				$body .= "\n\n" . \OCA\Mcp\Modules\Deck\Presentation\DeckTrashText::projectedDeadline($plan['restore_until'], $zone);
+			}
+			return $body;
 		} catch (\Throwable) {
 			return null;
 		}

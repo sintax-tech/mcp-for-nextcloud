@@ -17,7 +17,7 @@ use OCP\IConfig;
 /**
  * Resolves a URL-formatted client_id (OAuth Client ID Metadata Document) into ClientMetadata.
  * Only HTTPS client_ids whose host is in the app config allowlist `oauth_client_hosts` (comma separated, default
- * claude.ai,chatgpt.com) are fetched. IClientService refuses local/private addresses (SSRF); documents are size-limited,
+ * claude.ai,chatgpt.com) are fetched. IClientService applies Nextcloud's remote-address policy; documents are size-limited,
  * downloaded within one total time budget, cached for up to an hour, and a failed download is refused at once for a
  * short time (ClientMetadataDownloader).
  */
@@ -63,7 +63,7 @@ class ClientMetadataFetcher {
 	 * @param string $clientId client_id from the authorization request
 	 * @return bool true for an https URL with a path, no credentials/fragment, and an allowlisted host
 	 */
-	private function allowed(string $clientId): bool {
+	public function allowed(string $clientId): bool {
 		$parts = parse_url($clientId);
 		if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])
 			|| isset($parts['fragment']) || trim($parts['path'] ?? '', '/') === '') {
@@ -111,6 +111,6 @@ class ClientMetadataFetcher {
 		$uris = array_values(array_filter($data['redirect_uris'], 'is_string'));
 		$name = is_string($data['client_name'] ?? null) && trim($data['client_name']) !== ''
 			? mb_substr(trim($data['client_name']), 0, 100) : (string)parse_url($clientId, PHP_URL_HOST);
-		return new ClientMetadata($clientId, $name, $uris);
+		return new ClientMetadata($clientId, $name, $uris, signingKeys: Assertions\ClientSigningKeys::fromMetadata($data));
 	}
 }

@@ -12,6 +12,7 @@ use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use OCA\Mcp\Modules\Deck\Failures\DeckConflictException; use OCA\Mcp\Modules\Deck\Presentation\DeckPlans\DeckPlanRenderer;
 use OCA\Mcp\Modules\Deck\Dependencies\AddCardDependencyHandler as ChangeCardDependencyHandler;
 use OCA\Mcp\Mcp\{Confirmation\PlanState, Confirmation\PlanChanged, Tools\Validation\ArgumentValidationException};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -19,6 +20,7 @@ use Throwable;
 require_once __DIR__ . '/Stubs/deck_stubs.php';
 
 final class DependencyWriteHandlerTest extends TestCase {
+	use ReadsWriteOutcome;
 	use DeckTestHelpers;
 
 	private function state(bool $present = false, string $owner = 'alice'): array {
@@ -148,5 +150,19 @@ final class DependencyWriteHandlerTest extends TestCase {
 		$g->expects(self::never())->method('changeDependency');
 		$this->expectException(ArgumentValidationException::class);
 		$this->handler($g)->handle(['cardId' => 7, 'targetId' => 8, 'confirm' => true], 'alice');
+	}
+
+	/** @return void a change in either direction that cannot be read back is unconfirmed */
+	public function testAChangeThatCannotBeReadBackIsUnconfirmedInBothDirections(): void {
+		foreach ([true, false] as $assign) {
+			$written = false;
+			$g = $this->createMock(DeckGatewayInterface::class);
+			$g->method('dependencyChangeState')->willReturnCallback(function () use (&$written, $assign): array {
+				return $written ? throw new NoPermissionException() : $this->state(!$assign);
+			});
+			$g->expects(self::once())->method('changeDependency')->willReturnCallback(function () use (&$written): void { $written = true; });
+			$h = $this->handler($g, $assign);
+			self::assertFalse($this->payload(self::incompleteAnswer(fn (): array => $h->handle($this->args($h), 'alice')))['confirmed']);
+		}
 	}
 }

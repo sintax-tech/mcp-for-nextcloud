@@ -41,7 +41,7 @@ final class AttachFileHandler {
 	 * @throws PolicyUnavailable when policy scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_attach_file', function () use ($arguments, $userId): array {
+		return $this->errors->write('talk_attach_file', function () use ($arguments, $userId): array {
 			$path = $this->arguments->path($arguments);
 			$caption = $this->arguments->optionalMessage($arguments);
 			$conversation = $this->resolver->resolveForWriting($userId, $this->arguments->token($arguments));

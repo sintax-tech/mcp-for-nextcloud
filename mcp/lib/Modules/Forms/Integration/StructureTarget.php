@@ -29,7 +29,11 @@ class StructureTarget {
 	 * @throws ToolFailure not found, forbidden or refused
 	 */
 	public function form(EditContext $context, int $formId): Form {
-		$service = $context->service;
+		return $this->formForService($context->service, $formId);
+	}
+
+	/** @return Form A native EDIT-authorized form or a uniform refusal. */
+	public function formForService(object $service, int $formId): Form {
 		try {
 			$form = $service->getFormIfAllowed($formId, Constants::PERMISSION_EDIT);
 		} catch (NoSuchFormException $error) {

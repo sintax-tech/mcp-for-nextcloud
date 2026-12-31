@@ -24,6 +24,7 @@ final class MailMessageAnswer {
 	 */
 	public function __construct(
 		private MailMessageRows $rows,
+		private array $freshness = [],
 	) {
 	}
 
@@ -35,21 +36,28 @@ final class MailMessageAnswer {
 	 * @param array{tool:string, arguments:array<string,mixed>}|null $navigation original query for card pagination
 	 * @return array<string,mixed> MCP result
 	 */
-	public function page(MailMessageScope $scope, array $page, ?array $navigation = null): array {
+	public function page(MailMessageScope $scope, array $page, ?array $navigation = null, ?array $sync = null): array {
 		[$rows, $cards] = $this->rows->page($page['messages'], $navigation !== null);
 		$data = [
 			'untrustedMailData' => true,
 			'notice' => MailMessages::UNTRUSTED_NOTICE,
+			'from_cache' => true,
 			'folders' => array_map(fn (array $folder): array => ['accountId' => $folder['accountId'], 'mailboxId' => $folder['mailboxId'], 'path' => $folder['path'],
-				'url' => $this->rows->mailboxUrl($folder['mailboxId'])], $scope->folders),
+				'url' => $this->rows->mailboxUrl($folder['mailboxId'])] + $this->freshness($folder['mailbox']), $scope->folders),
 			'skippedFolders' => $scope->skipped,
 			'messages' => $rows,
 			'count' => count($page['messages']),
 			'hasMore' => $page['hasMore'],
 			'nextCursor' => $page['nextCursor'],
+			...($sync === null ? [] : ['sync' => $sync]),
 		];
 		$result = ToolResult::json($data);
 		return $navigation === null ? $result : MailView::inbox($result, $scope, $cards, $page['nextCursor'], $navigation);
+	}
+
+	/** @param object|null $mailbox Scoped folder. @return array<string,mixed> Message cache evidence. */
+	public function freshness(?object $mailbox): array {
+		return MailFreshness::messages($mailbox, $this->freshness, time());
 	}
 
 	/**
@@ -75,7 +83,7 @@ final class MailMessageAnswer {
 	 * @param list<array<string,mixed>>|null $cards corresponding card rows, if Chat Apps is enabled
 	 * @return array<string,mixed> MCP result
 	 */
-	public function thread(int $messageId, int $total, array $rows, ?array $cards = null): array {
+	public function thread(int $messageId, int $total, array $rows, ?array $cards = null, array $folders = []): array {
 		$data = [
 			'untrustedMailData' => true,
 			'notice' => MailMessages::UNTRUSTED_NOTICE,
@@ -83,6 +91,8 @@ final class MailMessageAnswer {
 			'messages' => $rows,
 			'count' => count($rows),
 			'threadSize' => $total,
+			'from_cache' => true,
+			'folders' => $folders,
 			'truncated' => count($rows) < $total,
 		];
 		$result = ToolResult::json($data);

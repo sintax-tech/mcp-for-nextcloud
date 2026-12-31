@@ -80,6 +80,90 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 		self::assertSame([], array_filter($this->tree->ops, static fn ($op) => str_starts_with($op, 'delete')));
 	}
 
+	/** A child put in the new destination tree by a peer is preserved and omitted from the copy receipt. */
+	public function testListedCopyReportsConcurrentChildWithoutOverwritingIt(): void {
+		$this->tree->beforeDestination = function (string $path): void {
+			if ($path === '/alice/files/listed/a.txt') {
+				$this->tree->addFile($path, 'peer bytes');
+			}
+		};
+		$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertTrue($result['partial']);
+		self::assertContains('/listed/a.txt', $result['not_copied']);
+		self::assertStringContainsString('already exists', $result['conflicts'][0]['reason']);
+		self::assertSame('peer bytes', $this->tree->nodes['/alice/files/listed/a.txt']['content']);
+		self::assertSame('beta', $this->tree->nodes['/alice/files/listed/sub/b.txt']['content']);
+	}
+
+
+	/** The listed mkdir must not adopt a directory created by another client after the plan. */
+	public function testListedCopyRefusesRootTakenBeforeMkdir(): void {
+		$target = '/alice/files/listed';
+		$peerId = null;
+		$this->tree->beforeDestination = function (string $path) use ($target, &$peerId): void {
+			if ($path === $target) {
+				$peerId = $this->tree->addFolder($target);
+			}
+		};
+		$error = $this->failure('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertStringContainsString('already exists', $error);
+		self::assertNotNull($peerId);
+		self::assertSame($peerId, $this->tree->nodes[$target]['id']);
+		self::assertArrayNotHasKey($target . '/a.txt', $this->tree->nodes);
+	}
+
+
+	/** If another client takes the lock after mkdir, the receipt names the directory we already created. */
+	public function testListedCopyReportsRootCreatedBeforeLockRefusal(): void {
+		$target = '/alice/files/listed';
+		$locking = \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE;
+		$this->tree->beforeGet = function (string $path) use ($target, $locking): void {
+			if ($path === $target && isset($this->tree->nodes[$target])) {
+				$this->tree->beforeGet = null;
+				$this->tree->locking->acquireLock($this->tree->lockKey($target), $locking);
+			}
+		};
+		try {
+			$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+			self::assertTrue($result['partial']);
+			self::assertSame(['/listed'], $result['created']);
+			self::assertStringContainsString('Folders created before the operation stopped: /listed.', $result['conflicts'][0]['reason']);
+			self::assertContains('/listed/a.txt', $result['not_copied']);
+			self::assertArrayHasKey($target, $this->tree->nodes);
+			self::assertArrayNotHasKey($target . '/a.txt', $this->tree->nodes);
+		} finally {
+			$this->tree->locking->releaseLock($this->tree->lockKey($target), $locking);
+		}
+	}
+
+
+	/** A native failure after a confirmed mkdir still reports that directory. */
+	public function testListedCopyReportsDirectoryCreatedBeforeNativeCallFailed(): void {
+		$this->tree->afterCreateDirectory = static function (string $path): void {
+			if ($path === '/alice/files/listed') {
+				throw new \RuntimeException('test failure after mkdir');
+			}
+		};
+		$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertTrue($result['partial']);
+		self::assertSame(['/listed'], $result['created']);
+		self::assertStringContainsString('Folders created before the operation stopped: /listed.', $result['conflicts'][0]['reason']);
+		self::assertArrayNotHasKey('/alice/files/listed/a.txt', $this->tree->nodes);
+	}
+
+	/** A lock refusal on a child stops the remaining siblings and reports a partial copy. */
+	public function testListedCopyStopsBeforeSiblingsAfterChildLockRefusal(): void {
+		$this->tree->addFile('/alice/files/src.php/locked.txt', 'source bytes');
+		$this->tree->throwOnCopy['/alice/files/src.php/locked.txt'] = new \OCP\Lock\LockedException('/alice/files/listed/locked.txt');
+		$result = $this->json('files_copy', ['from' => '/src.php', 'to' => '/listed']);
+		self::assertTrue($result['partial']);
+		self::assertSame(['/listed'], $result['created']);
+		self::assertSame('/listed/locked.txt', $result['conflicts'][0]['path']);
+		self::assertContains('/listed/a.txt', $result['not_copied']);
+		self::assertArrayNotHasKey('/alice/files/listed/a.txt', $this->tree->nodes);
+	}
+
+
 	/** A file-id replacement at the same listed path is never accepted as the listed source.
 	 * @return void
 	 */
@@ -232,7 +316,7 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 		$visible = $this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class);
 		$visible->method('isVisible')->willReturnCallback(static fn (\OCP\Files\Node $node): bool => (int)$node->getId() !== $hidden);
 		$old = $this->context();
-		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan);
+		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan, folderMoves: $old->folderMoves);
 		try {
 			(new FileTypePreflight($context))->inspect($source, '/target', $context->policy()->snapshot(), true);
 			self::fail('Hidden descendants must refuse generically');
@@ -353,7 +437,7 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 				throw new ToolFailure(\OCA\Mcp\Platform\FileAccess\CommonMessages::notFound());
 			}
 		});
-		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan);
+		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan, folderMoves: $old->folderMoves);
 		$root = $this->tree->rootFolder();
 		$source = $root->get('src.php');
 		$list = (new FileTypePreflight($context))->inspect($source, '/copy', $context->policy()->snapshot(), true);
@@ -419,7 +503,7 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 		$old = $this->context();
 		$visible = $this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class);
 		$visible->method('isVisible')->willReturnCallback(static fn (\OCP\Files\Node $node): bool => !str_ends_with($node->getPath(), '/2009.txt'));
-		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan);
+		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan, folderMoves: $old->folderMoves);
 		try {
 			(new FileTypePreflight($context))->inspect($this->tree->node('/alice/files/wide'), '/target', $context->policy()->snapshot());
 			self::fail('Pending nodes cannot disclose their count');

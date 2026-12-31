@@ -12,7 +12,9 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Contacts\Cards\ContactCard;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Modules\Contacts\Planning\ContactChange;
 use OCA\Mcp\Modules\Contacts\Writing\ContactDav;
@@ -56,9 +58,9 @@ final class EditContactHandler {
 		$row = $prepared['row'];
 		$result = $this->dav->update($userId, $book->uri, $row['uri'], $row['etag'], $prepared['card']->serialize());
 		// Read back because native plugins may normalize the card and omit the response ETag.
-		$written = $this->access->row($book->id, $prepared['uri']);
+		$written = UncertainWriteFailure::after(fn (): array => $this->access->row($book->id, $prepared['uri']));
 		return ToolResult::json(
-			$this->cards->displayItem($this->cards->parse($written['data'])) + [
+			ContactFields::touched($this->cards->displayItem($this->cards->parse($written['data'])), $arguments) + [
 				'uri' => $written['uri'],
 				'etag' => $written['etag'],
 				'addressbook' => $book->path,

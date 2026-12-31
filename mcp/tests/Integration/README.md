@@ -79,15 +79,13 @@ What the suite gives later tests:
 
 `ci/harness.sh provision` installs the Calendar release pinned per Nextcloud major (`v6.6.2`, whose `info.xml`
 declares `min-version 32` and `max-version 35`, so one build serves the whole matrix) next to groupfolders, external
-storage, Talk and Notes; a part that cannot be installed is recorded in `MCP_IT_PROVISION_FAILURES` and reported by
-`Exclusion/ProvisioningTest`, never swallowed.
+storage, Talk and Notes; a part that cannot be installed is named in `provision.log`, and ends the cell when a selected test uses it.
 
 `Calendar/CalendarToolsTest.php` calls `calendar_list_calendars` over the MCP endpoint with a real app password and
 checks the answer is the list of the caller's own calendars. The personal calendar it expects is the server's own
 provisioning on the first login, driven by the event the dav app listens to (the fixture users never log in through
 the web UI), so the tool reads the calendar that the server provisioned. If provisioning the Calendar app fails,
-the test reports a skip with the reason. The Integration verifier treats that skip as a failure and
-`MCP_IT_PROVISION_FAILURES` records the provisioning error.
+the cell ends before any test.
 
 ## Limit of the smoke tests
 
@@ -367,8 +365,15 @@ controls; `Unit/Contract/EXCLUSION-MATRIX.md` holds the verdict and the limits.
 - **Provisioning** (`harness.sh provision`, after the fixtures): groupfolders (`mcp-it-gf`, group `mcp-it-staff`), Talk
   and Notes from the project release repositories, pinned per Nextcloud major by tag and SHA-256, and three global local
   external mounts for both fixture users: `mcp-it-ext-wide` (`/mcp-it-ext`), `mcp-it-ext-alias` (the same directory) and
-  `mcp-it-ext-narrow` (`/mcp-it-ext/Open`). Each part is attempted on its own; a failure is recorded and
-  `ProvisioningTest` fails by name, with `provision.log` in the cell's artifact. Nothing is left silently uncovered.
+  `mcp-it-ext-narrow` (`/mcp-it-ext/Open`). Each part, and each app the cell asks for
+  (`MCP_IT_WITH_*=1`), is attempted on its own, and a failure is recorded in `provision.log`, in the cell's
+  artifact. The tests of a missing app skip themselves, so a failure ends the cell when a selected test uses the app. What each
+  test uses is in `scripts/ci/PhpunitIntegrationApps.php`; the selection is the `--filter` of `MCP_IT_PHPUNIT_ARGS`, else the
+  shard, else everything. Any other failure is a warning with the name of the app, in the log, in the report of the
+  cell and in `MCP_IT_PROVISION_WARNINGS`. `ProvisioningTest` answers for `MCP_IT_PROVISION_FAILURES`, which has only what the
+  selection uses, and the coverage verifier refuses a skip that is not expected.
+  A release that is not pinned (`MCP_IT_TABLES_RELEASE`, `MCP_IT_COLLECTIVES_RELEASE`, `MCP_IT_NEWS_RELEASE`,
+  `MCP_IT_FORMS_ANALYSIS_PIN`) ends the run before anything is started.
 - **Real logins**: an app password (HTTP Basic, created through the core token provider) and an OAuth access token from the
   app's own `TokenService` (Bearer, PKCE), used over HTTP against the container's Apache. Files change from outside the
   tools through WebDAV and the server's Files API; tags, shares and links through the core services.
@@ -438,3 +443,64 @@ MCP_IT_WITH_TABLES=1 MCP_IT_TABLES_ARCHIVE=/absolute/path/tables-v2.4.0.tar.gz M
 ```
 
 The archive is copied to the disposable harness tools directory and must match SHA256 `47847b64ee65a58afd2a8ac3f943c53128a927a1b321ed94c4a322daa6b5eb99` before extraction. In the active NC34/35 harness, NC34 refuses this opt-in and the additional runtime proof deliberately uses NC35. The existing app profile for NC33–35 is unchanged; that does not reintroduce NC33 test coverage. `test-env` reports 2.4.0, so the same discovery/read/row/schema/share scenarios run with the correct independent parser expectation. The schema HTTP scenario additionally configures gallery/card sources through native Tables, refuses source-removing MCP column patches without any database change, and confirms an allowed rename while preserving layout/cards in native readback. No user-instance data is used.
+
+### Additional Tables 2.5.0 source pin
+
+The NC35 cell also accepts the official archive named `tables-v2.5.0.tar.gz` with SHA-256
+`5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4`.
+Use the same command with that archive path, or `MCP_IT_TABLES_RELEASE=2.5.0` to download it.
+That variable takes no other value: leave it unset for the default pin (2.3.2 on NC35). Anything else ends the run before it starts.
+
+In the workflow the fresh NC35 MariaDB cell asks for that release, so the whole Tables suite also runs against it. The other
+cells keep their older pins. The import (`McpTablesImport*Test`) needs 2.4.0 or 2.5.0: with an older Tables its tests only check that the tool is not offered.
+The direct share tools and the applications need 2.5.0 and skip elsewhere; `PhpunitIntegration::expectedSkips()` lists those tests.
+
+The archive is published by [Nextcloud Tables](https://github.com/nextcloud-releases/tables/releases/download/v2.5.0/tables-v2.5.0.tar.gz)
+and corresponds to [the upstream 2.5.0 source](https://github.com/nextcloud/tables/tree/d5eba6db440141ef72b48663db059f919fd751de).
+Its manifest declares NC33–35. The [source fixture](../fixtures/nextcloud-api/tables/tables-2.5.0.json)
+records file hashes and the public surface delta against the 2.4.0 archive.
+
+- `TableService`, `ColumnService`, `ViewService`, `Dto/Column`, `ColumnDtoValidator` and the view entity and settings models are byte-identical.
+- `ShareService` keeps its signatures and now deletes the new federated share if remote delivery fails. MCP sharing uses local users and groups.
+- `ViewUpdateInput::fromInputArray()` now normalizes legacy `columns` input before constructing ordered settings. The modern `columnSettings`, `layout` and `viewSettings` path used by MCP keeps its shape.
+- Row call signatures and parser facts used by MCP still apply. Tables added a row visibility dependency and changed single-row view membership queries. Usergroup validation now requires a native enum member, consistent with the MCP whitelist of local users, groups and teams.
+
+Tables 2.5.0 therefore uses the 2.4.0 schema profile, including the native layout and card readback proof. Later patches need their own evidence.
+
+### Forms 5.4.3 through 5.5.2
+
+The opt-in Forms cell installs the [official Forms 5.5.2 release archive](https://github.com/nextcloud-releases/forms/releases/download/v5.5.2/forms-v5.5.2.tar.gz)
+on NC35, except the existing SQLite cell, which uses Forms 5.4.1 to exercise a successful OAuth question-type change. NC34 uses Forms 5.4.2. The [source evidence](../fixtures/nextcloud-api/forms/fm-48b.json)
+pins each published archive by SHA-256 and records the manifest range, native
+signatures and executable-token hashes relative to 5.4.2. All seven newer
+releases declare Nextcloud 33–35.
+
+| Forms | Native changes reviewed against the MCP call path |
+| --- | --- |
+| 5.4.3 | Adds deleted-question checks and submission route limits. MCP already checks active questions and does not submit answers. |
+| 5.4.4 | Migrates active-question lookup into the mapper, validates subtype and partitions native options by question type. MCP uses the native option partitions. Question creation sends the chosen subtype, and point editing refuses settings changes on existing rating and promoter scales. |
+| 5.4.5 | Persists the form after answer submission. The consumed write methods retain the 5.4.4 bodies. |
+| 5.4.6 | Normalizes PATCH keys against native allowlists. The canonical title, description, question and option keys sent by MCP remain accepted. |
+| 5.5.0 | Adds form opening dates and `datepoll`. Date poll slots are time-ordered and answers are stored as a JSON map. MCP can read the questions and answers. The creation types stay closed. |
+| 5.5.1 | Adds a mount-cache dependency to the container-owned FormsService and an optional user parameter to `canCreateForms()`. Tightens native share, file-link and unlock checks and stabilizes result ordering. The fresh controller, config and submission constructors retain the 5.4.2 arguments. |
+| 5.5.2 | Rejects overlong fields at the controller. Native title, description, question and option limits cover the existing MCP inputs. |
+
+The seven pins share the 5.4.2 constructor, title synchronization and
+question-type refusal behavior. Any later release needs its own source evidence.
+
+### Forms settings proof
+
+`McpFormsSettingsTest` uses native OCS and MCP on the existing Forms cells
+to verify an editor's deadline change, the owner-only archive transition,
+submission refusal and reopening, and survival of an actual upload after renaming.
+The Forms 5.4.x cells also exercise refusal of an opening date.
+
+The optional confirmation-email example needs the disposable NC35 container
+on an internal Docker network with the test-only `forms/smtp-sink.php` running
+on port 2525 in a sibling container. Mount the cell's tools directory as
+`/capture` in the sink and create an empty `fm48c-mail.log` before testing.
+Point the disposable Nextcloud SMTP transport at the sink on that network and
+enable Forms confirmation email. Pass `MCP_IT_FORMS_SMTP_CAPTURE=1` to PHPUnit
+inside the server. The sink has no relay and accepts only `receipt@example.test`.
+The test verifies the settings update queues nothing, submits a synthetic
+response, then starts only its native confirmation job and checks the capture.

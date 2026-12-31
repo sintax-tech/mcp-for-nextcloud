@@ -34,10 +34,12 @@ use OCA\Mcp\Modules\Notes\Tools\MoveNote;
 use OCA\Mcp\Modules\Notes\Tools\ReadNote;
 use OCA\Mcp\Modules\Notes\Tools\SearchNotes;
 use OCA\Mcp\Modules\Notes\Writing\NoteWrite;
+use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCP\App\IAppManager;
+use OCP\Files\File;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 
@@ -56,12 +58,14 @@ final class NotesTestModule {
 		?LockAwareWrite $locks = null,
 		?PlanState $states = null,
 		?FileTypeGuard $types = null,
+		?ContentOverwrite $writes = null,
 	): NotesModule {
+		$writes ??= self::noOverwrite();
 		$categories = new NoteCategories($visibilityGuard);
 		$snapshots = new NoteSnapshot($notes, $accessInfo);
 		$trash = new NotesTrash($appManager, $userManager);
 		$creates = new CreateNoteHandler($notes, $guard, $visibilityGuard, $types);
-		$edits = new EditNoteHandler($notes, $guard, $accessInfo, $visibilityGuard, $locks, $states, $types);
+		$edits = new EditNoteHandler($notes, $guard, $accessInfo, $writes, $visibilityGuard, $locks, $states, $types);
 		$moves = new MoveNoteHandler($notes, $guard, $accessInfo, $visibilityGuard, $locks, $types);
 		$writes = new NoteWrite($notes, $accessInfo, $visibilityGuard, $locks);
 		return new NotesModule(self::container([
@@ -76,6 +80,19 @@ final class NotesTestModule {
 				new DeleteNotePreview($notes, $trash, $snapshots, $accessInfo, $locks),
 			),
 		]));
+	}
+
+	/** The port of a test that never changes the content of a note: using it fails the test. */
+	private static function noOverwrite(): ContentOverwrite {
+		return new class implements ContentOverwrite {
+			public function assertLocking(File $file): void {
+				throw new \LogicException('This test wires no content overwrite');
+			}
+
+			public function overwrite(string $userId, File $file, ?array $read, string $content): void {
+				throw new \LogicException('This test wires no content overwrite');
+			}
+		};
 	}
 
 	/**

@@ -70,7 +70,7 @@ final class GrantFoldRunner {
 					return false;
 				}
 				$notices = [];
-				foreach ($pending as $fold) {
+				foreach (GrantFolds::forPendingUpgrade($pending) as $fold) {
 					if (in_array($fold->id, $applied, true)) {
 						continue;
 					}

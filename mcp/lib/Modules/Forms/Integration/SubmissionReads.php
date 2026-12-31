@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Integration;
 
-use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
+use OCA\Mcp\Modules\Forms\Presentation\{ResultsBudget, ResultsMessages};
 
-use OCA\Forms\Db\Submission;
+use OCA\Forms\Db\{Answer, AnswerMapper, Submission};
 use OCA\Mcp\Modules\Forms\Presentation\FormsMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -35,10 +35,58 @@ class SubmissionReads {
 	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Complete admitted headers.
 	 */
 	public function headers(int $formId, string $uid, string $mode): array {
-		$rows = $this->mapper('SubmissionMapper')->findByForm($formId, $mode === 'own' ? $uid : null, null, self::MAX_HEADERS + 1, 0);
-		if (count($rows) > self::MAX_HEADERS) { throw new ToolFailure(ResultsMessages::universe()); }
+		return $this->matchingHeaders($formId, $uid, $mode, null);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param string|null $query Native submission search; null retains the original listing.
+	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Complete bounded matching set.
+	 */
+	public function matchingHeaders(int $formId, string $uid, string $mode, ?string $query): array {
+		return $this->headerPage($formId, $uid, $mode, $query, self::MAX_HEADERS + 1, 0, ResultsMessages::universe());
+	}
+	/**
+	 * @param int $formId Form already admitted with native permission to see all results.
+	 * @param int $limit Maximum rows in this fetch.
+	 * @param int $offset Native offset.
+	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Authorized headers.
+	 */
+	public function allPage(int $formId, int $limit, int $offset): array {
+		return $this->headerPage($formId, '', 'all', null, $limit, $offset);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param string|null $query Native search filter.
+	 * @param int $limit Maximum native rows.
+	 * @param int $offset Native offset.
+	 * @param string|null $sentinelRefusal Refuse at the native limit instead of projecting the sentinel.
+	 * @return list<array{id:int,formId:int,userId:string,timestamp:int}> Identity-checked headers.
+	 */
+	private function headerPage(int $formId, string $uid, string $mode, ?string $query, int $limit, int $offset, ?string $sentinelRefusal = null): array {
+		$rows = $this->mapper('SubmissionMapper')->findByForm($formId, $mode === 'own' ? $uid : null, $query, $limit, $offset);
+		if ($sentinelRefusal !== null && count($rows) >= $limit) {
+			throw new ToolFailure($sentinelRefusal);
+		}
 		return array_map(fn ($row): array => $this->header($row, $formId, $uid, $mode), $rows);
 	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param string $uid Actor.
+	 * @param string $mode Native own/all.
+	 * @param int $limit Hard cap for the attachment search check.
+	 * @return array<int,array> Complete set, or refuse to search.
+	 */
+	public function searchUniverse(int $formId, string $uid, string $mode, int $limit): array {
+		return $this->headerPage($formId, $uid, $mode, null, $limit + 1, 0, ResultsMessages::searchLimit());
+	}
+
 	/** Resolves one native header before its answers; missing and forbidden remain indistinguishable.
 	 * @param int $id Submission id.
 	 * @param int $formId Authorized form.
@@ -67,11 +115,12 @@ class SubmissionReads {
 		if (!is_string($row->getUserId()) || (int)$row->getId() <= 0) { throw new \UnexpectedValueException('Invalid native header'); }
 		return ['id' => (int)$row->getId(), 'formId' => $formId, 'userId' => $row->getUserId(), 'timestamp' => (int)$row->getTimestamp()];
 	}
-	/** Loads active questions only; no deleted or foreign-id lookup is exposed.
+	/** Loads form-relative questions.
 	 * @param int $formId Authorized form.
+	 * @param bool $includeDeleted Whether to inspect the inactive schema as well.
 	 * @return array Native Question entities.
 	 */
-	public function questions(int $formId): array { return $this->mapper('QuestionMapper')->findByForm($formId, false); }
+	public function questions(int $formId, bool $includeDeleted = false): array { return $this->mapper('QuestionMapper')->findByForm($formId, $includeDeleted); }
 	/** Reads native options of an already admitted active question.
 	 * @param int $questionId Active question.
 	 * @return array Native Option entities.
@@ -82,4 +131,25 @@ class SubmissionReads {
 	 * @return array Native Answer entities.
 	 */
 	public function answers(int $submissionId): array { return $this->mapper('AnswerMapper')->findBySubmission($submissionId); }
+	/**
+	 * @param list<int> $ids Authorized submission IDs.
+	 * @return iterable<int,list<Answer>> Native answers grouped by admitted submission, in bounded fetches.
+	 */
+	public function answerGroups(array $ids): iterable {
+		// Five full submissions fit the 10,000-answer fetch budget.
+		foreach (array_chunk($ids, intdiv(ResultsBudget::PAGE_ANSWERS, ResultsBudget::ANSWERS)) as $chunk) {
+			$groups = array_fill_keys($chunk, []);
+			$rows = $this->container->get(AnswerMapper::class)->findBySubmissions($chunk);
+			if (count($rows) > ResultsBudget::PAGE_ANSWERS) {
+				throw new ToolFailure(ResultsMessages::summaryBudget());
+			}
+			foreach ($rows as $answer) {
+				if (!$answer instanceof Answer || !isset($groups[(int)$answer->getSubmissionId()])) {
+					throw new ToolFailure(ResultsMessages::structure());
+				}
+				$groups[(int)$answer->getSubmissionId()][] = $answer;
+			}
+			yield from $groups;
+		}
+	}
 }

@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 
 /**
  * The draft a call asks for, what the request of the issue names ("create a draft in the user's Drafts folder"): the
- * recipients (To, Cc, Bcc), the subject and a body: plain text by default or sanitized HTML, with optional Files attachments. No reply or other sender.
+ * recipients (To, Cc, Bcc), the subject and a body: plain text by default or sanitized HTML, with optional Files attachments and a verified reply parent.
  *
  * Recipients are plain addresses only, so the list the Mail app parses (OCA\Mail\AddressList::parse()) is exactly the one
  * the plan shows: no display name, comma or group syntax can turn one entry into several or none. The subject is one line;
@@ -42,6 +42,7 @@ final class MailDraftRequest {
 	 * @param array<string,mixed> $htmlDetails HTML preview and removal report
 	 * @param list<string> $attachmentPaths Requested Files paths
 	 * @param list<array<string,mixed>> $attachmentFiles Authorized metadata snapshots
+	 * @param array<string,mixed> $thread Verified parent identity, empty for a new conversation.
 	 * @return void
 	 */
 	private function __construct(
@@ -52,6 +53,7 @@ final class MailDraftRequest {
 		public readonly array $htmlDetails = [],
 		public readonly array $attachmentPaths = [],
 		public readonly array $attachmentFiles = [],
+		public readonly array $thread = [],
 	) {
 	}
 
@@ -105,12 +107,17 @@ final class MailDraftRequest {
 		}
 		$result = $sanitizer->sanitize($this->body);
 		return new self($this->recipients, $this->subject, $result['body'], true,
-			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->attachmentPaths, $this->attachmentFiles);
+			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->attachmentPaths, $this->attachmentFiles, $this->thread);
 	}
 
 	/** @param list<array<string,mixed>> $files Authorized attachment snapshots. @return self Draft with the exact files covered by confirmation. */
 	public function withFiles(array $files): self {
-		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $files);
+		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $files, $this->thread);
+	}
+
+	/** @param array<string,mixed> $thread Verified parent identity. @return self Draft bound to that parent. */
+	public function withThread(array $thread): self {
+		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $this->attachmentFiles, $thread);
 	}
 
 	/**

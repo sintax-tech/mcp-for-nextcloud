@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Modules\Notes\Locating\NoteCategories;
@@ -118,7 +119,7 @@ final class SearchNotesHandler {
 		$titleMatch = mb_stripos(pathinfo($note->getName(), PATHINFO_FILENAME), $query) !== false;
 		$content = '';
 		$position = false;
-		if ($note->getSize() <= NotesRepository::MAX_BYTES) {
+		if ($note->getSize() <= NotesRepository::MAX_BYTES && DownloadPermission::allows($note)) {
 			$content = $this->notes->read($note);
 			$position = mb_stripos($content, $query);
 		}

@@ -68,6 +68,11 @@ final class ReadThreadHandler {
 		$messageId = (int)$message->getId();
 		$items = array_map(static fn (object $item): array => ['message' => $item, 'accountId' => $accountId], array_slice($thread, 0, $limit));
 		[$rows, $cards] = $this->rows->page($items, $chatApps);
-		return $this->answer->thread($messageId, count($thread), $rows, $chatApps ? $cards : null);
+		$folders = [];
+		foreach ($items as $item) {
+			$id = (int)$item['message']->getMailboxId();
+			$folders[$id] ??= ['mailboxId' => $id] + $this->answer->freshness($id === (int)$found['mailbox']->getId() ? $found['mailbox'] : $this->messages->mailbox($userId, $id));
+		}
+		return $this->answer->thread($messageId, count($thread), $rows, $chatApps ? $cards : null, array_values($folders));
 	}
 }

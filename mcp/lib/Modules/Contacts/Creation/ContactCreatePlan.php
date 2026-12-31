@@ -12,6 +12,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Modules\Contacts\Cards\ContactFields;
 
 /**
  * Binds the UID of a contact creation to the plan the person confirms.
@@ -28,8 +29,8 @@ final class ContactCreatePlan {
 	/** Hex length of {@see self::generate()}; the prefix of {@see self::token()}. */
 	private const UID_LENGTH = 32;
 
-	/** Arguments that change the card. `confirm`, `confirm_shared` and `plan_state` do not. */
-	private const FIELDS = ['addressbook', 'name', 'organization', 'title', 'note', 'url', 'emails', 'phones'];
+	/** Arguments the approval covers. `confirm`, `confirm_shared` and `plan_state` do not change the card. */
+	private const FIELDS = ['addressbook', ...ContactFields::NAMES];
 
 	/**
 	 * @param PlanState $states instance-secret HMAC of what the plan showed

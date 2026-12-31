@@ -7,7 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck;
 
-use OCA\Mcp\Platform\Text\VisibleText;
+use OCA\Mcp\Modules\Deck\Presentation\DeckPlanPlaces;
+use OCA\Mcp\Modules\Deck\Integration\TrashRetention;
 use InvalidArgumentException;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -22,7 +23,7 @@ use OCA\Mcp\Modules\Deck\Deletion\DeleteCardHandler;
 use OCA\Mcp\Modules\Deck\Structure\DeleteStackHandler;
 use OCA\Mcp\Modules\Deck\Editing\EditCardHandler;
 use OCA\Mcp\Modules\Deck\Editing\EditCardLabelsHandler;
-use OCA\Mcp\Modules\Deck\Integration\DeckCommentCounts;
+use OCA\Mcp\Modules\Deck\Integration\{DeckCommentCounts, DeckServiceContext};
 use OCA\Mcp\Modules\Deck\Presentation\DeckView;
 use OCA\Mcp\Modules\Deck\Reading\FollowupCardsHandler;
 use OCA\Mcp\Modules\Deck\Attachments\LinkCardFileHandler;
@@ -48,7 +49,6 @@ use Psr\Log\LoggerInterface;
 final class DeckExecutionContext implements DeckReadDispatch {
 	private ?\OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface $gateway = null;
 	private ?\OCA\Mcp\Modules\Deck\Attachments\CardFiles $cardFiles = null;
-
 	/**
 	 * @param ContainerInterface $container lazy services of this request
 	 * @param IAppManager $appManager existing per-user app gate
@@ -162,11 +162,11 @@ final class DeckExecutionContext implements DeckReadDispatch {
 			EditCardHandler::TOOL => new EditCardHandler($this->gateway(), $this->logger, $formatter),
 			MoveCardHandler::TOOL => new MoveCardHandler($this->gateway(), $this->logger, $formatter),
 			\OCA\Mcp\Modules\Deck\Cloning\CloneCardHandler::TOOL => new \OCA\Mcp\Modules\Deck\Cloning\CloneCardHandler($this->gateway(), $this->logger, $formatter, fn (string $operation): bool => $this->container->get(GrantPolicy::class)->granted($userId, 'deck', $operation)),
-			DeleteCardHandler::TOOL => new DeleteCardHandler($this->gateway(), $this->logger, $formatter),
+			DeleteCardHandler::TOOL => new DeleteCardHandler($this->gateway(), $this->logger, $formatter, $this->trashRetention()),
 			CreateBoardHandler::TOOL => new CreateBoardHandler($this->gateway(), $this->logger, $this->formatter($userId)->timezone()),
 			CreateStackHandler::TOOL => new CreateStackHandler($this->gateway(), $this->logger),
-			DeleteStackHandler::TOOL => new DeleteStackHandler($this->gateway(), $this->logger),
-			DeleteBoardHandler::TOOL => new DeleteBoardHandler($this->gateway(), $this->logger),
+			DeleteStackHandler::TOOL => new DeleteStackHandler($this->gateway(), $this->logger, $this->trashRetention()),
+			DeleteBoardHandler::TOOL => new DeleteBoardHandler($this->gateway(), $this->logger, $this->trashRetention()),
 			default => null,
 		};
 	}
@@ -242,10 +242,7 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 * @return array{stackId: int, list: string|null, board: string, owner: string, ownerDisplayName: string, shared: bool}
 	 */
 	public function place(string $userId, int $stackId, bool $display = true): array {
-		$ownership = $this->gateway()->stackOwnership($userId, $stackId);
-		$list = (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($this->gateway()))->listTitle($userId, $stackId);
-		$place = ['stackId' => $stackId, 'list' => $list] + $this->board($ownership, $userId, display: false);
-		return $display ? VisibleText::fields($place, ['list', 'board', 'ownerDisplayName']) : $place;
+		return (new DeckPlanPlaces($this->gateway()))->place($userId, $stackId, $display);
 	}
 
 	/**
@@ -255,13 +252,7 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 * @return array{board: string, owner: string, ownerDisplayName: string, shared: bool}
 	 */
 	public function board(array $ownership, string $userId, bool $display = true): array {
-		$board = [
-			'board' => $ownership['name'],
-			'owner' => $ownership['owner'],
-			'ownerDisplayName' => $ownership['ownerDisplayName'],
-			'shared' => $ownership['owner'] !== $userId,
-		];
-		return $display ? VisibleText::fields($board, ['board', 'ownerDisplayName']) : $board;
+		return DeckPlanPlaces::board($ownership, $userId, $display);
 	}
 
 	/** @param string $userId account UID @return string current display name or the UID */
@@ -291,7 +282,11 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	public function statusGateway(): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface {
 		return $this->container->get(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class);
 	}
-	/** @return array<string,mixed> original per-operation file link collaborators */
+	/** @return TrashRetention Native retention for deletion previews and receipts. */
+	public function trashRetention(): TrashRetention {
+		return new TrashRetention(new DeckServiceContext($this->container, $this->session), $this->timeFactory);
+	}
+	/** @return array<string,mixed> File link collaborators for one operation. */
 	public function linkServices(): array {
 		return (\OCA\Mcp\Modules\Deck\Attachments\CardLinkTool::factory($this->container, $this->gateway(), $this->logger, $this->session))();
 	}

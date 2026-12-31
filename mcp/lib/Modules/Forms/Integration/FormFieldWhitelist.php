@@ -19,7 +19,7 @@ use OCA\Mcp\Modules\Forms\Integration\PublicLinkShaper;
 final class FormFieldWhitelist {
 	/** Receives focused link and question shapers.
 	 * @param FormDirectLinks $direct Official authenticated routes.
-	 * @param PublicLinkShaper $public Editor-only TYPE_LINK routes.
+	 * @param PublicLinkShaper $public Editor-only public link routes and metadata.
 	 * @param FormStructureShape $questions Visible question/option structure.
 	 */
 	public function __construct(private FormDirectLinks $direct, private PublicLinkShaper $public, private FormStructureShape $questions) {
@@ -34,7 +34,7 @@ final class FormFieldWhitelist {
 	public function of(Form $form, object $service, bool $structure): array {
 		$native = $structure ? $service->getForm($form) : $form->read();
 		$permissions = $service->getPermissions($form);
-		$result = array_intersect_key($native, array_flip(['id', 'title', 'state', 'expires', 'lastUpdated']));
+		$result = array_intersect_key($native, array_flip(['id', 'title', 'state', 'opens', 'expires', 'lastUpdated']));
 		$result['title'] = FormsText::clean($result['title'] ?? '');
 		$result['permissions'] = array_values(array_intersect($permissions, Constants::PERMISSION_ALL));
 		$result['links'] = ['direct' => $this->direct->of($form, $service, $permissions)];

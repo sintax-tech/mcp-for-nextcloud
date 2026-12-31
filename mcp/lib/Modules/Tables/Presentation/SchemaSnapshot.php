@@ -14,9 +14,11 @@ final class SchemaSnapshot {
 	/**
 	 * @param array<string,mixed> $data Native metadata.
 	 * @param string $kind Entity kind.
+	 * @param bool $technicalName Whether the request is about the technical name of the column.
 	 * @return array<string,mixed> Safe public snapshot.
 	 */
-	public static function of(array $data, string $kind): array {
+	public static function of(array $data, string $kind, bool $technicalName = false): array {
+		$name = $technicalName ? ['technicalName' => $data['technicalName'] ?? null] : [];
 		if ($kind === 'column' && is_string($data['selectionDefault'] ?? null)) {
 			$decoded = json_decode($data['selectionDefault'], true);
 			if (json_last_error() === JSON_ERROR_NONE) $data['selectionDefault'] = $decoded;
@@ -27,8 +29,21 @@ final class SchemaSnapshot {
 		if ($kind === 'column') {
 			$keys = [...$keys, 'type', 'subtype', 'mandatory'];
 			foreach (ColumnOptions::TYPE_FIELDS[$data['type'] ?? ''] ?? [] as $field) $keys[] = $field;
+			// The target of a relation lives in customSettings; only the three keys the plan is about leave it.
+			if (($data['type'] ?? '') === 'relation') {
+				$data += ColumnOptions::of('relation', $data);
+				$keys = [...$keys, ...ColumnOptions::CUSTOM_SETTINGS['relation']];
+			}
 		}
-		return self::clean(array_intersect_key($data, array_flip($keys)));
+		return self::clean(array_intersect_key($data, array_flip($keys))) + $name;
+	}
+	/** @param array<string,mixed> $snapshot Column snapshot. @return array<string,mixed> The same without the target and the label of a relation, for a user who does not read them. */
+	public static function withoutRelation(array $snapshot): array {
+		return array_diff_key($snapshot, array_flip(ColumnOptions::CUSTOM_SETTINGS['relation']));
+	}
+	/** @param array<string,mixed> $snapshot Column snapshot. @return array<string,mixed> Only the target and the label of its relation, empty without one. */
+	public static function relation(array $snapshot): array {
+		return array_intersect_key($snapshot, array_flip(ColumnOptions::CUSTOM_SETTINGS['relation']));
 	}
 	/**
 	 * @param array<string,mixed> $share Authorized user/group share.

@@ -60,14 +60,14 @@ class MovePagePlan {
 		if ($to === $id || in_array($to, $tree->descendants($id), true)) {
 			throw new ToolFailure(CollectivesMessages::cycle());
 		}
-		// The native move carries the whole folder of an index page: everything in it must be the actor's to change.
-		$carried = $this->files->carried($tree->folder, $page, $uid);
 		$moves = $to !== $from;
 		if (isset($arguments['index']) && !$moves) {
 			throw new ToolFailure(CollectivesMessages::indexNeedsParent());
 		}
 		$title = isset($arguments['title']) ? (string)$arguments['title'] : (string)$page['title'];
 		$changes = $moves || $title !== $page['title'];
+		// The native move carries the page, its attachments and, for an index page, its subtree.
+		$carried = $this->files->carried($tree->folder, $page, $uid, $changes ? $target : null);
 		$index = (int)($arguments['index'] ?? 0);
 		$siblings = $tree->children($to);
 		$leaf = $moves && $target['file_name'] !== 'Readme.md';

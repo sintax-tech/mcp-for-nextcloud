@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract;
 
-use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, WriteCardResult};
+use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, PlanText, WriteCardResult};
 use OCA\Mcp\Mcp\Tools\{PreviewsWrites, RendersPlans, RendersReceiptFields, ToolModule, ToolRegistry};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
@@ -158,6 +158,38 @@ final class WriteCardContractTest extends TestCase {
 		self::assertStringContainsString('only repeat the same call with confirm: true', $text);
 		self::assertDoesNotMatchRegularExpression('/[\p{Cf}\p{Zl}\p{Zp}]/u', $text);
 		self::assertSame($path, $decoded['structuredContent']['draft']['file']['path']);
+	}
+
+	/** Only a cut target or list item takes the reply off the card; a cut detail leaves the approved target complete. */
+	public function testOnlyACutTargetOrListItemIsAnsweredInTheChat(): void {
+		$files = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		$collectives = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Collectives\CollectivesModule::class);
+		$levels = [];
+		for ($i = 1; $i <= 9; $i++) {
+			$levels[] = end($levels) . '/' . str_pad('level-' . $i, 30, 'x');
+		}
+		$long = '/' . str_repeat('folder/', 200) . 'a.png';
+		$page = ['page' => ['title' => 'Guide'], 'creates_attachment_folder' => false, 'warnings' => []];
+		$list = static fn (string $path): array => $page + ['count' => 1, 'total_size' => 1,
+			'items' => [['index' => 0, 'name' => 'a.png', 'source_path' => $path, 'size' => 1]]];
+		foreach ([
+			[$files, 'files_mkdir', ['path' => end($levels), 'created' => $levels, 'createdIn' => '/'], true, false],
+			[$collectives, 'collectives_attach_file', $page + ['name' => 'a.png', 'size' => 1, 'source_path' => $long], true, false],
+			[$collectives, 'collectives_attach_files', $list($long), true, true],
+			[$collectives, 'collectives_attach_files', $list('/a.png'), false, false],
+			[$files, 'files_mkdir', ['path' => $long, 'created' => [$long], 'createdIn' => '/'], true, true],
+			[$files, 'files_move_batch', ['order' => [['from' => $long, 'to' => '/b.png']]], true, true],
+			[$files, 'files_move_batch', ['order' => [['from' => '/a.png', 'to' => '/b.png']], 'mkdirs' => [['path' => $long, 'willCreate' => true]]], true, false],
+			[$files, 'files_undo_batch', ['undo' => [['from' => $long, 'to' => '/b.png']]], true, true],
+		] as [$module, $tool, $plan, $truncated, $chat]) {
+			$card = PlanRenderer::result($module, $tool, $plan, true, false)['structuredContent'][PlanCard::KEY];
+			self::assertSame([$truncated, $chat], [$card['truncated'], $card['replyInChat'] ?? false], $tool);
+			self::assertStringNotContainsString("\u{FFFD}", json_encode($card, JSON_UNESCAPED_UNICODE), 'the mark of an item is never shown');
+			foreach ($card['rows'] as $row) {
+				self::assertSame([], array_diff(array_keys($row), ['kind', 'text']));
+			}
+			self::assertStringNotContainsString(PlanText::ITEM, PlanRenderer::result($module, $tool, $plan, true, false)['content'][0]['text']);
+		}
 	}
 
 	/** A run of hidden controls stops before any character that should survive in the card. */

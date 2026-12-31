@@ -32,7 +32,7 @@ final class Tables240ShapeTest extends TestCase {
 			$apps = $this->createMock(IAppManager::class);
 			$apps->method('getAppVersion')->willReturn('2.4.0');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
-			$probe = new TablesWriteCapabilities($apps, 35, static fn (array $entry): bool => $entry[0] !== $missing);
+			$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (array $entry): bool => $entry[0] !== $missing);
 			self::assertFalse($probe->supports('tables.native_sharing_api'), $missing);
 			self::assertFalse($probe->supports('tables.native_schema_api'), $missing);
 		}

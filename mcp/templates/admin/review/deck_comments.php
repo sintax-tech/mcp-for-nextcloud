@@ -13,7 +13,7 @@ declare(strict_types=1);
  */
 $labels = [
 	'comments.read' => $l->t('read card comments'),
-	'comments.write' => $l->t('post card comments'),
+	'comments.write' => $l->t('post, edit and delete your own card comments'),
 ];
 $lines = [];
 foreach ($notice['items'] as $item) {

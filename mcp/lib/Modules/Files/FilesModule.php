@@ -33,6 +33,11 @@ final class FilesModule extends CatalogModule {
 
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> ordered Files tools */
 	public static function catalog(): array { return FilesToolCatalog::TOOLS; }
+
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return FilesToolCatalog::ACTIVITY_TARGETS;
+	}
 	/** @return class-string<FilesRegistration> Files resource port registration */
 	public static function registration(): ?string { return FilesRegistration::class; }
 	/**

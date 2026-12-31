@@ -11,6 +11,7 @@ use OCA\Mcp\Platform\Dav\DisplayProperties;
 use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use Sabre\VObject\Component\VCard;
 use Sabre\VObject\Reader;
 use Throwable;
@@ -41,6 +42,7 @@ class ContactCard {
 		if (!$card instanceof VCard || !isset($card->UID) || !isset($card->FN)) {
 			throw new ToolFailure(Translator::t('The contact could not be read safely.'));
 		}
+		ComponentLists::restore($card, $data);
 		return $card;
 	}
 
@@ -61,6 +63,7 @@ class ContactCard {
 	 * @param VCard $original original object, which remains unchanged
 	 * @param array<string, mixed> $arguments validated tool arguments; omitted editable fields remain unchanged
 	 * @return VCard a copy of the card with only the supplied fields changed
+	 * @throws ArgumentValidationException when an address, a birthday or the types of an entry cannot be written
 	 */
 	public function patch(VCard $original, array $arguments): VCard {
 		$card = clone $original;
@@ -83,18 +86,16 @@ class ContactCard {
 			if (!array_key_exists($argument, $arguments)) {
 				continue;
 			}
-			$existingProperties = array_values($card->select($property));
-			foreach ($arguments[$argument] as $index => $value) {
-				if (isset($existingProperties[$index])) {
-					$existingProperties[$index]->setValue($value);
-				} else {
-					$card->add($property, $value);
-				}
-			}
-			// Array replaces only this understood property; labels/custom properties are retained.
-			foreach (array_slice($existingProperties, count($arguments[$argument])) as $removed) {
-				$card->remove($removed);
-			}
+			ValueEntries::write($card, $property, $arguments[$argument], $argument);
+		}
+		if (array_key_exists('addresses', $arguments)) {
+			AddressEntries::write($card, $arguments['addresses']);
+		}
+		if (array_key_exists('birthday', $arguments)) {
+			Birthday::write($card, $arguments['birthday']);
+		}
+		if (array_key_exists('structured_name', $arguments)) {
+			StructuredName::write($card, $arguments['structured_name']);
 		}
 		return $card;
 	}
@@ -116,12 +117,21 @@ class ContactCard {
 		foreach (['emails' => 'EMAIL', 'phones' => 'TEL'] as $argument => $property) {
 			$item[$argument] = array_values(array_map(static fn ($property) => (string) $property, $card->select($property)));
 		}
+		$item += [
+			'email_details' => ValueEntries::read($card, 'EMAIL'),
+			'phone_details' => ValueEntries::read($card, 'TEL'),
+			'addresses' => AddressEntries::read($card),
+			'birthday' => Birthday::read($card),
+			'structured_name' => StructuredName::read($card),
+		];
 		$item['properties'] = [];
 		foreach ($card->children() as $property) {
 			$item['properties'][] = [
 				'name' => $property->name,
 				'group' => $property->group,
-				'value' => $property->getValue(),
+				// The placeholder year of a birthday without a year is no value of the contact; `serialized` keeps the stored line.
+				'value' => $property->name === 'BDAY' && str_starts_with(Birthday::display($property), '--')
+					? Birthday::display($property) : $property->getValue(),
 				'serialized' => $property->serialize(),
 			];
 		}

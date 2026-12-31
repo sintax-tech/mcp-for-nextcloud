@@ -22,6 +22,16 @@ final class ToolTitles {
 	 * @param string $name technical tool name
 	 */
 	public static function title(string $name): string {
+		return self::known($name) ?? ToolPresentation::humanized($name);
+	}
+
+	/**
+	 * Title of a tool this version still has.
+	 *
+	 * @param string $name technical tool name
+	 * @return string|null title in the language of the current user, or null for a name without one
+	 */
+	public static function known(string $name): ?string {
 		// One literal per call: the translation tool extracts the source texts from here.
 		return match ($name) {
 			// Diagnostics
@@ -60,6 +70,9 @@ final class ToolTitles {
 			'files_office_xlsx_set_cells' => Translator::t('Edit spreadsheet cells'),
 			'files_import_attachment' => Translator::t('Save chat attachment'),
 			'files_replace_with_attachment' => Translator::t('Replace file with chat attachment'),
+			'files_upload_base64' => Translator::t('Save file sent in the chat'),
+			'files_replace_base64' => Translator::t('Replace file with content sent in the chat'),
+			'files_download' => Translator::t('Download file into the chat'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),
@@ -92,6 +105,10 @@ final class ToolTitles {
 			'contacts_create_contact' => Translator::t('Create contact'),
 			'contacts_edit_contact' => Translator::t('Edit contact'),
 			'contacts_delete_contact' => Translator::t('Delete contact'),
+			'contacts_move_contact' => Translator::t('Move contact to another address book'),
+			'contacts_import_contact' => Translator::t('Import contact from a vCard'),
+			'contacts_export_address_book' => Translator::t('Export address book'),
+			'contacts_format_phone' => Translator::t('Format phone number'),
 			// Tasks
 			'tasks_list_calendars' => Translator::t('List task calendars'),
 			'tasks_list_tasks' => Translator::t('List tasks'),
@@ -100,36 +117,6 @@ final class ToolTitles {
 			'tasks_edit_task' => Translator::t('Edit task'),
 			'tasks_complete_task' => Translator::t('Complete task'),
 			'tasks_delete_task' => Translator::t('Delete task'),
-			// Deck
-			'deck_list_boards' => Translator::t('List Deck boards'),
-			'deck_list_stacks' => Translator::t('List Deck lists'),
-			'deck_create_label' => Translator::t('Create Deck label'),
-			'deck_list_comments' => Translator::t('List Deck card comments'),
-			'deck_create_comment' => Translator::t('Post Deck card comment'),
-			'deck_update_label' => Translator::t('Change Deck label'),
-			'deck_delete_label' => Translator::t('Delete Deck label'),
-			'deck_list_labels' => Translator::t('List Deck labels'),
-			'deck_edit_card_labels' => Translator::t('Change Deck card labels'),
-			'deck_list_cards' => Translator::t('List Deck cards'),
-			'deck_list_card_files' => Translator::t('List Deck card files'),
-			'deck_unlink_card_file' => Translator::t('Unlink Deck card file'),
-			'deck_link_card_file' => Translator::t('Link file to Deck card'),
-			'deck_add_card_dependency' => Translator::t('Add Deck card dependency'),
-			'deck_remove_card_dependency' => Translator::t('Remove Deck card dependency'),
-			'deck_read_card_dependencies' => Translator::t('Read Deck card dependencies'),
-			'deck_read_card' => Translator::t('Read Deck card'),
-			'deck_create_card' => Translator::t('Create card in Deck'),
-			'deck_edit_card' => Translator::t('Edit Deck card'),
-			'deck_move_card' => Translator::t('Move card in Deck'),
-			'deck_clone_card' => Translator::t('Clone card in Deck'),
-			'deck_delete_card' => Translator::t('Delete Deck card'),
-			'deck_followup_cards' => Translator::t('Follow up on Deck tasks'),
-			'deck_create_board' => Translator::t('Create Deck board'),
-			'deck_create_stack' => Translator::t('Create list in Deck'),
-			'deck_delete_stack' => Translator::t('Delete Deck list'),
-			'deck_delete_board' => Translator::t('Delete Deck board'),
-			'deck_set_card_done' => Translator::t('Change Deck card completion'),
-			'deck_set_card_archived' => Translator::t('Change Deck card archive state'),
 			// Talk
 			'talk_list_conversations' => Translator::t('List Talk conversations'),
 			'talk_list_unread' => Translator::t('List unread Talk conversations'),
@@ -152,6 +139,7 @@ final class ToolTitles {
 			// Mail
 			'mail_list_accounts' => Translator::t('List mail accounts'),
 			'mail_list_mailboxes' => Translator::t('List mail folders'),
+			'mail_sync' => Translator::t('Refresh Mail cache'),
 			'mail_list_messages' => Translator::t('List mail messages'),
 			'mail_search_messages' => Translator::t('Search mail messages'),
 			'mail_read_message' => Translator::t('Read a mail message'),
@@ -165,21 +153,6 @@ final class ToolTitles {
 			'mail_reply_message' => Translator::t('Reply to a mail message'),
 			'mail_list_tags' => Translator::t('List Mail tags'),
 			'mail_set_tags' => Translator::t('Change Mail tags'),
-			// Forms
-			'forms_list_forms' => Translator::t('List forms'),
-			'forms_read_form' => Translator::t('Read form'),
-			'forms_list_submissions' => Translator::t('List form submissions'),
-			'forms_read_submission' => Translator::t('Read form submission'),
-			'forms_create_form' => Translator::t('Create a form'),
-			'forms_update_question' => Translator::t('Edit a form question'),
-			'forms_update_option' => Translator::t('Edit a form option'),
-			'forms_add_question' => Translator::t('Add a form question'),
-			'forms_reorder_questions' => Translator::t('Reorder form questions'),
-			'forms_add_option' => Translator::t('Add form options'),
-			'forms_reorder_options' => Translator::t('Reorder form options'),
-			'forms_delete_question' => Translator::t('Delete a form question'),
-			'forms_delete_option' => Translator::t('Delete a form option'),
-			'forms_change_question_type' => Translator::t('Change a form question type'),
 			// Polls
 			'polls_list_polls' => Translator::t('List polls'),
 			'polls_read_poll' => Translator::t('Read poll'),
@@ -211,21 +184,7 @@ final class ToolTitles {
 			'collectives_set_member_level' => Translator::t('Change collective member level'),
 			'collectives_remove_member' => Translator::t('Remove collective member'),
 			'collectives_attach_file' => Translator::t('Attach file to collective page'),
-			// Tables
-			'tables_list_tables' => Translator::t('List tables'),
-			'tables_list_views' => Translator::t('List table views'),
-			'tables_list_columns' => Translator::t('List table columns'),
-			'tables_list_rows' => Translator::t('List table rows'),
-			'tables_create_row' => Translator::t('Create table row'),
-			'tables_update_row' => Translator::t('Update table row'),
-			'tables_create_table' => Translator::t('Create table'),
-			'tables_update_table' => Translator::t('Update table'),
-			'tables_create_column' => Translator::t('Create table column'),
-			'tables_update_column' => Translator::t('Update table column'),
-			'tables_create_view' => Translator::t('Create table view'),
-			'tables_update_view' => Translator::t('Update table view'),
-			'tables_share_node' => Translator::t('Share table or view'),
-			'tables_unshare_node' => Translator::t('Revoke table or view share'),
+			'collectives_attach_files' => Translator::t('Attach files to collective page'),
 			// Activity
 			'activity_list_events' => Translator::t('List own activity'),
 			'notifications_list' => Translator::t('List own notifications'),
@@ -248,7 +207,8 @@ final class ToolTitles {
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
 			'routines_my_day' => Translator::t('My day'),
 			'mail_send_draft' => Translator::t('Send a mail draft'),
-			default => ToolPresentation::humanized($name),
+			'mail_set_flags_batch' => Translator::t('Mark several mail messages read or flagged'),
+			default => DeckToolTitles::known($name) ?? FormsToolTitles::known($name) ?? TablesToolTitles::known($name),
 		};
 	}
 }

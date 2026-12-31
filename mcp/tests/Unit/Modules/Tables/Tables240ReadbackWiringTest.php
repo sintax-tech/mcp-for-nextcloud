@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Tables\Integration\SchemaObservation;
 use OCA\Mcp\Modules\Tables\Integration\SchemaTargetReader;
 use OCA\Mcp\Modules\Tables\Presentation\SchemaSnapshot;
 use OCA\Mcp\Modules\Tables\Writing\SchemaReceiptComparison;
+use OCA\Mcp\Modules\Tables\Writing\RelationWriteGate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -35,8 +36,9 @@ final class Tables240ReadbackWiringTest extends TestCase {
 		$view = new SchemaNativeEntity(array_replace($before, ['columnSettings' => [$old, $new], $field => $value]));
 		$column = new SchemaNativeEntity(['id' => 2, 'tableId' => 1, 'type' => 'text', 'subtype' => 'line']);
 		$reader = $this->createMock(SchemaTargetReader::class);
-		$reader->method('target')->willReturnCallback(static fn (string $kind): object => $kind === 'column' ? $column : $view);
-		$observed = (new SchemaObservation($reader))->columnCreated(['kind' => 'column', 'arguments' => ['table_id' => 1, 'view_ids' => [3]],
+		$reader->method('written')->willReturn($column);
+		$reader->method('target')->willReturn($view);
+		$observed = (new SchemaObservation($reader, $this->createMock(RelationWriteGate::class)))->columnCreated(['kind' => 'column', 'arguments' => ['table_id' => 1, 'view_ids' => [3]],
 			'views' => [3 => $before]], 2, 'alice');
 		self::assertFalse($observed['viewsVerified']);
 		self::assertSame([$old, $new], $observed['views'][3]['columnSettings'], 'Membership alone is correct and cannot explain the refusal');
@@ -53,7 +55,7 @@ final class Tables240ReadbackWiringTest extends TestCase {
 		$reader = $this->createMock(SchemaTargetReader::class);
 		$reader->expects(self::once())->method('target')->with('view', 3, 'alice', 1)
 			->willReturn(new SchemaNativeEntity(array_replace(self::view(), [$field => $value])));
-		$observed = (new SchemaObservation($reader))->node(['kind' => 'view', 'arguments' => ['table_id' => 1]], 3, 'alice');
+		$observed = (new SchemaObservation($reader, $this->createMock(RelationWriteGate::class)))->node(['kind' => 'view', 'arguments' => ['table_id' => 1]], 3, 'alice');
 		self::assertArrayHasKey($field, $observed);
 		self::assertSame($value, $observed[$field]);
 		self::assertSame([$field], SchemaReceiptComparison::differences($expected, $observed));

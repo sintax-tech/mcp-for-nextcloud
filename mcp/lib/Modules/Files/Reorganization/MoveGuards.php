@@ -72,15 +72,6 @@ final class MoveGuards {
 	public function locked(callable $write, Node $node, string $userId): Node { return $this->moveLocks->locked($write, $node, $userId); }
 
 	/**
-	 * Delegate assertFolderMoves to its focused owner.
-	 * @param Folder $root root input.
-	 * @param array $moves moves input.
-	 * @param bool $undo undo input.
-	 * @return void
-	 */
-	public function assertFolderMoves(Folder $root, array $moves, bool $undo = false): void { $this->batchVisibility->assertFolderMoves($root, $moves, $undo); }
-
-	/**
 	 * Delegate assertUndoVisible to its focused owner.
 	 * @param Folder $root root input.
 	 * @param Batch $batch batch input.
@@ -104,6 +95,15 @@ final class MoveGuards {
 	 * @return array
 	 */
 	public function undoConflicts(Folder $root, Batch $batch, string $userId): array { return $this->undoConflicts->undoConflicts($root, $batch, $userId); }
+
+	/**
+	 * Delegate wayBack to its focused owner.
+	 * @param Folder $root root input.
+	 * @param Batch $batch batch input.
+	 * @param array $move recorded move.
+	 * @return ?Node
+	 */
+	public function wayBack(Folder $root, Batch $batch, array $move): ?Node { return $this->undoConflicts->wayBack($root, $batch, $move); }
 
 	/**
 	 * Delegate emptyDirs to its focused owner.

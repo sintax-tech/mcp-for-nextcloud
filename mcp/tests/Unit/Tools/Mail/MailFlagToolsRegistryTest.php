@@ -75,7 +75,7 @@ final class MailFlagToolsRegistryTest extends TestCase {
 	}
 
 	/**
-	 * A call without confirm is the plan, with nothing contacted; the confirmed call with its state changes the flag.
+	 * A call without confirm is the plan, which only reads on the server; the confirmed call with its state changes the flag.
 	 *
 	 * @return void
 	 */
@@ -84,7 +84,7 @@ final class MailFlagToolsRegistryTest extends TestCase {
 		$app->withFolder(1, ['id' => 5, 'name' => 'INBOX'])->withMessage(5, ['id' => 50]);
 		$plan = $registry->call(self::TOOL, ['message_id' => 50, 'seen' => true], 'alice');
 		$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
-		$this->assertSame([], $app->imapCommands());
+		$this->assertSame(['imap:status', 'imap:examine', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout'], $app->imapCommands());
 		$this->assertSame([], $app->messages[50]['serverFlags']);
 
 		$done = $registry->call(self::TOOL, ['message_id' => 50, 'seen' => true, 'confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]], 'alice');

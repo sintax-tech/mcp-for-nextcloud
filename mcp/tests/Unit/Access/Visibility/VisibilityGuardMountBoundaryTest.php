@@ -302,17 +302,15 @@ final class VisibilityGuardMountBoundaryTest extends TestCase {
 		return [$bobFiles, $received];
 	}
 
-	public function testFolderRenameGateRefusesAMoveIntoTheFolderWhoseIdTheMountRootBorrows(): void {
+	public function testFolderGateSeesAMoveIntoTheFolderWhoseIdTheMountRootBorrows(): void {
 		[$bobFiles, $received] = $this->receivedFolderBesideP();
 
-		$this->expectException(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::class);
-		\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::assertMove($bobFiles, $received, '/P/S', $this->guard());
+		self::assertTrue(\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::changesParent($bobFiles, $received, '/P/S', $this->guard()));
 	}
 
-	public function testFolderRenameGateAllowsARenameOfAMountRootInItsRealParent(): void {
+	public function testFolderGateSeesARenameOfAMountRootInItsRealParent(): void {
 		[$bobFiles, $received] = $this->receivedFolderBesideP();
 
-		\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::assertMove($bobFiles, $received, '/S-renamed', $this->guard());
-		$this->addToAssertionCount(1);
+		self::assertFalse(\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::changesParent($bobFiles, $received, '/S-renamed', $this->guard()));
 	}
 }

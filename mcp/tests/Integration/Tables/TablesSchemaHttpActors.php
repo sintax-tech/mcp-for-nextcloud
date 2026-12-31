@@ -28,7 +28,7 @@ final class TablesSchemaHttpActors {
 		if ($this->before !== []) {
 			return;
 		}
-		foreach ([WriteCellScene::OWNER => ['read', 'schema', 'share'], WriteCellScene::READER => ['read']] as $uid => $operations) {
+		foreach ([WriteCellScene::OWNER => ['read', 'create', 'schema', 'share'], WriteCellScene::READER => ['read']] as $uid => $operations) {
 			$cells = [
 				'eligible' => $this->policy->eligible($uid),
 				'connected' => $this->policy->connected($uid),

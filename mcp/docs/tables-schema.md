@@ -13,9 +13,9 @@ Every new write first returns a complete plan. Show that plan and obtain explici
 
 ## Supported native APIs
 
-Structure/sharing compatibility is separate from the existing reading and row-writing compatibility. The initial evidence-bounded ranges are Tables 1.0.10 up to but excluding 1.0.11 on Nextcloud 32; 2.2.2 up to but excluding 2.2.3 on Nextcloud 33–35; 2.3.1 up to but excluding 2.3.3 on Nextcloud 33–35; and exactly 2.4.0 on Nextcloud 33–35. Introspection must also match every consumed native signature and field. There is no promise of structure writing on every Tables 1.0.0+ installation.
+Structure/sharing compatibility is separate from the existing reading and row-writing compatibility. The supported releases are Tables 1.0.10 on Nextcloud 32, and Tables 2.2.2, 2.3.1, 2.3.2, 2.4.0 and 2.5.0 on Nextcloud 33–35. Introspection must also match every consumed native signature and field. When only structure or sharing is affected, the access inspector shows which operations are unavailable.
 
-Official stable tags 1.0.0–1.0.10, 2.0.0–2.0.1, 2.1.0–2.1.1, 2.2.0–2.2.2, 2.3.0–2.3.2 and 2.4.0 were compared by significant-token method signatures and bodies. The consumed API of 2.3.1 matches the tested source pin 2.3.2. The other intermediate releases differ. Tables 2.4.0 uses its own source-proven profile; neither 2.3.3 nor 2.4.1+ is enabled. No stable 1.0.11 or 2.3.3 tag existed in the queried list. Version ranges are extended only with evidence. The 1.0.0 array-view/positional-share and 2.0.0 positional-share adapters are retained for source contracts but remain disabled pending supplementary integration proof.
+The consumed API of 2.3.1 matches the 2.3.2 source pin. Tables 2.5.0 reuses the 2.4.0 profile based on both official release archives, including the native view layout and card settings. New versions require their own evidence. The 1.0.0 array-view/positional-share and 2.0.0 positional-share adapters are retained for source contracts but remain disabled pending supplementary integration proof.
 
 View input is an array in 1.0.0 and a DTO from 1.0.10. Empty filter/sort/column lists must construct actual empty DTO collections; the native helper would drop them. The share API changes from positional to DTO in 1.0.10, back to positional with extras in 2.0.0, and to DTO again in 2.2.2. Those details stay inside Integration.
 

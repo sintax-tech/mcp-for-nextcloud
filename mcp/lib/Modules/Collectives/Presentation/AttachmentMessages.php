@@ -17,6 +17,15 @@ final class AttachmentMessages {
 		. 'Requires Collectives page edit and Files read access. Nothing is overwritten. '
 		. 'After confirmation, use the returned Markdown with collectives_edit.';
 
+	/** Published on the single attachment only if its batch is visible. */
+	public const PREFER_BATCH = 'For several files on the same page, prefer collectives_attach_files.';
+
+	/** English description of the batch tool for the model. */
+	public const BATCH_DESCRIPTION = 'Copy up to 30 existing Nextcloud files into the attachments of one Collectives page, with one plan and one '
+		. 'confirmation. Prefer it to repeated collectives_attach_file calls for the same page. Requires Collectives page edit and Files read '
+		. 'access. Nothing is overwritten. The receipt lists every item and returns the Markdown of the verified copies in order; '
+		. 'to show them on the page, insert it with one collectives_edit.';
+
 	/** @return string the native basename rules rejected the requested name */
 	public static function invalidName(): string {
 		return Translator::t('Enter a valid attachment filename.');
@@ -45,6 +54,46 @@ final class AttachmentMessages {
 	/** @return string recovery guidance when writing or verification could not finish */
 	public static function uncertain(): string {
 		return Translator::t('The attachment may be incomplete. Check the page attachments before trying again.');
+	}
+
+	/** @param int $index zero-based position of the earlier item @return string two items ask for the same attachment name */
+	public static function nameRepeated(int $index): string {
+		return Translator::t('Item %d of the list uses the same attachment name. Choose another name.', [$index + 1]);
+	}
+
+	/** @param int $limit byte budget of one call @return string the files of a batch add up to more than that */
+	public static function batchTooLarge(int $limit): string {
+		return Translator::t('The files add up to more than %d bytes. Attach them in smaller lists.', [$limit]);
+	}
+
+	/** @return string the server cannot hold the next file in memory */
+	public static function noRoomInMemory(): string {
+		return Translator::t('The server has no memory left for the next file.');
+	}
+
+	/** @return string somebody changed the page or its attachment folder while the batch ran */
+	public static function pageChanged(): string {
+		return Translator::t('The page or its attachment folder changed, or is no longer available.');
+	}
+
+	/** @return string the access policy cannot be read now */
+	public static function policyUnavailable(): string {
+		return Translator::t('The access policy could not be read.');
+	}
+
+	/** @return string the batch stopped after a write it could not confirm */
+	public static function stoppedUncertain(): string {
+		return Translator::t('An attachment could not be confirmed.');
+	}
+
+	/** @return string the server failed in a way that has no client-safe detail */
+	public static function unexpected(): string {
+		return Translator::t('Unexpected error while accessing Nextcloud.');
+	}
+
+	/** @return string the attachment folder may exist */
+	public static function folderUnconfirmed(): string {
+		return Translator::t('The attachment folder could not be confirmed. Check the page attachments before trying again.');
 	}
 
 	/** @return string explanation of the copy in the preview */

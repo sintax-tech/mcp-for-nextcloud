@@ -91,6 +91,6 @@ class RowWriteFlow {
 		return ToolResult::json([
 			'target' => $target,
 			'cells' => $receipt['cells'],
-		] + ($notes === [] ? [] : ['notes' => $notes]) + ['notice' => TablesMessages::UNTRUSTED_NOTICE]);
+		] + ($receipt['differs'] ? ['outcome' => 'stored_differs'] : []) + ($notes === [] ? [] : ['notes' => $notes]) + ['notice' => TablesMessages::UNTRUSTED_NOTICE]);
 	}
 }

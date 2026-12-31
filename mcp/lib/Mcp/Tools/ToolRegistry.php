@@ -20,10 +20,7 @@ use OCP\App\IAppManager;
 use OCP\IUserManager;
 use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
-use OCA\Mcp\Mcp\Confirmation\PlanChanged;
-use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
-use OCA\Mcp\Mcp\Confirmation\WriteGate;
-use OCA\Mcp\Mcp\Confirmation\{WriteCardResult, WriteReceiptLinks};
+use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanRenderer, WriteCardResult, WriteGate, WriteReceiptLinks};
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
@@ -45,6 +42,7 @@ class ToolRegistry {
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
 	 * @param CapabilityRegistry|null $capabilities installation and client capabilities; null only in tests
 	 * @param WriteReceiptLinks|null $receiptLinks optional native targets for chat receipts
+	 * @param WriteRecords|null $records keeps the records of the writes that ran; null only in tests
 	 */
 	public function __construct(
 		private array $modules,
@@ -55,6 +53,8 @@ class ToolRegistry {
 		private ?GuestRestrictions $guests = null,
 		?CapabilityRegistry $capabilities = null,
 		private ?WriteReceiptLinks $receiptLinks = null,
+		private ?WriteGate $writeGate = null,
+		private ?WriteRecords $records = null,
 	) {
 		$this->access = new ToolAccess($policy, $appManager, $userManager, $guests, $capabilities ?? new CapabilityRegistry([], $logger));
 	}
@@ -112,18 +112,16 @@ class ToolRegistry {
 					continue;
 				}
 				if ($allowed) {
-					$tools[] = $this->present($definition, $chatApps);
+					$tools[] = $definition;
 				}
 			}
 		}
-		return $tools;
+		return array_map(fn (array $definition): array => $this->present($definition, $chatApps), ToolPresentation::visibleDescriptions($tools));
 	}
 
 	/**
-	 * A write without `confirm: true` answers with its plan and never reaches the module; with it, the module
-	 * runs and every guard it holds — ACL, ETag, ownership, {@see PlanState} — is checked again at that moment. A
-	 * module that finds a state other than the one its plan showed throws {@see PlanChanged} and the answer is the
-	 * new plan, in the same envelope.
+	 * A write answers with a plan unless confirmed or covered by an administrator's policy.
+	 * The module rechecks its guards and can return a new plan via {@see PlanChanged}.
 	 *
 	 * @param string $name tool name
 	 * @param array<string, mixed> $arguments raw arguments from tools/call
@@ -147,31 +145,18 @@ class ToolRegistry {
 				if ($definition['name'] !== $name) {
 					continue;
 				}
-				// A restricted module records every attempt with its outcome, the refused ones included. A failing audit
-				// is logged without the arguments and reported as false: the caller decides what that costs.
 				$audit = function (string $outcome) use ($module, $name, $userId, &$arguments): bool {
-					if (!$module instanceof RestrictedModule) {
-						return true;
-					}
-					try {
-						$module->audit($name, $userId, $outcome, $arguments);
-						return true;
-					} catch (\Throwable $e) {
-						try {
-							$this->logger->error('MCP audit failed: {tool}, {outcome}: {exception_class} (code {exception_code})', ['app' => 'mcp', 'tool' => $name, 'outcome' => $outcome, 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e)]);
-						} catch (\Throwable) {
-							// Even the contingency logger can fail; preserve the original outcome.
-						}
-						return false;
-					}
+					return (new ModuleAudit($this->logger))->record($module, $name, $userId, $outcome, $arguments);
 				};
 				if (!ToolUi::available($definition, $chatApps) || !self::permits($module, $userId) || !$this->access->allowed($definition, $userId)) {
 					$audit(RestrictedModule::DENIED);
 					break 2;
 				}
 				// An argument with its own grant is admitted by its presence, before its content is validated.
-				if (($refusal = ArgumentGrants::refusal($this->policy, $definition, $arguments, $userId)) !== null) {
-					$audit(RestrictedModule::DENIED);
+				$denied = ArgumentGrants::refusal($this->policy, $definition, $arguments, $userId);
+				$refusal = $denied ?? ($module instanceof ExplainsUnsupportedArguments ? $module->unsupportedArgument($name, $arguments) : null);
+				if ($refusal !== null) {
+					$audit($denied !== null ? RestrictedModule::DENIED : RestrictedModule::INVALID);
 					return ToolResult::error($refusal);
 				}
 				$published = WriteGate::publish($definition);
@@ -181,12 +166,27 @@ class ToolRegistry {
 					$audit(RestrictedModule::INVALID);
 					throw ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
+				// Only a write that started is published: one confirmed by the person, or waived by a policy.
+				$started = false;
+				$publish = function (array|\Throwable $answer) use ($module, $definition, $name, $userId, &$started): void {
+					if (!$started || $this->records === null) return;
+					$target = $module instanceof CatalogModule ? $module::activityTarget($name) : null;
+					$this->records->record(['activityTarget' => $target] + $definition, $userId, $answer);
+				};
 				try {
+					$invoke = function () use ($module, $definition, $name, $arguments, $userId, $chatApps, &$started): array {
+						$started = WriteGate::isWrite($definition);
+						return $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
+					};
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
-						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
-						return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
+						$preview = fn (): array => WriteGate::plan($module, $definition, $arguments, $userId);
+						$result = $this->writeGate?->waive($name, $arguments, $userId, $preview, $invoke);
+						if ($result === null) {
+							return PlanRenderer::result($module, $name, $preview(), $chatApps, $compactChatApps);
+						}
+					} else {
+						$result = $invoke();
 					}
-					$result = $module instanceof CatalogModule ? $module->call($name, $arguments, $userId, $chatApps) : $module->call($name, $arguments, $userId);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
 					throw $e;
@@ -195,22 +195,26 @@ class ToolRegistry {
 					$plan = WriteGate::envelope($definition, $e->plan);
 					return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 				} catch (ToolFailure $e) {
+					$publish($e);
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error($e->getMessage());
 				} catch (LockedException $e) {
-					// A locked file is an expected refusal, never a server error, even from a module that did not map it.
+					// An expected refusal, never a server error; after a write it arrives as an UncertainWriteFailure instead.
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error(NodeAccess::lockFailure($e)->getMessage());
 				} catch (PolicyUnavailable $e) {
+					$publish($e);
 					// A grant re-checked inside the tool (a share type, a linked module) that cannot be resolved now:
 					// the whole request answers 503, never a tool error that reads as a refusal.
 					$audit(RestrictedModule::READ_ERROR);
 					throw $e;
 				} catch (\Throwable $e) {
+					$publish($e);
 					$this->logger->error('MCP tool failed: {tool}: {exception_detail}', ['app' => 'mcp', 'tool' => $name, 'exception_class' => $e::class, 'exception_detail' => self::loggable($e)]);
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error(Translator::t('Unexpected error while accessing Nextcloud.'));
 				}
+				$publish($result);
 				// A read that could not be audited hands no data out.
 				if (!$audit(RestrictedModule::SUCCESS)) {
 					return ToolResult::error(Translator::t('Unexpected error while accessing Nextcloud.'));

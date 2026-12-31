@@ -11,10 +11,10 @@ namespace OCA\Mcp\Modules\Notes\Writing;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
-use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use Throwable;
@@ -108,8 +108,8 @@ final class NoteWrite {
 	/**
 	 * The refusal of a rename that came after the new content of the same edit was saved, saying so.
 	 *
-	 * A client-safe failure keeps its type and lock data and gains the sentence. A Nextcloud file exception
-	 * is first mapped as everywhere else. Anything else is unexpected and stays as it is.
+	 * A client-safe failure gains the sentence and stays as the previous one, with its lock data. A Nextcloud file
+	 * exception is first mapped as everywhere else. Anything else is unexpected and stays as it is.
 	 *
 	 * @param Throwable $e What refused the rename.
 	 * @return Throwable The failure to throw.
@@ -118,9 +118,7 @@ final class NoteWrite {
 		try {
 			NodeAccess::run(static fn () => throw $e);
 		} catch (ToolFailure $mapped) {
-			return $mapped instanceof LockWriteFailure
-				? $mapped->withNote(NotesMessages::contentSavedTitleNot())
-				: new ToolFailure($mapped->getMessage() . ' ' . NotesMessages::contentSavedTitleNot(), 0, $mapped);
+			return new UncertainWriteFailure($mapped->getMessage() . ' ' . NotesMessages::contentSavedTitleNot(), 0, $mapped);
 		} catch (Throwable) {
 		}
 		return $e;

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools;
 use InvalidArgumentException;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
 use OCA\Mcp\Tests\Unit\Tools\Notes\NotesTestModule;
 
 final class NotesModuleTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private FakeTree $tree;
 	private InMemoryConfig $config;
 	private array $apps = ['notes', 'files_trashbin'];
@@ -51,7 +54,7 @@ final class NotesModuleTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this)), $apps, $users,
-			new SharedWriteGuard($access), $access);
+			new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 	}
 
 	private function tool(string $name, array $arguments = []): array {
@@ -77,6 +80,30 @@ final class NotesModuleTest extends TestCase {
 		} catch (InvalidArgumentException) {
 			$this->addToAssertionCount(1);
 		}
+	}
+
+	/** @return iterable<string, array{string, array<string, mixed>, string}> */
+	public static function destinationWrites(): iterable {
+		yield 'create' => ['notes_create', ['title' => 'Nova', 'content' => 'MCP'], '/Notes/Nova.md'];
+		yield 'rename' => ['notes_edit', ['title' => 'Nova'], '/Notes/Reuniões/Nova.md'];
+		yield 'move' => ['notes_move', ['category' => 'Arquivo'], '/Notes/Arquivo/Ata.md'];
+	}
+
+	/** The note chosen by preflight or naming wins no race against a completed peer write. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('destinationWrites')]
+	public function testNoteDestinationAppearingAtNativeWriteIsPreserved(string $tool, array $args, string $path): void {
+		$target = '/alice/files' . $path;
+		$this->tree->beforeDestination = function (string $candidate) use ($target): void {
+			if ($candidate === $target) {
+				$this->tree->addFile($target, 'WebDAV');
+			}
+		};
+		if ($tool !== 'notes_create') {
+			$args['id'] = $this->ata;
+		}
+		self::assertStringContainsString('already exists', $this->failure($tool, $args + ['confirm' => true]));
+		self::assertSame('WebDAV', $this->tree->nodes[$target]['content']);
+		self::assertSame($this->ata, $this->tree->nodes['/alice/files/Notes/Reuniões/Ata.md']['id']);
 	}
 
 	public function testDefinitionsRequireNotesAppAndMatchGrants(): void {
@@ -368,8 +395,17 @@ final class NotesModuleTest extends TestCase {
 		$this->assertArrayHasKey('/alice/files/Notes/Pessoal.md', $this->tree->nodes);
 	}
 
+	/** Nothing is written, and the answer says so: no Activity event may tell of a move or an edit. */
+	public function testWhatIsAlreadyAsAskedChangesNothing(): void {
+		$before = $this->tree->nodes;
+		$this->assertFalse($this->tool('notes_move', ['id' => $this->ata, 'category' => 'Reuniões'])['changed']);
+		$this->assertFalse($this->tool('notes_edit', ['id' => $this->ata, 'title' => 'Ata'])['changed']);
+		$this->assertSame($before, $this->tree->nodes);
+	}
+
 	public function testMoveBetweenCategoriesWithoutOverwriting(): void {
 		$moved = $this->tool('notes_move', ['id' => $this->ata, 'category' => 'Arquivo/2026']);
+		$this->assertArrayNotHasKey('changed', $moved);
 		$this->assertSame('Arquivo/2026', $moved['category']);
 		$this->assertArrayHasKey('/alice/files/Notes/Arquivo/2026/Ata.md', $this->tree->nodes);
 		$this->tree->addFile('/alice/files/Notes/Ata.md', 'raiz');
@@ -461,6 +497,7 @@ final class NotesModuleTest extends TestCase {
 			new SharedWriteGuard($access),
 			$access,
 			$guard,
+			writes: $this->tree->contentOverwrite(),
 		);
 
 		$def = array_column($module->definitions(), null, 'name')['notes_search'];
@@ -483,7 +520,7 @@ final class NotesModuleTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$repo = new NotesRepository($root, $this->config->mock($this), $guard);
-		$module = NotesTestModule::build($repo, $apps, $users, new SharedWriteGuard($access), $access);
+		$module = NotesTestModule::build($repo, $apps, $users, new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 
 		$list = json_decode($module->call('notes_list', [], 'alice')['content'][0]['text'], true);
 		$ids = array_column($list, 'id');
@@ -586,7 +623,7 @@ final class NotesModuleTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		return NotesTestModule::build(new NotesRepository($root, $this->config->mock($this), $guard), $apps, $users,
-			new SharedWriteGuard($access), $access, $guard);
+			new SharedWriteGuard($access), $access, $guard, writes: $this->tree->contentOverwrite());
 	}
 
 	private function callOn(NotesModule $module, string $name, array $arguments = []): array {
@@ -655,5 +692,100 @@ final class NotesModuleTest extends TestCase {
 			$this->assertSame(CommonMessages::notFound(), $e->getMessage());
 		}
 		$this->assertArrayHasKey('/alice/files/Notes/Reuniões/Ata.md', $this->tree->nodes);
+	}
+
+	/** A received note cannot leave its mount if downloading the source is disabled. */
+	public function testNotesMoveChecksDownloadBeforeCreatingCategoryAndUnderLock(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$mount = ['scope' => 'shared', 'storageId' => 'shared-notes', 'download' => false];
+		$this->tree->nodes[$path] = $mount + $this->tree->nodes[$path];
+		$args = ['id' => $this->ata, 'confirm' => true, 'confirm_shared' => true];
+		$denial = 'Downloading the contents of this item is not allowed.';
+
+		self::assertSame($denial, $this->failure('notes_move', $args + ['category' => 'Missing']));
+		self::assertArrayNotHasKey('/alice/files/Notes/Missing', $this->tree->nodes);
+		self::assertSame([], $this->tree->ops);
+
+		$this->tree->addFolder('/alice/files/Notes/Personal');
+		$this->tree->nodes[$path]['download'] = true;
+		$lookups = 0;
+		$this->tree->beforeGet = function (string $opened) use ($path, &$lookups): void {
+			if ($opened === '/alice/files/Notes/Personal' && ++$lookups === 2) {
+				$this->tree->nodes[$path]['download'] = false;
+			}
+		};
+		self::assertSame($denial, $this->failure('notes_move', $args + ['category' => 'Personal']));
+		self::assertSame([], $this->tree->ops);
+		self::assertArrayHasKey($path, $this->tree->nodes);
+
+		$this->tree->beforeGet = null;
+		$this->tree->addFolder('/alice/files/Notes/Reuniões/Work', $mount);
+		$this->tool('notes_move', $args + ['category' => 'Reuniões/Work']);
+		self::assertArrayHasKey('/alice/files/Notes/Reuniões/Work/Ata.md', $this->tree->nodes);
+	}
+
+	/** Download policy is enforced before note reads and again before returning the bytes. */
+	public function testNotesReadRefusesInitialAndMidReadDownloadDenial(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$args = ['id' => $this->ata];
+		$denial = 'Downloading the contents of this item is not allowed.';
+		self::assertSame($denial, $this->failure('notes_read', $args));
+		self::assertSame([], $this->tree->contentReads);
+
+		$this->tree->nodes[$path]['download'] = true;
+		$this->tree->afterContentRead = function () use ($path): void {
+			$this->tree->nodes[$path]['download'] = false;
+		};
+		self::assertSame($denial, $this->failure('notes_read', $args));
+		self::assertSame([$path], $this->tree->contentReads);
+	}
+
+	/** A restricted note is still a title match, without fetching text for a snippet. */
+	public function testNotesSearchKeepsRestrictedTitleWithoutExcerpt(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$hits = $this->tool('notes_search', ['query' => 'Ata', 'category' => 'Reuniões']);
+		self::assertSame(['Ata'], array_column($hits, 'title'));
+		self::assertSame('', $hits[0]['snippet']);
+		self::assertSame([], $this->tree->contentReads);
+	}
+
+
+	/** @return void a note hidden as soon as it was written is told as possibly written, never as a plain refusal */
+	public function testAWrittenNoteThatCannotBeDescribedIsUncertain(): void {
+		foreach ([
+			'notes_create' => [['title' => 'Nova', 'content' => 'texto'], '/alice/files/Notes/Nova.md'],
+			'notes_move' => [['id' => $this->ata, 'category' => 'Arquivo'], '/alice/files/Notes/Arquivo/Ata.md'],
+		] as $tool => [$arguments, $written]) {
+			$hidden = false;
+			$tags = $this->createMock(\OCP\SystemTag\ISystemTagObjectMapper::class);
+			$tags->method('getTagIdsForObjects')->willReturnCallback(static function (array $ids) use (&$hidden): array {
+				return array_fill_keys($ids, $hidden ? ['999'] : []);
+			});
+			$this->config->app['mcp'][VisibilityGuard::CONFIG_KEY] = json_encode(['999']);
+			$guard = new VisibilityGuard($this->config->mock($this), $tags, $this->tree->filesystemRoot());
+			$root = $this->createMock(IRootFolder::class);
+			$root->method('getUserFolder')->willReturnCallback(fn () => $this->tree->rootFolder());
+			$apps = $this->createMock(IAppManager::class);
+			$apps->method('isEnabledForUser')->willReturn(true);
+			$users = $this->createMock(IUserManager::class);
+			$users->method('get')->willReturn($this->createMock(IUser::class));
+			$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
+			$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this), $guard), $apps, $users,
+				new SharedWriteGuard($access), $access, $guard, writes: $this->tree->contentOverwrite());
+			$this->tree->afterCreate = $this->tree->afterMove = static function () use (&$hidden): void { $hidden = true; };
+			$failure = self::incompleteAnswer(fn (): array => $this->tool($tool, $arguments));
+			$this->assertArrayHasKey($written, $this->tree->nodes, $tool);
+			$this->assertInstanceOf(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class, $failure, $tool);
+			$this->assertSame(CommonMessages::notFound(), $failure->getMessage(), $tool);
+		}
+	}
+
+	/** @return void a listener that fails after the note left does not prove that it stayed */
+	public function testADeletionWhoseListenerFailsIsUncertain(): void {
+		$this->tree->afterDelete = static fn () => throw new \RuntimeException('listener failed');
+		self::incompleteAnswer(fn (): array => $this->tool('notes_delete', ['id' => $this->ata, 'confirm' => true]));
+		$this->assertArrayNotHasKey('/alice/files/Notes/Reuniões/Ata.md', $this->tree->nodes);
 	}
 }

@@ -25,6 +25,8 @@ final class AdminPanelRenderingTest extends TestCase {
 		$app = dirname(__DIR__, 3);
 		$oracle = (string)file_get_contents($app . '/tests/fixtures/admin-template-before.php');
 		$this->assertSame('364899c6e7c32b86924da5ca2cf5ccaa5413b8bbec4e14e01e990e2f5f6e7fa6', hash('sha256', str_replace("dirname(__DIR__, 2) . '/templates/", "__DIR__ . '/", $oracle)));
+		$confirmationPolicies = (string)file_get_contents($app . '/tests/fixtures/admin-confirmation-policies.html');
+		$this->assertNotSame('', $confirmationPolicies);
 		$manager = $this->createMock(ITemplateManager::class);
 		$names = [];
 		$expected = [];
@@ -53,7 +55,8 @@ final class AdminPanelRenderingTest extends TestCase {
 					 ['name' => 'Tables <&> "rows"', 'installed' => '0.1<&>', 'required' => '1.0"new"']]] as $unsupportedApps) {
 					$expected = [
 						'endpoint' => 'https://cloud.test/?a=<tag>&b="quoted"', 'version' => '<release & "version">',
-						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
+						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'writeActivityEnabled' => (bool)($flags & 2), 'writeAuditEnabled' => (bool)($flags & 4), 'auditLogState' => ['ready', 'app', 'level', 'conditional'][$flags % 4],
+						'auditAppUrl' => 'https://cloud.test/apps?a&b', 'logLevelUrl' => 'https://cloud.test/logging?a&b', 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
 						'ocrUrl' => 'https://apps.test/?a="ocr"&b=<tag>', 'logType' => '<syslog & "remote">',
 						'eligibleUsers' => $count, 'connectedUsers' => $count, 'activeConnections' => 4, 'unsupportedApps' => $unsupportedApps,
 						'requesttoken' => 'same-token', 'cspNonce' => 'same-nonce', 'renderAdminPanel' => [$renderer, 'render'],
@@ -89,6 +92,20 @@ final class AdminPanelRenderingTest extends TestCase {
 					            </div>
 					HTML;
 					$before = str_replace($overviewEnd, $attachmentCard . "\n" . $overviewEnd, $before);
+					// BT-85 adds the limit of a file inside a call to the checkout limit card.
+					$checkoutInfo = '                <span class="mcp-hint" id="mcp-checkout-limit-info"></span>' . "\n";
+					$this->assertSame(1, substr_count($before, $checkoutInfo));
+					$inlineLimit = <<<'HTML'
+					                <label class="mcp-card-label" for="mcp-inline-limit">File size limit inside a call</label>
+					                <span>
+					                    <input type="number" id="mcp-inline-limit" class="mcp-checkout-limit" min="1" max="4096" step="1" inputmode="numeric" aria-describedby="mcp-inline-limit-info">
+					                    <span>KiB</span>
+					                    <button type="button" id="mcp-inline-limit-save">Save</button>
+					                    <span class="mcp-status" id="mcp-inline-limit-status" aria-live="polite"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-inline-limit-info"></span>
+					HTML;
+					$before = str_replace($checkoutInfo, $checkoutInfo . $inlineLimit . "\n", $before);
 					$checked = $expected['chatAppsEnabled'] ? 'checked' : '';
 					$anchor = "            <div class=\"mcp-card\">\n" . '                <span class="mcp-card-label">App version';
 					$chatViewsCard = <<<HTML
@@ -102,12 +119,47 @@ final class AdminPanelRenderingTest extends TestCase {
 					            </div>
 					HTML;
 					$this->assertSame(1, substr_count($before, $anchor));
-					$before = str_replace($anchor, $chatViewsCard . "\n" . $anchor, $before);
+					// AC-50f3 adds the switch that shows MCP writes in Activity, after the chat views.
+					$published = $expected['writeActivityEnabled'] ? 'checked' : '';
+					$activityCard = <<<HTML
+					            <div class="mcp-card">
+					                <span class="mcp-card-label">Activity</span>
+					                <span>
+					                    <input type="checkbox" class="checkbox" id="mcp-write-activity" aria-describedby="mcp-write-activity-hint mcp-write-activity-status" $published>
+					                    <label for="mcp-write-activity">Show actions through MCP in Activity</label>
+					                    <span class="mcp-status" id="mcp-write-activity-status" role="status"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-write-activity-hint">Each user sees only their own actions, with the tool and the app, never titles or content.</span>
+					            </div>
+					HTML;
+					// AC-50f3c adds the switch of the audit log, with what keeps the server from writing it.
+					$recorded = $expected['writeAuditEnabled'] ? 'checked' : '';
+					$missing = [
+						'ready' => '',
+						'app' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Nothing is recorded now: the Auditing / Logging app, which comes with Nextcloud, is disabled. <a href="https://cloud.test/apps?a&amp;b">Open Apps</a></span>' . "\n",
+						'level' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Nothing is recorded now: the log level of the server discards these entries. Set it to Info in Logging. The server log will also grow faster. <a href="https://cloud.test/logging?a&amp;b">Open Logging</a></span>' . "\n",
+						'conditional' => '                <span class="mcp-hint" id="mcp-write-audit-missing">Custom log conditions are set on this server. Which entries are kept depends on the rules that apply to each entry and on the global log level. Check them in Logging. <a href="https://cloud.test/logging?a&amp;b">Open Logging</a></span>' . "\n",
+					][$expected['auditLogState']];
+					$auditCard = <<<HTML
+					            <div class="mcp-card">
+					                <span class="mcp-card-label">Audit log</span>
+					                <span>
+					                    <input type="checkbox" class="checkbox" id="mcp-write-audit" aria-describedby="mcp-write-audit-hint mcp-write-audit-status" $recorded>
+					                    <label for="mcp-write-audit">Record actions through MCP in the audit log</label>
+					                    <span class="mcp-status" id="mcp-write-audit-status" role="status"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-write-audit-hint">Records the account, tool, app and result for the actions of all users. When an item is confirmed, the log also includes its type and ID. Titles, paths and content are omitted. The Auditing / Logging app decides where the log is and how long it is kept.</span>
+					$missing            </div>
+					HTML;
+					$before = str_replace($anchor, $chatViewsCard . "\n" . $activityCard . "\n" . $auditCard . "\n" . $anchor, $before);
 					// NW-62 adds one status element before the matrix controls for News compatibility refusals.
 					$matrixControls = "        <div class=\"mcp-toolbar\">\n" . '            <input type="search" id="mcp-search"';
 					$newsStatus = '        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>';
 					$this->assertSame(1, substr_count($before, $matrixControls));
 					$before = str_replace($matrixControls, $newsStatus . "\n" . $matrixControls, $before);
+					$groupEditor = '    <div class="section mcp-block" id="mcp-group-editor">';
+					$this->assertSame(1, substr_count($before, $groupEditor));
+					$before = str_replace($groupEditor, $confirmationPolicies . $groupEditor, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

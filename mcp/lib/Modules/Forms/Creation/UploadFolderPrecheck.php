@@ -27,4 +27,32 @@ class UploadFolderPrecheck {
 			if ($context->paths->getAllFormFoldersById($id, $uid) !== []) { throw new \RuntimeException('Title stage not admitted'); }
 		} catch (\Throwable $error) { throw new ToolFailure(CreateFormMessages::precheck(), 0, $error); }
 	}
+	/**
+	 * Checks the same native folder universe as the creation precheck, allowing one safe existing upload folder.
+	 * @return array{id:?int,name:?string,destination:string,etag:?string} Technical evidence bound to the plan, never projected.
+	 */
+	public function existing(object $paths, object $form, string $title): array {
+		try {
+			$owner = $form->getOwnerId();
+			$folders = $paths->getAllFormFoldersById($form->getId(), $owner);
+			if (count($folders) > 1) {
+				throw new \UnexpectedValueException();
+			}
+			$copy = clone $form;
+			$copy->setTitle($title);
+			$parts = explode('/', $paths->getFormUploadedFilesFolderPath($copy));
+			$destination = end($parts);
+			$source = reset($folders) ?: null;
+			if ($source !== null) {
+				$parent = $paths->getFormsFolder($owner);
+				if ($parent === null || $source->isMounted() || $source->isShared()
+					|| ($source->getName() !== $destination && $parent->nodeExists($destination))) {
+					throw new \UnexpectedValueException();
+				}
+			}
+			return ['id' => $source?->getId(), 'name' => $source?->getName(), 'destination' => $destination, 'etag' => $source?->getEtag()];
+		} catch (\Throwable $error) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Forms\Presentation\SettingsMessages::uploads(), 0, $error);
+		}
+	}
 }

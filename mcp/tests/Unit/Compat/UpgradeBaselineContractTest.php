@@ -10,7 +10,13 @@ namespace OCA\Mcp\Tests\Unit\Compat;
 use OCA\Mcp\Tests\Integration\Compat\UpgradeBaseline;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\Tools\ListFiles;
+use OCA\Mcp\Modules\Files\Tools\MoveBatch;
+use OCA\Mcp\Modules\Files\Tools\MoveFile;
+use OCA\Mcp\Modules\Files\Tools\ReadFile;
+use OCA\Mcp\Modules\Files\Tools\SearchFiles;
+use OCA\Mcp\Modules\Files\Tools\UndoBatch;
 use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarAccess, ScopedCalendarAccess, SubscriptionAccess, SubscriptionStore};
@@ -47,6 +53,60 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame(['path', ...LegacyCatalogContract::FILES_LIST_1_7_0], array_keys($schema['properties']));
 		self::assertSame(['path' => '/', 'offset' => 0], ArgumentValidator::validate($schema, []));
 		self::assertSame(['path' => '/Folder', 'offset' => 0], ArgumentValidator::validate($schema, ['path' => '/Folder']));
+	}
+
+	/** @return void Existing file reads keep the same grant and receive no implicit pagination arguments. */
+	public function testFilesReadOnlyAddsTheReviewedOptionalPageArguments(): void {
+		$definition = ReadFile::definition();
+		$schema = $definition->inputSchema;
+		self::assertSame(['files_read', 'files', 'read'], [$definition->name, $definition->module, $definition->operation]);
+		self::assertSame(['path', ...LegacyCatalogContract::FILES_READ_1_8_0], array_keys($schema['properties']));
+		self::assertSame(['path'], $schema['required']);
+		self::assertSame(['path' => '/File.txt'], ArgumentValidator::validate($schema, ['path' => '/File.txt']));
+	}
+
+	/** @return void A search with only a query keeps its grant, its page size and its automatic mode; every addition is optional (#91). */
+	public function testFilesSearchOnlyAddsTheReviewedOptionalArguments(): void {
+		$definition = SearchFiles::definition();
+		$schema = $definition->inputSchema;
+		self::assertSame(['files_search', 'files', 'read'], [$definition->name, $definition->module, $definition->operation]);
+		self::assertSame(['query', 'limit', 'mode', ...LegacyCatalogContract::FILES_SEARCH_1_8_0], array_keys($schema['properties']));
+		self::assertSame(['auto', 'name', ...LegacyCatalogContract::FILES_SEARCH_MODES_1_8_0], $schema['properties']['mode']['enum']);
+		self::assertSame(['query'], $schema['required']);
+		self::assertSame(['query' => 'x', 'limit' => 25, 'mode' => 'auto'], ArgumentValidator::validate($schema, ['query' => 'x']));
+	}
+
+	/** @return void Moving tools keep their grant and their required arguments; the approval of a checked folder is optional (#94). */
+	public function testFolderMovesOnlyAddTheOptionalPlanState(): void {
+		foreach ([MoveFile::class => ['from', 'to'], MoveBatch::class => ['moves'], UndoBatch::class => ['batch_id']] as $tool => $required) {
+			$definition = $tool::definition();
+			self::assertSame(['files', 'move'], [$definition->module, $definition->operation]);
+			self::assertSame($required, $definition->inputSchema['required']);
+			foreach (LegacyCatalogContract::FILES_FOLDER_MOVE_ARGUMENTS_1_8_0[$definition->name] as $argument) {
+				self::assertArrayHasKey($argument, $definition->inputSchema['properties']);
+			}
+		}
+	}
+
+	/** @return void Paging accepts its boundary values and rejects arguments outside the published schema. */
+	public function testFilesReadPaginationArgumentLimits(): void {
+		$schema = ReadFile::definition()->inputSchema;
+		foreach ([['offset' => 0, 'limit' => 1, 'expected_etag' => 'e'],
+			['offset' => 12, 'limit' => 100000, 'expected_etag' => str_repeat('e', 1024)]] as $page) {
+			$args = ['path' => '/File.txt'] + $page;
+			self::assertSame($args, ArgumentValidator::validate($schema, $args));
+		}
+		foreach (['offset' => [-1, 1.5], 'limit' => [0, 100001], 'expected_etag' => ['', str_repeat('e', 1025)]]
+			as $argument => $invalidValues) {
+			foreach ($invalidValues as $value) {
+				try {
+					ArgumentValidator::validate($schema, ['path' => '/File.txt', $argument => $value]);
+					self::fail("Pagination accepted an out-of-range $argument");
+				} catch (ArgumentValidationException $error) {
+					self::assertStringContainsString($argument, $error->getMessage());
+				}
+			}
+		}
 	}
 
 	/** @return void Mail message links are optional and disabled by default under the existing read grant. */

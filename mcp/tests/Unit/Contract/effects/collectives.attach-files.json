@@ -1,0 +1,987 @@
+{
+    "tool": "collectives_attach_files",
+    "grant": "collectives.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (14 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (7 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "collectives_attach_files",
+                            "title": "Attach files to collective page",
+                            "action": "collectives_attach_files",
+                            "collective_id": 7,
+                            "page": {
+                                "id": 104,
+                                "title": "Guide",
+                                "slug": "guide",
+                                "parent_id": 103,
+                                "emoji": null,
+                                "last_user": "Alice",
+                                "timestamp": "<timestamp#1>",
+                                "size": 11,
+                                "subpage_order": []
+                            },
+                            "count": 2,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "source_path": "/Photos/photo-1.png",
+                                    "name": "photo-1.png",
+                                    "size": 7
+                                },
+                                {
+                                    "index": 1,
+                                    "source_path": "/Photos/photo-2.png",
+                                    "name": "photo-2.png",
+                                    "size": 7
+                                }
+                            ],
+                            "total_size": 14,
+                            "creates_attachment_folder": true,
+                            "notices": [
+                                "The source file stays in place. Anyone who can read the page may see the attachment.",
+                                "This is not all or nothing: if an item fails, the ones already done stay."
+                            ],
+                            "message": "Nothing was changed. Show this plan to the user and repeat the same call with confirm: true and the plan_state only after they agree.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "image 1",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#1>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png"
+                    }
+                ],
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "image 1",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#1>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png"
+                    }
+                ],
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (14 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (7 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "collectives_attach_files",
+                            "title": "Attach files to collective page",
+                            "action": "collectives_attach_files",
+                            "collective_id": 7,
+                            "page": {
+                                "id": 104,
+                                "title": "Guide",
+                                "slug": "guide",
+                                "parent_id": 103,
+                                "emoji": null,
+                                "last_user": "Alice",
+                                "timestamp": "<timestamp#1>",
+                                "size": 11,
+                                "subpage_order": []
+                            },
+                            "count": 2,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "source_path": "/Photos/photo-1.png",
+                                    "name": "photo-1.png",
+                                    "size": 7
+                                },
+                                {
+                                    "index": 1,
+                                    "source_path": "/Photos/photo-2.png",
+                                    "name": "photo-2.png",
+                                    "size": 7
+                                }
+                            ],
+                            "total_size": 14,
+                            "creates_attachment_folder": true,
+                            "notices": [
+                                "The source file stays in place. Anyone who can read the page may see the attachment.",
+                                "This is not all or nothing: if an item fails, the ones already done stay."
+                            ],
+                            "message": "Nothing was changed. Show this plan to the user and repeat the same call with confirm: true and the plan_state only after they agree.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "image 1",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#1>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (24 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (17 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "collectives_attach_files",
+                            "title": "Attach files to collective page",
+                            "action": "collectives_attach_files",
+                            "collective_id": 7,
+                            "page": {
+                                "id": 104,
+                                "title": "Guide",
+                                "slug": "guide",
+                                "parent_id": 103,
+                                "emoji": null,
+                                "last_user": "Alice",
+                                "timestamp": "<timestamp#1>",
+                                "size": 11,
+                                "subpage_order": []
+                            },
+                            "count": 2,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "source_path": "/Photos/photo-1.png",
+                                    "name": "photo-1.png",
+                                    "size": 17
+                                },
+                                {
+                                    "index": 1,
+                                    "source_path": "/Photos/photo-2.png",
+                                    "name": "photo-2.png",
+                                    "size": 7
+                                }
+                            ],
+                            "total_size": 24,
+                            "creates_attachment_folder": true,
+                            "notices": [
+                                "The source file stays in place. Anyone who can read the page may see the attachment.",
+                                "This is not all or nothing: if an item fails, the ones already done stay."
+                            ],
+                            "message": "Nothing was changed. Show this plan to the user and repeat the same call with confirm: true and the plan_state only after they agree.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Attach files to collective page**\n\nAttach 2 files to page **Guide** (24 bytes).\n\n- 1: **photo-1.png** from /Photos/photo-1.png (17 bytes)\n- 2: **photo-2.png** from /Photos/photo-2.png (7 bytes)\n- The page has no attachment folder yet. It will be created.\n- The source file stays in place. Anyone who can read the page may see the attachment.\n- This is not all or nothing: if an item fails, the ones already done stay.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user and repeat the same call with confirm: true and the plan\\_state only after they agree.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "collectives_attach_files",
+                            "title": "Attach files to collective page",
+                            "action": "collectives_attach_files",
+                            "collective_id": 7,
+                            "page": {
+                                "id": 104,
+                                "title": "Guide",
+                                "slug": "guide",
+                                "parent_id": 103,
+                                "emoji": null,
+                                "last_user": "Alice",
+                                "timestamp": "<timestamp#1>",
+                                "size": 11,
+                                "subpage_order": []
+                            },
+                            "count": 2,
+                            "items": [
+                                {
+                                    "index": 0,
+                                    "source_path": "/Photos/photo-1.png",
+                                    "name": "photo-1.png",
+                                    "size": 17
+                                },
+                                {
+                                    "index": 1,
+                                    "source_path": "/Photos/photo-2.png",
+                                    "name": "photo-2.png",
+                                    "size": 7
+                                }
+                            ],
+                            "total_size": 24,
+                            "creates_attachment_folder": true,
+                            "notices": [
+                                "The source file stays in place. Anyone who can read the page may see the attachment.",
+                                "This is not all or nothing: if an item fails, the ones already done stay."
+                            ],
+                            "message": "Nothing was changed. Show this plan to the user and repeat the same call with confirm: true and the plan_state only after they agree.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"batch\": {\n        \"total\": 2,\n        \"applied\": 2,\n        \"failed\": 0,\n        \"uncertain\": 0,\n        \"not_attempted\": 0\n    },\n    \"message\": \"2 of 2 done and verified.\",\n    \"title\": \"Guide\",\n    \"collective_id\": 7,\n    \"page_id\": 104,\n    \"attachment_folder\": \"created\",\n    \"markdown\": \"![photo-1.png](.attachments.104/photo-1.png)\\n\\n![photo-2.png](.attachments.104/photo-2.png)\",\n    \"applied\": [\n        {\n            \"index\": 0,\n            \"label\": \"photo-1.png\",\n            \"name\": \"photo-1.png\",\n            \"size\": 17,\n            \"mimetype\": \"image/png\",\n            \"markdown\": \"![photo-1.png](.attachments.104/photo-1.png)\"\n        },\n        {\n            \"index\": 1,\n            \"label\": \"photo-2.png\",\n            \"name\": \"photo-2.png\",\n            \"size\": 7,\n            \"mimetype\": \"image/png\",\n            \"markdown\": \"![photo-2.png](.attachments.104/photo-2.png)\"\n        }\n    ],\n    \"failed\": [],\n    \"uncertain\": [],\n    \"not_attempted\": []\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "batch": {
+                                "total": 2,
+                                "applied": 2,
+                                "failed": 0,
+                                "uncertain": 0,
+                                "not_attempted": 0
+                            },
+                            "message": "2 of 2 done and verified.",
+                            "title": "Guide",
+                            "collective_id": 7,
+                            "page_id": 104,
+                            "attachment_folder": "created",
+                            "markdown": "![photo-1.png](.attachments.104/photo-1.png)\n\n![photo-2.png](.attachments.104/photo-2.png)",
+                            "applied": [
+                                {
+                                    "index": 0,
+                                    "label": "photo-1.png",
+                                    "name": "photo-1.png",
+                                    "size": 17,
+                                    "mimetype": "image/png",
+                                    "markdown": "![photo-1.png](.attachments.104/photo-1.png)"
+                                },
+                                {
+                                    "index": 1,
+                                    "label": "photo-2.png",
+                                    "name": "photo-2.png",
+                                    "size": 7,
+                                    "mimetype": "image/png",
+                                    "markdown": "![photo-2.png](.attachments.104/photo-2.png)"
+                                }
+                            ],
+                            "failed": [],
+                            "uncertain": [],
+                            "not_attempted": []
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".attachments.104/photo-1.png": {
+                        "id": 114,
+                        "content": "replacement image"
+                    },
+                    ".attachments.104/photo-2.png": {
+                        "id": 115,
+                        "content": "image 2"
+                    },
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png",
+                        "name": "again-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png",
+                        "name": "again-2.png"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".attachments.104/photo-1.png": {
+                        "id": 114,
+                        "content": "replacement image"
+                    },
+                    ".attachments.104/photo-2.png": {
+                        "id": 115,
+                        "content": "image 2"
+                    },
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png",
+                        "name": "again-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png",
+                        "name": "again-2.png"
+                    }
+                ]
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".attachments.104/photo-1.png": {
+                        "id": 114,
+                        "content": "replacement image"
+                    },
+                    ".attachments.104/photo-2.png": {
+                        "id": 115,
+                        "content": "image 2"
+                    },
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png",
+                        "name": "again-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png",
+                        "name": "again-2.png"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".attachments.104/photo-1.png": {
+                        "id": 114,
+                        "content": "replacement image"
+                    },
+                    ".attachments.104/photo-2.png": {
+                        "id": 115,
+                        "content": "image 2"
+                    },
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "collective_id": 7,
+                "page_id": 104,
+                "files": [
+                    {
+                        "source_path": "/Photos/photo-1.png",
+                        "name": "again-1.png"
+                    },
+                    {
+                        "source_path": "/Photos/photo-2.png",
+                        "name": "again-2.png"
+                    }
+                ],
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Item 1 (files[0]): Resource not found in Nextcloud. Nothing was changed."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    ".attachments.104/photo-1.png": {
+                        "id": 114,
+                        "content": "replacement image"
+                    },
+                    ".attachments.104/photo-2.png": {
+                        "id": 115,
+                        "content": "image 2"
+                    },
+                    ".templates/Template.md": {
+                        "id": 109,
+                        "content": "Template\n"
+                    },
+                    "Guide.md": {
+                        "id": 104,
+                        "content": "Guide text\n"
+                    },
+                    "Readme.md": {
+                        "id": 103,
+                        "content": "# Wiki\n"
+                    },
+                    "Team/Onboarding.md": {
+                        "id": 107,
+                        "content": "Welcome\n"
+                    },
+                    "Team/Readme.md": {
+                        "id": 106,
+                        "content": "Team\n"
+                    }
+                },
+                "orders": {
+                    "103": [
+                        106,
+                        104
+                    ]
+                },
+                "calls": [],
+                "source": {
+                    "type": "file",
+                    "content": "replacement image",
+                    "mime": "image/png",
+                    "id": 111,
+                    "mtime": "<mtime#1>",
+                    "etag": "<etag#2>",
+                    "readable": true,
+                    "updateable": true,
+                    "deletable": true
+                }
+            }
+        }
+    ]
+}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\OAuth;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\{CauseProcessor, PolicyEventProcessor, PolicyWriter};
 use OCA\Mcp\Db\{AuthUsersMapper, CimdHostsMapper, OAuthClientsMapper, PolicyStateMapper};
@@ -132,7 +133,8 @@ final class CimdHostWithdrawalTest extends OAuthAccountTestCase {
 			}
 		};
 		$service = new TokenService(Server::get(OAuthStore::class), Server::get(TokenHasher::class), Server::get(ITimeFactory::class), $gate,
-			Server::get(PolicyWriter::class), Server::get(AuthUsersMapper::class), Server::get(PolicyEventProcessor::class), Server::get(OAuthClientsMapper::class));
+			Server::get(PolicyWriter::class), Server::get(AuthUsersMapper::class), Server::get(PolicyEventProcessor::class), Server::get(OAuthClientsMapper::class),
+			Server::get(TokenGrantIssuer::class));
 		$this->refused(fn () => $unit === 'exchange'
 			? $service->exchangeCode(['code' => $code, 'code_verifier' => self::VERIFIER, 'client_id' => self::CLIENT, 'redirect_uri' => self::REDIRECT, 'resource' => self::RESOURCE])
 			: $service->refresh(['client_id' => self::CLIENT, 'refresh_token' => $tokens['refresh_token']]));

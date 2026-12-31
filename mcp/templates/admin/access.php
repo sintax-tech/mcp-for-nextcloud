@@ -11,6 +11,7 @@ declare(strict_types=1);
 ?>
     <div role="tabpanel" id="mcp-panel-access" aria-labelledby="mcp-tab-access" class="mcp-tab-panel" tabindex="0">
     <?php require dirname(__DIR__) . '/files-delete-warning.php'; ?>
+    <?php require __DIR__ . '/confirmation-policies.php'; ?>
     <div class="section mcp-block" id="mcp-group-editor">
         <h2><?php p($l->t('Group grants')); ?></h2>
         <details class="mcp-group-rules">

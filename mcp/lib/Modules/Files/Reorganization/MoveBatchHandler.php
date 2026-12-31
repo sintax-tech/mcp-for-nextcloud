@@ -11,12 +11,10 @@ use OCA\Mcp\Modules\Files\Reorganization\CopyMoveContext;
 use OCA\Mcp\Modules\Files\Reorganization\BatchStore;
 use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Reorganization\MovePlanner;
-use OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate;
-use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
-use OCA\Mcp\Platform\FileAccess\NodeAccess;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
-use OCP\Files\Node;
 
 /** Dedicated ordered batch move planning and execution, with complete type preflight before effects. */
 final class MoveBatchHandler {
@@ -44,6 +42,7 @@ final class MoveBatchHandler {
 	 * @param MovePlanner $planner the plan builder
 	 * @param BatchStore $store where a run batch is recorded
 	 * @param int $now current time
+	 * @param string|null $planState plan_state of the approved plan, needed only when a folder had to be checked
 	 * @return array<string, mixed> the plan merged with the shared-node confirmation, or the outcome of the run
 	 * @throws \InvalidArgumentException for a malformed path
 	 * @throws ToolFailure when the plan is not ok, or the run itself failed
@@ -57,6 +56,7 @@ final class MoveBatchHandler {
 		MovePlanner $planner,
 		BatchStore $store,
 		int $now,
+		?string $planState = null,
 	): array {
 		$result = $planner->plan($root, $userId, $moves, $mkdirs);
 		if (!$result->isOk()) {
@@ -67,43 +67,60 @@ final class MoveBatchHandler {
 				count($result->plan['denied']) + count($refusedDirs),
 			));
 		}
+		$this->context->folderMoves->assertApproved($this->approval($userId, $moves, $mkdirs, $result), $planState,
+			fn (): array => $this->planBatch($root, $userId, $moves, $mkdirs, $planner));
+		$approval = $this->context->folderMoves->approved($result->plan['folderChecks'] ?? []);
 		if ($result->confirmation !== null && !$confirmedShared) {
 			// The plan travels with the confirmation: the agent shows the user the same list either way.
 			return array_merge($result->confirmation, $result->plan);
 		}
 		$created = $this->context->reorganization->createFolders($root, $mkdirs);
 		$moved = [];
+		$checked = [];
+		$attempt = new MoveAttempt($this->context);
 		foreach ($result->planned as $index => $item) {
-			$check = null;
+			$check = $movedNode = null;
+			$uncertain = false;
 			try {
 				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to'], userId: $userId);
-				FolderExposureGate::assertMove($root, $check->source, $check->to, $this->context->visibilityGuard);
-				$movedNode = NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $check->source->move($this->context->absolute($root, $check->to))), $check->source, $userId));
+				$folder = $this->context->folderMove($root, $check->source, $check->to, $approval);
+				$movedNode = $attempt->move($root, $userId, $check->source, $check->to, $check->crossStorage, $folder, $uncertain);
+				// Until it is listed, a failure would leave a moved item without a record.
+				$uncertain = true;
 				$moved[] = ['from' => $item['from'], 'to' => $check->to, 'toId' => (int)$movedNode->getId()]
 					+ ($check->crossStorage ? ['crossStorage' => true, 'undoSupported' => false] : []);
 				$this->context->visibilityGuard?->assertVisible($movedNode);
+				$folder->confirm($movedNode);
+				if (($content = $folder->content()) !== null) {
+					$checked[] = FolderMoves::entry($item['from'], $check->to, (int)$movedNode->getId(), $content);
+				}
 			} catch (\Throwable $e) {
-				$failure = $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
+				$failure = match (true) {
+					// The cause of a failure after the effect may read as a refusal, or invite to try again.
+					$uncertain && $movedNode === null && !$check?->crossStorage && !$e instanceof PartialWriteFailure => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveUncertain(),
+					$e instanceof ToolFailure => $e->getMessage(),
+					default => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed(),
+				};
 				$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
-				$this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null));
-				return [
+				UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null)));
+				return ($moved === [] && $created === [] && !$uncertain ? ['outcome' => 'refused'] : []) + [
 					'batch_id' => $batchId,
 					'moved' => $moved,
 					'created_dirs' => $created,
-					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure]
+					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure, 'uncertain' => $uncertain]
 						+ ($check?->crossStorage ? CrossStorageOutcome::failed($root, $item['from'], $item['to'], $this->context->reorganization) : []),
 					'not_attempted' => array_slice($result->planned, $index + 1),
-				];
+				] + FolderMoves::receipt($checked);
 			}
 		}
 		$batchId = $store->insert(new Batch(null, $userId, $now, $moved, $created, null));
-		$this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null));
+		UncertainWriteFailure::after(fn () => $this->context->reorganization->assertUndoVisible($root, new Batch(null, $userId, $now, $result->planned, $created, null)));
 		return [
 			'batch_id' => $batchId,
 			'moved' => $moved,
 			'created_dirs' => $created,
 			'undos' => ($result->plan['undoSupported'] ?? true) ? count($moved) : 0,
-		];
+		] + FolderMoves::receipt($checked);
 	}
 
 	/**
@@ -126,7 +143,18 @@ final class MoveBatchHandler {
 			'undo' => ($result->plan['undoSupported'] ?? true) ? 'files_undo_batch with the batch_id the run returns' : \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo(),
 			'requiresSharedConfirmation' => $result->confirmation !== null,
 			'message' => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::planBatch(),
-		] + $plan;
+		] + $this->approval($userId, $moves, $mkdirs, $result) + $plan;
+	}
+
+	/**
+	 * @param string $userId authenticated user
+	 * @param list<array{from:string, to:string}> $moves requested moves
+	 * @param list<string> $mkdirs folders the batch would create
+	 * @param MovePlan $result plan with the folders it checked
+	 * @return array{plan_state?:string} what binds the approval, none for a refused plan or one without checked folders
+	 */
+	private function approval(string $userId, array $moves, array $mkdirs, MovePlan $result): array {
+		return $this->context->folderMoves->approval('files_move_batch', $userId, [$moves, $mkdirs], $result->isOk() ? $result->plan['folderChecks'] ?? [] : []);
 	}
 
 }

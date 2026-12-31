@@ -20,8 +20,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * - `MessageMapper::findIdsByQuery()` and `findByIds()` read the message cache. The Mail app's own search,
  *   `MailSearch::findMessages()`, is not used: it runs `PreviewEnhancer::process()`, which logs in to the IMAP server
  *   for messages not analysed yet and writes previews into the cache.
- * - `Provider::findMatches()` is the Mail app's body search: an IMAP SEARCH on one folder, through the Mail app's
- *   IMAP client, which changes no flag.
+ * - Mail 5 uses `Provider::findMatches()`. Mail 6 uses `MailManager::findMessages()` through the IMAP connector.
+ *   Both match body tokens by IMAP SEARCH; the caller then applies the remaining predicates against the cache.
  * - `MailManager::getMessage()` and `getMailbox()` read one message or folder of the user's own accounts: both join
  *   the account and filter by its owner, so another user's id reads exactly like one that does not exist.
  * - `MailManager::getThread()` reads the messages of a thread from the cache, within one account.
@@ -95,7 +95,10 @@ class MailMessageGateway {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function bodyMatches(string $userId, object $account, object $mailbox, object $query): array {
-		return array_map('intval', array_values($this->services->searchProvider($userId)->findMatches($account, $mailbox, $query)));
+		$matches = $this->services->versionProfile()->forImap($account)
+			? $this->services->mailManager($userId)->findMessages($account, $mailbox, $query)
+			: $this->services->searchProvider($userId)->findMatches($account, $mailbox, $query);
+		return array_map('intval', array_values($matches));
 	}
 
 	/**

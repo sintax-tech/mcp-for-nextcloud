@@ -30,10 +30,12 @@ final class NextcloudApiUsage {
 	 * Classes lib/ names that the fixtures do not carry, by app: the Guests app is not part of the trees the fixtures are
 	 * generated from. {@see \OCA\Mcp\Access\Guests\GuestRestrictions} resolves these services by name and refuses the
 	 * request when one is missing or fails, and Integration/Guests/GuestRestrictionsTest calls them on the release the
-	 * harness pins (guests v4.10.1).
+	 * harness pins (guests v4.10.1). The Team folders storage that filters by advanced permissions is only compared by name:
+	 * {@see \OCA\Mcp\Modules\Files\Integration\ExclusiveFolderMove} refuses a folder it cannot list whole.
 	 */
 	public const OUTSIDE_FIXTURES = [
 		'guests' => ['OCA\\Guests\\AppWhitelist', 'OCA\\Guests\\Config', 'OCA\\Guests\\GuestManager', 'OCA\\Guests\\RestrictionManager'],
+		'groupFolders' => ['OCA\\GroupFolders\\ACL\\ACLStorageWrapper'],
 	];
 
 	/**
@@ -103,8 +105,15 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Db\\AclMapper::findAll' => ['boardId'],
 		'OCA\\Deck\\Db\\BoardMapper::find' => ['id', 'withLabels', 'withAcl'],
 		'OCA\\Deck\\Db\\Acl::getPermission' => ['permission'],
+		'OCA\\Deck\\Service\\StackService::findAllArchived' => ['boardId'],
+		'OCA\\Deck\\Service\\StackService::fetchDeleted' => ['boardId'],
+		'OCA\\Deck\\Service\\CardService::fetchDeleted' => ['boardId'],
+		'OCA\\Deck\\Db\\StackMapper::findStackFromCardId' => ['cardId'],
 		'OCA\\Deck\\Service\\CommentService::create' => ['cardId', 'message', 'replyTo'],
 		'OCA\\Deck\\Service\\CommentService::getFormatted' => ['cardId', 'commentId'],
+		'OCA\\Deck\\Service\\CommentService::update' => ['cardId', 'commentId', 'message'],
+		'OCA\\Deck\\Service\\CommentService::delete' => ['cardId', 'commentId'],
+		'OCP\\Comments\\ICommentsManager::get' => ['id'],
 		'OCP\\Comments\\ICommentsManager::getCommentsWithVerbForObjectSinceComment' => [
 			'objectType', 'objectId', 'verbs', 'lastKnownCommentId', 'sortDirection', 'limit', 'includeLastKnown',
 		],
@@ -168,6 +177,7 @@ final class NextcloudApiUsage {
 		// Deck, resolved by class name in the Deck area classes.
 		'OCA\\Deck\\Service\\AssignmentService::assignUser' => ['cardId', 'userId'],
 		'OCA\\Deck\\Service\\AssignmentService::unassignUser' => ['cardId', 'userId'],
+		'OCA\\Deck\\Service\\BoardService::clone' => ['id', 'userId', 'withCards', 'withAssignments', 'withLabels', 'withDueDate', 'moveCardsToLeftStack', 'restoreArchivedCards'],
 		'OCA\\Deck\\Service\\BoardService::create' => ['title', 'userId', 'color'],
 		'OCA\\Deck\\Service\\BoardService::delete' => ['id'],
 		'OCA\\Deck\\Service\\BoardService::deleteUndo' => ['id'],
@@ -190,6 +200,8 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Service\\StackService::create' => ['title', 'boardId', 'order'],
 		'OCA\\Deck\\Service\\StackService::delete' => ['id'],
 		'OCA\\Deck\\Service\\StackService::findAll' => ['boardId'],
+		'OCA\\Deck\\Service\\BoardService::update' => ['id', 'title', 'color', 'archived'],
+		'OCA\\Deck\\Service\\StackService::reorder' => ['id', 'order'],
 		'OCA\\Deck\\Service\\StackService::update' => ['id', 'title', 'boardId', 'order', 'deletedAt'],
 		'OCA\\Deck\\Db\\StackMapper::findAll' => ['boardId'],
 		'OCA\\Deck\\Db\\StackMapper::findBoardId' => ['id'],
@@ -263,7 +275,7 @@ final class NextcloudApiUsage {
 		// One attachment, read by OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader on the client it already checked.
 		'OCA\\Mail\\IMAP\\MessageMapper::getAttachment' => ['client', 'mailbox', 'messageUid', 'attachmentId', 'userId'],
 		'OCA\\Mail\\Attachment::getContent' => [],
-		// One flag change, by OCA\Mcp\Modules\Mail\Integration\MailFlagStore on the client it already checked, then the Mail app's
+		// One flag change, by OCA\Mcp\Modules\Mail\Integration\MailFlagSession on the client MailFlagStore already checked, then the Mail app's
 		// own event (the shape of the pinned releases; Mail 5.11.0 on takes the message: mail-flag-event.json).
 		'OCA\\Mail\\IMAP\\MessageMapper::addFlag' => ['client', 'mailbox', 'uids', 'flag'],
 		'OCA\\Mail\\IMAP\\MessageMapper::removeFlag' => ['client', 'mailbox', 'uids', 'flag'],
@@ -503,7 +515,7 @@ final class NextcloudApiUsage {
 	 * surface from the same pinned Mail releases into mail-horde-surfaces.json, and MailHordeSurfaceContractTest
 	 * checks this list against it per major. Only {@see \OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight},
 	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailBodyReader}, {@see \OCA\Mcp\Modules\Mail\Reading\MailAttachmentPreflight} and
-	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader}, {@see \OCA\Mcp\Modules\Mail\Integration\MailFlagStore} and
+	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader}, {@see \OCA\Mcp\Modules\Mail\Integration\MailFlagStore}, {@see \OCA\Mcp\Modules\Mail\Integration\MailFlagSession} and
 	 * {@see \OCA\Mcp\Modules\Mail\Integration\MailMoveStore} use them: the STATUS and the metadata FETCH before a body or an
 	 * attachment is read, a flag is stored or a message is moved, the read-write selection of a flag change or a move, the
 	 * capabilities {@see \OCA\Mcp\Modules\Mail\Moving\MailMoveCapability} checks before a move (MOVE or UIDPLUS), and the
@@ -514,24 +526,29 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{methods?:array<string, list<string>>, trailing?:array<string, string>, constants?:list<string>, properties?:list<string>}>
 	 */
 	public const HORDE = [
-		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'OPEN_READWRITE']],
+		'Horde_Imap_Client' => ['constants' => ['STATUS_UIDVALIDITY', 'STATUS_UIDNEXT', 'STATUS_PERMFLAGS', 'OPEN_READONLY', 'OPEN_READWRITE', 'FETCH_ENVELOPE', 'FETCH_FLAGS', 'SYNC_NEWMSGSUIDS', 'SYNC_FLAGSUIDS', 'SYNC_VANISHEDUIDS']],
+		'Horde_Imap_Client_Base' => [],
+		'Horde_Imap_Client_Exception' => ['constants' => ['DISCONNECT', 'SERVER_CONNECT', 'SERVER_READERROR', 'SERVER_READTIMEOUT', 'SERVER_WRITEERROR', 'LOGIN_AUTHENTICATIONFAILED', 'LOGIN_UNAVAILABLE', 'LOGIN_AUTHORIZATIONFAILED', 'LOGIN_EXPIRED']],
 		'Horde_Imap_Client_Socket' => [
-			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode']],
+			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode'], 'currentMailbox' => [],
+				'search' => ['mailbox', 'query']],
 			// The capabilities of the connection, which OCA\Mcp\Modules\Mail\Moving\MailMoveCapability reads before a move.
 			'properties' => ['capability'],
-			'trailing' => ['opts' => 'status(): no option; UIDVALIDITY alone, or with UIDNEXT for the draft receipt'],
+			'trailing' => ['opts' => 'status(): no option; UIDVALIDITY alone, or with UIDNEXT for the draft receipt',
+				'options' => 'search(): none; the default result is the matching UIDs'],
 		],
 		'Horde_Imap_Client_Data_Capability' => [
 			'methods' => ['query' => ['capability']],
 			'trailing' => ['parameter' => 'query(): null, only whether the server has MOVE or UIDPLUS at all'],
 		],
 		'Horde_Imap_Client_Fetch_Query' => ['methods' => ['envelope' => [], 'size' => [], 'structure' => [], 'flags' => []]],
+		'Horde_Imap_Client_Search_Query' => ['methods' => ['ids' => ['ids']], 'trailing' => ['not' => 'ids(): false, the UIDs themselves', 'opts' => 'ids(): no option']],
 		'Horde_Imap_Client_Ids' => [
 			'methods' => ['__construct' => ['ids']],
 			'trailing' => ['sequence' => 'false: the ids are UIDs, as the cache stores them, never sequence numbers'],
 		],
-		'Horde_Imap_Client_Fetch_Results' => ['methods' => ['first' => []]],
-		'Horde_Imap_Client_Data_Fetch' => ['methods' => ['getSize' => [], 'getEnvelope' => [], 'getStructure' => [], 'getFlags' => []]],
+		'Horde_Imap_Client_Fetch_Results' => ['methods' => ['first' => [], 'offsetGet' => ['offset']]],
+		'Horde_Imap_Client_Data_Fetch' => ['methods' => ['getSize' => [], 'getEnvelope' => [], 'getStructure' => [], 'getFlags' => [], 'exists' => ['type']]],
 		'Horde_Imap_Client_Data_Envelope' => ['properties' => ['message_id']],
 		'Horde_Mime_Part' => [
 			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => [],
@@ -572,6 +589,12 @@ final class NextcloudApiUsage {
 	 * @var array<string, array{missing: list<string>, fallback?: string, by: string, omittedField?: string, pins?: array<string,string>, elsewhere?: array<string, string>}>
 	 */
 	public const VERSION_GATED = [
+		'OCA\\Deck\\Service\\ConfigService::getTrashRetention' => [
+			'missing' => ['34'],
+			'by' => \OCA\Mcp\Modules\Deck\Integration\TrashRetention::class,
+			'omittedField' => 'restore_until',
+			'pins' => ['34' => '1.18.0', '35' => '1.19.0'],
+		],
 		'OCA\\Deck\\Db\\Stack::getIsDoneColumn' => [
 			'missing' => ['31', '32', '33'],
 			'fallback' => 'OCA\\Deck\\Db\\Stack::getId',
@@ -605,7 +628,7 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Db\\CardMapper::findAllForStacks' => [
 			'missing' => ['31', '32'],
 			'fallback' => 'OCA\\Deck\\Db\\CardMapper::findAll',
-			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckFollowup::class,
+			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckActiveCards::class,
 		],
 		// Deck 1.18 (Nextcloud 34) gave cards a start date and a colour, and CardService::update() clears both when they
 		// are left out. Up to 1.17 the update ends at `done`, so there is nothing to send back.
@@ -647,6 +670,9 @@ final class NextcloudApiUsage {
 			'elsewhere' => [
 				'Modules/Mail/Integration/MailTagGateway.php' => 'OCA\\Mail\\Db\\Tag::getColor, available in both supported Mail versions',
 				'Modules/Deck/Integration/CardFormatter.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/ManagedBoard.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/DeckBoardClone.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/BoardCloneContents.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/CardColors.php' => 'Card::getColor/setColor and Label::getColor for the read and the clone of #64 (present on NC34/35, the only supported majors)',
 				'Modules/Deck/Reading/ListLabelsHandler.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/DeckBoardLabels.php' => 'OCA\\Deck\\Db\\Label::getColor',
@@ -670,6 +696,8 @@ final class NextcloudApiUsage {
 	 * @var array<string, string> "Class::method" => the call it really is
 	 */
 	public const NAME_CLASHES = [
+		'OCA\\Mail\\IMAP\\HordeImapClient::__construct' => 'Only the factory return type refers to HordeImapClient. These calls are to unrelated parent constructors.',
+		'OC\\Files\\Filesystem::reset' => 'Translator::reset and CapturingSapi::reset, app-local static methods',
 		'OCA\\Deck\\Service\\PermissionService::getUserId' => 'OCA\\Circles\\Model\\Member::getUserId, in Tools/Deck/DeckRecipientDirectory',
 		'OCP\\Files\\Node::getLastActivity' => 'OCA\\Talk\\Room::getLastActivity, in Tools/Talk/ConversationReader',
 		'OCP\\Files\\File::getLastActivity' => 'OCA\\Talk\\Room::getLastActivity, in Tools/Talk/ConversationReader',

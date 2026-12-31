@@ -59,7 +59,7 @@ final class AlarmWarningsTest extends CalendarTestCase {
 		yield 'en' => ['en', 'occurrence keeps', 'occurrences keep', 'Do not repeat the change'];
 		yield 'pt_BR' => ['pt_BR', 'ocorrência alterada', 'ocorrências alteradas', 'Não repita a alteração'];
 		yield 'es' => ['es', 'ocurrencia modificada', 'ocurrencias modificadas', 'No repita el cambio'];
-		yield 'de' => ['de', 'Vorkommen behält', 'Vorkommen behalten', 'Wiederholen Sie die Änderung nicht'];
+		yield 'de' => ['de', 'Vorkommen behält', 'Vorkommen behalten', 'Wiederhole die Änderung nicht'];
 	}
 
 	/**

@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\ActivityAvailability;
 use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Db\PolicyStateMapper;
@@ -140,7 +141,7 @@ final class ScopeFixture {
 	 *
 	 * @param PolicyWriter $writer the writer whose context the resolution checks
 	 */
-	public function resolver(PolicyWriter $writer): \OCA\Mcp\Access\Policy\PolicyResolver {
+	public function resolver(PolicyWriter $writer, ?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?\OCA\Mcp\Access\Grants\TablesAvailability $tables = null, ?\OCA\Mcp\Access\Grants\FormsAvailability $forms = null, ?\OCA\Mcp\Access\Grants\DeckMembershipAvailability $deck = null, ?\OCA\Mcp\Access\Grants\MailToolsAvailability $mail = null): \OCA\Mcp\Access\Policy\PolicyResolver {
 		GroupScopeTestSchema::install($this->test, $this->database);
 		$backend = (new \ReflectionMethod($this->test, 'createMockForIntersectionOfInterfaces'))->invoke($this->test, [\OCP\GroupInterface::class, \OCP\Group\Backend\INamedBackend::class]);
 		$backend->method('getBackendName')->willReturn('Database');
@@ -160,7 +161,7 @@ final class ScopeFixture {
 			new \OCA\Mcp\Db\GroupGrantsMapper($this->db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($this->db, $writer, $life, $this->mock(\Psr\Log\LoggerInterface::class)),
 			$apps, $logs, new ResourceScopeMapper($this->db),
-			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($groups)), $this->mock(NewsAvailability::class));
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($groups)), new \OCA\Mcp\Access\Policy\ModuleCapabilityReasons($news ?? $this->mock(NewsAvailability::class), $activity ?? $this->mock(ActivityAvailability::class), $tables ?? $this->mock(\OCA\Mcp\Access\Grants\TablesAvailability::class), $forms ?? $this->mock(\OCA\Mcp\Access\Grants\FormsAvailability::class), $deck, $mail));
 	}
 
 	/** The GrantPolicy the tools read, over resolver($writer). */

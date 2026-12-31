@@ -39,7 +39,8 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id) => $id === 'OCA\Files_Versions\Versions\IVersionManager' ? $manager : null);
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
-		$versions = new VersionTools($this->apps, $this->users, $backup, $access, $container);
+		$versions = new VersionTools($this->apps, $this->users, $backup, $access, $container,
+			versionRestore: new \OCA\Mcp\Modules\Files\Integration\VersionRestore($this->apps, $this->users, AbsentFileTypePolicy::gate($this), $access, $container, $this->tree->unchangedWrite()));
 		$this->module = FilesCatalogWiring::replacing($this->module, [VersionTools::class => $versions]);
 	}
 
@@ -82,8 +83,8 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$this->assertStringContainsString('15 minutos', $body);
 		$this->assertStringContainsString('50 MB', $body);
 		$this->assertStringContainsString('nada é sobrescrito', mb_strtolower($body));
-		// M1: the promise is about a file WITH content; an empty one created in the same instant may be taken over.
-		$this->assertStringContainsString('com conteúdo', $body);
+		// An existing file is a collision regardless of its size.
+		$this->assertStringContainsString('se já existir um arquivo com esse nome, nada é gravado', $body);
 	}
 
 	/** The text of files_create is shown as a quote: a heading or a link in it stays inert and cannot open a section. */
@@ -298,6 +299,9 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		// The attachment tools need an origin this wiring has not: their samples keep the keys of the real plans (flow tests).
 		$plans['files_import_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::import();
 		$plans['files_replace_with_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::replace();
+		// The base64 tools go through the protected creation and replacement, whose real plans the flow tests compare too.
+		$plans['files_upload_base64'] = \OCA\Mcp\Tests\Unit\Modules\Files\Transfer\TransferPlanSamples::upload();
+		$plans['files_replace_base64'] = \OCA\Mcp\Tests\Unit\Modules\Files\Transfer\TransferPlanSamples::replace();
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

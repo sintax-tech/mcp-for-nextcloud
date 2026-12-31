@@ -26,10 +26,14 @@ final class DisplayProperties {
 			}
 			$multiline = in_array($property->name, $bodies, true);
 			if (!$property instanceof Binary && ($multiline || in_array($property->name, $labels, true) || str_starts_with($property->name, 'X-'))) {
-				$parts = $property->getParts();
-				$marked = array_map(static fn (mixed $part): mixed => is_string($part) ? VisibleText::markControls($part, $multiline) : $part, $parts);
-				if ($marked !== $parts) {
-					$property->setParts($marked);
+				$stored = $property->getParts();
+				$parts = $stored;
+				// A component of N or ADR may itself be a list of texts.
+				array_walk_recursive($parts, static function (mixed &$part) use ($multiline): void {
+					$part = is_string($part) ? VisibleText::markControls($part, $multiline) : $part;
+				});
+				if ($parts !== $stored) {
+					$property->setParts($parts);
 					$changed = true;
 				}
 			}

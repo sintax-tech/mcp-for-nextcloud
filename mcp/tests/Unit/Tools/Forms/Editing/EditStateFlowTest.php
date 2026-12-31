@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Forms\Editing;
 
 require_once __DIR__ . '/EditingFixture.php';
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Modules\Forms\Integration\EditState;
 use OCA\Mcp\Modules\Forms\Editing\EditFlow;
 use OCA\Mcp\Modules\Forms\Integration\EditNativeFactory;
@@ -23,6 +24,8 @@ use PHPUnit\Framework\TestCase;
 /** Discriminates native guards, matched shared confirmation, B1 readback and one-shot partial effects. */
 final class EditStateFlowTest extends TestCase
 {
+	use ReadsWriteOutcome;
+
 	/** Checks ACL before active lookup, roots deleted/foreign before options and all native state refusals.
 	 * @return void
 	 */
@@ -220,6 +223,20 @@ final class EditStateFlowTest extends TestCase
 		self::assertSame('applied', $reply['status']);
 		self::assertSame([['text' => 'Renamed']], $f->calls);
 		self::assertSame(2, $f->form->fields['confirmationEmailQuestionId']);
+	}
+	/** An option Forms removed while it was being changed is uncertain, and nothing is sent again.
+	 * @return void
+	 */
+	public function testAnOptionThatCannotBeReadBackIsUncertain(): void
+	{
+		$f = new EditingFixture();
+		$f->deleteAfterTarget = true;
+		[$flow] = $this->flow($f);
+		$args = ['form_id' => 1, 'question_id' => 2, 'option_id' => 3, 'changes' => ['text' => 'Renamed']];
+		$plan = $flow->preview($args, 'alice', true);
+		$answer = self::incompleteAnswer(static fn (): array => $flow->handle($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice', true));
+		self::assertSame('uncertain', $this->json($answer)['status']);
+		self::assertCount(1, $f->calls);
 	}
 	/** Creates real product flow/state/plan/writer around explicit unit-only native ports.
 	 * @param EditingFixture $f Synthetic state.

@@ -15,13 +15,15 @@ occ() {
 	docker exec -u www-data "$NC" php /var/www/html/occ "$@"
 }
 case "${1:-}" in
+	check) ;;
 	provision)
 		mkdir -p "$WORK/tools"
 		sh "$HERE/archive.sh" "$VERSION" "$WORK/tools/polls.tar.gz"
 		echo "$SHA  $WORK/tools/polls.tar.gz" | shasum -a 256 -c -
 		docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/polls.tar.gz -C /var/www/html/custom_apps
 		occ app:enable polls
-		[ "$(occ config:app:get polls installed_version)" = "$VERSION" ]
+		actual=$(occ config:app:get polls installed_version)
+		[ "$actual" = "$VERSION" ] || { echo "Unexpected installed Polls $actual" >&2; exit 1; }
 		password=$(openssl rand -hex 24)
 		for uid in owner viewer delegate outsider admin; do
 			docker exec -u www-data -e OC_PASS="$password" "$NC" php /var/www/html/occ user:add --password-from-env "mcp-it-polls-$uid"
@@ -33,5 +35,5 @@ case "${1:-}" in
 	test-env)
 		printf '%s\n' -e 'MCP_IT_WITH_POLLS=1' -e "MCP_IT_POLLS_VERSION=$VERSION" -e 'MCP_IT_POLLS_SCENE=/tmp/mcp-it-polls-scene.json'
 		;;
-	*) echo 'Usage: cell.sh <provision|test-env>' >&2; exit 2 ;;
+	*) echo 'Usage: cell.sh <check|provision|test-env>' >&2; exit 2 ;;
 esac

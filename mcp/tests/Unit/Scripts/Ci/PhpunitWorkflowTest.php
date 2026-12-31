@@ -35,6 +35,7 @@ final class PhpunitWorkflowTest extends TestCase {
 		$aliases = [];
 		$configured = [];
 		$scheduled = [];
+		$mailProfiles = [];
 		foreach (preg_split('/^          - /m', $matrix[1], flags: PREG_SPLIT_NO_EMPTY) as $entry) {
 			$cell = $this->cellName($entry);
 			if (preg_match('/^&(\w+)/', $entry, $alias) === 1) {
@@ -56,12 +57,20 @@ final class PhpunitWorkflowTest extends TestCase {
 				$scheduled[$cell][] = (int)$shard[1];
 				continue;
 			}
+			if (preg_match("/^              mail_profile: '([^']+)'$/m", $entry, $profile) === 1) {
+				self::assertSame('0', $shard[1]);
+				$mailProfiles[] = $profile[1];
+				continue;
+			}
 			self::assertSame(1, preg_match('/^            baseline: (\S+)$/m', $entry, $baseline));
 			$cell = $this->cellName($entry) . '-' . $mode[1] . '-' . $baseline[1];
 			self::assertArrayNotHasKey($cell, $scheduled);
 			$configured[$cell] = 0;
 			$scheduled[$cell] = [(int)$shard[1]];
 		}
+
+		sort($mailProfiles);
+		self::assertSame(['6.0.1', 'upgrade'], $mailProfiles);
 
 		$expected = PhpunitIntegration::cells();
 		ksort($expected);

@@ -59,10 +59,10 @@ final class ListMessagesHandler {
 	 * @throws ToolFailure when the folder is not the user's or cannot be read now, or the cursor is invalid
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false, ?array $sync = null): array {
 		$scope = MailMessageScope::resolve($this->accounts, $this->messages, $userId, null, (int)$arguments['mailbox_id'], false, $this->now);
 		$page = $this->search->page($userId, $scope, new MailSearchCriteria(), (int)($arguments['limit'] ?? self::DEFAULT_LIMIT),
 			isset($arguments['cursor']) ? (string)$arguments['cursor'] : null);
-		return $this->answer->page($scope, $page, $chatApps ? ['tool' => self::TOOL, 'arguments' => $arguments] : null);
+		return $this->answer->page($scope, $page, $chatApps ? ['tool' => self::TOOL, 'arguments' => $arguments] : null, $sync);
 	}
 }

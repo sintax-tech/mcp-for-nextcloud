@@ -30,7 +30,7 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') { self::markTestSkipped('Existing disposable Mail cells only'); }
 		Server::get(IAppManager::class)->loadApp('mail');
 		$version = Server::get(IAppManager::class)->getAppVersion('mail');
-		self::assertSame('5.12.5', $version);
+		self::assertSame(getenv('MCP_IT_MAIL_VERSION'), $version);
 		self::assertTrue(\OCA\Mcp\Modules\Mail\Attaching\MailDraftFileSupport::kept($version));
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGrant(self::ALICE, 'mail', 'draft', true);
@@ -46,7 +46,7 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 			foreach (['basic', 'bearer'] as $kind) {
 				$client = $this->mcp(self::ALICE, $kind);
 				$args = ['account_id' => $this->account(self::ALICE), 'to' => ['bob@example.com'], 'subject' => 'Files proof ' . $kind,
-					'body' => 'Review this draft before sending.', 'attachments' => [$path]];
+					'body' => '<p>Review this draft before sending.</p>', 'html' => true, 'attachments' => [$path]];
 				$before = $probe->state();
 				$policy->setGrant(self::ALICE, 'mail', 'draft', false);
 				$denied = $client->tool('mail_create_draft', $args);
@@ -72,8 +72,13 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 				self::assertSame('proof.pdf', $attachments[0]->getName()); self::assertSame($expected, $attachments[0]->getContents());
 				self::assertSame($original, [$file->getId(), $file->getEtag(), $file->getContent()]);
 				$policy->setGrant(self::ALICE, 'mail', 'send', true);
-				$refused = $client->tool('mail_send_message', $args);
-				self::assertTrue($refused->isError(), $refused->describe()); self::assertStringContainsString('draft', strtolower($refused->text()));
+				$refused = $client->tool('mail_send_message', array_diff_key($args, ['html' => true]));
+				if ($version === '6.0.1') {
+					OAuthRefusal::rpc($refused, -32602, 'Direct send remains unavailable on this profile');
+				} else {
+					self::assertTrue($refused->isError(), $refused->describe());
+					self::assertStringContainsString('draft', strtolower($refused->text()));
+				}
 				$policy->setGrant(self::ALICE, 'mail', 'read', true);
 				$source = $this->messageIds($this->mailbox($this->account(self::ALICE), 'INBOX'));
 				self::assertNotEmpty($source);

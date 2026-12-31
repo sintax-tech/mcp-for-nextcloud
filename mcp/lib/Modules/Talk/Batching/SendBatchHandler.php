@@ -41,7 +41,7 @@ final class SendBatchHandler {
 	 * @throws PolicyUnavailable when policy scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_send_batch', function () use ($arguments, $userId): array {
+		return $this->errors->write('talk_send_batch', function () use ($arguments, $userId): array {
 			// The shape of the list is a client mistake, so it is checked before any conversation is looked up.
 			$items = $this->arguments->batchItems($arguments);
 			$conversation = $this->resolver->resolveForWriting($userId, $this->arguments->token($arguments));

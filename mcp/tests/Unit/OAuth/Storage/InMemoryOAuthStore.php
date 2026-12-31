@@ -70,7 +70,7 @@ final class InMemoryOAuthStore extends OAuthStore {
 		if (($this->tokens[$id]['refresh_hash'] ?? null) !== $oldRefreshHash) { return false; }
 		$this->spent[$oldRefreshHash] = ['refresh_hash' => $oldRefreshHash, 'user_id' => $this->tokens[$id]['user_id'],
 			'client_id' => $this->tokens[$id]['client_id'], 'grant_id' => $id, 'expires_at' => $this->tokens[$id]['refresh_expires'],
-			'auth_global_epoch' => self::epoch($this->tokens[$id]), 'auth_gen' => self::gen($this->tokens[$id])];
+			'auth_global_epoch' => self::epoch($this->tokens[$id]), 'auth_gen' => self::gen($this->tokens[$id])] + (isset($this->tokens[$id]['client_auth_method']) ? ['client_auth_method' => $this->tokens[$id]['client_auth_method']] : []);
 		$this->tokens[$id] = array_merge($this->tokens[$id], ['access_hash' => $accessHash, 'access_expires' => $accessExpires,
 			'refresh_hash' => $refreshHash, 'refresh_expires' => $refreshExpires]);
 		return !$this->loseRotationRace;

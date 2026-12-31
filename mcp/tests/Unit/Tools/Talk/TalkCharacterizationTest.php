@@ -58,8 +58,8 @@ final class TalkCharacterizationTest extends TestCase {
 		});
 		$json = json_encode($recorded, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
 		if (getenv('MCP_TALK_CHARACTERIZE_WRITE') === '1') {
-			$all = is_file(self::FIXTURE) ? json_decode((string)file_get_contents(self::FIXTURE), true) : [];
-			$all[$locale] = json_decode($json, true)[$locale];
+			$all = is_file(self::FIXTURE) ? json_decode((string)file_get_contents(self::FIXTURE), false, 512, JSON_THROW_ON_ERROR) : new \stdClass();
+			$all->{$locale} = json_decode($json, false, 512, JSON_THROW_ON_ERROR)->{$locale};
 			file_put_contents(self::FIXTURE, json_encode($all, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
 		}
 		$expected = json_decode((string)file_get_contents(self::FIXTURE), true);

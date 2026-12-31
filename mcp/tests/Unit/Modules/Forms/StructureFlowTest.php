@@ -13,10 +13,13 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Forms\Presentation\StructureMessages;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use PHPUnit\Framework\TestCase;
 
 /** Common flow of the seven structure tools: inert preview, no leak, lock/archive, strict confirmation and receipts. */
 final class StructureFlowTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	/** Every preview is inert: no native mutator, no lock taken, lastUpdated untouched. @return void */
 	public function testEveryPreviewIsInert(): void {
 		foreach (StructureHarness::operations() as $name => $op) {
@@ -168,9 +171,9 @@ final class StructureFlowTest extends TestCase {
 		$args = StructureHarness::arguments()['forms_delete_question'];
 		$changes = ['description' => 'Changed elsewhere', 'hash' => 'rotated', 'expires' => 99, 'isAnonymous' => true, 'submitMultiple' => true,
 			'allowEditSubmissions' => true, 'showExpiration' => true, 'submissionMessage' => 'Thanks', 'maxSubmissions' => 5,
-			'confirmationEmailSubject' => 'Hi', 'confirmationEmailBody' => 'Body', 'allowComments' => true, 'fileId' => 7, 'fileFormat' => 'csv'];
+			'confirmationEmailSubject' => 'Hi', 'confirmationEmailBody' => 'Body', 'allowComments' => true, 'fileId' => 7, 'fileFormat' => 'csv', 'opens' => 1893456000];
 		foreach ($changes as $field => $value) {
-			$f = new StructureFixture();
+			$f = new StructureFixture($field === 'opens' ? '5.5.2' : '5.4.1');
 			$plan = StructureHarness::flow($this, $f)->preview($op, $args, 'alice');
 			self::assertStringNotContainsString('publichash', json_encode($plan));
 			$stamp = [$f->form->fields['lastUpdated'], $f->form->fields['lockedBy'], $f->form->fields['lockedUntil']];
@@ -240,5 +243,22 @@ final class StructureFlowTest extends TestCase {
 		$f->permissions = ['submit'];
 		$this->expectException(ToolFailure::class);
 		$flow->preview($op, $args, 'alice');
+	}
+
+	/** @return void Every structure write whose result may no longer be read is uncertain and is not repeated. */
+	public function testEveryOperationWithoutAReadbackIsUncertain(): void {
+		foreach (StructureHarness::operations() as $name => $op) {
+			$args = StructureHarness::arguments()[$name];
+			$f = new StructureFixture();
+			$plan = StructureHarness::flow($this, $f)->preview($op, $args, 'alice');
+			$checks = 0;
+			$flow = StructureHarness::flow($this, $f, static function () use (&$checks): void {
+				if (++$checks === 2) {
+					throw new ToolFailure('revoked');
+				}
+			});
+			self::incompleteAnswer(static fn (): array => $flow->handle($op, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+			self::assertCount(1, $f->calls, $name);
+		}
 	}
 }

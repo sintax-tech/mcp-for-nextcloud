@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Contacts;
 
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Platform\Dav\DavResult;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
@@ -19,12 +20,16 @@ use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
 use OCA\Mcp\Modules\Contacts\ContactsModule;
 use OCA\Mcp\Modules\Contacts\Accounts\SystemContacts;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Verifies contact plans, preserving patches, visibility and guarded native writes. */
 final class ContactsModuleTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private const BOOK = '/remote.php/dav/addressbooks/users/alice/personal/';
 	private const CARD = "BEGIN:VCARD\r\n"
 		. "VERSION:3.0\r\n"
@@ -42,8 +47,8 @@ final class ContactsModuleTest extends TestCase {
 	private ContactsModule $module;
 	private array $books;
 	private array $rows;
-	/** @var array{uri:string, etag:string, data:string} what the store answers for the contact, changeable to play another client */
-	private array $card;
+	/** @var array{uri:string, etag:string, data:string}|null what the store answers for the contact, changeable to play another client */
+	private ?array $card;
 	private ContactBackup $backup;
 	private SystemContacts $system;
 
@@ -74,7 +79,7 @@ final class ContactsModuleTest extends TestCase {
 		$this->store = $this->createMock(ContactStore::class);
 		$this->store->method('books')->willReturnCallback(fn () => $this->books);
 		$this->card = ['uri' => 'c1.vcf', 'etag' => '"v1"', 'data' => self::CARD];
-		$this->store->method('card')->willReturnCallback(fn (): array => $this->card);
+		$this->store->method('card')->willReturnCallback(fn (): ?array => $this->card);
 		$this->rows = [['uri' => 'c1.vcf', 'etag' => '"v1"', 'data' => self::CARD]];
 		$this->store->method('cards')->willReturnCallback(fn (int $bookId): array => $bookId === 1 ? $this->rows : []);
 		$this->dav = $this->createMock(ContactDav::class);
@@ -196,7 +201,7 @@ final class ContactsModuleTest extends TestCase {
 			'contacts_delete_contact',
 			array_column($this->module->definitions(), 'name')
 		);
-		self::assertCount(6, $this->module->definitions());
+		self::assertCount(10, $this->module->definitions());
 		$this->dav->expects(self::never())->method('put');
 		$result = $this->json(
 			$this->module->call(
@@ -273,6 +278,7 @@ final class ContactsModuleTest extends TestCase {
 			self::fail('the delete went through over a newer version');
 		} catch (ToolFailure $e) {
 			self::assertSame(ToolFailure::CONFLICT, $e->getMessage());
+			self::assertInstanceOf(PartialWriteFailure::class, $e, 'the copy stays in the user\'s files');
 		}
 	}
 
@@ -299,6 +305,7 @@ final class ContactsModuleTest extends TestCase {
 			self::fail('the delete went through in a book that changed owner');
 		} catch (ToolFailure $e) {
 			self::assertSame(ToolFailure::CONFLICT, $e->getMessage());
+			self::assertInstanceOf(PartialWriteFailure::class, $e, 'the copy stays in the user\'s files');
 		}
 	}
 
@@ -609,6 +616,32 @@ final class ContactsModuleTest extends TestCase {
 		self::assertNotContains('addressbook', $search['inputSchema']['required'] ?? []);
 		self::assertStringContainsString('accountId', $search['description']);
 		self::assertStringContainsString('accountId', implode(' ', $this->module->guideNotes()));
+	}
+
+	/** @return void a contact that was saved but can no longer be read is told as possibly saved, never as not found */
+	public function testASavedContactThatCannotBeReadBackIsUncertain(): void {
+		$lost = function (): DavResult {
+			$this->card = null;
+			return new DavResult(204);
+		};
+		$this->dav->expects(self::once())->method('put')->willReturnCallback($lost);
+		$this->dav->expects(self::once())->method('update')->willReturnCallback($lost);
+		$edit = ['addressbook' => self::BOOK, 'uri' => 'c1.vcf', 'name' => 'New Name'];
+		$failure = self::incompleteAnswer(fn (): array => $this->module->call('contacts_edit_contact', $edit + ['confirm' => true], 'alice'));
+		self::assertInstanceOf(UncertainWriteFailure::class, $failure);
+		$create = ['addressbook' => self::BOOK, 'name' => 'New'];
+		$plan = $this->module->preview('contacts_create_contact', $create, 'alice');
+		$failure = self::incompleteAnswer(fn (): array => $this->module->call('contacts_create_contact',
+			$create + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+		self::assertInstanceOf(UncertainWriteFailure::class, $failure);
+	}
+
+	/** @return void a server failure during the deletion does not prove that the contact stayed */
+	public function testADeletionThatFailsInTheServerIsUncertain(): void {
+		$this->backup->method('save')->willReturn('/MCP backups/Contacts/Personal/Old Name.vcf');
+		$this->dav->expects(self::once())->method('delete')->willThrowException(new \RuntimeException('listener failed'));
+		self::incompleteAnswer(fn (): array => $this->module->call('contacts_delete_contact',
+			['addressbook' => self::BOOK, 'uri' => 'c1.vcf', 'confirm' => true], 'alice'));
 	}
 
 	private function json(array $result): array {

@@ -8,8 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools;
 
 use OCP\Files\Storage\ILockingStorage;
-use OCP\Files\Storage\IStorage;
 
 /** Combined storage interface so FakeTree's storage mock satisfies both IStorage and ILockingStorage. */
-interface FakeLockingStorage extends IStorage, ILockingStorage {
+interface FakeLockingStorage extends FakeWrappedShareStorage, ILockingStorage {
 }

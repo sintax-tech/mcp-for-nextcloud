@@ -7,7 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
-use OCA\Mcp\Modules\Tables\Checking\TableReferences;
+use OCA\Mcp\Modules\Tables\Checking\{TableReferences, TableScopeRefusal};
+use OCA\Mcp\Modules\Tables\Presentation\RelationMessages;
 
 /** All schema metadata, membership and recipients are admitted before the native boundary. */
 final class ScopedSchemaTargetReader extends SchemaTargetReader {
@@ -19,12 +20,19 @@ final class ScopedSchemaTargetReader extends SchemaTargetReader {
 		if ($parent !== null) SchemaScopeCalls::check(fn () => $this->references->require($uid, 'table', $parent));
 		$node = $this->inner->target($kind, $id, $uid, $parent);
 		if (!$this->references->restricted($uid)) return $node;
-		if ($kind === 'column') SchemaScopeCalls::check(fn () => $this->references->requireColumn($uid, (array)$node->jsonSerialize()));
+		// Its table was admitted above, so what is left is the target of a relation: the refusal its creation gives.
+		if ($kind === 'column' && !$this->references->allowsColumn($uid, (array)$node->jsonSerialize())) throw new TableScopeRefusal(RelationMessages::refused());
 		if ($kind === 'view') {
 			SchemaScopeCalls::check(fn () => $this->queries->view($uid, $id));
 			SchemaScopeCalls::check(fn () => $this->queries->columns($uid, (array)$node->getColumnIds()));
 		}
 		return $node;
+	}
+	/** @param int $id Column. @param string $uid Actor. @param int $parent Expected table. @return object Column of an admitted table, even when its relation now leaves the scope. */
+	public function written(int $id, string $uid, int $parent): object {
+		SchemaScopeCalls::check(fn () => $this->references->require($uid, 'column', $id));
+		SchemaScopeCalls::check(fn () => $this->references->require($uid, 'table', $parent));
+		return $this->inner->written($id, $uid, $parent);
 	}
 	/** @param int $tableId Parent. @param string $uid Actor. @param object|null $view Optional managed view. @return array<int,array<string,mixed>> Complete admitted schema; never silently change a preservation plan. */
 	public function columns(int $tableId, string $uid, ?object $view = null): array {

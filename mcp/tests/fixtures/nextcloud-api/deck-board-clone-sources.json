@@ -1,0 +1,66 @@
+{
+    "deck": "1.19.4",
+    "url": "https://github.com/nextcloud/deck/releases/download/v1.19.4/deck-v1.19.4.tar.gz",
+    "sha256": "89f8638a39f2077b56910a85fb6782a7127d58028385cb3c5239d9ceb60f6769",
+    "files": {
+        "lib/Service/BoardService.php": {
+            "sha256": "5fcf2c3c00867d5beb5a594d711458231a5448441b109a57bedbd9d94317ddde",
+            "signatures": {
+                "clone": "public function clone( int $id, string $userId, bool $withCards = false, bool $withAssignments = false, bool $withLabels = false, bool $withDueDate = false, bool $moveCardsToLeftStack = false, bool $restoreArchivedCards = false, ): Board",
+                "cloneCards": "private function cloneCards(Board $board, Board $newBoard, bool $withAssignments = false, bool $withLabels = false, bool $withDueDate = false, bool $moveCardsToLeftStack = false, bool $restoreArchivedCards = false): void",
+                "addAcl": "public function addAcl(int $boardId, int $type, $participant, bool $edit, bool $share, bool $manage): Acl"
+            }
+        },
+        "lib/Service/PermissionService.php": {
+            "sha256": "5c8aa9cc33ab19dc5db60523f22f509b9f1c5b37734dbec2d20c762b7d224c88",
+            "signatures": {
+                "canCreate": "public function canCreate()",
+                "checkPermission": "public function checkPermission(?IPermissionMapper $mapper, $id, int $permission, $userId = null, bool $allowDeletedCard = false, bool $allowDeletedBoard = false): bool"
+            }
+        },
+        "lib/Service/AssignmentService.php": {
+            "sha256": "afd003104a927e9cd188fb321b45dbff901c77b8ce2094616965c15d3ab0b171",
+            "signatures": {
+                "assignUser": "public function assignUser(int $cardId, string $userId, int $type = Assignment::TYPE_USER): Assignment"
+            }
+        },
+        "lib/Notification/NotificationHelper.php": {
+            "sha256": "6d90295dbc66c6105eab9d36708c473f7d297cd99fe2c3186eff0ff9899abfd6",
+            "signatures": {
+                "sendBoardShared": "public function sendBoardShared(int $boardId, Acl $acl, bool $markAsRead = false): void",
+                "sendCardAssigned": "public function sendCardAssigned(Card $card, string $userId): void"
+            }
+        },
+        "lib/Db/BoardMapper.php": {
+            "sha256": "6178b51124c7c8d9d4c88807a75cd7ddbaacea9aea764563cb369e1aeb222f09",
+            "signatures": {
+                "findAllByOwner": "public function findAllByOwner(string $userId, ?int $limit = null, ?int $offset = null)"
+            }
+        },
+        "lib/Db/StackMapper.php": {
+            "sha256": "ccc03bf9fe27598e7c3767a4acdc3b8b3e582c5566f79094095f267d2c5b39a9",
+            "signatures": {
+                "findAll": "public function findAll(int $boardId, ?int $limit = null, int $offset = 0): array"
+            }
+        },
+        "lib/Db/CardMapper.php": {
+            "sha256": "0eeed07bf8f30569ebdd7a15be7958228a2b1a6bd1a4cbeeb468947432fa4b1a",
+            "signatures": {
+                "findAllForStacks": "public function findAllForStacks(array $stackIds, ?int $limit = null, int $offset = 0, int $since = -1): array",
+                "findAllArchivedForStacks": "public function findAllArchivedForStacks(array $stackIds): array"
+            }
+        },
+        "lib/Db/LabelMapper.php": {
+            "sha256": "9782bd1fbf36b2d33f4eb8434ee78c1d77cae7419e1a84b439495a066cf97baa",
+            "signatures": {
+                "findAssignedLabelsForCard": "public function findAssignedLabelsForCard(int $cardId, ?int $limit = null, int $offset = 0): array"
+            }
+        },
+        "lib/Db/AssignmentMapper.php": {
+            "sha256": "fa916532da0dbc1c8c5dad944c0639eb5089f90ad50a0ce23eda4b6b26871680",
+            "signatures": {
+                "findAll": "public function findAll(int $cardId): array"
+            }
+        }
+    }
+}

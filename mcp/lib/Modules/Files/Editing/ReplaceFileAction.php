@@ -33,6 +33,6 @@ final class ReplaceFileAction {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
-		return $this->context->run($userId, fn (Folder $root): array => ($this->replaceFile ?? throw new \LogicException('ReplaceFileHandler is not wired'))->execute($root, $userId, $arguments['path'], $arguments['old'], $arguments['new'], $arguments['etag'] ?? null, $confirmed, $this->backup));
+		return $this->context->run($userId, fn (Folder $root): array => ($this->replaceFile ?? throw new \LogicException('ReplaceFileHandler is not wired'))->execute($root, $userId, $arguments['path'], $arguments['old'], $arguments['new'], $arguments['etag'] ?? null, $confirmed, $this->backup, $arguments[\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT] ?? null));
 	}
 }

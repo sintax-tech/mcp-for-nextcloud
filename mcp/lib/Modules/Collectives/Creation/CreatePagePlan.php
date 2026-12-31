@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Collectives\Locating\PageTreeLoader;
 use OCA\Mcp\Modules\Collectives\Presentation\CollectivesMessages;
 use OCA\Mcp\Modules\Collectives\Writing\PlanConfirmation;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 
 /**
  * The plan of `collectives_create`, read now: the native edit permission (fresh), the parent as an admitted page of
@@ -51,6 +52,12 @@ class CreatePagePlan {
 		$title = (string)$arguments['title'];
 		$children = $tree->children((int)$parent['id']);
 		$leaf = $parent['file_name'] !== 'Readme.md';
+		if ($leaf) {
+			$file = $this->trees->file($tree, (int)$parent['id'], $uid, 'create');
+			if ($file->getStorage()->getId() !== $file->getParent()->getStorage()->getId()) {
+				DownloadPermission::assertAllowed($file);
+			}
+		}
 		$taken = array_filter($children, static fn (int $id): bool => strcasecmp((string)$tree->page($id)['title'], $title) === 0) !== [];
 		$notices = array_values(array_filter([
 			$leaf ? CollectivesMessages::parentBecomesFolder() : null,

@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Creation;
 
+use OCP\IL10N;
+
 /** Holds one operation's explicit fresh native graph; never persisted or reused across requests. */
 final class CreateFormContext {
 	/** Receives the exact collaborators used for native calls and authorized readback.
@@ -19,9 +21,10 @@ final class CreateFormContext {
 	 * @param object $options Native OptionMapper, read-only to MCP.
 	 * @param object $paths Native FilePathHelper, only for non-mutating title safety reads.
 	 * @param object|null $submission Fresh unused SubmissionService, retained for graph identity contracts.
+	 * @param IL10N|null $l10n Exact translator passed to the native controller.
 	 */
 	public function __construct(public readonly string $version, public readonly object $controller, public readonly object $config,
 		public readonly object $service, public readonly object $forms, public readonly object $questions,
-		public readonly object $options, public readonly object $paths, public readonly ?object $submission = null) {
+		public readonly object $options, public readonly object $paths, public readonly ?object $submission = null, public readonly ?IL10N $l10n = null) {
 	}
 }

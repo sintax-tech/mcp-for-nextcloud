@@ -42,6 +42,9 @@ final class MailSendPlanRenderer {
 		$lines[] = isset($target['from']) && is_string($target['from'])
 			? Translator::t('Send from %s', [PlanText::inline($target['from'], 254)])
 			: Translator::t('Send from account %s', [PlanText::code((string)($target['accountId'] ?? ''))]);
+		if (isset($plan['inReplyTo']) && is_string($plan['inReplyTo'])) {
+			$lines[] = Translator::t('Reply to the message %s', [PlanText::code($plan['inReplyTo'])]);
+		}
 		foreach (['to', 'cc', 'bcc'] as $field) {
 			$addresses = array_values(array_filter((array)($message[$field] ?? []), 'is_string'));
 			if ($addresses === []) {

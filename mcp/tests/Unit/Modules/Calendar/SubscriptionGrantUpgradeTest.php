@@ -44,7 +44,7 @@ final class SubscriptionGrantUpgradeTest extends TestCase {
 		$rig->data->user['eva']['mcp'] = ['grant_calendar_subscriptions' => '0'];
 		$rig->group('editors', ['calendar' => ['edit', 'series.split', 'recurrence']], []);
 
-		self::assertSame([CalendarGrantFold::ID, '1.6.0-mail', FilesGrantFold::ID, DeckCommentsGrantFold::ID], $rig->runner->run(GrantFolds::all()));
+		self::assertSame([CalendarGrantFold::ID, '1.6.0-mail', FilesGrantFold::ID, DeckCommentsGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\FormsSettingsGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\DeckShareGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\FormsShareGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\DeckBoardsGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\FormsLinkGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\TablesDeleteGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\FormsDeleteGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\TablesAppsGrantFold::ID, \OCA\Mcp\Access\Grants\Migration\TablesImportGrantFold::ID], $rig->runner->run(GrantFolds::all()));
 		self::assertSame(['grant_calendar_create' => '1', 'grant_calendar_delete' => '1', 'grant_calendar_edit' => '1',
 			'grant_calendar_read' => '1'], $rig->values('ana'));
 		self::assertSame([], $rig->values('bia'));

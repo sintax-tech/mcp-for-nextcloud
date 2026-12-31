@@ -154,6 +154,7 @@ final class MailMoveToolsTest extends TestCase {
 		$this->assertSame([MailMoveMessages::alreadyThere()], $plan['notes']);
 		$out = $this->confirm(['message_id' => 7, 'mailbox_id' => 1]);
 		$this->assertFalse($out['moved']);
+		$this->assertFalse($out['changed']);
 		$this->assertSame([MailMoveMessages::alreadyThere()], $out['notes']);
 		$this->assertSame([], $this->app->imapCommands());
 		$this->assertSame([], $this->events);

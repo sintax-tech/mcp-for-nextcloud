@@ -21,7 +21,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 
-/** Plans SetFlagsHandler without changing the server or its cache. */
+/** Plans SetFlagsHandler from the state on the mail server, read without changing it or the Mail app's cache. */
 final class SetFlagsPreview {
 	/** @param FlagMessageContext $context per-call collaborators, including the actor timezone */
 	public function __construct(private FlagMessageContext $context) {}
@@ -33,12 +33,14 @@ final class SetFlagsPreview {
 	 * @param string $userId authenticated user UID
 	 * @return array<string, mixed> the plan
 	 * @throws ArgumentValidationException when no flag is asked
-	 * @throws ToolFailure when the message is not the user's
+	 * @throws ToolFailure when the message is not the user's, or is gone or another one on the server
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function plan(array $arguments, string $userId): array {
-		[$locator, $plans, $store, $events, $services] = $this->context->forUser($userId);
+		[$locator, $plans, $store] = $this->context->forUser($userId);
 		$request = MailFlagRequest::from($arguments);
-		return $plans->plan($userId, $locator->locate($userId, (int)$arguments['message_id']), $request);
+		$found = $locator->locate($userId, (int)$arguments['message_id']);
+		$current = $store->read($userId, $found['account'], $found['mailbox'], [$found['message']])[0];
+		return $plans->plan($userId, $found, $request, is_array($current) ? $current : throw $current);
 	}
 }

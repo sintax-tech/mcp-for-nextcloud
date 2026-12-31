@@ -102,8 +102,8 @@ final class ReleaseSixCatalogTest extends TestCase {
 	public function testSendDraftAndReplyUseSend(): void {
 		$tool = SendDraft::definition();
 		self::assertSame(['mail_send_draft', 'mail', 'send'], [$tool->name, $tool->module, $tool->operation]);
-		self::assertSame(['draft_id'], $tool->inputSchema['required']);
-		self::assertSame(['draft_id' => 'read'], $tool->argumentGrants);
+		self::assertArrayNotHasKey('required', $tool->inputSchema);
+		self::assertSame(['draft_id' => 'read', 'message_id' => 'read'], $tool->argumentGrants);
 		self::assertSame('send', ReplyMessage::definition()->operation);
 	}
 

@@ -27,14 +27,29 @@ final class ResultState {
 		if ($this->fail === $kind) { throw new \RuntimeException('private database path'); }
 		if ($kind === 'SubmissionMapper' && $method === 'findByForm') {
 			$items = array_filter($this->headers, static fn ($row): bool => $row->getFormId() === $args[0] && (!$args[1] || $row->getUserId() === $args[1]));
-			return array_slice(array_values($items), 0, $args[3]);
+			if ($args[2] !== null) {
+				$items = array_filter($items, function ($row) use ($args): bool {
+					foreach ($this->answers[$row->getId()] ?? [] as $answer) {
+						if (str_contains($answer->getText(), $args[2])) {
+							return true;
+						}
+					}
+					return false;
+				});
+			}
+			return array_slice(array_values($items), $args[4], $args[3]);
 		}
 		if ($kind === 'SubmissionMapper') {
 			foreach ($this->headers as $row) { if ($row->getId() === $args[0]) { return $row; } }
 			throw new \OCP\AppFramework\Db\DoesNotExistException('private missing id');
 		}
-		if ($kind === 'QuestionMapper') { return $this->questions; }
+		if ($kind === 'QuestionMapper') {
+			return $args[1] ? $this->questions : array_values(array_filter($this->questions, static fn ($item) => $item->getOrder() !== 0));
+		}
 		if ($kind === 'OptionMapper') { return $this->options[$args[0]] ?? []; }
+		if ($method === 'findBySubmissions') {
+			return array_merge([], ...array_map(fn (int $id): array => $this->answers[$id] ?? [], $args[0]));
+		}
 		$value = $this->answers[$args[0]] ?? [];
 		if ($this->afterAnswers !== null) { ($this->afterAnswers)(); }
 		return $value;

@@ -41,7 +41,7 @@ final class NotesReadTest extends TestCase {
 		$users = FakeUsers::manager($this, FakeUsers::DEFAULTS);
 		$access = new NodeAccessInfo($users, $this->tree->shareManager());
 		return NotesTestModule::build(new NotesRepository($root, $this->gate->config()), $apps, $users,
-			new SharedWriteGuard($access), $access);
+			new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 	}
 
 	/** @return iterable<string, array{string}> Default and localized folder paths from the issue. */

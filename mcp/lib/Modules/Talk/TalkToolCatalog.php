@@ -39,6 +39,18 @@ final class TalkToolCatalog {
 		JoinFileConversation::class,
 	];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'talk_reply' => false,
+		'talk_attach_file' => false,
+		'talk_quote_file' => false,
+		'talk_message_user' => false,
+		'talk_send_batch' => false,
+		'talk_create_group' => false,
+		'talk_initialize_file_conversation' => false,
+		'talk_join_file_conversation' => false,
+	];
+
 	/** Static catalog only. */
 	private function __construct() {
 	}

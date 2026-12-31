@@ -124,6 +124,10 @@ final class FilesResourceScopeTest extends FilesToolsTestCase {
 		$this->assertSame(['/Projects', '/Projects/photo.png', '/Projects/plan.md'], self::paths($tree['entries']));
 		$this->assertFalse($tree['truncated']);
 		$this->assertStringContainsString('scope', $this->tool('files_read', ['path' => '/Projects/plan.md'])['content'][0]['text']);
+		$page = $this->tool('files_read', ['path' => '/Projects/plan.md', 'limit' => 1]);
+		$this->assertSame('#', $page['content'][0]['text']);
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Other/secret plan.md', 'limit' => 1]));
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Other/secret plan.md', 'offset' => 1, 'expected_etag' => $page['structuredContent']['etag']]));
 		foreach ([['files_read', ['path' => '/Other/secret plan.md']], ['files_list', ['path' => '/Other']], ['files_list', ['path' => '/A']],
 			['files_tree', ['path' => '/Archive']], ['files_image_view', ['path' => '/Other/other.png']],
 			['files_versions_list', ['path' => '/Other/secret plan.md']], ['files_checkout', ['path' => '/Other/secret plan.md']]] as [$name, $arguments]) {
@@ -143,10 +147,24 @@ final class FilesResourceScopeTest extends FilesToolsTestCase {
 		$this->restrict('/Projects');
 		$this->tagged[$this->id('/Projects/plan.md')] = [self::HIDDEN_TAG];
 		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Projects/plan.md']));
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => '/Projects/plan.md', 'limit' => 1]));
+		$this->assertSame([], $this->tree->opened);
 		$this->assertSame(['/Projects/photo.png'], self::paths($this->json('files_list', ['path' => '/Projects'])));
 		$this->tagged = [$this->id('/Projects') => [self::HIDDEN_TAG]];
 		$this->visibilityGuard->clearCache(); // as the tag assignment event does
 		$this->assertSame([], $this->json('files_list', ['path' => '/']));
+	}
+
+	/** @return void */
+	public function testPagedReadDiscardsBytesIfTheFileBecomesExcludedDuringTheRead(): void {
+		$this->restrict('/Projects');
+		$path = '/Projects/plan.md';
+		$id = $this->id($path);
+		$this->tree->afterOpen = function () use ($id): void {
+			$this->tagged[$id] = [self::HIDDEN_TAG];
+		};
+		$this->assertSame(CommonMessages::notFound(), $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->assertSame(['/alice/files' . $path], $this->tree->opened);
 	}
 
 	/** S5 positives: writes inside a selected folder, simple and nested, work without the ancestors becoming reachable. */

@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\OAuth;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\Db\AuthUsersMapper;
 use OCA\Mcp\Db\OAuthClientsMapper;
 use OCA\Mcp\Db\PolicyStateMapper;
@@ -243,7 +244,8 @@ final class OAuthClientsTest extends OAuthAccountTestCase {
 			}
 		};
 		$service = new TokenService(Server::get(OAuthStore::class), Server::get(TokenHasher::class), Server::get(ITimeFactory::class), $gate,
-			Server::get(PolicyWriter::class), Server::get(AuthUsersMapper::class), Server::get(PolicyEventProcessor::class), Server::get(OAuthClientsMapper::class));
+			Server::get(PolicyWriter::class), Server::get(AuthUsersMapper::class), Server::get(PolicyEventProcessor::class), Server::get(OAuthClientsMapper::class),
+			Server::get(TokenGrantIssuer::class));
 
 		$armed = true;
 		try {

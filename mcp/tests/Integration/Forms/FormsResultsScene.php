@@ -28,7 +28,7 @@ final class FormsResultsScene {
 		$q=$api->api(FormsScene::OWNER,'POST',"forms/$id/questions",['type'=>'short','text'=>'Active synthetic question']);
 		$old=$api->api(FormsScene::OWNER,'POST',"forms/$id/questions",['type'=>'short','text'=>'Later removed question']);
 		$file=$api->api(FormsScene::OWNER,'POST',"forms/$id/questions",['type'=>'file','text'=>'Synthetic file']);
-		$uploaded=$this->upload($id,(int)$file['id']);
+		$uploaded=self::upload($id,(int)$file['id']);
 		$api->api(FormsScene::OWNER,'POST',"forms/$id/submissions",['answers'=>[$q['id']=>['001'], $old['id']=>['INACTIVE MUST NOT ESCAPE'], $file['id']=>[$uploaded]]]);
 		foreach([FormsScene::READER,FormsScene::OUTSIDE]as$uid){$api->api($uid,'POST',"forms/$id/submissions",['answers'=>[$q['id']=>['synthetic answer'], $old['id']=>['INACTIVE MUST NOT ESCAPE']]]);}
 		$api->api(FormsScene::OWNER,'DELETE',"forms/$id/questions/{$old['id']}");
@@ -47,7 +47,7 @@ final class FormsResultsScene {
 	 * @param int $questionId Native file question.
 	 * @return array Native temporary upload metadata for the immediately following submission.
 	 */
-	private function upload(int $formId,int $questionId): array {
+	public static function upload(int $formId,int $questionId): array {
 		$login=LoginFactory::basic(FormsScene::OWNER);$boundary='fo2'.bin2hex(random_bytes(8));
 		$body='--'.$boundary."\r\nContent-Disposition: form-data; name=\"files[]\"; filename=\"synthetic.txt\"\r\nContent-Type: text/plain\r\n\r\n".self::CONTENT."\r\n--".$boundary."--\r\n";
 		$reply=Http::request('POST',Http::BASE.'/ocs/v2.php/apps/forms/api/v3/forms/'.$formId.'/submissions/files/'.$questionId,['Authorization: '.$login->authorization(),'OCS-APIRequest: true','Accept: application/json','Content-Type: multipart/form-data; boundary='.$boundary],$body);

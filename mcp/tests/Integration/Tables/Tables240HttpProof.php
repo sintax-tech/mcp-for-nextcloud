@@ -13,7 +13,7 @@ use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Tests\Integration\Tables\Write\WriteCellScene;
 use PHPUnit\Framework\Assert;
 
-/** Adds a real 2.4.0-only native card-preservation proof to the existing disposable schema HTTP round trip. */
+/** Adds a real layout-aware native card-preservation proof to the existing disposable schema HTTP round trip. */
 final class Tables240HttpProof {
 	/**
 	 * @param McpClient $client Existing schema-enabled owner Bearer client.
@@ -21,10 +21,10 @@ final class Tables240HttpProof {
 	 * @param int $table Disposable table created by the parent scenario.
 	 * @param int $column Existing visible source column.
 	 * @param int $view Disposable view created by the parent scenario.
-	 * @return void Existing pins keep their original assertions; the explicit 2.4.0 cell also verifies cards.
+	 * @return void Existing pins keep their original assertions; the explicit 2.4.0 and 2.5.0 cells also verify cards.
 	 */
 	public static function run(McpClient $client, TablesSchemaScene $native, int $table, int $column, int $view): void {
-		if (getenv('MCP_IT_TABLES_VERSION') !== '2.4.0') return;
+		if (!in_array(getenv('MCP_IT_TABLES_VERSION'), ['2.4.0', '2.5.0'], true)) return;
 		$extra = self::apply($client, 'tables_create_column', ['table_id' => $table, 'title' => 'Other', 'type' => 'text', 'subtype' => 'line'])['id'];
 		try {
 			$settings = ['cardBackgroundSource' => $column, 'cardTitleSource' => $column];
@@ -53,7 +53,7 @@ final class Tables240HttpProof {
 	 * @param int $view Disposable native view ID.
 	 * @param array<string,int> $settings Existing-column card sources.
 	 * @param list<int> $columns Explicit visible selection, or empty for native managed-column fallback.
-	 * @return void Configure native 2.4.0 metadata independently of MCP's schema.
+	 * @return void Configure native layout/card metadata independently of MCP's schema.
 	 */
 	private static function configure(int $view, array $settings, array $columns): void {
 		$credential = LoginFactory::basic(WriteCellScene::OWNER);
@@ -61,7 +61,7 @@ final class Tables240HttpProof {
 		$reply = Http::request('PUT', Http::BASE . "/index.php/apps/tables/api/1/views/$view",
 			['Authorization: ' . $credential->authorization(), 'Accept: application/json', 'Content-Type: application/json', 'OCS-APIRequest: true'],
 			json_encode(['data' => ['layout' => 'gallery', 'viewSettings' => $settings, 'columnSettings' => $columnSettings]], JSON_THROW_ON_ERROR));
-		Assert::assertSame(200, $reply['status'], 'Native 2.4.0 layout/card setup');
+		Assert::assertSame(200, $reply['status'], 'Native layout/card setup');
 	}
 
 	/**

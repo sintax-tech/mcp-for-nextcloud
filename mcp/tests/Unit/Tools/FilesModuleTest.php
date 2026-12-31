@@ -84,12 +84,12 @@ final class FilesModuleTest extends TestCase {
 		$extractor = new TextExtractor($temp, new FileReadLimit($appConfig));
 		$gate = AbsentFileTypePolicy::gate($this);
 		$shared = new SharedWriteGuard($access);
-		$commit = new ContentCommit($gate, $access);
+		$commit = new ContentCommit($gate, $access, $this->tree->unchangedWrite());
 		$plans = new ContentWritePlan($shared, $access);
 		$versionContainer = $this->createMock(\Psr\Container\ContainerInterface::class);
 		$versionBackup = new FileBackup($apps, $users, $time, $appConfig);
 		$versions = new VersionTools($apps, $users, $versionBackup, $access, $versionContainer,
-			versionRestore: new VersionRestore($apps, $users, $gate, $access, $versionContainer));
+			versionRestore: new VersionRestore($apps, $users, $gate, $access, $versionContainer, $this->tree->unchangedWrite()));
 		$report = new MoveReport($this->createMock(\Psr\Container\ContainerInterface::class), $this->tree->shareManager(), $apps);
 		$reorganization = \OCA\Mcp\Tests\Unit\Tools\Files\FilesCatalogWiring::reorganization($access, new SharedWriteGuard($access), $report, $users);
 		$planner = new MovePlanner(($reorganization)->copyMoveContext(), $access, new SharedWriteGuard($access));
@@ -110,9 +110,9 @@ final class FilesModuleTest extends TestCase {
 			new CheckoutService($urls, $appConfig, $time, new TokenHasher($appConfig), $this->createMock(CheckoutTokenStore::class), $apps, $users),
 			$versions, $reorganization, $planner, $store, $time, $imageTools, new OcrSupport($apps),
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
-			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
-			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
-			restoreVersion: new RestoreVersionHandler($access, $shared, $gate));
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($appConfig))),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate, new \OCA\Mcp\Modules\Files\Writing\PlannedOriginal(new \OCA\Mcp\Mcp\Confirmation\PlanState($appConfig))),
+			restoreVersion: new RestoreVersionHandler($access, $shared, $gate), writes: $this->tree->unchangedWrite());
 		$this->versions = $versions;
 	}
 
@@ -148,9 +148,9 @@ final class FilesModuleTest extends TestCase {
 			'files_upload', 'files_create', 'files_delete', 'files_list_tags', 'files_read_comments', 'files_set_tag', 'files_add_comment',
 			'files_list_visible_tags', 'files_search_by_tag',
 			'files_list_favorites', 'files_set_favorite', 'files_hash', 'files_office_docx_replace', 'files_office_pptx_replace', 'files_office_xlsx_set_cells',
-			'files_import_attachment', 'files_replace_with_attachment'], array_keys($defs));
+			'files_import_attachment', 'files_replace_with_attachment', 'files_upload_base64', 'files_replace_base64', 'files_download'], array_keys($defs));
 		$this->assertSame(['read', 'read', 'read', 'create', 'create', 'move', 'move', 'move', 'read', 'edit',
-			'edit', 'edit', 'read', 'read', 'restore', 'read', 'read', 'read', 'read', 'share', 'share', 'create', 'create', 'delete', 'read', 'read', 'tags', 'comments', 'read', 'read', 'read', 'favorites', 'read', 'office_edit', 'office_edit', 'office_edit', 'import_url', 'import_url'], array_column($defs, 'operation'));
+			'edit', 'edit', 'read', 'read', 'restore', 'read', 'read', 'read', 'read', 'share', 'share', 'create', 'create', 'delete', 'read', 'read', 'tags', 'comments', 'read', 'read', 'read', 'favorites', 'read', 'office_edit', 'office_edit', 'office_edit', 'import_url', 'import_url', 'create', 'edit', 'read'], array_column($defs, 'operation'));
 		$this->assertTrue($defs['files_set_tag']['destructiveHint'] ?? false, 'a tag relation change is published as destructive (plan, phase 5)');
 		$this->assertSame(['readOnlyHint' => false, 'destructiveHint' => true], array_intersect_key(
 			\OCA\Mcp\Mcp\Tools\ToolPresentation::annotations('files_set_tag', 'tags', true), ['readOnlyHint' => 0, 'destructiveHint' => 0]));
@@ -266,10 +266,11 @@ final class FilesModuleTest extends TestCase {
 
 	public function testEditBacksUpThenWrites(): void {
 		$etag = $this->tree->nodes['/alice/files/Documentos/ata.md']['etag'];
+		$fileId = $this->tree->nodes['/alice/files/Documentos/ata.md']['id'];
 		$out = $this->json('files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo', 'etag' => $etag]);
 		// 1790000000 is 2026-09-21 14:13:20 UTC; America/Sao_Paulo is UTC-3, so 11:13:20 local.
 		$backup = '/MCP backups/Documentos/ata.md.20260921-111320.bak';
-		$this->assertSame(['path' => '/Documentos/ata.md', 'size' => 4, 'etag' => $etag . '+',
+		$this->assertSame(['path' => '/Documentos/ata.md', 'size' => 4, 'fileId' => $fileId, 'etag' => $etag . '+',
 			'access' => ['scope' => 'personal', 'owner' => 'alice', 'ownerDisplayName' => 'Alice',
 				'permissions' => ['read' => true, 'update' => true, 'create' => true, 'delete' => true, 'share' => true]],
 			'backup' => $backup,

@@ -54,6 +54,11 @@ case "$CELL_MODE" in fresh|upgrade|baseline) ;; *) usage ;; esac
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO_ROOT=$(cd "$HERE/../../../.." && pwd)
+MCP_IT_NC=$CELL_NC
+MCP_IT_DB=$CELL_DB
+CI_DIR=$HERE
+. "$HERE/releases.sh"
+check_releases || exit 2
 WORKFLOW="$REPO_ROOT/.github/workflows/integration.yml"
 STAMP=$(date +%Y%m%d-%H%M%S)
 LOCAL_DIR="$(sh "$HERE/local-artifact-root.sh")/nc$CELL_NC-$CELL_DB-$CELL_MODE-$STAMP-$$"
@@ -176,7 +181,11 @@ log "cell: NC $CELL_NC, $CELL_DB, $CELL_MODE (baseline $BASELINE)"
 # The pins are digests of the image index when they are multi-architecture; record what this machine actually got.
 for image in "$NC_IMAGE" "$DB_IMAGE"; do
     [ -n "$image" ] || continue
-    docker pull --quiet "$image" >/dev/null
+    if [ "${MCP_IT_NO_PULL:-0}" = 1 ]; then
+        docker image inspect "$image" >/dev/null
+    else
+        docker pull --quiet "$image" >/dev/null
+    fi
     log "image $image -> $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")"
 done
 

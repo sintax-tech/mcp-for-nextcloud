@@ -1,0 +1,25 @@
+{
+    "tool": "files_import_attachment",
+    "receipt": {
+        "path": "/Documentos/Contract.pdf",
+        "size": 19,
+        "etag": "e103+",
+        "fileId": 103,
+        "access": {
+            "scope": "personal",
+            "owner": "alice",
+            "ownerDisplayName": "Alice",
+            "permissions": {
+                "read": true,
+                "update": true,
+                "create": true,
+                "delete": true,
+                "share": true
+            }
+        },
+        "outcome": "saved",
+        "verified": true,
+        "sha256": "b3a7d596fabe17d886b85c28c2c399f31866d64bf9e710de76e09b640854c848",
+        "maxBytes": 20971520
+    }
+}

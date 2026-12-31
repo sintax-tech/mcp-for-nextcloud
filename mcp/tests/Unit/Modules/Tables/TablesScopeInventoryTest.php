@@ -22,7 +22,7 @@ use ReflectionMethod;
 final class TablesScopeInventoryTest extends TestCase {
 	/** Parent facade => [effective decorator, complete public operation set]. */
 	private const FACADES = [
-		Read\TablesDiscovery::class => [Read\ScopedTablesDiscovery::class, ['tables']],
+		Read\TablesDiscovery::class => [Read\ScopedTablesDiscovery::class, ['readsRows', 'tables']],
 		Read\ViewsDiscovery::class => [Read\ScopedViewsDiscovery::class, ['views']],
 		Read\ColumnLookup::class => [Read\ScopedColumnLookup::class, ['forTable', 'forView']],
 		Read\RowReader::class => [Read\ScopedRowReader::class, ['page']],
@@ -33,7 +33,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		Write\RelationWriteGate::class => [Write\ScopedRelationWriteGate::class, ['check']],
 		Write\ViewDefaultsGate::class => [Write\ScopedViewDefaultsGate::class, ['referenced', 'resolve']],
 		Native\SchemaGateway::class => [Native\ScopedSchemaGateway::class, ['apply', 'observe', 'prepare']],
-		Native\SchemaTargetReader::class => [Native\ScopedSchemaTargetReader::class, ['columns', 'shares', 'target']],
+		Native\SchemaTargetReader::class => [Native\ScopedSchemaTargetReader::class, ['columns', 'shares', 'target', 'written']],
 	];
 	/** Static predicates over supplied metadata; no actor, lookup or tool operation enters through them. */
 	private const PREDICATES = [
@@ -42,10 +42,23 @@ final class TablesScopeInventoryTest extends TestCase {
 	];
 	/** Lower-level operations reachable only through the decorated facades and typed schema Actions. */
 	private const INTERNAL = [
+		Native\ApplicationNative::class => ['audience', 'checkIcon', 'itemMetadata', 'list', 'managesApplication', 'managesItem', 'read', 'readsItem', 'write'],
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
 		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
-		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing'],
-		Native\SchemaServices::class => ['get', 'version'],
+		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing', 'unchanged'],
+		Native\SchemaServices::class => ['get', 'nodeType', 'version'],
+		Native\RowRemover::class => ['remove'],
+		Native\ViewRemover::class => ['remove'],
+		Native\RowCounter::class => ['count'],
+		Native\RowFingerprint::class => ['of'],
+		Native\NodeAudience::class => ['directShares', 'of', 'recipients', 'table', 'visibleApplications'],
+		Native\NodeShareAccess::class => ['afterSelfReduction', 'list', 'managed'],
+		Native\ColumnReferences::class => ['reads', 'resolve'],
+		Native\ViewRelationUse::class => ['of'],
+		Read\RelationTargets::class => ['describe', 'readable'],
+		Native\SavedViewFilter::class => ['of'],
+		Native\ViewDefinition::class => ['read'],
+		Native\ViewDependents::class => ['access', 'applications'],
 		Native\ScopeNativeServices::class => ['get'],
 		Native\NativeTableParents::class => ['tableOf'],
 		Native\NativeViewCandidates::class => ['views'],
@@ -74,12 +87,12 @@ final class TablesScopeInventoryTest extends TestCase {
 		foreach (self::INTERNAL as $class => $expected) $this->assertSame($expected, $this->operations($class), 'Unclassified native/internal operation: ' . $class);
 	}
 
-	public function testEveryPublishedToolAndItsTwentyFourEntrypointsAreConstructedWithScopedFacades(): void {
+	public function testEveryPublishedToolAndTheirEntrypointsAreConstructedWithScopedFacades(): void {
 		$resolver = new ServiceResolver(Registrations::capture($this), function (string $class): object {
 			$this->assertFalse(str_starts_with($class, 'OCA\\Mcp\\'), 'Never double an internal gate');
 			return $this->createMock($class);
 		});
-		$this->assertCount(14, TablesToolCatalog::TOOLS);
+		$this->assertCount(26, TablesToolCatalog::TOOLS);
 		$entries = 0;
 		foreach (TablesToolCatalog::TOOLS as $class) {
 			$this->assertInstanceOf($class, $resolver->get($class));
@@ -90,7 +103,7 @@ final class TablesScopeInventoryTest extends TestCase {
 				$entries++;
 			}
 		}
-		$this->assertSame(24, $entries);
+		$this->assertSame(44, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
 		$source = $resolver->get(NativeTables::class);
 		$this->assertInstanceOf(Native\TablesScopeResources::class, $source);
@@ -126,13 +139,14 @@ final class TablesScopeInventoryTest extends TestCase {
 		}
 		$nativeFiles = array_keys($nativeReferences); sort($nativeFiles);
 		$this->assertSame([
-			'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
+			'Integration/ApplicationApi.php', 'Integration/CsvText.php', 'Integration/DeletionApiShape.php', 'Integration/ImportApiShape.php', 'Integration/ImportCellValue.php', 'Integration/ImportSources.php', 'Integration/RelationApiShape.php', 'Integration/RowBatchReader.php', 'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
 			'Integration/SchemaServices.php', 'Integration/SchemaViewInput.php', 'Integration/SchemaViewShape.php',
-			'Integration/ScopeNativeServices.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
+			'Integration/ScopeNativeServices.php', 'Integration/ShareAccessApi.php', 'Integration/SheetImporter.php', 'Integration/SheetReader.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
 		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
-			'Integration/NativeViewCandidates.php', 'Reading/ColumnLookup.php', 'Reading/RowReader.php',
+			'Integration/ApplicationNative.php', 'Integration/ImportValues.php', 'Integration/NativeActivityLink.php', 'Integration/NativeViewCandidates.php', 'Integration/RowBatchReader.php', 'Integration/RowCounter.php', 'Integration/RowFingerprint.php',
+			'Integration/RowRemover.php', 'Integration/ViewDependents.php', 'Reading/ColumnLookup.php', 'Reading/RelationTargets.php', 'Reading/RowReader.php',
 			'Reading/TablesDiscovery.php', 'Reading/ViewsDiscovery.php', 'Writing/RelationWriteGate.php',
 			'Writing/RowCurrentState.php', 'Writing/RowWriteColumns.php', 'Writing/RowWriter.php', 'Writing/ViewDefaultsGate.php',
 		], $consumers, 'New raw reader/sink consumer needs a scope route and behavioral regression');

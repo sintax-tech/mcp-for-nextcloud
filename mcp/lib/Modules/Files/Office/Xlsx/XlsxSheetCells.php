@@ -132,9 +132,11 @@ final class XlsxSheetCells {
 		$dimension->setAttribute('ref', $range[0]->a1() === $range[1]->a1() ? $range[0]->a1() : $range[0]->a1() . ':' . $range[1]->a1());
 	}
 
-	/** @return string the worksheet as XML */
-	public function xml(): string {
-		return (string)$this->sheet->saveXML();
+	/** @param string $path Path of the temporary worksheet, owned by the caller. */
+	public function saveXml(string $path): void {
+		if ($this->sheet->save($path) === false) {
+			throw new \RuntimeException('Cannot write temporary worksheet');
+		}
 	}
 
 	/**

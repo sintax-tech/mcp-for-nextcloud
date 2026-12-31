@@ -7,17 +7,20 @@ declare(strict_types=1);
 
 use OCA\Mcp\Scripts\Ci\PhpunitCoverage;
 use OCA\Mcp\Scripts\Ci\PhpunitIntegration;
+use OCA\Mcp\Scripts\Ci\PhpunitIntegrationApps;
 use OCA\Mcp\Scripts\Ci\PhpunitMatrix;
 use OCA\Mcp\Scripts\Ci\PhpunitProfiles;
 
 require_once __DIR__ . '/PhpunitCoverage.php';
 require_once __DIR__ . '/PhpunitIntegration.php';
+require_once __DIR__ . '/PhpunitIntegrationApps.php';
 require_once __DIR__ . '/PhpunitMatrix.php';
 require_once __DIR__ . '/PhpunitProfiles.php';
 
 // Usage (unit): phpunit.php prepare|verify|run|run-group <report-directory> [sharded|profile|group]
 // Usage (matrix): phpunit.php verify-unit-matrix|verify-integration-matrix <download-directory>
 //                 phpunit.php integration-filter <shard-count> <shard-number>
+//                 phpunit.php integration-apps <shard-count> <shard-number or 0> [phpunit-arguments]
 try {
 	$app = dirname(__DIR__, 2);
 	$work = $argv[2] ?? throw new RuntimeException('A report directory or integration shard count is required');
@@ -46,6 +49,9 @@ try {
 		case 'integration-filter':
 			$filters = PhpunitIntegration::filters((int)$work);
 			echo $filters[$argv[3] ?? ''] ?? throw new RuntimeException('Unknown integration shard');
+			break;
+		case 'integration-apps':
+			echo implode("\n", PhpunitIntegrationApps::required($app . '/tests/Integration', (int)$work, $argv[3] ?? '0', $argv[4] ?? '')), "\n";
 			break;
 		default:
 			throw new RuntimeException('Unknown PHPUnit CI command');

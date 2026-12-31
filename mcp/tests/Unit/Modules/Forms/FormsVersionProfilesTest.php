@@ -23,9 +23,16 @@ final class FormsVersionProfilesTest extends TestCase {
 			'5.4.0' => ['5.4', false, true],
 			'5.4.1' => ['5.4', true, true],
 			'5.4.2' => ['5.4', true, false],
+			'5.4.3' => ['5.4', true, false],
+			'5.4.4' => ['5.4', true, false],
+			'5.4.5' => ['5.4', true, false],
+			'5.4.6' => ['5.4', true, false],
+			'5.5.0' => ['5.4', true, false],
+			'5.5.1' => ['5.4', true, false],
+			'5.5.2' => ['5.4', true, false],
 		];
 		self::assertSame(array_keys($expected), array_keys(FormsVersionProfiles::PROFILES));
-		foreach (array_intersect_key($expected, \OCA\Mcp\Tests\Unit\Contract\NextcloudApi\Forms\FormsSourcePins::all()) as $version => $fields) {
+		foreach ($expected as $version => $fields) {
 			self::assertSame($fields, array_values(FormsVersionProfiles::get($version)), $version);
 			self::assertSame($fields[0], FormsVersionProfiles::constructorFamily($version));
 		}
@@ -35,7 +42,7 @@ final class FormsVersionProfilesTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownVersionsRefuseBeforeResolution(): void {
-		foreach (['5.4.3', '5.5.0', '5.4.2-dev', ''] as $version) {
+		foreach (['5.5.3', '5.6.0', '5.4.2-dev', ''] as $version) {
 			self::assertNull(FormsVersionProfiles::get($version));
 			$get = static function (): object { self::fail('Unknown pin resolved a native dependency'); };
 			try {

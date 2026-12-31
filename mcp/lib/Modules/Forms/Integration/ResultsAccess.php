@@ -35,4 +35,21 @@ class ResultsAccess {
 		if ($mode === 'own' && $uid === '0') { throw new ToolFailure(ResultsMessages::ownLimit()); }
 		return ['service' => $context['service'], 'form' => $form, 'mode' => $mode, 'version' => $context['version']];
 	}
+
+	/**
+	 * @param string $uid Authenticated actor.
+	 * @param int $formId Requested form.
+	 * @return array{service:object,form:Form,mode:string,version:string} Full native results access.
+	 */
+	public function full(string $uid, int $formId): array {
+		try {
+			$context = $this->open($uid, $formId);
+		} catch (\OCA\Forms\Exception\NoSuchFormException) {
+			throw new ToolFailure(FormsMessages::notFound());
+		}
+		if ($context['mode'] !== 'all') {
+			throw new ToolFailure(FormsMessages::notFound());
+		}
+		return $context;
+	}
 }

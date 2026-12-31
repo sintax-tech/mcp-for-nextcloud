@@ -164,7 +164,7 @@ class TablesServices {
 	}
 
 	/**
-	 * OCA\Tables\Service\RowService, used only through create() and updateSet(), after every check of a row write and the
+	 * OCA\Tables\Service\RowService, used only through create(), updateSet(), delete() and its counts, after every check of a row write and the
 	 * session guard.
 	 *
 	 * @param string $userId authenticated user UID

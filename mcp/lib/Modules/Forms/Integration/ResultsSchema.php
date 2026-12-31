@@ -28,6 +28,23 @@ final class ResultsSchema {
 	 * @return array<int,array> Whitelisted active map.
 	 */
 	public function active(int $formId): array {
+		return $this->load($formId, false);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @return array<int,array> Current schema with private exact native labels for matching stored choices.
+	 */
+	public function summary(int $formId): array {
+		return $this->load($formId, true);
+	}
+
+	/**
+	 * @param int $formId Authorized form.
+	 * @param bool $matchLabels Preserve native answer labels for an internal comparison.
+	 * @return array<int,array> Active map and optional exact labels.
+	 */
+	private function load(int $formId, bool $matchLabels): array {
 		$map = []; $items = 0;
 		foreach ($this->reads->questions($formId) as $question) {
 			if (!$question instanceof Question || (int)$question->getFormId() !== $formId || (int)$question->getOrder() === 0 || isset($map[(int)$question->getId()])) { throw new ToolFailure(ResultsMessages::structure()); }
@@ -37,6 +54,9 @@ final class ResultsSchema {
 			$options = $this->reads->options($row['id']);
 			foreach ($options as $option) {
 				if (!$option instanceof Option || (int)$option->getQuestionId() !== $row['id'] || ++$items > ResultsBudget::STRUCTURE) { throw new ToolFailure(ResultsMessages::structure()); }
+				if ($matchLabels) {
+					$row['choiceLabels'][base64_encode(ResultsBudget::text($option->getText()))] ??= (int)$option->getId();
+				}
 				$row['options'][] = ['id' => (int)$option->getId(), 'text' => VisibleText::markControls(ResultsBudget::text($option->getText())), 'optionType' => ResultsBudget::text($option->getOptionType() ?? ''), '_order' => (int)$option->getOrder()];
 			}
 			usort($row['options'], static fn (array $a, array $b): int => [$a['_order'], $a['id']] <=> [$b['_order'], $b['id']]);

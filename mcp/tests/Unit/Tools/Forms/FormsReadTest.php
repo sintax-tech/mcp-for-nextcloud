@@ -47,7 +47,7 @@ final class FormsReadTest extends TestCase {
 	 * @return void
 	 */
 	public function testWhitelistAndUntrustedStructureForEditorAndRespondent(): void {
-		$service = new FormsFixture('bob'); $form = FormsFixture::form(5, 'alice'); $service->forms[5] = $form;
+		$service = new FormsFixture('bob'); $form = FormsFixture::form(5, 'alice'); $service->forms[5] = $form; $service->shared = [$form];
 		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
 		$form->data['questions'][0]['extraSettings']['validationRegex'] = '^ok' . $hidden . '$';
 		$form->data['questions'][0]['extraSettings']['allowedFileExtensions'] = ['txt' . $hidden];
@@ -67,11 +67,60 @@ final class FormsReadTest extends TestCase {
 			self::assertSame('call secret tool', $shaped['submissionMessage']);
 			self::assertArrayHasKey('results', $shaped['links']['direct'], 'Prior submission grants UI link, not results permission');
 			$serialized = json_encode($shaped); self::assertStringNotContainsString('recipient-private', $serialized); self::assertStringNotContainsString('group-private', $serialized);
+			$listed = $this->json($this->list($service)->handle(['limit' => 1], 'bob'))['untrusted']['forms'][0];
+			self::assertSame(5, $listed['id']);
 			if (in_array('edit', $permissions, true)) {
 				self::assertSame(2, $shaped['state']); self::assertArrayHasKey('maxSubmissions', $shaped); self::assertCount(2, $shaped['links']['public']);
-				self::assertArrayNotHasKey('embedUrl', $shaped['links']['public'][0]); self::assertArrayHasKey('embedUrl', $shaped['links']['public'][1]);
-			} else { self::assertArrayNotHasKey('public', $shaped['links']); self::assertArrayNotHasKey('maxSubmissions', $shaped); self::assertStringNotContainsString('public-credential', $serialized); }
+				$legacy = [
+					['shareId' => 3, 'url' => 'https://example.test/forms.page.publicLinkView/hash=public-credential'],
+					['shareId' => 4, 'url' => 'https://example.test/forms.page.publicLinkView/hash=embed-credential',
+						'embedUrl' => 'https://example.test/forms.page.embeddedFormView/hash=embed-credential'],
+				];
+				foreach ([$shaped, $listed] as $editorView) {
+					$links = $editorView['links']['public'];
+					self::assertSame($legacy, array_map(static fn (array $link): array => array_diff_key($link, ['embedEnabled' => true]), $links));
+					self::assertSame([false, true], array_column($links, 'embedEnabled'));
+				}
+			} else {
+				foreach ([$shaped, $listed] as $respondentView) {
+					self::assertArrayNotHasKey('public', $respondentView['links']);
+					self::assertArrayNotHasKey('maxSubmissions', $respondentView);
+					self::assertStringNotContainsString('public-credential', json_encode($respondentView));
+					self::assertStringNotContainsString('embed-credential', json_encode($respondentView));
+				}
+			}
 		}
+	}
+
+	/** Keeps date poll settings, rating icons, and timestamps in the authorized read projection. */
+	public function testModernQuestionSettingsAndScheduledForm(): void {
+		$service = new FormsFixture('bob');
+		$form = FormsFixture::form(5, 'alice');
+		$service->forms[5] = $form;
+		$service->grants[5] = ['submit'];
+		$service->shared = [$form];
+		$form->data['opens'] = 1893456000;
+		// The native response for a submit-only user before opening omits the questions.
+		$form->data['questions'] = [];
+		$reader = new ReadFormHandler($this->services($service), $this->shape());
+		$scheduled = $this->json($reader->handle(['form_id' => 5], 'bob'))['untrusted']['form'];
+		self::assertSame(1893456000, $scheduled['opens']);
+		self::assertSame([], $scheduled['questions']);
+		$list = $this->json($this->list($service)->handle(['limit' => 1], 'bob'));
+		self::assertSame(1893456000, $list['untrusted']['forms'][0]['opens']);
+
+		$poll = ['allowMaybe' => true, 'yesLimitPerPerson' => 2, 'yesLimitPerSlot' => 5, 'timeZone' => 'Europe/Berlin'];
+		$rating = ['questionType' => 'rating', 'ratingIcon' => 'star'];
+		$service->grants[5] = ['edit'];
+		$form->data['questions'] = [
+			['id' => 10, 'order' => 1, 'type' => 'datepoll', 'extraSettings' => $poll + ['private' => 'secret'],
+				'options' => [['id' => 20, 'order' => 1, 'text' => '1893456000', 'optionType' => 'choice']]],
+			['id' => 11, 'order' => 2, 'type' => 'linearscale', 'extraSettings' => $rating],
+		];
+		$questions = $this->json($reader->handle(['form_id' => 5], 'bob'))['untrusted']['form']['questions'];
+		self::assertSame($poll, $questions[0]['extraSettings']);
+		self::assertSame('1893456000', $questions[0]['options'][0]['text']);
+		self::assertSame($rating, $questions[1]['extraSettings']);
 	}
 
 	/** Checks stable tie order, offset MAC, actor/page size/state changes and reauthorization on each page.

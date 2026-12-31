@@ -96,8 +96,10 @@ final class MailReplyFixture {
 	private static function move(object $account, object $mailbox, object $message): array {
 		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
 		$destination = $manager->createMailbox($account, $mailbox->getName() . '-moved');
-		return ['uid' => $manager->moveMessage($account, $mailbox->getName(), (int)$message->getUid(), $account, $destination->getName()),
-			'folder' => $destination->getName()];
+		$uid = getenv('MCP_IT_MAIL_VERSION') === '6.0.1'
+			? $manager->moveMessage($account, $mailbox, $message, $account, $destination)
+			: $manager->moveMessage($account, $mailbox->getName(), (int)$message->getUid(), $account, $destination->getName());
+		return ['uid' => $uid, 'folder' => $destination->getName()];
 	}
 
 	/**

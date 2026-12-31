@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\OAuth;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 
 use OCA\Mcp\Controller\OAuthController;
+use OCA\Mcp\OAuth\Clients\Assertions\TokenClientAuthentication;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\OAuth\Authorization\AuthorizationRequest;
 use OCA\Mcp\OAuth\Authorization\AuthorizationValidator;
@@ -18,6 +19,7 @@ use OCA\Mcp\OAuth\Clients\ClientResolver;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\OAuth\Tokens\TokenOwnerGate;
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\OAuth\Tokens\TokenService;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -51,6 +53,9 @@ final class TokenEndpointRig {
 
 	public readonly InMemoryOAuthStore $store;
 	public readonly TokenService $service;
+	public readonly TokenHasher $hasher;
+	public readonly ClientsTable $clients;
+	public ?TokenClientAuthentication $clientAuthentication = null;
 	public readonly AccessTokenAuthenticator $authenticator;
 
 	/** @var array<string,mixed> parameters of the next token request */
@@ -74,7 +79,7 @@ final class TokenEndpointRig {
 		$policy->setConnected('alice', true);
 		$config = $mock(IConfig::class);
 		$config->method('getSystemValueString')->willReturn('instance-secret');
-		$hasher = new TokenHasher($config);
+		$hasher = $this->hasher = new TokenHasher($config);
 		$time = $mock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1_000_000);
 		$alice = $mock(IUser::class);
@@ -85,13 +90,14 @@ final class TokenEndpointRig {
 		$writer = InMemoryConfig::writer($appConfig, $this->store);
 		$gate = new TokenOwnerGate($users, $policy, $writer, $mock(IUserConfig::class), $mock(IAppConfig::class), new NullLogger(),
 			InMemoryConfig::noCauses($test));
-		$clients = new ClientsTable($test);
+		$clients = $this->clients = new ClientsTable($test);
 		$clients->custom([
 			['id' => 'aaaaaaaaaaaa', 'name' => 'Synthetic', 'enabled' => true, 'redirectUris' => [self::REDIRECT]],
 			['id' => 'bbbbbbbbbbbb', 'name' => 'Other', 'enabled' => true, 'redirectUris' => [self::OTHER_REDIRECT]],
 		]);
 		$this->service = new TokenService($this->store, $hasher, $time, $gate, $writer, InMemoryConfig::authUsers($appConfig),
-			InMemoryConfig::processor($appConfig), $clients->mapper);
+			InMemoryConfig::processor($appConfig), $clients->mapper,
+			new TokenGrantIssuer($this->store, $hasher, $time));
 		$this->authenticator = new AccessTokenAuthenticator($this->store, $hasher, $time, $gate, InMemoryConfig::authUsers($appConfig),
 			InMemoryConfig::state($appConfig), $clients->mapper);
 	}
@@ -136,14 +142,17 @@ final class TokenEndpointRig {
 	 *
 	 * @param array<string,mixed> $params the request parameters
 	 * @param string $header the raw Authorization header, '' for none
-	 * @return array{status:int, body:array<string,mixed>} the HTTP status and the JSON body
+	 * @return array{status:int, body:array<string,mixed>, throttled:bool, retryAfter:?string} the HTTP response and retry behavior
 	 */
 	public function token(array $params, string $header = ''): array {
 		$this->params = $params;
 		$this->header = $header;
 		$response = $this->controller()->token();
 		$this->test->assertInstanceOf(JSONResponse::class, $response);
-		return ['status' => $response->getStatus(), 'body' => $response->getData()];
+		// OCP's getHeaders() resolves the server container, which this endpoint fixture does not boot.
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
+		return ['status' => $response->getStatus(), 'body' => $response->getData(), 'throttled' => $response->isThrottled(),
+			'retryAfter' => $headers['Retry-After'] ?? null];
 	}
 
 	/**
@@ -157,7 +166,11 @@ final class TokenEndpointRig {
 		$request->method('getParams')->willReturnCallback(fn (): array => $this->params);
 		$request->method('getHeader')->willReturnCallback(fn (string $name): string => strcasecmp($name, 'Authorization') === 0 ? $this->header : '');
 		$resolver = $mock(ClientResolver::class);
+		$urls = $mock(ResourceUrl::class);
+		$urls->method('issuer')->willReturn(rtrim(self::RESOURCE, '/'));
+		$urls->method('endpoint')->with('oauth/token')->willReturn(self::RESOURCE . 'oauth/token');
 		return new OAuthController('mcp', $request, $mock(IUserSession::class), $mock(ISession::class), $mock(IURLGenerator::class),
-			new AuthorizationValidator($resolver), $this->service, $mock(GrantPolicy::class), $mock(ResourceUrl::class));
+			new AuthorizationValidator($resolver), $this->service, $mock(GrantPolicy::class), $urls,
+			$this->clientAuthentication ?? AssertionTestFixture::unusedAuthentication());
 	}
 }

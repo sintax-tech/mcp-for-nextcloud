@@ -605,7 +605,7 @@
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			forms_write: t('mcp', 'Read and write forms'),
-			forms_write_results: t('mcp', 'Read and write forms and read responses'),
+			forms_write_results: t('mcp', 'Read responses, write and share forms, delete empty forms, manage public links, close and archive forms, and configure confirmation emails'),
 			modify: t('mcp', 'Modify'),
 			draft: t('mcp', 'Draft'),
 			send: t('mcp', 'Send'),
@@ -734,7 +734,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.deck = [['read'], ['create', 'edit', 'move'], ['delete', 'labels', 'comments.read', 'comments.write']]
+	catalog.tiers.deck = [['read'], ['create', 'edit', 'move'], ['delete', 'labels', 'comments.read', 'comments.write', 'share', 'boards']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/calendar.js */
@@ -918,14 +918,14 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Tables: Read, then Full adds creating and editing rows, changing the structure and sharing together.
+ * Access levels of Tables: Read, then Full adds creating and editing rows, changing the structure, sharing, deleting and importing files together.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share']]
+	catalog.tiers.tables = [['read'], ['create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/forms.js */
@@ -941,7 +941,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results']]
+	catalog.tiers.forms = [['read'], ['create', 'edit'], ['results', 'settings', 'share', 'link', 'delete']]
 	catalog.tierNames.forms = ['read', 'forms_write', 'forms_write_results']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
@@ -1383,31 +1383,34 @@
 		}
 
 		/** Operation labels.
+		 * @param {string} [module] module whose operation labels are shown
 		 * @return {Object<string, string>} operation labels */
-		function operationLabels() {
+		function operationLabels(module) {
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
-				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
+				schema: t('mcp', 'schema'), apps: t('mcp', 'manage Tables applications'), results: t('mcp', 'results'),
+				settings: t('mcp', 'manage form settings'),
 				'collective.create': t('mcp', 'create collectives'),
 				members: t('mcp', 'manage members'),
 				edit: t('mcp', 'edit'),
 				create: t('mcp', 'create'),
 				move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'),
-				delete: t('mcp', 'delete'),
+				delete: t('mcp', 'delete'), import_file: t('mcp', 'add rows from files'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
 				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
 				'comments.read': t('mcp', 'read card comments'),
-				'comments.write': t('mcp', 'post card comments'),
+				'comments.write': t('mcp', 'post, edit and delete your own card comments'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
-				share: t('mcp', 'share'),
+				share: module === 'deck' ? t('mcp', 'manage Deck board access') : t('mcp', 'share'),
 				link: t('mcp', 'link'),
+				boards: t('mcp', 'edit Deck boards and lists'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
@@ -1421,6 +1424,12 @@
 		 * @return {string} description
 		 */
 		function operationHint(module, operation) {
+			if (module === 'deck' && operation === 'boards') {
+				return t('mcp', 'Edit Deck board names and colors, archive or reactivate boards, and rename or reorder lists after confirmation; starts off')
+			}
+			if (module === 'deck' && operation === 'share') {
+				return t('mcp', 'Add members, change permissions or remove access from Deck boards after confirmation; starts off')
+			}
 			const routineHint = window.OCA.Mcp.Admin.routineGrants?.operationHint(module, operation)
 			if (routineHint) return routineHint
 			if (module === 'talk' && operation === 'create') {
@@ -1470,6 +1479,27 @@
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
+			}
+			if (module === 'forms' && operation === 'delete') {
+				return t('mcp', 'Permanently delete closed or archived forms with no responses or linked items in Files.')
+			}
+			if (module === 'forms' && operation === 'link') {
+				return t('mcp', 'Create or revoke public response links on forms you own. Anyone with an active address can respond. Off by default.')
+			}
+			if (module === 'forms' && operation === 'share') {
+				return t('mcp', 'List or manage user, group and Team shares and instance access on forms you own. Off by default.')
+			}
+			if (module === 'forms' && operation === 'settings') {
+				return t('mcp', 'Change form settings, open, close, archive or reactivate forms, and configure confirmation emails after a confirmed plan. Off by default.')
+			}
+			if (module === 'tables' && operation === 'apps') {
+				return t('mcp', 'Create and update Tables applications and their items after a confirmed plan. Off by default.')
+			}
+			if (module === 'tables' && operation === 'delete') {
+				return t('mcp', 'Delete one row or one view for good after a confirmed plan; Tables has no trash. Off by default.')
+			}
+			if (module === 'tables' && operation === 'import_file') {
+				return t('mcp', 'Add the rows of a CSV or XLSX file from Files to a table after a confirmed plan. Also needs permission to read files. Off by default.')
 			}
 			const mailHint = window.OCA.Mcp.Admin.pollsGrants?.operationHint(module, operation) || (window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.operationHint(module, operation) : null)
 			if (mailHint) return mailHint
@@ -2076,7 +2106,6 @@
 			context.renderGroups()
 			context.renderApps()
 			const modules = context.moduleLabels()
-			const operations = context.operationLabels()
 			const levelsView = context.isLevelsView()
 			for (const [view, button] of Object.entries(context.viewButtons)) {
 				button?.setAttribute('aria-pressed', String(view === (levelsView ? 'levels' : 'operations')))
@@ -2108,6 +2137,7 @@
 				if (levelsView) {
 					return
 				}
+				const operations = context.operationLabels(module)
 				ops.forEach((operation, i) => {
 					const cell = context.el('th', {
 						scope: 'col',
@@ -2220,13 +2250,13 @@
 				return row
 			}
 			const modules = context.moduleLabels()
-			const operations = context.operationLabels()
 			if (context.isLevelsView()) {
 				Object.entries(context.state.data.catalog).forEach(([module, ops], index) => row.append(context.levelCell(user, module, ops, index)))
 				row.append(context.actionsCell(user))
 				return row
 			}
 			Object.entries(context.state.data.catalog).forEach(([module, ops], index) => {
+				const operations = context.operationLabels(module)
 				ops.forEach((operation, i) => {
 					// The same name as the column header and the reset button, never the raw id ("files:read").
 					const label = (modules[module] || module) + ': ' + (operations[operation] || operation)
@@ -2621,7 +2651,7 @@
 				if (unknown) cell.append(context.el('button', { type: 'button', textContent: t('mcp', 'Retry'), onclick: context.reloadLocked }))
 			} else {
 				const { origin, mark: kind } = context.originMark(user, module, operations)
-				const labels = context.operationLabels()
+				const labels = context.operationLabels(module)
 				const allowed = operations.filter((operation) => user.grants[module][operation] === true)
 				const levelName = context.levelLabels()[level] || level
 				const summary = allowed.length === 0
@@ -3634,7 +3664,8 @@
 	admin.modules.checkout.uploadLimit = function (context) {
 		/**
 		 * Checkout upload limit of the status block, in whole MiB, through GET and PUT /apps/mcp/api/checkout-limit.
-		 * Next to it: the effective limit and PHP's post_max_size ceiling.
+		 * Next to it: the effective limit and PHP's post_max_size ceiling. The same card and endpoint hold the limit of a
+		 * file sent or returned inside a call, in whole KiB.
 		 * @return {Promise<void>}
 		 */
 		async function initCheckoutLimit() {
@@ -3642,6 +3673,11 @@
 			const save = document.getElementById('mcp-checkout-limit-save')
 			const status = document.getElementById('mcp-checkout-limit-status')
 			const info = document.getElementById('mcp-checkout-limit-info')
+			const inlineInput = document.getElementById('mcp-inline-limit')
+			const inlineSave = document.getElementById('mcp-inline-limit-save')
+			const inlineStatus = document.getElementById('mcp-inline-limit-status')
+			const inlineInfo = document.getElementById('mcp-inline-limit-info')
+			let inlineMax = 0
 			const mib = (bytes) => Math.round(bytes / 1048576 * 10) / 10
 
 			/** Display the configured, effective and PHP upload limits in MiB, rounding the editable value up.
@@ -3656,6 +3692,31 @@
 					? t('mcp', 'PHP allows up to {size} MiB (post_max_size).', { size: mib(data.phpBytes) })
 					: t('mcp', 'PHP sets no request size limit.')
 				info.textContent = effective + ' ' + php
+				inlineMax = Math.floor(data.inlineMaxBytes / 1024)
+				inlineInput.value = String(Math.max(1, Math.ceil(data.inlineConfiguredBytes / 1024)))
+				inlineInfo.textContent = t('mcp', 'For files sent or returned inside a call, without a link. Effective limit: {size} KiB, never above the checkout limit.', { size: Math.floor(data.inlineEffectiveBytes / 1024) })
+			}
+
+			/** Save one limit of the card and show the limits the server answers.
+			 * @param {HTMLButtonElement} button save button, disabled meanwhile
+			 * @param {HTMLElement} target status next to the button
+			 * @param {object} body request body with the changed limit
+			 * @param {string} failure notification when the request fails
+			 * @return {Promise<void>}
+			 */
+			async function persist(button, target, body, failure) {
+				button.disabled = true
+				try {
+					show(await context.api('PUT', '/api/checkout-limit', body))
+					target.textContent = t('mcp', 'Saved')
+					context.flash(target, true)
+				} catch (e) {
+					target.textContent = t('mcp', 'Not saved')
+					context.flash(target, false)
+					context.notifyError(failure)
+				} finally {
+					button.disabled = false
+				}
 			}
 
 			try {
@@ -3672,18 +3733,17 @@
 					context.flash(status, false)
 					return
 				}
-				save.disabled = true
-				try {
-					show(await context.api('PUT', '/api/checkout-limit', { mib: value }))
-					status.textContent = t('mcp', 'Saved')
-					context.flash(status, true)
-				} catch (e) {
-					status.textContent = t('mcp', 'Not saved')
-					context.flash(status, false)
-					context.notifyError(t('mcp', 'Could not save the checkout upload limit.'))
-				} finally {
-					save.disabled = false
+				await persist(save, status, { mib: value }, t('mcp', 'Could not save the checkout upload limit.'))
+			})
+
+			inlineSave.addEventListener('click', async () => {
+				const value = Number(inlineInput.value)
+				if (!Number.isInteger(value) || value < 1 || value > inlineMax) {
+					inlineStatus.textContent = t('mcp', 'Enter a whole number of KiB, from 1 to {max}.', { max: inlineMax })
+					context.flash(inlineStatus, false)
+					return
 				}
+				await persist(inlineSave, inlineStatus, { inlineKib: value }, t('mcp', 'Could not save the file size limit inside a call.'))
 			})
 		}
 
@@ -3847,7 +3907,7 @@
 					lines.push(t('mcp', 'Off: the attachment tools are hidden from every user.'))
 				}
 				if (problems.includes('file-locking-disabled')) {
-					lines.push(t('mcp', 'Protection against concurrent file creation is reduced because Nextcloud file locking is disabled.'))
+					lines.push(t('mcp', 'Importing attachments requires Nextcloud file locking.'))
 				}
 				info.textContent = lines.join(' ')
 			}
@@ -3918,6 +3978,152 @@
 				box.disabled = false
 			}
 		})
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/activity/writes.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+(function (admin) {
+	'use strict'
+
+	/** Save one switch on its own route, restoring the visible value if the save fails.
+	 * @param {object} context admin request and notification functions
+	 * @param {string} name name of the switch in its route and element IDs
+	 */
+	function attach(context, name) {
+		const box = document.getElementById('mcp-' + name)
+		const status = document.getElementById('mcp-' + name + '-status')
+		if (!box || !status) return
+
+		box.addEventListener('change', async () => {
+			const enabled = box.checked
+			box.disabled = true
+			try {
+				const result = await context.api('PUT', '/api/' + name, { enabled })
+				box.checked = result.enabled
+				status.textContent = t('mcp', 'Saved')
+				context.flash(status, true)
+			} catch {
+				box.checked = !enabled
+				status.textContent = t('mcp', 'Not saved')
+				context.flash(status, false)
+			} finally {
+				box.disabled = false
+			}
+		})
+	}
+
+	/** Attach the switches of what is kept about MCP writes: the Activity of each user and the audit log.
+	 * @param {object} context admin request and notification functions
+	 */
+	admin.modules.attachWriteRecords = function (context) {
+		attach(context, 'write-activity')
+		attach(context, 'write-audit')
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/confirmation/policies.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+(function (admin) {
+	'use strict'
+
+	/** Manage independent, immediately revocable policy rows in the Access panel.
+	 * @param {object} context admin request functions
+	 */
+	admin.modules.attachConfirmationPolicies = async function (context) {
+		const form = document.getElementById('mcp-confirmation-policy-form')
+		if (!form) return
+		const list = document.getElementById('mcp-confirmation-policy-list')
+		const status = document.getElementById('mcp-confirmation-policy-status')
+		const destination = document.getElementById('mcp-confirmation-destination')
+		const limits = document.getElementById('mcp-confirmation-limits')
+		const { operation, users, groups, folder, maxBytes, extensions } = form.elements
+		const endpoint = '/api/confirmation-policies'
+		const submit = form.querySelector('button[type="submit"]')
+		const split = (input) => input.value.split(',').map(value => value.trim()).filter(Boolean)
+
+		const updateFields = () => {
+			destination.hidden = operation.value === 'notifications_send'
+			limits.hidden = operation.value !== 'files_create'
+			folder.disabled = destination.hidden
+			folder.required = !destination.hidden
+			maxBytes.disabled = limits.hidden
+			maxBytes.required = !limits.hidden
+			extensions.disabled = limits.hidden
+		}
+		operation.addEventListener('change', updateFields)
+		updateFields()
+
+		function addRow(id, policy) {
+			const row = document.createElement('li')
+			const details = document.createElement('span')
+			const selected = Array.from(operation.options).find(option => option.value === policy?.operation)
+			const title = selected?.textContent ?? t('mcp', 'Invalid confirmation policy')
+			const values = [title, id]
+			if (policy?.users.length) values.push(t('mcp', 'Users') + ' — ' + policy.users.join(', '))
+			if (policy?.groups.length) values.push(t('mcp', 'Groups') + ' — ' + policy.groups.join(', '))
+			if (policy?.folder) values.push(t('mcp', 'Folder') + ' — ' + policy.folder)
+			if (policy?.maxBytes) values.push(t('mcp', 'Maximum file size (bytes)') + ' — ' + policy.maxBytes)
+			if (policy?.extensions.length) values.push(t('mcp', 'Extensions') + ' — ' + policy.extensions.join(', '))
+			details.textContent = values.join(' · ') + ' '
+			const revoke = document.createElement('button')
+			revoke.type = 'button'
+			revoke.textContent = t('mcp', 'Revoke')
+			revoke.setAttribute('aria-label', revoke.textContent + ' ' + title + ' ' + id)
+			revoke.addEventListener('click', async () => {
+				revoke.disabled = true
+				try {
+					await context.api('DELETE', endpoint, { id })
+					row.remove()
+					status.textContent = t('mcp', 'Policy revoked.')
+					operation.focus()
+				} catch {
+					revoke.disabled = false
+					status.textContent = t('mcp', 'Not saved')
+				}
+			})
+			row.append(details, revoke)
+			list.append(row)
+		}
+
+		form.addEventListener('submit', async (event) => {
+			event.preventDefault()
+			const body = { operation: operation.value, users: split(users), groups: split(groups),
+				folder: folder.value, maxBytes: Number(maxBytes.value), extensions: split(extensions).map(value => value.toLowerCase()) }
+			if (!body.users.length && !body.groups.length) {
+				status.textContent = t('mcp', 'Enter at least one user or group ID.')
+				users.focus()
+				return
+			}
+			submit.disabled = true
+			try {
+				const result = await context.api('POST', endpoint, body)
+				addRow(result.id, result.policy)
+				form.reset()
+				updateFields()
+				status.textContent = t('mcp', 'Saved')
+			} catch {
+				status.textContent = t('mcp', 'Not saved')
+			} finally {
+				submit.disabled = false
+			}
+		})
+
+		submit.disabled = true
+		try {
+			const { policies } = await context.api('GET', endpoint)
+			Object.entries(policies).forEach(([id, policy]) => addRow(id, policy))
+		} catch {
+			status.textContent = t('mcp', 'Could not load confirmation policies.')
+		} finally {
+			submit.disabled = false
+		}
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -4803,6 +5009,8 @@
 	context.initFileReadLimit()
 	context.initChatAttachments()
 	admin.modules.attachChatApps(context)
+	admin.modules.attachWriteRecords(context)
+	admin.modules.attachConfirmationPolicies(context)
 	context.initLogsAccess()
 	context.initLogsPrivacy()
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
@@ -7553,7 +7761,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), apps: t('mcp', 'manage Tables applications'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), settings: t('mcp', 'manage form settings'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** Flatten and sort granted module and operation pairs for stable draft comparison.
@@ -9555,7 +9763,7 @@
 		 * @return {string}
 		 */
 		function moduleName(module) {
-			return { ...window.OCA.Mcp.Admin.routineGrants?.moduleLabels(), files: t('mcp', 'Files'), notes: t('mcp', 'Notes'), deck: t('mcp', 'Deck'), calendar: t('mcp', 'Calendar'), contacts: t('mcp', 'Contacts'), tasks: t('mcp', 'Tasks'), talk: t('mcp', 'Talk'), people: t('mcp', 'People'), logs: t('mcp', 'Server log'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), polls: t('mcp', 'Polls'), collectives: t('mcp', 'Collectives') }[module] || module
+			return { ...window.OCA.Mcp.Admin.routineGrants?.moduleLabels(), files: t('mcp', 'Files'), notes: t('mcp', 'Notes'), deck: t('mcp', 'Deck'), calendar: t('mcp', 'Calendar'), contacts: t('mcp', 'Contacts'), tasks: t('mcp', 'Tasks'), talk: t('mcp', 'Talk'), people: t('mcp', 'People'), logs: t('mcp', 'Server log'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), activity: t('mcp', 'Activity'), polls: t('mcp', 'Polls'), collectives: t('mcp', 'Collectives') }[module] || module
 		}
 
 		/** Resolve the translated operation label, falling back to its catalog ID.
@@ -9563,15 +9771,43 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), settings: t('mcp', 'manage form settings'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), import_file: t('mcp', 'add rows from files'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).
 		 * @param {string} gate effective access blocking gate code
+		 * @param {string} [module] module whose capability blocked access
 		 * @return {string}
 		 */
-		function gateText(gate) {
-			const version = context.shown?.newsUnsupportedVersion
+		function gateText(gate, module) {
+			const capability = context.shown?.capabilityReasons?.[module]
+			const version = capability?.code === gate ? capability.version : undefined
+			if (gate === 'activity_version' && version) {
+				return t('mcp', 'Activity {version} is outside the supported range: {minimum} or later, below {exclusiveMaximum}.', {
+					version, minimum: capability.minimum, exclusiveMaximum: capability.exclusiveMaximum,
+				})
+			}
+			if (gate === 'tables_version' && version) {
+				const versions = capability.supportedVersions
+				return versions?.length
+					? t('mcp', 'Tables {version} does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Tables {version} does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
+			}
+			if (gate === 'tables_import_version' && version && capability.supportedVersions?.length) {
+				return t('mcp', 'Tables {version} does not support importing files in MCP for Cloud. Supported versions: {versions}.', { version, versions: capability.supportedVersions.join(', ') })
+			}
+			if (gate === 'forms_version' && version) {
+				const versions = capability.supportedVersions
+				if (capability.operations?.includes('delete') && capability.operations.every((operation) => ['share', 'link', 'delete'].includes(operation)) && versions?.length) {
+					return t('mcp', 'Forms {version} does not support sharing or deletion tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+				}
+				if (capability.operations?.length && capability.operations.every((operation) => operation === 'share' || operation === 'link') && versions?.length) {
+					return t('mcp', 'Forms {version} does not support sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+				}
+				return versions?.length
+					? t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. No Forms versions are supported for these tools on this server.', { version })
+			}
 			return {
 				account: t('mcp', 'The account does not exist or is disabled.'),
 				service: t('mcp', 'The MCP service is switched off.'),
@@ -9582,6 +9818,31 @@
 				news_version: version ? t('mcp', 'MCP for Cloud does not support News {version}.', { version })
 					: t('mcp', 'MCP for Cloud does not support the installed News version.'),
 				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
+				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
+				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
+				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				deck_label_alignment_api: t('mcp', 'The installed Deck app does not provide the required cross-board label API.'),
+				deck_board_clone_api: t('mcp', 'The installed Deck app does not provide the required board duplication API.'),
+				deck_board_edit_api: t('mcp', 'The installed Deck app does not provide the required board editing API.'),
+				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),
+				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
+				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
+				mail_profile_deferred: t('mcp', 'These tools are not yet available with Mail 6.0.1.'),
+				mail_profile_unsupported: t('mcp', 'The installed Mail version or native API does not match a supported profile.'),
+				mail_flags_batch_api: t('mcp', 'The installed Mail app does not provide what marking several messages at once needs.'),
+				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
+				tables_application_version: t('mcp', 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'),
+				tables_application_api: t('mcp', 'The installed Tables app does not provide the required application API.'),
+				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
+				tables_share_access_api: t('mcp', 'The installed Tables app does not match the native API for inspecting or updating shares.'),
+				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),
+				tables_relation_api: t('mcp', 'The installed Tables app does not match the native API for relation columns.'),
+				tables_relation_version: t('mcp', 'Relation columns need Tables 2.4.0 or 2.5.0, which check the access to the related table.'),
+				tables_import_version: t('mcp', 'The installed Tables version does not support importing files in MCP for Cloud.'),
+				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing, deletion and file importing tools in MCP for Cloud.'),
+				forms_clone_version: t('mcp', 'Forms duplication is available on Forms 5.5.2.'),
+				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),
+				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
 				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),
@@ -9816,10 +10077,18 @@
 			const levelName = window.OCA.Mcp.Admin.levelLabels()
 			const items = [...byModule.entries()].map(([module, rows]) => {
 				const operationList = rows.map((row) => row.operation)
-				const values = Object.fromEntries(rows.map((row) => [row.operation, row.allowed]))
+				const capability = context.shown?.capabilityReasons?.[module]
+				// One hidden group, or a list of them when each has its own reason.
+				const groups = [].concat(capability?.also ?? [])
+				const blockedBy = (reason) => rows.filter((row) => row.blockingGate === reason.code && reason.operations?.includes(row.operation))
+				const affected = capability ? blockedBy(capability) : []
+				const limited = [...affected, ...groups.flatMap(blockedBy)]
+				const partial = limited.length > 0 && limited.length < rows.length
+				const values = Object.fromEntries(rows.map((row) => [row.operation,
+					partial && limited.includes(row) ? row.grant.allowed : row.allowed]))
 				const level = levels ? levels.levelOf(module, operationList, values) : null
-				const gates = new Set(rows.map((row) => row.blockingGate).filter((gate) => gate !== null && gate !== 'grant'))
-				const blocked = rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
+				const gate = rows[0].blockingGate
+				const blocked = gate !== null && gate !== 'grant' && rows.every((row) => row.allowed === false && row.blockingGate === gate) ? gate : null
 				const origin = levels ? levels.originOf(operationList, Object.fromEntries(rows.map((row) => [row.operation, row.grant]))) : null
 				const denied = rows.some((row) => row.grant?.source === 'module_deny')
 				const source = denied ? t('mcp', 'Denied for the whole module') : origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
@@ -9837,7 +10106,19 @@
 					activation: context.activationText(pending[0].activationRequired),
 					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
 				}, undefined, { escape: false })
-				const detail = [blocked !== null && !general ? context.gateText(blocked) : '', source, scope, activation].filter(Boolean).join(' — ')
+				const unavailable = partial && affected.length ? t('mcp', 'Unavailable operations: {operations}. {reason}', {
+					operations: affected.map((row) => context.operationName(row.operation)).join(', '),
+					reason: context.gateText(capability.code, module),
+				}, undefined, { escape: false }) : ''
+				const tools = capability?.tools?.length && !general
+					? t('mcp', 'Unavailable tools: {tools}. {reason}', {
+						tools: capability.tools.join(', '), reason: context.gateText(capability.toolReason || capability.code, module),
+					}, undefined, { escape: false }) : ''
+				const also = general ? [] : groups.filter((hidden) => hidden.tools?.length)
+					.map((hidden) => t('mcp', 'Unavailable tools: {tools}. {reason}', {
+						tools: hidden.tools.join(', '), reason: context.gateText(hidden.code, module),
+					}, undefined, { escape: false }))
+				const detail = [blocked !== null && !general ? context.gateText(blocked, module) : '', source, scope, activation, tools || unavailable, capability?.toolReason && tools ? unavailable : '', ...also].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)
@@ -9880,7 +10161,7 @@
 				return context.el('tr', {}, [
 					context.el('th', { scope: 'row', textContent: context.moduleName(row.module) + ': ' + context.operationName(row.operation) }),
 					context.el('td', { textContent: context.resultText(row.allowed), className: 'mcp-inspector-' + (row.allowed === true ? 'allowed' : row.allowed === false ? 'blocked' : 'unknown') }),
-					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate) }),
+					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate, row.module) }),
 					context.el('td', { textContent: context.grantText(row) + scope }),
 					context.el('td', { textContent: row.activationRequired?.length ? context.activationText(row.activationRequired) : '—' }),
 				])

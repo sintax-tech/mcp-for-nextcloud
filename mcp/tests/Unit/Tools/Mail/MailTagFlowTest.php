@@ -66,6 +66,7 @@ final class MailTagFlowTest extends TestCase {
 			if ($this->fail) { throw new \RuntimeException('secret server text'); }
 		}], $this->app->journal);
 		$services = $this->createStub(MailServices::class);
+		$services->method('versionProfile')->willReturn($this->app->versionProfile());
 		$services->method('isEnabledFor')->willReturn(true);
 		$container = $this->createStub(\Psr\Container\ContainerInterface::class);
 		$container->method('get')->willReturn($mapper);
@@ -123,7 +124,8 @@ final class MailTagFlowTest extends TestCase {
 	public function testAlreadyAppliedTagsDoNotWriteAgain(): void {
 		$this->linked = [1];
 		$args = ['message_id' => 7, 'add' => [1], 'remove' => [2]];
-		self::assertSame('verified', $this->confirm($args, $this->preview($args))['outcome']);
+		$answer = $this->confirm($args, $this->preview($args));
+		self::assertSame(['verified', false], [$answer['outcome'], $answer['changed']]);
 		self::assertSame([], $this->attempts);
 	}
 

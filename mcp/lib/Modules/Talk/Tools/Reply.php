@@ -35,6 +35,7 @@ final class Reply implements WriteTool {
 				'path' => TalkSchema::path(),
 			],
 			['conversation_token', 'message'],
+			descriptionHints: ['talk_send_batch' => TalkDescriptions::PREFER_BATCH],
 		);
 	}
 

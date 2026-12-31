@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Locating;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Modules\Talk\{Failures\FileAccessException, Presentation\Messages};
 use InvalidArgumentException;
 use OCP\Constants;
@@ -56,6 +57,7 @@ class UserFileResolver {
 
 		if (!$node instanceof File
 			|| !$node->isReadable()
+			|| !DownloadPermission::allows($node)
 			|| ($node->getPermissions() & Constants::PERMISSION_SHARE) !== Constants::PERMISSION_SHARE
 			|| !$this->visibilityGuard->isVisible($node)
 			// Every alias of the file in the user's tree, by the rule talk_read_messages applies to the attachment

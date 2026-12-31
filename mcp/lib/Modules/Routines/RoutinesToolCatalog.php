@@ -17,6 +17,12 @@ final class RoutinesToolCatalog {
 	/** @var list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> tool classes, in tools/list order */
 	public const TOOLS = [CreateMeeting::class, CreateMailCard::class, PrepareMeeting::class, MyDay::class];
 
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'routines_create_meeting' => false,
+		'routines_create_mail_card' => false,
+	];
+
 	/** Static catalog only. */
 	private function __construct() {
 	}

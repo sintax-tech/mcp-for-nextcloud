@@ -6,14 +6,14 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Creation;
 
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\PartialWriteFailure;
 use Throwable;
 
 /**
  * Creation left a file whose content write or receipt failed. It is never deleted and the write is never repeated;
  * the message distinguishes incomplete content from a completed write whose current state could not be confirmed.
  */
-final class FileCreationFailure extends ToolFailure {
+final class FileCreationFailure extends PartialWriteFailure {
 	/**
 	 * @param string $message the reason, when there is one, and the file left, written for the user
 	 * @param string|null $path the path of the file left as the actor sees it, null when it is not known

@@ -142,6 +142,8 @@ final class CrossStorageFlowTest extends CrossStorageTestCase {
 		$args = ['moves' => [$this->arguments(), ['from' => '/second.txt', 'to' => '/Team/second.txt']]];
 		$out = $this->json('files_move_batch', $args + ['confirm_shared' => true]);
 		self::assertFalse($out['failed']['sourcePresent']);
+		self::assertTrue($out['failed']['uncertain']);
+		self::assertArrayNotHasKey('outcome', $out);
 		self::assertTrue($out['failed']['destinationPresent']);
 		self::assertNull($out['failed']['destinationComplete']);
 		self::assertCount(1, $out['not_attempted']);
@@ -149,4 +151,14 @@ final class CrossStorageFlowTest extends CrossStorageTestCase {
 		self::assertSame('untouched', $this->tree->nodes['/alice/files/second.txt']['content']);
 	}
 
+	/** @return void between storages the original goes after the copy, so a lock or a denial there proves nothing */
+	public function testARefusalBetweenStoragesIsUncertain(): void {
+		foreach ([new \OCP\Lock\LockedException('private path'), new \OCP\Files\NotPermittedException('private detail')] as $refusal) {
+			$this->setUp();
+			$this->tree->afterMove = static function () use ($refusal): void { throw $refusal; };
+			$out = $this->json('files_move_batch', ['moves' => [$this->arguments()], 'confirm_shared' => true]);
+			self::assertTrue($out['failed']['uncertain'], $refusal::class);
+			self::assertArrayNotHasKey('outcome', $out);
+		}
+	}
 }

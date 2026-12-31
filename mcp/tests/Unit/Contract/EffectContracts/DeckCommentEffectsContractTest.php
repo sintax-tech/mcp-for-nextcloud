@@ -17,13 +17,17 @@ use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 use OCA\Mcp\Modules\Deck\Creation\{CommentPreparation, CreateCommentHandler, CreateCommentPreview};
 use OCA\Mcp\Modules\Deck\{DeckExecutionContext, DeckModule};
-use OCA\Mcp\Modules\Deck\Integration\{DeckCapabilities, DeckCommentAudience, DeckComments, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
+use OCA\Mcp\Modules\Deck\Integration\{DeckCapabilities, DeckCommentAudience, DeckCommentChanges, DeckComments, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
 use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
 use OCA\Mcp\Modules\Deck\Reading\ListCommentsHandler;
-use OCA\Mcp\Modules\Deck\Tools\{CreateComment, ListComments};
+use OCA\Mcp\Modules\Deck\Tools\{CreateComment, DeleteComment, EditComment, ListComments};
+use OCA\Mcp\Modules\Deck\Deletion\{DeleteCommentHandler, DeleteCommentPreview};
+use OCA\Mcp\Modules\Deck\Editing\{EditCommentHandler, EditCommentPreview};
+use OCA\Mcp\Modules\Deck\Writing\{CommentChange, CommentChangePreparation};
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -37,8 +41,10 @@ use RuntimeException;
 require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
 require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_comments.php';
 
-/** Exercises both published tools through the real registry and scoped card door, with a native storage ledger. */
+/** Exercises Deck comment tools through the real registry and scoped card door, with a native storage ledger. */
 final class DeckCommentEffectsContractTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private const ACTOR = EffectsGate::USER;
 	private const ARGS = ['card_id' => 70, 'message' => 'Hello @bob', 'reply_to' => 11];
 
@@ -53,9 +59,14 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	/** @var list<string> Scope of available board IDs. */
 	private array $scope = ['7'];
 	private string $member = 'bob';
+	private string $boardOwner = self::ACTOR;
+	private int $otherAuthorId = 0;
 	private string $boardTitle = 'Board';
 	private bool $failReadback = false;
 	private int $writes = 0;
+	private bool $failBeforeChange = false;
+	private bool $failAfterChange = false;
+	private bool $leaveDeletedComment = false;
 
 	/** @return void Assemble the real MCP path around a native comment ledger. */
 	protected function setUp(): void {
@@ -112,8 +123,14 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	}
 
 	/** @return void Scope, protection and missing-card refusals answer identically across read and preview. */
-	public function testScopeAndProtectionHideCommentsFromBothTools(): void {
-		foreach (['deck_list_comments' => ['card_id' => 70], 'deck_create_comment' => self::ARGS] as $tool => $args) {
+	public function testScopeAndProtectionHideCommentsFromAllTools(): void {
+		$target = ['card_id' => 70, 'comment_id' => 11];
+		foreach ([
+			'deck_list_comments' => ['card_id' => 70],
+			'deck_create_comment' => self::ARGS,
+			'deck_edit_comment' => $target + ['message' => 'New text'],
+			'deck_delete_comment' => $target,
+		] as $tool => $args) {
 			$this->scope = ['7'];
 			$this->protected = true;
 			$protected = $this->gate->call($tool, $args)['body'];
@@ -147,6 +164,156 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		self::assertArrayNotHasKey('comment', $result);
 	}
 
+	/** @return void Freeze edit, confirmation and access refusals. */
+	public function testEditCommentFlow(): void {
+		$this->runChangeFlow('edit', static fn (): array => ['card_id' => 70, 'comment_id' => 11, 'message' => 'Now mentions @bob']);
+		self::assertSame('Now mentions @bob', $this->rows[11]['message']);
+	}
+
+	/** @return void Freeze deletion and exercise denial using another valid target afterwards. */
+	public function testDeleteCommentFlow(): void {
+		$this->runChangeFlow('delete', fn (): array => ['card_id' => 70, 'comment_id' => isset($this->rows[11]) ? 11 : 12]);
+		self::assertArrayNotHasKey(11, $this->rows);
+		self::assertArrayHasKey(12, $this->rows);
+	}
+
+	/** @param string $verb Tool and transcript verb.
+	 * @param \Closure(): array<string,mixed> $arguments Current valid target.
+	 * @return void Checks the native ledger across all confirmation and denial steps. */
+	private function runChangeFlow(string $verb, \Closure $arguments): void {
+		$flow = (new CriticalFlow(
+			$verb . '-comment', 'deck_' . $verb . '_comment', 'deck', 'comments.write', $arguments,
+			fn (): array => ['rows' => $this->rows, 'writes' => $this->writes],
+		))->changing(function (): void {
+			$this->rows[11]['message'] = 'Updated in Deck';
+		})->hiding(function (): void {
+			$this->protected = true;
+		}, function (): void {
+			$this->protected = false;
+		});
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+		self::assertSame(1, $this->writes);
+	}
+
+	/** @return void Nextcloud refuses to edit an orphaned reply before writing. */
+	public function testEditingReplyWithDeletedParentReportsUnchangedText(): void {
+		$this->rows[12]['parent'] = 404;
+		$this->failBeforeChange = true;
+		$result = $this->confirmedChange('deck_edit_comment', ['comment_id' => 12, 'message' => 'Edited']);
+		self::assertFalse($result['confirmed']);
+		self::assertFalse($result['changed']);
+		self::assertSame('Nothing was changed. Nextcloud cannot edit a reply after its parent comment was deleted.', $result['message']);
+		self::assertSame('Existing reply', $this->rows[12]['message']);
+		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void The verified edit and deletion are reported with warnings when Deck throws after saving. */
+	public function testNativeExceptionsAfterSaveStillReturnVerifiedEffects(): void {
+		$this->failAfterChange = true;
+		$warning = ['The comment change was saved, but Deck reported an error.'];
+		$edit = $this->confirmedChange('deck_edit_comment', ['message' => 'Edited']);
+		self::assertTrue($edit['confirmed']);
+		self::assertSame('Edited', $edit['comment']['message']);
+		self::assertSame($warning, $edit['warnings']);
+		$delete = $this->confirmedChange('deck_delete_comment');
+		self::assertTrue($delete['confirmed']);
+		self::assertTrue($delete['deleted']);
+		self::assertSame($warning, $delete['warnings']);
+		self::assertSame(2, $this->writes);
+	}
+
+	/** @return void A native exception and an unverifiable read-back cannot claim a saved change. */
+	public function testNativeExceptionsBeforeSaveDoNotConfirmTheChange(): void {
+		$this->failBeforeChange = true;
+		$expected = ['confirmed' => false, 'changed' => false, 'message' => 'Nothing was changed. Deck reported an error.'];
+		self::assertSame($expected, $this->confirmedChange('deck_edit_comment', ['message' => 'Edited']));
+		self::assertSame($expected, $this->confirmedChange('deck_delete_comment'));
+		$this->failReadback = true;
+		$uncertain = $this->confirmedChange('deck_delete_comment');
+		self::assertFalse($uncertain['confirmed']);
+		self::assertArrayNotHasKey('changed', $uncertain);
+		self::assertStringContainsString('Could not confirm', $uncertain['message']);
+		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void An edit that cannot be read back is unconfirmed and does not claim that nothing changed. */
+	public function testAnEditThatCannotBeReadBackIsUnconfirmed(): void {
+		$args = ['card_id' => 70, 'comment_id' => 11, 'message' => 'Edited'];
+		$plan = $this->gate->call('deck_edit_comment', $args)['body']->result->structuredContent;
+		$this->failReadback = true;
+		$receipt = self::incompleteAnswer(fn (): array => $this->payload('deck_edit_comment', $args + ['confirm' => true, 'plan_state' => $plan->plan_state]));
+		self::assertFalse($receipt['confirmed']);
+		self::assertArrayNotHasKey('changed', $receipt);
+	}
+
+	/** @return void A nominally successful delete still needs the comment to disappear. */
+	public function testDeleteIsUnconfirmedWhileTheCommentRemains(): void {
+		$this->leaveDeletedComment = true;
+		$result = $this->confirmedChange('deck_delete_comment');
+		self::assertFalse($result['confirmed']);
+		self::assertStringContainsString('Could not confirm', $result['message']);
+		self::assertArrayHasKey(11, $this->rows);
+	}
+
+	/** @param string $tool Comment mutation.
+	 * @param array<string,mixed> $fields Argument overrides.
+	 * @return array<string,mixed> Result of confirming the latest plan. */
+	private function confirmedChange(string $tool, array $fields = []): array {
+		$args = $fields + ['card_id' => 70, 'comment_id' => 11];
+		$plan = $this->gate->call($tool, $args)['body']->result->structuredContent;
+		return $this->payload($tool, $args + ['confirm' => true, 'plan_state' => $plan->plan_state]);
+	}
+
+	/** @return void Edit and delete require the exact approved plan and verify native effects. */
+	public function testOwnCommentChangeOnSharedBoard(): void {
+		$this->boardOwner = 'board-owner';
+		$this->gate->grant('deck', 'comments.read', false);
+		$target = ['card_id' => 70, 'comment_id' => 11];
+		$edit = $target + ['message' => "New\u{200B} wording @bob"];
+		$plan = $this->gate->call('deck_edit_comment', $edit)['body']->result->structuredContent;
+		self::assertTrue($plan->requiresSharedConfirmation);
+		self::assertSame('Unsafe� text', $plan->before_message);
+		self::assertSame('New� wording @bob', $plan->message);
+		self::assertEquals([(object)['type' => 'user', 'id' => 'bob']], $plan->mentions);
+		self::assertSame([], $plan->notified_mentions);
+		$approval = ['confirm' => true, 'plan_state' => $plan->plan_state];
+		$this->gate->call('deck_edit_comment', $edit + $approval);
+		self::assertSame(0, $this->writes);
+		$this->rows[11]['message'] = 'Changed elsewhere';
+		$this->gate->call('deck_edit_comment', $edit + $approval + ['confirm_shared' => true]);
+		self::assertSame(0, $this->writes);
+		$plan = $this->gate->call('deck_edit_comment', $edit)['body']->result->structuredContent;
+		$done = $this->payload('deck_edit_comment', $edit + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan->plan_state]);
+		self::assertTrue($done['confirmed']);
+		self::assertSame($edit['message'], $this->rows[11]['message']);
+		self::assertSame('New� wording @bob', $done['comment']['message']);
+
+		$this->rows[12]['parent'] = 11;
+		$preview = $this->gate->call('deck_delete_comment', $target)['body']->result;
+		self::assertStringContainsString('Replies remain on the card.', $preview->content[0]->text);
+		$deleted = $this->payload('deck_delete_comment', $target + [
+			'confirm' => true, 'confirm_shared' => true, 'plan_state' => $preview->structuredContent->plan_state,
+		]);
+		self::assertSame(['confirmed' => true, 'card_id' => 70, 'comment_id' => 11, 'deleted' => true], $deleted);
+		self::assertArrayNotHasKey(11, $this->rows);
+		self::assertSame(11, $this->rows[12]['parent']);
+		self::assertSame(2, $this->writes);
+	}
+
+	/** @return void Missing, foreign and other-author comments share a refusal without writes. */
+	public function testChangesRefuseMissingForeignAndOtherAuthorComments(): void {
+		$this->otherAuthorId = 11;
+		foreach (['deck_edit_comment' => ['message' => 'Edited'], 'deck_delete_comment' => []] as $tool => $fields) {
+			$arguments = ['card_id' => 70] + $fields;
+			$missing = $this->gate->call($tool, $arguments + ['comment_id' => 99])['body']->result;
+			self::assertTrue($missing->isError);
+			foreach ([11, 18] as $id) {
+				self::assertEquals($missing, $this->gate->call($tool, $arguments + ['comment_id' => $id])['body']->result);
+			}
+		}
+		self::assertSame(0, $this->writes);
+	}
+
 	/** @param string $tool Published tool. @param array<string,mixed> $arguments MCP arguments.
 	 * @return array<string,mixed> JSON payload of a read or completed call. */
 	private function payload(string $tool, array $arguments): array {
@@ -178,7 +345,12 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		$execution = new DeckExecutionContext($native, $apps, $logger, $this->createMock(IURLGenerator::class),
 			$this->createMock(ITimeFactory::class), config: $config, session: $session, capabilities: $capability);
 		$prepare = new CommentPreparation($gateway, $comments, new DeckCommentAudience($native, $session), new PlanState($config));
+		$changes = new DeckCommentChanges($native, $session);
+		$changePlans = new CommentChangePreparation($gateway, $changes, $comments, new DeckCommentAudience($native, $session), new PlanState($config));
+		$change = new CommentChange($changePlans, $gateway, $changes, $comments, $logger);
 		return new DeckModule($this->container([
+			EditComment::class => new EditComment(new EditCommentHandler($gateway, $logger, $change), new EditCommentPreview($execution, $changePlans)),
+			DeleteComment::class => new DeleteComment(new DeleteCommentHandler($gateway, $logger, $change), new DeleteCommentPreview($execution, $changePlans)),
 			ListComments::class => new ListComments(new ListCommentsHandler($gateway, $logger, $comments)),
 			CreateComment::class => new CreateComment(new CreateCommentHandler($gateway, $logger, $comments, $prepare),
 				new CreateCommentPreview($execution, $prepare)),
@@ -196,7 +368,7 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	/** @return array<class-string,object> Only the native APIs the feature is allowed to call. */
 	private function nativeServices(): array {
 		$boards = $this->createMock(BoardMapper::class);
-		$boards->method('find')->with(7, false, true)->willReturn(new Board(['id' => 7, 'owner' => self::ACTOR,
+		$boards->method('find')->with(7, false, true)->willReturn(new Board(['id' => 7, 'owner' => $this->boardOwner,
 			'title' => $this->boardTitle, 'acl' => [new Acl(['participant' => $this->member])]]));
 		$native = $this->createMock(CommentService::class);
 		$native->method('getFormatted')->willReturnCallback(function (int $card, int $id): array {
@@ -211,9 +383,35 @@ final class DeckCommentEffectsContractTest extends TestCase {
 			$this->writes++;
 			return new DataResponse(['id' => $id]);
 		});
+		$native->method('update')->willReturnCallback(function (int $card, int $id, string $message): DataResponse {
+			self::assertSame($card, $this->rows[$id]['card']);
+			if ($this->failBeforeChange) {
+				throw new \OCP\Comments\NotFoundException();
+			}
+			$this->rows[$id]['message'] = $message;
+			$this->writes++;
+			if ($this->failAfterChange) {
+				throw new RuntimeException('Update listener failed');
+			}
+			return new DataResponse(['id' => $id]);
+		});
+		$native->method('delete')->willReturnCallback(function (int $card, int $id): DataResponse {
+			self::assertSame($card, $this->rows[$id]['card']);
+			if ($this->failBeforeChange) {
+				throw new RuntimeException('Native delete failed');
+			}
+			if (!$this->leaveDeletedComment) {
+				unset($this->rows[$id]);
+				$this->writes++;
+			}
+			if ($this->failAfterChange) {
+				throw new RuntimeException('Delete listener failed');
+			}
+			return new DataResponse([]);
+		});
 		$manager = $this->createMock(ICommentsManager::class);
 		$manager->method('create')->willReturnCallback(fn (): IComment => $this->comment(0, ['card' => 70, 'message' => self::ARGS['message'], 'parent' => 0]));
-		$manager->method('get')->willReturnCallback(fn (string $id): IComment => $this->comment((int)$id, $this->rows[(int)$id]));
+		$manager->method('get')->willReturnCallback(fn (string $id): IComment => $this->comment((int)$id, $this->rows[(int)$id] ?? throw new \OCP\Comments\NotFoundException()));
 		$manager->method('getCommentsWithVerbForObjectSinceComment')->willReturnCallback(
 			function (string $type, string $card, array $verbs, int $cursor, string $order, int $limit, bool $inclusive): array {
 				self::assertSame(['deckCard', '70', ['comment'], 'desc'], [$type, $card, $verbs, $order]);
@@ -241,7 +439,7 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		$comment->method('getObjectType')->willReturn('deckCard');
 		$comment->method('getVerb')->willReturn('comment');
 		$comment->method('getParentId')->willReturn((string)$row['parent']);
-		$comment->method('getActorId')->willReturn(self::ACTOR);
+		$comment->method('getActorId')->willReturn($id === $this->otherAuthorId ? 'other-author' : self::ACTOR);
 		$comment->method('getActorType')->willReturn('users');
 		$comment->method('getCreationDateTime')->willReturn(new DateTime('@100'));
 		$comment->method('getMessage')->willReturn($row['message']);

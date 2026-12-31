@@ -28,11 +28,13 @@ final class ListRowsHandler {
 	 *
 	 * @param RowReader $rows the row reader
 	 * @param TablesLinks $links direct links into the Tables app
+	 * @param RowTotal $total counts the table or view when the call asks
 	 * @return void
 	 */
 	public function __construct(
 		private RowReader $rows,
 		private TablesLinks $links,
+		private RowTotal $total,
 	) {
 	}
 
@@ -52,6 +54,6 @@ final class ListRowsHandler {
 		$target = $request->targetType === 'view'
 			? ['viewId' => $request->targetId, 'url' => $this->links->view($request->targetId)]
 			: ['tableId' => $request->targetId, 'url' => $this->links->table($request->targetId)];
-		return ToolResult::json($target + $page + ['notice' => TablesMessages::UNTRUSTED_NOTICE]);
+		return ToolResult::json($target + $page + ($request->includeTotal ? $this->total->of($request, $userId) : []) + ['notice' => TablesMessages::UNTRUSTED_NOTICE]);
 	}
 }

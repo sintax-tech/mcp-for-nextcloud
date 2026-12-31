@@ -389,9 +389,9 @@ test('S12: the open drawer sits right under the Nextcloud header, even when the 
 })
 
 test('Forms presets render their explicit names in the inspector consumer', async () => {
-	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read and write forms and read responses']]) {
-		const operations = ['read', 'results', 'create', 'edit'].map((operation) => {
-			const allowed = operation !== 'results' || results
+	for (const [results, label] of [[false, 'Read and write forms'], [true, 'Read responses, write and share forms, delete empty forms, manage public links, close and archive forms, and configure confirmation emails']]) {
+		const operations = ['read', 'results', 'create', 'edit', 'settings', 'share', 'link'].map((operation) => {
+			const allowed = !['results', 'settings', 'share', 'link'].includes(operation) || results
 			return row('forms', operation, allowed, allowed ? null : 'grant', 'default')
 		})
 		const ui = await inspected(operations)
@@ -446,4 +446,136 @@ test('every catalog level is named in groups, the popover and the inspector', ()
 		operationsOf: (module) => catalog[module],
 	})
 	assert.equal(popover.inheritedLine(), 'translated:Inherits: translated:Prepare meetings (translated:Default)')
+})
+
+for (const { module, label, fullLevel, version, supported, unaffected, affected } of [
+	{ module: 'tables', label: 'Tables', fullLevel: 'Full', version: '2.5.1', supported: '2.5.0', unaffected: ['read', 'create', 'edit'], affected: ['schema', 'share', 'delete', 'import_file'] },
+	{ module: 'forms', label: 'Forms', fullLevel: 'Read responses, write and share forms, delete empty forms, manage public links, close and archive forms, and configure confirmation emails', version: '5.5.3', supported: '5.5.2', unaffected: ['read', 'results'], affected: ['create', 'edit', 'settings', 'share', 'link', 'delete'] },
+]) {
+	for (const [granted, level] of [[false, 'None'], [true, fullLevel]]) {
+		test(`partial ${label} compatibility keeps the ${level} level and identifies the affected operations`, async () => {
+			const code = `${module}_version`
+			const operations = [...unaffected, ...affected].map((operation) => {
+				const limited = affected.includes(operation)
+				const allowed = granted && !limited
+				return row(module, operation, allowed, limited ? code : granted ? null : 'grant', 'default',
+					{ grant: { allowed: granted, source: 'default', groupIds: [] } })
+			})
+			const capabilityReasons = { [module]: { code, version, supportedVersions: [supported], operations: affected } }
+			const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+			ui.ids['mcp-inspector-user'].value = 'alice'
+			await ui.submit('mcp-inspector-form')
+			const access = ui.ids['mcp-inspector-access']
+			const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module')
+			assert.ok(summary.textContent.startsWith(`${label} ${level} `), summary.textContent)
+			assert.ok(summary.textContent.includes(`Unavailable operations: ${affected.map((operation) => ({ settings: 'manage form settings', import_file: 'add rows from files' })[operation] || operation).join(', ')}. ${label} ${version}`), summary.textContent)
+			assert.ok(summary.textContent.includes(`Supported versions: ${supported}`), summary.textContent)
+			const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
+			for (const [result, reason] of rows.slice(0, unaffected.length)) {
+				assert.equal(result.textContent, granted ? 'Allowed' : 'Blocked')
+				assert.equal(reason.textContent, granted ? '—' : 'Not granted.')
+			}
+			for (const [result, reason] of rows.slice(unaffected.length)) {
+				assert.equal(result.textContent, 'Blocked')
+				assert.ok(reason.textContent.includes(`${label} ${version}`), reason.textContent)
+			}
+		})
+	}
+}
+
+test('Deck membership compatibility names the unavailable read tool without blocking other Deck reads', async () => {
+	const operations = [row('deck', 'read', true, null, 'default'), row('deck', 'share', false, 'deck_members_api', 'default')]
+	const capabilityReasons = { deck: { code: 'deck_members_api', operations: ['share'],
+		tools: ['deck_list_members', 'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member'] } }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	assert.match(access.textContent, /Unavailable tools: deck_list_members/)
+	assert.match(access.textContent, /required board membership API/)
+	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
+})
+
+test('Mail without the list of messages names that tool and blocks no operation', async () => {
+	const reason = { code: 'mail_flags_batch_api', operations: [], tools: ['mail_set_flags_batch'] }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations: [row('mail', 'flags', true, null, 'default')], capabilityReasons: { mail: reason } }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const summary = ui.ids['mcp-inspector-access'].all('li').find((item) => item.className === 'mcp-inspector-module').textContent
+	assert.match(summary, /Unavailable tools: mail_set_flags_batch\. The installed Mail app does not provide what marking several messages at once needs\./)
+	assert.ok(!summary.includes('Unavailable operations: '), summary)
+})
+
+test('The Mail 6 profile names deferred tools and keeps message reads allowed', async () => {
+	const capabilityReasons = { mail: { code: 'mail_profile_deferred', operations: ['draft'], tools: ['mail_create_draft', 'mail_read_attachment'] } }
+	const operations = [
+		row('mail', 'read', true, null, 'default'),
+		row('mail', 'draft', false, 'mail_profile_deferred', 'default'),
+	]
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	assert.match(access.textContent, /Unavailable tools: mail_create_draft, mail_read_attachment/)
+	assert.match(access.textContent, /These tools are not yet available with Mail 6\.0\.1\./)
+	assert.equal(access.all('tr')[1].all('td')[0].textContent, 'Allowed')
+})
+
+test('Tables without the list of rows names that tool, alone or beside the reason of the schema tools', async () => {
+	const operations = ['read', 'create', 'schema'].map((operation) => row('tables', operation, operation !== 'schema', operation === 'schema' ? 'tables_version' : null, 'default'))
+	const missing = { code: 'tables_row_batch_api', tools: ['tables_create_rows'] }
+	const schema = { code: 'tables_version', version: '2.0.0', supportedVersions: ['2.5.0'], operations: ['schema'] }
+	const relation = { code: 'tables_relation_api', tools: ['tables_list_relation_targets'] }
+	for (const [reason, both, two] of [[{ ...missing, operations: [] }, false], [{ ...schema, also: [missing] }, true], [{ ...missing, operations: [], also: [relation] }, false, 'api'], [{ ...missing, operations: [], also: [{ ...relation, code: 'tables_relation_version' }] }, false, 'version']]) {
+		const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons: { tables: reason } }] : undefined)
+		ui.ids['mcp-inspector-user'].value = 'alice'
+		await ui.submit('mcp-inspector-form')
+		const access = ui.ids['mcp-inspector-access']
+		const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module').textContent
+		assert.match(summary, /Unavailable tools: tables_create_rows\. The installed Tables app does not provide what creating a list of rows needs\./)
+		assert.equal(summary.includes('Unavailable operations: '), both, summary)
+		const texts = { api: 'The installed Tables app does not match the native API for relation columns.', version: 'Relation columns need Tables 2.4.0 or 2.5.0' }
+		for (const [code, text] of Object.entries(texts)) assert.equal(summary.includes('Unavailable tools: tables_list_relation_targets. ' + text), two === code, summary)
+	}
+})
+
+test('Tables applications keep their own reason beside the one of the schema tools', async () => {
+	const granted = { grant: { allowed: true, source: 'default', groupIds: [] } }
+	const gates = { read: null, create: null, edit: null, schema: 'tables_version', share: 'tables_version', delete: 'tables_version', apps: 'tables_application_version' }
+	const operations = Object.entries(gates).map(([operation, gate]) => row('tables', operation, gate === null, gate, 'default', granted))
+	const reason = { code: 'tables_version', version: '2.5.1', supportedVersions: ['2.5.0'], operations: ['schema', 'share', 'delete'],
+		also: [{ code: 'tables_application_version', operations: ['apps'], tools: ['tables_create_application'] }] }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons: { tables: reason } }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	const summary = access.all('li').find((item) => item.className === 'mcp-inspector-module').textContent
+	const own = 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'
+	assert.match(summary, /^Tables Full /, 'a version that blocks an operation does not change the level that was granted')
+	assert.match(summary, /Unavailable operations: schema, share, delete\. Tables 2\.5\.1/)
+	assert.ok(summary.includes('Unavailable tools: tables_create_application. ' + own), summary)
+	const reasons = access.all('tr').slice(1).map((tr) => tr.all('td')[1].textContent)
+	assert.deepEqual(reasons.map((text) => text === own), [false, false, false, false, false, false, true])
+	assert.ok(reasons.slice(3, 6).every((text) => text.startsWith('Tables 2.5.1 does not support')), reasons.join(' | '))
+})
+
+test('Forms 5.5.1 distinguishes sharing, deletion and analysis from legacy results', async () => {
+	const unaffected = ['read', 'results', 'create', 'edit', 'settings'].map((operation) => row('forms', operation, true, null, 'default'))
+	const sharing = ['share', 'link', 'delete'].map((operation) => row('forms', operation, false, 'forms_version', 'default', {
+		grant: { allowed: true, source: 'default', groupIds: [] },
+	}))
+	const operations = [...unaffected, ...sharing]
+	const capabilityReasons = { forms: { code: 'forms_version', version: '5.5.1', supportedVersions: ['5.5.2'], operations: ['share', 'link', 'delete'], tools: ['forms_summarize_submissions', 'forms_export_submissions'], toolReason: 'forms_analysis_version', also: { tools: ['forms_clone_form', 'forms_clone_question'], code: 'forms_clone_version' } } }
+	const ui = await app((url) => url.includes('/inspector/access') ? [200, { revision: '1', operations, capabilityReasons }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	const access = ui.ids['mcp-inspector-access']
+	assert.match(access.textContent, /Forms 5\.5\.1 does not support sharing or deletion tools/)
+	assert.match(access.textContent, /Unavailable tools: forms_summarize_submissions, forms_export_submissions/)
+	assert.match(access.textContent, /Summaries and exports are available on Forms 5\.4\.6 and 5\.5\.2/)
+	assert.match(access.textContent, /Unavailable tools: forms_clone_form, forms_clone_question/)
+	assert.match(access.textContent, /Forms duplication is available on Forms 5\.5\.2/)
+	assert.doesNotMatch(access.textContent, /does not support creation and editing/)
+	const rows = access.all('tr').slice(1).map((tr) => tr.all('td'))
+	assert.deepEqual(rows.map(([result]) => result.textContent), ['Allowed', 'Allowed', 'Allowed', 'Allowed', 'Allowed', 'Blocked', 'Blocked', 'Blocked'])
 })

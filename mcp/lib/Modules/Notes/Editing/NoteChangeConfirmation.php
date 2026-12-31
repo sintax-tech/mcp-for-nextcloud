@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Notes\Editing;
 
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
+use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
@@ -24,9 +25,9 @@ use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
  * from the approved state answers with the new plan instead ({@see PlanChanged}), nothing written. The content is
  * compared, not only the etag, because Nextcloud keeps the etag of a file written twice within the same second.
  *
- * The state is checked when the call arrives and again right before the write, inside the lock check. What is left
- * is the gap between that last read and putContent() in the same request: Nextcloud has no compare-and-swap for a
- * file, so a write by somebody else landing in that gap (no files_lock lock held) is still overwritten.
+ * The state is checked when the call arrives and again right before the write, inside the lock check. The write then
+ * compares the note with that last read under the server's own lock ({@see ContentOverwrite}), so a change landing in
+ * between is a conflict, never overwritten.
  */
 final class NoteChangeConfirmation {
 	private NoteChangePreview $preview;
@@ -35,6 +36,7 @@ final class NoteChangeConfirmation {
 	 * @param NotesRepository $notes note lookup and reads
 	 * @param NodeAccessInfo $accessInfo who owns the note, for the new plan
 	 * @param PlanState $states the instance's plan states
+	 * @param ContentOverwrite $writes overwrite refused when the note is no longer the one just read
 	 * @param LockAwareWrite|null $locks the files_lock check, for the new plan
 	 * @param FileTypeGuard|null $types file-name policy checked again beside the write; null only outside production
 	 */
@@ -42,6 +44,7 @@ final class NoteChangeConfirmation {
 		private NotesRepository $notes,
 		NodeAccessInfo $accessInfo,
 		private PlanState $states,
+		private ContentOverwrite $writes,
 		?LockAwareWrite $locks = null,
 		private ?FileTypeGuard $types = null,
 	) {
@@ -69,7 +72,7 @@ final class NoteChangeConfirmation {
 
 	/**
 	 * The write itself, for the edit handler to run inside its lock check: the note is read once more right before
-	 * putContent(), so a change since {@see self::content()} is not overwritten.
+	 * the write, so a change since {@see self::content()} is not overwritten.
 	 *
 	 * @param Folder|null $root notes folder
 	 * @param string $userId authenticated user
@@ -83,11 +86,14 @@ final class NoteChangeConfirmation {
 	 *   then nothing is written
 	 */
 	public function writer(?Folder $root, string $userId, File $note, array $arguments, string $mode, string $content, array $basenames): \Closure {
-		return (new NoteContentSink($this->types))->partial(
+		return (new NoteContentSink($this->types, $this->writes))->partial(
+			$userId,
 			$note,
 			$content,
-			function () use ($root, $userId, $note, $arguments, $mode): void {
-				$this->assertApproved($root, $userId, $note, $this->notes->raw($note), $arguments, $mode);
+			function () use ($root, $userId, $note, $arguments, $mode): array {
+				$current = $this->notes->raw($note);
+				$this->assertApproved($root, $userId, $note, $current, $arguments, $mode);
+				return ['sha256' => hash('sha256', $current), 'size' => strlen($current)];
 			},
 			$basenames,
 		);

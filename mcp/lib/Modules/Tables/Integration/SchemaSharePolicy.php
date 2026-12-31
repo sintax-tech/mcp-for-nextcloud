@@ -21,13 +21,27 @@ class SchemaSharePolicy {
 	 * @param IGroupManager $groups Groups.
 	 */
 	public function __construct(private IManager $shares, private IUserManager $users, private IGroupManager $groups) {}
+	/** @param string $uid Actor. @return bool Whether Nextcloud disables sharing for the actor. */
+	public function disabled(string $uid): bool { return $this->shares->sharingDisabledForUser($uid); }
+
+	/** @param array{type:string,id:string} $recipient Authorized local recipient. @return string Directory label, or the ID if absent. */
+	public function recipientName(array $recipient): string {
+		$id = $recipient['id'];
+		return ($recipient['type'] === 'user' ? $this->users->get($id)?->getDisplayName() : $this->groups->get($id)?->getDisplayName()) ?? $id;
+	}
+
+	/** @param array{type:string,id:string} $recipient Authorized local recipient. @param string $uid Actor. @return bool Whether the actor receives the share. */
+	public function includesActor(array $recipient, string $uid): bool {
+		return $recipient['type'] === 'user' ? $recipient['id'] === $uid : $this->groups->isInGroup($uid, $recipient['id']);
+	}
+
 	/**
 	 * @param array{type:string,id:string} $recipient Exact recipient.
 	 * @param string $uid Caller whose native manage has already been checked.
 	 * @return void
 	 */
 	public function check(array $recipient, string $uid): void {
-		if ($this->shares->sharingDisabledForUser($uid)) throw new ToolFailure(CommonMessages::forbidden());
+		if ($this->disabled($uid)) throw new ToolFailure(CommonMessages::forbidden());
 		$id = $recipient['id'];
 		if ($recipient['type'] === 'user' ? !$this->users->userExists($id) : !$this->groups->groupExists($id)) throw new ToolFailure(CommonMessages::notFound());
 		if ($recipient['type'] === 'group' && !$this->shares->allowGroupSharing()) throw new ToolFailure(CommonMessages::notFound());

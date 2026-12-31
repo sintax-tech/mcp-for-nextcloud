@@ -59,7 +59,9 @@ final class EditNotePreview {
 		$root = $this->notes->folder($userId, false);
 		$mode = NoteChange::mode($arguments);
 		if (NoteChange::isPartial($mode)) {
-			return (new NoteChangePreview($this->notes, $this->accessInfo, $this->states, $this->locks, $this->types))->plan($root, $userId, $arguments, $mode);
+			$plan = (new NoteChangePreview($this->notes, $this->accessInfo, $this->states, $this->locks, $this->types))->plan($root, $userId, $arguments, $mode);
+			$this->edits->assertPlanned($this->notes->find($root, $arguments['id']), $arguments);
+			return $plan;
 		}
 		$note = $this->notes->find($root, $arguments['id']);
 		if (isset($arguments['content'])) {
@@ -85,7 +87,7 @@ final class EditNotePreview {
 		if (isset($arguments['content'])) {
 			$after['content'] = NoteSnapshot::excerpt($arguments['content']);
 			$after['bytes'] = strlen($arguments['content']);
-			$contentChanged = $arguments['content'] !== (string)$note->getContent();
+			$contentChanged = !array_key_exists('content', $before) || $arguments['content'] !== $this->notes->raw($note);
 		}
 		return [
 			'action' => 'notes_edit',

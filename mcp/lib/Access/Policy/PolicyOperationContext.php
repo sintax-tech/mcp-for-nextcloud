@@ -25,8 +25,7 @@ final class PolicyOperationContext {
 	 * @param array<string,bool> $apps
 	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
 	 *        of theirs is admitted, while the matrix still shows what is stored
-	 * @param string|null $newsIncompatibility First installed News compatibility gate, if any.
-	 * @param string|null $newsUnsupportedVersion Installed News version when its version gate blocks.
+	 * @param array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>,operations?:list<string>}>}> $capabilityReasons Installation capability failures by module.
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -41,8 +40,7 @@ final class PolicyOperationContext {
 		private ?ScopeGuard $scope,
 		private bool $grantsOnly = false,
 		private array $blocked = [],
-		private ?string $newsIncompatibility = null,
-		private ?string $newsUnsupportedVersion = null,
+		private array $capabilityReasons = [],
 	) {}
 
 	public function close(): void {
@@ -51,10 +49,10 @@ final class PolicyOperationContext {
 		$this->scope = null;
 	}
 
-	/** @return string|null Installed News version when the snapshot reports a version incompatibility. */
-	public function newsUnsupportedVersion(): ?string {
+	/** @return array<string,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string,supportedVersions?:list<string>,operations?:list<string>,tools?:list<string>,also?:array{code:string,tools:list<string>}|list<array{code:string,tools:list<string>,operations?:list<string>}>}> Installation capability failures by module. */
+	public function capabilityReasons(): array {
 		$this->check();
-		return $this->newsUnsupportedVersion;
+		return $this->capabilityReasons;
 	}
 
 	/** The resource scope read with this snapshot; consumers ask it about each resource after the grant. */
@@ -154,19 +152,20 @@ final class PolicyOperationContext {
 	public function resolveEffective(string $module, string $operation, ?array $resourceIds = null): EffectiveResult {
 		$grant = $this->granted($module, $operation);
 		$scope = $this->scope()->resolution($module);
-		$gate = $this->blockingGate($module, $grant, $scope, $resourceIds);
+		$gate = $this->blockingGate($module, $operation, $grant, $scope, $resourceIds);
 		return new EffectiveResult($gate === null ? true : (str_ends_with($gate, '_unknown') ? null : false),
 			$gate === 'resource_scope' ? 'out_of_scope' : ($gate ?? 'allowed'), $grant, $gate, $scope);
 	}
 
 	/**
 	 * @param string $module catalog module
+	 * @param string $operation catalog operation
 	 * @param EffectiveResult $result the current result for this module and operation, without a resource id
 	 * @return list<string> activation gates that would have to open for the current policy to permit this operation
 	 */
-	public function activationRequired(string $module, EffectiveResult $result): array {
+	public function activationRequired(string $module, string $operation, EffectiveResult $result): array {
 		if (!in_array($result->blockingGate, ['eligibility', 'connection', 'app'], true)
-			|| $this->blockingGate($module, $result->grantResolution, $result->scopeResolution, null, true) !== null) {
+			|| $this->blockingGate($module, $operation, $result->grantResolution, $result->scopeResolution, null, true) !== null) {
 			return [];
 		}
 		return array_keys(array_filter([
@@ -181,15 +180,16 @@ final class PolicyOperationContext {
 	 * @param bool $assumeActivation ignore known eligibility, connection and app blocks for the inspector projection
 	 * @return string|null the first gate that blocks access
 	 */
-	private function blockingGate(string $module, GrantResolution $grant, ScopeResolution $scope, ?array $resourceIds, bool $assumeActivation = false): ?string {
+	private function blockingGate(string $module, string $operation, GrantResolution $grant, ScopeResolution $scope, ?array $resourceIds, bool $assumeActivation = false): ?string {
 		$eligibility = $this->eligible();
+		$capability = self::capabilityGate($this->capabilityReasons[$module] ?? null, $operation);
 		return match (true) {
 			!$this->accountEnabled => 'account',
 			!$this->serviceEnabled => 'service',
 			$eligibility->allowed === null => 'eligibility_unknown',
 			!$assumeActivation && !$eligibility->allowed => 'eligibility',
 			!$assumeActivation && !$this->connected() => 'connection',
-			$module === 'news' && $this->newsIncompatibility !== null => $this->newsIncompatibility,
+			$capability !== null => $capability,
 			!$assumeActivation && !$this->apps[$module] => 'app',
 			$this->blocked($module) => 'grant_fold',
 			$module === 'logs' && !$this->logsAvailable => 'logs_available',
@@ -201,6 +201,21 @@ final class PolicyOperationContext {
 			$resourceIds !== null && !$this->scope()->allows($module, $resourceIds) => 'resource_scope',
 			default => null,
 		};
+	}
+
+	/**
+	 * @param array<string,mixed>|null $reason the capability failure of the module; without operations it blocks all of them
+	 * @param string $operation catalog operation
+	 * @return string|null the code that blocks this operation, which a group in "also" gives for the operations it names
+	 */
+	private static function capabilityGate(?array $reason, string $operation): ?string {
+		if ($reason === null) return null;
+		if (!isset($reason['operations']) || in_array($operation, $reason['operations'], true)) return $reason['code'];
+		$also = $reason['also'] ?? [];
+		foreach (array_is_list($also) ? $also : [$also] as $hidden) {
+			if (in_array($operation, $hidden['operations'] ?? [], true)) return $hidden['code'];
+		}
+		return null;
 	}
 
 	/** Same resolution without the override: admin counting only, not an access decision. */

@@ -42,6 +42,8 @@ final class FilesPlanRenderer {
 				'files_office_xlsx_set_cells' => XlsxPlanText::cells($plan),
 				'files_import_attachment' => ImportPlanText::import($plan),
 				'files_replace_with_attachment' => ImportPlanText::replace($plan),
+				'files_upload_base64' => TransferPlanText::upload($plan),
+				'files_replace_base64' => TransferPlanText::replace($plan),
 				default => null,
 			};
 		} catch (\Throwable) {

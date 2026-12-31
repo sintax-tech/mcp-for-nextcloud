@@ -432,6 +432,18 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		yield 'replace' => ['files_replace', ['path' => '/Documentos/ata.md', 'old' => 'olá', 'new' => 'novo']];
 	}
 
+	#[\PHPUnit\Framework\Attributes\DataProvider('contentWrites')]
+	public function testFileReplacedDuringWriteIsNotIdentifiedInTheReceipt(string $tool, array $arguments): void {
+		$this->tree->afterWrite = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[$path]['id'] += 1000;
+			}
+		};
+		$receipt = $this->json($tool, $arguments);
+		self::assertArrayHasKey('fileId', $receipt);
+		self::assertNull($receipt['fileId']);
+	}
+
 	/**
 	 * Nextcloud took the read permission away in a hook of the write. The content is written, the file stays visible to
 	 * the policy, and the refusal of the re-read ends with where the original is kept instead of leaving the copy unannounced.
@@ -495,14 +507,116 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		$this->assertStringNotContainsString('ata.md', $out);
 	}
 
+	/** Another client saves while the copy is being taken: files_edit and files_replace refuse and keep the other bytes. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testChangeAfterTheCopyIsNeverOverwritten(string $tool, array $arguments): void {
+		$this->tree->beforeWrite = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[self::FILE] = ['content' => 'theirs', 'etag' => 'theirs'] + $this->tree->nodes[self::FILE];
+			}
+		};
+		$out = $this->failure($tool, $arguments);
+		$this->assertStringStartsWith(CommonMessages::conflict() . ' ', $out);
+		$this->assertStringContainsString('/MCP backups/Documentos/ata.md', $out);
+		$this->assertSame('theirs', $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** @return array<string, array{string, array<string, mixed>}> confirmed writes over an existing file */
+	public static function concurrentWrites(): array {
+		return [
+			'files_edit' => ['files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo', 'confirm' => true]],
+			'files_replace' => ['files_replace', ['path' => '/Documentos/ata.md', 'old' => 'olá', 'new' => 'oi', 'confirm' => true]],
+		];
+	}
+
+	/** Other bytes of the same size with the same ETag, as a second write in one second leaves them, are not the original of the plan. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testAPlanConfirmsOnlyTheBytesItWasMadeOver(string $tool, array $arguments): void {
+		$state = $this->plan($tool, $arguments)['plan_state'];
+		$original = $this->tree->nodes[self::FILE]['content'];
+		$this->tree->nodes[self::FILE]['content'] = str_replace('Ata', 'ATA', $original);
+		$this->assertSame(CommonMessages::conflict(), $this->failure($tool, $arguments + ['plan_state' => $state]));
+		$this->assertSame([], $this->tree->ops, 'neither a copy nor a write');
+		$this->tree->nodes[self::FILE]['content'] = $original;
+		$this->json($tool, $arguments + ['plan_state' => $state]);
+		$this->assertNotSame($original, $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** Without the native locking the check under the lock protects nothing: the plan and the write refuse, before any copy. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testNoNativeLockingIsARefusal(string $tool, array $arguments): void {
+		$this->tree->fileLocking = false;
+		$this->assertSame(EditingMessages::lockingUnavailable(), $this->planFailure($tool, $arguments));
+		$this->assertSame(EditingMessages::lockingUnavailable(), $this->failure($tool, $arguments));
+		$this->assertSame([], $this->tree->ops);
+	}
+
+	/** A server that writes without asking the check never gets a success; the answer names the copy. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testAWriteWithoutTheCheckIsNotASuccess(string $tool, array $arguments): void {
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->writeSignal = $path !== self::FILE;
+		};
+		$out = $this->failure($tool, $arguments);
+		$this->assertStringContainsString('could not be confirmed', $out);
+		$this->assertStringContainsString('/MCP backups/Documentos/ata.md', $out);
+	}
+
+	/** A write with the same size and ETag between the read and the copy: the copy holds that write and is not announced as the original. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testACopyOfAnotherWriteIsNotAnnouncedAsTheOriginal(string $tool, array $arguments): void {
+		$this->tree->afterOpen = $this->tree->afterContentRead = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[self::FILE]['content'] = "# Ata\nolee";
+			}
+		};
+		$out = $this->failure($tool, $arguments);
+		$this->assertStringStartsWith(CommonMessages::conflict() . ' The copy in /MCP backups/Documentos/ata.md.', $out);
+		$this->assertStringContainsString('may not match the original', $out);
+		$this->assertSame("# Ata\nolee", $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** A copy that no longer holds the original when the write starts stops the write. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testAnInvalidCopyStopsTheWrite(string $tool, array $arguments): void {
+		$this->tree->afterWrite = function (string $path): void {
+			$this->tree->nodes[$path]['content'] = strrev($this->tree->nodes[$path]['content']);
+		};
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::backupFailed(), $this->failure($tool, $arguments));
+		$this->assertSame("# Ata\nolá", $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** An original over the read limit is refused before it is read, naming the tool that edits it. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testAnOriginalOverTheReadLimitIsRefused(string $tool, array $arguments): void {
+		$limit = (new \OCA\Mcp\Modules\Files\Extraction\FileReadLimit($this->config->mock($this)))->maxBytes();
+		$this->tree->nodes[self::FILE]['size'] = $limit + 1;
+		$this->assertSame(EditingMessages::originalTooLarge($limit), $this->planFailure($tool, $arguments));
+		$this->assertSame(EditingMessages::originalTooLarge($limit), $this->failure($tool, $arguments));
+		$this->assertStringContainsString('files_checkout', EditingMessages::originalTooLarge($limit));
+		$this->assertSame([[], [], []], [$this->tree->opened, $this->tree->contentReads, $this->tree->ops]);
+	}
+
+	/** The original is read once by the plan; the write reads it to build the change, to copy it and under the lock. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('concurrentWrites')]
+	public function testTheOriginalIsNeverReadMoreThanNeeded(string $tool, array $arguments): void {
+		$reads = fn (): int => count(array_keys($this->tree->opened, self::FILE, true)) + count(array_keys($this->tree->contentReads, self::FILE, true));
+		$this->plan($tool, $arguments);
+		$this->assertSame(1, $reads());
+		$this->json($tool, $arguments);
+		$this->assertSame(1 + 3, $reads());
+	}
+
 	/** The content is written, but Nextcloud cannot describe the file for the receipt: the refusal still names the copy. */
 	public function testReceiptMetadataThatCannotBeReadStillNamesTheCopy(): void {
 		$access = $this->createMock(\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class);
 		$access->method('describe')->willThrowException(new \OCP\Files\NotFoundException('gone'));
-		$commit = new \OCA\Mcp\Modules\Files\Writing\ContentCommit(AbsentFileTypePolicy::gate($this), $access);
+		$commit = new \OCA\Mcp\Modules\Files\Writing\ContentCommit(AbsentFileTypePolicy::gate($this), $access, $this->tree->unchangedWrite());
 		$backup = new \OCA\Mcp\Modules\Files\Backups\FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this));
 		try {
-			$commit->commit($backup, $this->tree->rootFolder(), 'alice', $this->tree->node(self::FILE), '/Documentos/ata.md', 'novo', null, "# Ata\nolá");
+			$file = $this->tree->node(self::FILE);
+			$commit->commit($backup, $this->tree->rootFolder(), 'alice', $file, '/Documentos/ata.md', 'novo', null, "# Ata\nolá",
+				\OCA\Mcp\Modules\Files\Writing\ExpectedFile::holding($file, "# Ata\nolá"));
 			$this->fail('A write without its receipt metadata reported success');
 		} catch (ToolFailure $e) {
 			$this->assertMatchesRegularExpression('#^' . preg_quote(CommonMessages::notFound(), '#') . ' The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', $e->getMessage());

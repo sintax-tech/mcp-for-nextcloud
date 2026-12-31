@@ -88,6 +88,13 @@ final class McpFormsStructureHttpTest extends IntegrationTestCase {
 			$this->apply($client, 'forms_delete_option', $target + ['option_id' => $options[0]]);
 			$form = $api->api($uid, 'GET', "forms/$id");
 			self::assertSame([$options[1]], array_column($form['questions'][0]['options'], 'id'));
+			$secondQuestion = $this->apply($client, 'forms_add_question', ['form_id' => $id, 'type' => 'short', 'text' => 'Second question'])['questionId'];
+			$this->apply($client, 'forms_reorder_questions', ['form_id' => $id, 'question_ids' => [$secondQuestion, $question]]);
+			$form = $api->api($uid, 'GET', "forms/$id");
+			self::assertSame([$secondQuestion, $question], array_column($form['questions'], 'id'));
+			$this->apply($client, 'forms_delete_question', ['form_id' => $id, 'question_id' => $secondQuestion]);
+			$form = $api->api($uid, 'GET', "forms/$id");
+			self::assertSame([$question], array_column($form['questions'], 'id'));
 			$before = FormsState::database();
 			foreach ([false, true] as $confirm) {
 				self::assertFalse($client->tool('forms_change_question_type', $target + ['type' => 'grid', 'confirm' => $confirm])->ok());

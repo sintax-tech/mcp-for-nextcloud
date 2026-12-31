@@ -36,9 +36,9 @@
                                 "shared": false
                             },
                             "shared": [],
-                            "recoverable": true,
                             "consequence": "The list goes to the trash of the board and can be recovered there, in the Deck web interface.",
                             "message": "Nothing was changed. After your approval the empty list below is deleted.",
+                            "recoverable": true,
                             "timezone": "America/Sao_Paulo"
                         }
                     }
@@ -320,9 +320,9 @@
                                 "shared": false
                             },
                             "shared": [],
-                            "recoverable": true,
                             "consequence": "The list goes to the trash of the board and can be recovered there, in the Deck web interface.",
                             "message": "Nothing was changed. After your approval the empty list below is deleted.",
+                            "recoverable": true,
                             "timezone": "America/Sao_Paulo"
                         }
                     }
@@ -476,9 +476,9 @@
                                 "shared": false
                             },
                             "shared": [],
-                            "recoverable": true,
                             "consequence": "The list goes to the trash of the board and can be recovered there, in the Deck web interface.",
                             "message": "Nothing was changed. After your approval the empty list below is deleted.",
+                            "recoverable": true,
                             "timezone": "America/Sao_Paulo"
                         }
                     }

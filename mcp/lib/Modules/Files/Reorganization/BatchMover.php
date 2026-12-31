@@ -43,6 +43,7 @@ final class BatchMover {
 	 * @param MovePlanner $planner the plan builder
 	 * @param BatchStore $store where a run batch is recorded
 	 * @param int $now current time
+	 * @param string|null $planState plan_state of the approved plan, needed only when a folder had to be checked
 	 * @return array<string, mixed> the plan merged with the shared-node confirmation, or the outcome of the run
 	 * @throws \InvalidArgumentException for a malformed path
 	 * @throws ToolFailure when the plan is not ok, or the run itself failed
@@ -56,8 +57,9 @@ final class BatchMover {
 		MovePlanner $planner,
 		BatchStore $store,
 		int $now,
+		?string $planState = null,
 	): array {
-		return (new \OCA\Mcp\Modules\Files\Reorganization\MoveBatchHandler($this->context))->batch($root, $userId, $moves, $mkdirs, $confirmedShared, $planner, $store, $now);
+		return (new \OCA\Mcp\Modules\Files\Reorganization\MoveBatchHandler($this->context))->batch($root, $userId, $moves, $mkdirs, $confirmedShared, $planner, $store, $now, $planState);
 	}
 
 	/**

@@ -9,6 +9,10 @@ namespace OCA\Mcp\Tests\Unit\Tools;
 
 use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Modules\Files\Creation\NativeFileHooks;
+use OCA\Mcp\Modules\Files\Writing\PreWriteCheck;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
+use OCA\Mcp\Modules\Files\Writing\UncopiedOverwrite;
+use OCA\Mcp\Platform\FileAccess\DestinationWriteCheck;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\IUpdater;
@@ -39,8 +43,12 @@ final class FakeTree {
 	/** @var list<string> */
 	public array $ops = [];
 	public array $opened = [];
+	/** @var (\Closure(string):void)|null Invoked after a read stream has captured the file contents. */
+	public ?\Closure $afterOpen = null;
 	/** @var list<string> absolute paths whose getContent() ran, in order */
 	public array $contentReads = [];
+	/** @var (\Closure(string):void)|null Invoked after getContent() captures the bytes. */
+	public ?\Closure $afterContentRead = null;
 	/** @var list<string> directory enumerations, including calls made by lock and undo helpers */
 	public array $listings = [];
 	public ?\Closure $beforeListing = null;
@@ -71,6 +79,10 @@ final class FakeTree {
 	public int|float $freeSpace = FileInfo::SPACE_UNLIMITED;
 	/** Whether storage() advertises ILockingStorage support. */
 	public bool $supportsLocking = true;
+	/** Whether the server has filelocking.enabled on, for {@see self::unchangedWrite()}. */
+	public bool $fileLocking = true;
+	/** Whether putContent() emits the pre-write signal of the server. */
+	public bool $writeSignal = true;
 	/** In-memory native locking provider used by ExclusiveFileCreation and FakeLockingStorage. */
 	public InMemoryLockingProvider $locking;
 	/** @var list<object> Events dispatched through the default exclusiveCreation() helper. */
@@ -103,6 +115,10 @@ final class FakeTree {
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $beforeCreate = null;
+	/** @var (\Closure(string): void)|null Runs after the native mkdir result was reported by the signal. */
+	public ?\Closure $afterCreateDirectory = null;
+	/** @var (\Closure(string): void)|null Runs before the native pre-signal at the destination. */
+	public ?\Closure $beforeDestination = null;
 	/**
 	 * Runs right after the node appears on storage (inside fopen/newFile), with its absolute path.
 	 *
@@ -121,8 +137,44 @@ final class FakeTree {
 	public array $taggedByName = [];
 	private int $nextId = 100;
 
+	/** Runs in the `preRename` hook of Node::move, before the View does anything, with the source path. */
+	public ?\Closure $beforeRename = null;
+	/** Runs between the rename signal and the promotion to the exclusive locks, with the source path. */
+	public ?\Closure $beforeExclusive = null;
+	/** Whether a folder lists the children of the id it was read with, as Nextcloud does, and not of the path. */
+	public bool $staleListings = false;
+	/** Mounts whose storage performs the native moves. */
+	public FakeMounts $mounts;
+
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
+		\OC_Hook::clear();
 		$this->locking = new InMemoryLockingProvider();
+		$this->mounts = new FakeMounts($test, fn (string $path): string => isset($this->nodes[$path]) ? $this->storageId($path) : $this->storageId(dirname($path)),
+			function (string $from, string $to): bool {
+				$this->reparent($from, $to);
+				return true;
+			}, $this->locking);
+		\OC\Files\Filesystem::$root = $root;
+		$config = $this->mock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
+		\OC::$server = new class ($config, $this->locking, $this->mounts) {
+			private DestinationWriteCheck $destinations;
+
+			public function __construct(private IConfig $config, private ILockingProvider $locking, private FakeMounts $mounts) {
+				$this->destinations = new DestinationWriteCheck();
+			}
+
+			public function get(string $service): object {
+				return match ($service) {
+					IConfig::class => $this->config,
+					ILockingProvider::class => $this->locking,
+					\OCP\Files\Mount\IMountManager::class => $this->mounts->manager(),
+					IEventDispatcher::class => $this->mounts->events(),
+					\OCP\SystemTag\ISystemTagObjectMapper::class => $this->mounts->tagAssignments(),
+					DestinationWriteCheck::class => $this->destinations,
+				};
+			}
+		};
 		$this->addFolder($root);
 	}
 
@@ -145,6 +197,18 @@ final class FakeTree {
 			}
 		};
 		return new ExclusiveFileCreation($locking ?? $this->locking, $config, new NativeFileHooks($events, $emit));
+	}
+
+	/** Builds the conditional overwrite over this tree's storages; {@see self::$fileLocking} turns the native locking off. */
+	public function unchangedWrite(?ILockingProvider $locking = null): UnchangedWrite {
+		$config = $this->mock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? $this->fileLocking : $default);
+		return new UnchangedWrite(new PreWriteCheck(), $config, $locking ?? $this->locking);
+	}
+
+	/** Builds the overwrite port of Notes and Collectives over this tree, with the real check. */
+	public function contentOverwrite(): UncopiedOverwrite {
+		return new UncopiedOverwrite($this->filesystemRoot(), $this->unchangedWrite());
 	}
 
 	/** Lock key this tree's storage uses in InMemoryLockingProvider for an absolute node path. */
@@ -244,7 +308,11 @@ final class FakeTree {
 			if (in_array($path, $this->failMove, true)) {
 				throw new NotPermittedException();
 			}
-			$this->reparent($path, $target);
+			($this->beforeRename)?->__invoke($path);
+			$created = $this->mock(Folder::class);
+			$created->method('getPath')->willReturn($target);
+			$this->mounts->dispatch('\OCP\Files::preWrite', new \OCP\EventDispatcher\GenericEvent($created));
+			$this->viewRename($path, $target);
 			if ($this->afterMove !== null) {
 				($this->afterMove)($path, $target);
 			}
@@ -258,9 +326,57 @@ final class FakeTree {
 			if (in_array($path, $this->failCopy, true)) {
 				throw new NotPermittedException();
 			}
+			$this->beforeDestinationWrite('copy', $target, $path);
 			$this->duplicate($path, $target);
 			return $this->node($target);
 		});
+	}
+
+	/**
+	 * The order of View::rename: both paths shared, the signal, both paths exclusive and only then the storage of the
+	 * mount. The exclusive lock of the source is held nowhere else.
+	 */
+	private function viewRename(string $path, string $target): void {
+		$held = [];
+		$this->mounts->pin($path, $target);
+		try {
+			foreach ([$path, $target] as $end) {
+				$this->mounts->lock('acquireLock', $end, ILockingProvider::LOCK_SHARED);
+				$held[] = $end;
+			}
+			$this->beforeDestinationWrite('rename', $target, $path);
+			($this->beforeExclusive)?->__invoke($path);
+			$this->mounts->lock('changeLock', $path, ILockingProvider::LOCK_EXCLUSIVE);
+			try {
+				$this->mounts->lock('changeLock', $target, ILockingProvider::LOCK_EXCLUSIVE);
+				$moved = $this->mounts->rename($path, $target);
+			} finally {
+				foreach ([$path, $target] as $end) {
+					$this->mounts->lock('changeLock', $end, ILockingProvider::LOCK_SHARED);
+				}
+			}
+			if (!$moved) {
+				throw new NotPermittedException();
+			}
+		} finally {
+			foreach ($held as $end) {
+				$this->mounts->lock('releaseLock', $end, ILockingProvider::LOCK_SHARED);
+			}
+			$this->mounts->pinned = [];
+		}
+	}
+
+	/** Emits the View's pre-signal immediately before mutating the in-memory namespace. */
+	private function beforeDestinationWrite(string $signal, string $target, ?string $source = null): void {
+		($this->beforeDestination)?->__invoke($target);
+		$run = true;
+		$path = substr($target, strlen($this->root));
+		$event = $source === null ? ['path' => $path] : ['oldpath' => substr($source, strlen($this->root)), 'newpath' => $path];
+		$event['run'] = &$run;
+		\OC_Hook::emit('OC_Filesystem', $signal, $event);
+		if (!$run) {
+			throw new NotPermittedException();
+		}
 	}
 
 	/**
@@ -298,19 +414,36 @@ final class FakeTree {
 		$file->method('getSize')->willReturnCallback(fn () => $this->nodes[$path]['size'] ?? strlen($this->nodes[$path]['content']));
 		$file->method('getContent')->willReturnCallback(function () use ($path) {
 			$this->contentReads[] = $path;
-			return $this->nodes[$path]['content'];
+			$content = $this->nodes[$path]['content'];
+			($this->afterContentRead)?->__invoke($path);
+			return $content;
 		});
 		$file->method('fopen')->willReturnCallback(function () use ($path) {
 			$this->opened[] = $path;
 			$handle = fopen('php://memory', 'w+');
 			fwrite($handle, $this->nodes[$path]['content']);
 			rewind($handle);
+			if ($this->afterOpen !== null) {
+				($this->afterOpen)($path);
+			}
 			return $handle;
 		});
 		$file->method('putContent')->willReturnCallback(function ($data) use ($path): void {
 			$this->ops[] = "write $path";
 			if ($this->beforeWrite !== null) {
 				($this->beforeWrite)($path, $data);
+			}
+			// The pre-write signal the View emits under the shared lock; a vetoed write changes nothing.
+			$run = true;
+			if ($this->writeSignal) {
+				\OC_Hook::emit('OC_Filesystem', 'write', ['path' => substr($path, strlen($this->root)), 'run' => &$run]);
+			}
+			if (!$run) {
+				array_pop($this->ops);
+				if (is_resource($data)) {
+					throw new \OCP\Files\GenericFileException('file_put_contents failed');
+				}
+				return;
 			}
 			$isBackup = str_starts_with($path, $this->root . '/MCP backups/');
 			if (($isBackup && $this->failBackupWrite) || (!$isBackup && $this->failWrite)) {
@@ -366,21 +499,30 @@ final class FakeTree {
 			return $this->node(FakePath::below($path, $rel));
 		});
 		$folder->method('nodeExists')->willReturnCallback(fn (string $rel) => isset($this->nodes[FakePath::below($path, $rel)]));
-		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path): array {
+		$id = $this->nodes[$path]['id'] ?? null;
+		$folder->method('getDirectoryListing')->willReturnCallback(function () use ($path, $id): array {
 			$this->listings[] = $path;
 			($this->beforeListing)?->__invoke($path);
+			if ($this->staleListings && ($this->nodes[$path]['id'] ?? null) !== $id) {
+				$moved = array_search($id, array_map(static fn (array $node): int => $node['id'], $this->nodes), true);
+				return $moved === false ? [] : array_map(fn ($p) => $this->node($p), $this->children($moved));
+			}
 			return array_map(fn ($p) => $this->node($p), $this->children($path));
 		});
 		$folder->method('getRelativePath')->willReturnCallback(fn (string $abs) => $abs === $path ? '/' : (str_starts_with($abs, $path . '/') ? substr($abs, strlen($path)) : null));
 		$folder->method('newFolder')->willReturnCallback(function (string $name) use ($path): Folder {
+			$this->beforeDestinationWrite('write', "$path/$name");
 			$this->ops[] = "mkdir $path/$name";
 			$this->addFolder("$path/$name");
+			\OC_Hook::emit('OC_Filesystem', 'post_write', ['path' => substr("$path/$name", strlen($this->root))]);
+			($this->afterCreateDirectory)?->__invoke("$path/$name");
 			return $this->folder("$path/$name");
 		});
 		$folder->method('newFile')->willReturnCallback(function (string $name, $content = null) use ($path): File {
 			if ($this->beforeCreate !== null) {
 				($this->beforeCreate)("$path/$name");
 			}
+			$this->beforeDestinationWrite('write', "$path/$name");
 			$this->ops[] = "create $path/$name";
 			// Like the View, newFile() without content is a touch: a file that is already there keeps its bytes.
 			if ($content !== null || !isset($this->nodes["$path/$name"])) {
@@ -389,6 +531,7 @@ final class FakeTree {
 			if ($this->afterCreate !== null) {
 				($this->afterCreate)("$path/$name");
 			}
+			\OC_Hook::emit('OC_Filesystem', 'post_write', ['path' => substr("$path/$name", strlen($this->root))]);
 			return $this->file("$path/$name");
 		});
 		$folder->method('search')->willReturnCallback(function ($query) use ($path): array {
@@ -523,7 +666,7 @@ final class FakeTree {
 	private function storage(string $path): object {
 		$scope = $this->nodes[$path]['scope'] ?? 'personal';
 		$sid = $this->storageId($path);
-		$storage = $this->mock($this->supportsLocking ? FakeLockingStorage::class : IStorage::class);
+		$storage = $this->mock($this->supportsLocking ? FakeLockingStorage::class : FakeWrappedShareStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(function (string $class) use ($path, $scope): bool {
 			if ($class === ILockingStorage::class) {
 				return $this->supportsLocking;
@@ -536,7 +679,9 @@ final class FakeTree {
 			}
 			return $class === \OCP\Files\IHomeStorage::class && $scope === 'personal';
 		});
+		$storage->method('getShare')->willReturnCallback(fn () => $this->shareOf($path));
 		$storage->method('getId')->willReturn($sid);
+		$storage->method('free_space')->willReturnCallback(fn (): int|float => $this->freeSpace);
 		$storage->method('is_dir')->willReturnCallback(fn (string $internal): bool => ($this->nodes['/' . ltrim($internal, '/')]['type'] ?? null) === 'dir');
 		$storage->method('file_exists')->willReturnCallback(fn (string $internal): bool => isset($this->nodes['/' . ltrim($internal, '/')]));
 		$storage->method('fopen')->willReturnCallback(fn (string $internal, string $mode) => FakeTreeStream::open($this, '/' . ltrim($internal, '/')));
@@ -607,6 +752,10 @@ final class FakeTree {
 			? $this->nodes[$path]['sharedBy']
 			: $this->sharedByUid);
 		$share->method('getShareOwner')->willReturn($this->sharedByUid);
+		$attributes = $this->mock(\OCP\Share\IAttributes::class);
+		$attributes->method('getAttribute')->willReturnCallback(fn (string $scope, string $key): ?bool =>
+			$scope === 'permissions' && $key === 'download' ? ($this->nodes[$path]['download'] ?? null) : null);
+		$share->method('getAttributes')->willReturn($attributes);
 		return $share;
 	}
 

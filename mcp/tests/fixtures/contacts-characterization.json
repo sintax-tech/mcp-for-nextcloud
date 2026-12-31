@@ -137,23 +137,221 @@
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in email_details of Read contact."
                                 },
                                 "phones": {
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in phone_details of Read contact."
+                                },
+                                "addresses": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            },
+                                            "street": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Street and number. Empty when it has none."
+                                            },
+                                            "postcode": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Postal code. Empty when it has none."
+                                            },
+                                            "city": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "City. Empty when it has none."
+                                            },
+                                            "region": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "State or region. Empty when it has none."
+                                            },
+                                            "country": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Country. Empty when it has none."
+                                            },
+                                            "pobox": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Post office box. Empty when it has none."
+                                            },
+                                            "extended": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Apartment or suite. Omit to keep the stored one of the same position."
+                                            }
+                                        },
+                                        "required": [
+                                            "types",
+                                            "street",
+                                            "postcode",
+                                            "city",
+                                            "region",
+                                            "country",
+                                            "pobox"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "description": "Replace the postal addresses in order; other parameters are preserved. Omit to keep all addresses, [] to clear them."
+                                },
+                                "birthday": {
+                                    "type": "string",
+                                    "minLength": 0,
+                                    "maxLength": 10,
+                                    "description": "Birthday as YYYY-MM-DD, or --MM-DD when the year is unknown. Omit to keep it, empty to clear it."
+                                },
+                                "structured_name": {
+                                    "type": "object",
+                                    "properties": {
+                                        "family": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Family name. Omit to keep it."
+                                        },
+                                        "given": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Given name. Omit to keep it."
+                                        },
+                                        "additional": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Middle names. Omit to keep it."
+                                        },
+                                        "prefix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Title before the name. Omit to keep it."
+                                        },
+                                        "suffix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Suffix after the name. Omit to keep it."
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "description": "Parts of the name (vCard N). The display name in `name` does not change with them. Omit to keep all parts, {} to clear them."
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
@@ -228,23 +426,221 @@
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the emails in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in email_details of Read contact."
                                 },
                                 "phones": {
                                     "type": "array",
                                     "maxItems": 50,
                                     "items": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "object"
+                                        ],
                                         "minLength": 1,
                                         "maxLength": 1024,
-                                        "description": "Value."
+                                        "properties": {
+                                            "value": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 1024,
+                                                "description": "Value."
+                                            },
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            }
+                                        },
+                                        "required": [
+                                            "value",
+                                            "types"
+                                        ],
+                                        "additionalProperties": false
                                     },
-                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them."
+                                    "description": "Replace the phones in order; existing parameters are preserved. Omit to keep all values, [] to clear them. Each item is a plain string, which changes only the value, or an object {value, types, preferred, label}, as in phone_details of Read contact."
+                                },
+                                "addresses": {
+                                    "type": "array",
+                                    "maxItems": 50,
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "types": {
+                                                "type": "array",
+                                                "maxItems": 10,
+                                                "items": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 64,
+                                                    "description": "Type."
+                                                },
+                                                "description": "Types such as home, work, cell, fax or other. [] for none."
+                                            },
+                                            "preferred": {
+                                                "type": "boolean",
+                                                "description": "Mark as the preferred one; needs at least one type. Omit to keep the mark of the same position."
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 255,
+                                                "description": "Custom name shown instead of the type. Omit to keep the one of the same position, empty to clear it."
+                                            },
+                                            "street": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Street and number. Empty when it has none."
+                                            },
+                                            "postcode": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Postal code. Empty when it has none."
+                                            },
+                                            "city": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "City. Empty when it has none."
+                                            },
+                                            "region": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "State or region. Empty when it has none."
+                                            },
+                                            "country": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Country. Empty when it has none."
+                                            },
+                                            "pobox": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Post office box. Empty when it has none."
+                                            },
+                                            "extended": {
+                                                "type": "string",
+                                                "minLength": 0,
+                                                "maxLength": 1024,
+                                                "description": "Apartment or suite. Omit to keep the stored one of the same position."
+                                            }
+                                        },
+                                        "required": [
+                                            "types",
+                                            "street",
+                                            "postcode",
+                                            "city",
+                                            "region",
+                                            "country",
+                                            "pobox"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "description": "Replace the postal addresses in order; other parameters are preserved. Omit to keep all addresses, [] to clear them."
+                                },
+                                "birthday": {
+                                    "type": "string",
+                                    "minLength": 0,
+                                    "maxLength": 10,
+                                    "description": "Birthday as YYYY-MM-DD, or --MM-DD when the year is unknown. Omit to keep it, empty to clear it."
+                                },
+                                "structured_name": {
+                                    "type": "object",
+                                    "properties": {
+                                        "family": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Family name. Omit to keep it."
+                                        },
+                                        "given": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Given name. Omit to keep it."
+                                        },
+                                        "additional": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Middle names. Omit to keep it."
+                                        },
+                                        "prefix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Title before the name. Omit to keep it."
+                                        },
+                                        "suffix": {
+                                            "type": "string",
+                                            "minLength": 0,
+                                            "maxLength": 1024,
+                                            "description": "Suffix after the name. Omit to keep it."
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "description": "Parts of the name (vCard N). The display name in `name` does not change with them. Omit to keep all parts, {} to clear them."
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
@@ -298,6 +694,161 @@
                         },
                         "module": "contacts",
                         "operation": "delete",
+                        "app": "contacts"
+                    },
+                    {
+                        "name": "contacts_move_contact",
+                        "description": "Move a contact to another address book you can write to, keeping its UID. A verified vCard backup is saved in your Files, the contact is created and checked in the destination, and only then removed from the source. If the removal fails, the receipt says the contact is in both address books. Returns a detailed plan without writing. Show it to the user, wait for explicit approval, then repeat with confirm=true and the optional etag from the plan. Shared collections also require confirm_shared=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "addressbook": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Address book path returned by List address books."
+                                },
+                                "uri": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Contact object URI returned by Search contacts."
+                                },
+                                "target_addressbook": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Destination address book path returned by List address books; it must be writable."
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "expected etag; if it differs, nothing is changed"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Acknowledge changing a collection owned by another person after showing the shared notice."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "addressbook",
+                                "uri",
+                                "target_addressbook"
+                            ]
+                        },
+                        "module": "contacts",
+                        "operation": "edit",
+                        "app": "contacts",
+                        "grantAllOf": [
+                            "create"
+                        ]
+                    },
+                    {
+                        "name": "contacts_import_contact",
+                        "description": "Import exactly one raw vCard (3.0 or 4.0) into a writable address book. A UID none of the user's address books has creates a contact; one the chosen address book has replaces that whole contact, properties missing from the vCard included, after a verified backup. A damaged card, several cards, an id of another contact or a UID of another address book are refused. Confirm with the plan_state and, for an update, the etag of the plan. Returns a detailed plan without writing. Show it to the user, wait for explicit approval, then repeat with confirm=true and the optional etag from the plan. Shared collections also require confirm_shared=true.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "addressbook": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Address book path returned by List address books."
+                                },
+                                "vcard": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 524288,
+                                    "description": "Raw text of exactly one vCard, from BEGIN:VCARD to END:VCARD, with its line breaks. It is stored as sent; without a UID it receives a new one."
+                                },
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Optional UID or contact object URI of the contact the vCard belongs to. A UID in the vCard of another contact is refused."
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "expected etag; if it differs, nothing is changed"
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Acknowledge changing a collection owned by another person after showing the shared notice."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "addressbook",
+                                "vcard"
+                            ]
+                        },
+                        "module": "contacts",
+                        "operation": "edit",
+                        "app": "contacts",
+                        "grantAnyOf": [
+                            "create",
+                            "edit"
+                        ]
+                    },
+                    {
+                        "name": "contacts_export_address_book",
+                        "description": "Export every contact of one address book as a single .vcf file, returned as an embedded resource with the number of contacts. An address book over the size limit is refused, never exported in part. The accounts catalog cannot be exported.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "addressbook": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Address book path returned by List address books."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "addressbook"
+                            ]
+                        },
+                        "module": "contacts",
+                        "operation": "read",
+                        "app": "contacts"
+                    },
+                    {
+                        "name": "contacts_format_phone",
+                        "description": "Convert one phone number to the international E.164 format, such as +5511987654321, before writing it to a contact. Nothing is stored. An invalid number, or one without a country code whose region is not known, is refused. Extensions are not kept.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "phone": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100,
+                                    "description": "Phone number as written, with or without spaces, dashes and country code."
+                                },
+                                "region": {
+                                    "pattern": "^[A-Za-z]{2}$",
+                                    "type": "string",
+                                    "minLength": 2,
+                                    "maxLength": 2,
+                                    "description": "Two-letter ISO country code, such as BR, for a number without a country code. Default: the country of the locale the user chose, else the default phone region of the server."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "phone"
+                            ]
+                        },
+                        "module": "contacts",
+                        "operation": "read",
                         "app": "contacts"
                     }
                 ]
@@ -1096,7 +1647,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n}"
+                            "text": "{\n    \"uid\": \"c1\",\n    \"name\": \"Maria Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [\n        \"maria@example.invalid\"\n    ],\n    \"phones\": [],\n    \"email_details\": [\n        {\n            \"value\": \"maria@example.invalid\",\n            \"types\": [\n                \"work\"\n            ],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"phone_details\": [],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"c1\",\n            \"serialized\": \"UID:c1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Maria Souza\",\n            \"serialized\": \"FN:Maria Souza\\r\\n\"\n        },\n        {\n            \"name\": \"EMAIL\",\n            \"group\": null,\n            \"value\": \"maria@example.invalid\",\n            \"serialized\": \"EMAIL;TYPE=WORK:maria@example.invalid\\r\\n\"\n        },\n        {\n            \"name\": \"X-CUSTOM\",\n            \"group\": null,\n            \"value\": \"intocado\",\n            \"serialized\": \"X-CUSTOM;X-PARAM=keep:intocado\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:c1\\r\\nFN:Maria Souza\\r\\nEMAIL;TYPE=WORK:maria@example.invalid\\r\\nX-CUSTOM;X-PARAM=keep:intocado\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"c1.vcf\",\n    \"etag\": \"\\\"MD5-1\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/personal/\"\n}"
                         }
                     ]
                 }
@@ -1116,7 +1667,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-3\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\"\n}"
+                            "text": "{\n    \"uid\": \"t1\",\n    \"name\": \"Tiago Souza\",\n    \"organization\": \"\",\n    \"title\": \"\",\n    \"note\": \"\",\n    \"url\": \"\",\n    \"emails\": [],\n    \"phones\": [\n        \"+55 11 91111-1111\"\n    ],\n    \"email_details\": [],\n    \"phone_details\": [\n        {\n            \"value\": \"+55 11 91111-1111\",\n            \"types\": [],\n            \"preferred\": false,\n            \"label\": \"\"\n        }\n    ],\n    \"addresses\": [],\n    \"birthday\": \"\",\n    \"structured_name\": {\n        \"family\": \"\",\n        \"given\": \"\",\n        \"additional\": \"\",\n        \"prefix\": \"\",\n        \"suffix\": \"\"\n    },\n    \"properties\": [\n        {\n            \"name\": \"VERSION\",\n            \"group\": null,\n            \"value\": \"3.0\",\n            \"serialized\": \"VERSION:3.0\\r\\n\"\n        },\n        {\n            \"name\": \"UID\",\n            \"group\": null,\n            \"value\": \"t1\",\n            \"serialized\": \"UID:t1\\r\\n\"\n        },\n        {\n            \"name\": \"FN\",\n            \"group\": null,\n            \"value\": \"Tiago Souza\",\n            \"serialized\": \"FN:Tiago Souza\\r\\n\"\n        },\n        {\n            \"name\": \"TEL\",\n            \"group\": null,\n            \"value\": \"+55 11 91111-1111\",\n            \"serialized\": \"TEL:+55 11 91111-1111\\r\\n\"\n        }\n    ],\n    \"vcard\": \"BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nUID:t1\\r\\nFN:Tiago Souza\\r\\nTEL:+55 11 91111-1111\\r\\nEND:VCARD\\r\\n\",\n    \"uri\": \"t1.vcf\",\n    \"etag\": \"\\\"MD5-3\\\"\",\n    \"addressbook\": \"/remote.php/dav/addressbooks/users/alice/team/\"\n}"
                         }
                     ]
                 }
@@ -3566,6 +4117,11 @@
             "outcome": {
                 "exception": [
                     {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
+                    {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",
                         "code": 0
@@ -3616,6 +4172,11 @@
             },
             "outcome": {
                 "exception": [
+                    {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
                     {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",
@@ -3669,6 +4230,11 @@
             "outcome": {
                 "exception": [
                     {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
+                    {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",
                         "code": 0
@@ -3719,6 +4285,11 @@
             },
             "outcome": {
                 "exception": [
+                    {
+                        "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\UncertainWriteFailure",
+                        "message": "The resource has changed since the last read (etag differs); nothing was written.",
+                        "code": 0
+                    },
                     {
                         "class": "OCA\\Mcp\\Mcp\\Tools\\Results\\ToolFailure",
                         "message": "The resource has changed since the last read (etag differs); nothing was written.",

@@ -10,16 +10,7 @@ use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCP\App\IAppManager;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
-/**
- * Resolves optional Nextcloud Mail services by name and delegates native values to focused constructors, so the module compiles
- * with the mail app absent. The boundary reaches the account service (accounts stored
- * in Nextcloud), the mailbox and message mappers (the folder and message cache of the Mail app), the mail manager
- * (one owned message, its folder, its thread and its body), the IMAP client factory of the Mail app (its own login,
- * cache and rate limit), its IMAP message mapper (one attachment, on a client already checked) and its body-search
- * provider, plus the search query and flag value objects, and the names of its flag and delete events. Resolving a
- * service opens no IMAP connection; only the body read, the attachment read, the flag change, the move and the body
- * search do, through these Mail classes.
- */
+/** Resolves optional Mail services lazily after checking enablement for the authenticated actor. */
 class MailServices {
 	/** App id of Nextcloud Mail. */
 	public const APP_ID = 'mail';
@@ -33,7 +24,7 @@ class MailServices {
 	private const MAIL_MANAGER_CLASS = 'OCA\\Mail\\Service\\MailManager';
 	/** OCA\Mail\IMAP\IMAPClientFactory: the IMAP client of the Mail app, with its own login, cache and rate limit. */
 	private const CLIENT_FACTORY_CLASS = 'OCA\\Mail\\IMAP\\IMAPClientFactory';
-	/** OCA\Mail\IMAP\MessageMapper: the IMAP side of the Mail app, used only to read one attachment on a given client. */
+	/** OCA\Mail\IMAP\MessageMapper: native reads and writes on a given IMAP client. */
 	private const IMAP_MESSAGE_MAPPER_CLASS = 'OCA\\Mail\\IMAP\\MessageMapper';
 	/** OCA\Mail\Events\MessageFlaggedEvent: the event the Mail app dispatches after a flag change on the server. */
 	private const FLAG_EVENT_CLASS = 'OCA\\Mail\\Events\\MessageFlaggedEvent';
@@ -63,6 +54,13 @@ class MailServices {
 		private ContainerInterface $container,
 		private IUserManager $userManager,
 	) {}
+
+	private ?MailVersionProfile $versionProfile = null;
+
+	/** @return MailVersionProfile Native profile of the installation. */
+	public function versionProfile(): MailVersionProfile {
+		return $this->versionProfile ??= new MailVersionProfile($this->appManager);
+	}
 
 	/**
 	 * Whether the Mail app is enabled for the user, in a version MCP supports, on this very call.
@@ -132,7 +130,7 @@ class MailServices {
 	}
 
 	/**
-	 * OCA\Mail\IMAP\MessageMapper, used only through getAttachment() on the client the caller already checked.
+	 * OCA\Mail\IMAP\MessageMapper, uses the IMAP client the caller already checked.
 	 *
 	 * @param string $userId authenticated user UID, because app enablement is per user
 	 * @return object OCA\Mail\IMAP\MessageMapper
@@ -200,15 +198,14 @@ class MailServices {
 		return MailNativeMessages::newMessageData($this->isEnabledFor($userId), $account, $to, $cc, $bcc, $subject, $body, $html);
 	}
 
-	/**
-	 * OCA\Mail\Service\OutboxService, used only through saveMessage() and sendMessage().
-	 *
-	 * @param string $userId authenticated user UID, because app enablement is per user
-	 * @return object OCA\Mail\Service\OutboxService
-	 * @throws MailUnavailableException when Mail is disabled for the user or the class is not loaded
-	 */
+	/** @param string $userId Actor. @return object Native Mail OutboxService. */
 	public function outboxService(string $userId): object {
 		return $this->resolve(self::OUTBOX_SERVICE_CLASS, $userId);
+	}
+
+	/** @param string $userId Actor. @return object Native Mail 6 DraftsService. */
+	public function draftsService(string $userId): object {
+		return $this->resolve(\OCA\Mail\Service\DraftsService::class, $userId);
 	}
 
 	/**

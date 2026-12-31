@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 
 use OCA\Mcp\Modules\Tables\Integration\TablesServices;
-use OCA\Tables\Errors\BadRequestError;
+use OCA\Tables\Errors\{BadRequestError, PermissionError};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUserManager;
@@ -28,6 +28,9 @@ require_once __DIR__ . '/../Stubs/tables_write_errors.php';
  * writing, as a listener can.
  */
 final class FakeTablesWriteApp extends TablesServices {
+	use FakeTablesDeletions;
+	use FakeTablesImport;
+
 	/** The installed Tables version. */
 	public string $tablesVersion = '2.3.2';
 
@@ -43,6 +46,27 @@ final class FakeTablesWriteApp extends TablesServices {
 	/** @var \Closure(string, string): (string|array<mixed>) what ColumnsHelper::resolveSearchValue() answers */
 	public \Closure $resolveSearch;
 
+	/** @var \Closure(): void|null runs right after a row was created, as somebody else acting between two rows */
+	public ?\Closure $afterCreate = null;
+
+	/** @var \Closure(array<int, mixed>): array<int, mixed>|null changes the values a creation answers with */
+	public ?\Closure $tamper = null;
+
+	/** @var bool RowService::getRowsCount() fails: Tables logs it and answers 0 */
+	public bool $countFails = false;
+
+	/** @var bool the counts of RowService refuse the user */
+	public bool $countDenied = false;
+
+	/** @var \Throwable|null what Row2Mapper::findAll() throws once set */
+	public ?\Throwable $rowsFail = null;
+
+	/** @var \Throwable|null what every reader throws once set */
+	public ?\Throwable $broken = null;
+
+	/** @var array<int, string> table titles by id, "Table N" when absent */
+	public array $titles = [];
+
 	/** @var array<int, array{owner:string, federated:bool}> tables by id */
 	private array $tables = [];
 
@@ -54,6 +78,9 @@ final class FakeTablesWriteApp extends TablesServices {
 
 	/** @var array<int, array<int, array{data:array<int, mixed>, lastEditAt:string}>> rows by table and id */
 	private array $rows = [];
+
+	/** @var array<int, string> who added each row, by its id */
+	private array $creators = [];
 
 	/** @var array<string, array<string, array<string, true>>> permissions by user and "type:id" */
 	private array $grants = [];
@@ -132,10 +159,12 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @param int $id row id
 	 * @param array<int, mixed> $data values by column id
 	 * @param string $lastEditAt its last edit time
+	 * @param string $createdBy who added it
 	 * @return self this app
 	 */
-	public function withRow(int $tableId, int $id, array $data, string $lastEditAt = '2026-10-01 10:00:00'): self {
+	public function withRow(int $tableId, int $id, array $data, string $lastEditAt = '2026-10-01 10:00:00', string $createdBy = 'alice'): self {
 		$this->rows[$tableId][$id] = ['data' => $data, 'lastEditAt' => $lastEditAt];
+		$this->creators[$id] = $createdBy;
 		ksort($this->rows[$tableId]);
 		return $this;
 	}
@@ -146,7 +175,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @param string $userId the user
 	 * @param string $type 'table' or 'view'
 	 * @param int $id the node
-	 * @param string ...$permissions read, create and/or update
+	 * @param string ...$permissions read, create, update, delete and/or manage
 	 * @return self this app
 	 */
 	public function grant(string $userId, string $type, int $id, string ...$permissions): self {
@@ -221,9 +250,13 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @return object the double
 	 */
 	protected function resolve(string $class, string $userId): object {
+		if ($this->broken !== null) {
+			throw $this->broken;
+		}
 		return match ($class) {
 			'OCA\\Tables\\Service\\PermissionsService' => $this->permissions(),
-			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', ['find' => fn (int $id): TablesDouble => $this->view($id)], $this->journal),
+			'OCA\\Tables\\Db\\ViewMapper' => new TablesDouble('ViewMapper', ['find' => fn (int $id): TablesDouble => $this->view($id),
+				'findAll' => fn (?int $tableId = null): array => array_map($this->view(...), array_keys(array_filter($this->views, static fn (array $v): bool => $v['tableId'] === $tableId)))], $this->journal),
 			'OCA\\Tables\\Db\\TableMapper' => new TablesDouble('TableMapper', ['find' => fn (int $id): TablesDouble => $this->table($id)], $this->journal),
 			'OCA\\Tables\\Db\\ColumnMapper' => new TablesDouble('ColumnMapper', [
 				'find' => fn (int $id): TablesDouble => isset($this->columns[$id]) ? $this->column($this->columns[$id]) : throw new DoesNotExistException('no column'),
@@ -231,10 +264,44 @@ final class FakeTablesWriteApp extends TablesServices {
 				'findAllByTable' => fn (int $tableId): array => array_map($this->column(...), array_values(array_filter($this->columns, static fn (array $c): bool => (int)$c['tableId'] === $tableId))),
 			], $this->journal),
 			'OCA\\Tables\\Db\\Row2Mapper' => new TablesDouble('Row2Mapper', ['findAll' => $this->findRows(...)], $this->journal),
-			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u)], $this->journal),
-			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...)], $this->journal),
-			default => throw new \LogicException($class . ' must not be resolved by the row writes'),
+			'OCA\\Tables\\Helper\\ColumnsHelper' => new TablesDouble('ColumnsHelper', ['resolveSearchValue' => fn (string $p, string $u): string|array => ($this->resolveSearch)($p, $u),
+				'getColumnBusinessObject' => fn (TablesDouble $column): TablesDouble => new TablesDouble('ColumnBusiness', ['validateValue' => $this->validate(...)] + $this->parsers($column->jsonSerialize()), $this->journal)], $this->journal),
+			'OCA\\Tables\\Service\\RowService' => new TablesDouble('RowService', ['create' => $this->create(...), 'updateSet' => $this->updateSet(...),
+				'getRowsCount' => fn (int $tableId): int => $this->countDenied ? throw new PermissionError('no read access') : ($this->countFails ? 0 : count($this->rows[$tableId] ?? [])),
+				'getViewRowsCount' => fn (TablesDouble $view): int => $this->countFails ? 0 : count($this->findRows([], (int)$view->getTableId(), null, null, $view->getFilterArray() ?: null)),
+				'delete' => $this->deleteRow(...)], $this->journal),
+			default => $this->deletionService($class) ?? throw new \LogicException($class . ' must not be resolved by the row writes'),
 		};
+	}
+
+	/**
+	 * @param string $userId user losing the access
+	 * @param string $type 'table' or 'view'
+	 * @param int $id the node
+	 * @return self this app
+	 */
+	public function revoke(string $userId, string $type, int $id): self {
+		unset($this->grants[$userId][$type . ':' . $id]);
+		return $this;
+	}
+
+	/** @param int $tableId table @param int $id row somebody deletes @return self this app */
+	public function withoutRow(int $tableId, int $id): self {
+		unset($this->rows[$tableId][$id]);
+		return $this;
+	}
+
+	/** The validators of Tables: a unique text another row has, letter for letter as the server's own collation compares, and a related row that is gone. */
+	private function validate(mixed $value, TablesDouble $column, string $userId, int $tableId, ?int $rowId): void {
+		$fields = $column->jsonSerialize();
+		if ($fields['type'] === 'relation' && $value !== null && !isset($this->rows[$fields['customSettings']['targetId']][(int)$value])) {
+			throw new BadRequestError('Relation value does not exist');
+		}
+		foreach (($fields['textUnique'] ?? false) && is_string($value) ? $this->rows[$tableId] ?? [] : [] as $id => $row) {
+			if ($id !== $rowId && ($row['data'][$fields['id']] ?? $fields['textDefault'] ?? null) === $value) {
+				throw new BadRequestError('non-unique');
+			}
+		}
 	}
 
 	/**
@@ -243,7 +310,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @param string $userId the user
 	 * @param string $type 'table' or 'view'
 	 * @param int $id the node
-	 * @param string $permission read, create or update
+	 * @param string $permission read, create, update, delete or manage
 	 * @return bool true when held
 	 */
 	private function allows(string $userId, string $type, int $id, string $permission): bool {
@@ -262,10 +329,10 @@ final class FakeTablesWriteApp extends TablesServices {
 	private function permissions(): TablesDouble {
 		return new TablesDouble('PermissionsService', [
 			'canCreateRows' => fn (object $element, string $type = 'view', ?string $userId = null): bool => $this->allows((string)$userId, $type, (int)$element->getId(), 'create'),
-			'canReadRowsByElementId' => fn (int $id, string $type, ?string $userId = null): bool => $this->allows((string)$userId, $type, $id, 'read'),
+			'canReadRowsByElementId' => fn (int $id, string $type, ?string $userId = null): bool => $type === 'table' && $id === $this->unknownRowsOf ? throw new \RuntimeException('permission unreadable') : $this->allows((string)$userId, $type, $id, 'read'),
 			'canUpdateRowsByViewId' => fn (int $id, ?string $userId = null): bool => $this->allows((string)$userId, 'view', $id, 'update'),
 			'canUpdateRowsByTableId' => fn (int $id, ?string $userId = null): bool => $this->allows((string)$userId, 'table', $id, 'update'),
-		], $this->journal);
+		] + $this->deletionPermissions(), $this->journal);
 	}
 
 	/**
@@ -281,6 +348,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			'getId' => static fn (): int => $id,
 			'getTableId' => static fn (): int => $view['tableId'],
 			'getColumnIds' => static fn (): array => $view['columns'],
+			'getTitle' => static fn (): string => 'View ' . $id,
 			'getColumnsSettingsArray' => fn (): array => array_map(fn (int $columnId, int $order): TablesDouble => new TablesDouble('ViewColumnInformation', [
 				'jsonSerialize' => static fn (): array => ['columnId' => $columnId, 'order' => $order + 1] + ($view['settings'][$columnId] ?? ['readonly' => false, 'mandatory' => false]),
 			], $this->journal), $view['columns'], array_keys($view['columns'])),
@@ -289,6 +357,7 @@ final class FakeTablesWriteApp extends TablesServices {
 			'getFilterArray' => static fn (): array => $filterArray,
 			'getSortArray' => static fn (): array => $view['sort'] === null ? [] : (array)json_decode($view['sort'], true),
 			'isFederated' => static fn (): bool => $view['federated'],
+			'jsonSerialize' => static fn (): array => ['id' => $id, 'title' => 'View ' . $id, 'columns' => $view['columns'], 'filter' => $filterArray],
 		], $this->journal);
 	}
 
@@ -303,7 +372,10 @@ final class FakeTablesWriteApp extends TablesServices {
 		return new TablesDouble("Table#$id", [
 			'getId' => static fn (): int => $id,
 			'getOwnership' => static fn (): string => $table['owner'],
+			'getTitle' => fn (): string => $this->titles[$id] ?? 'Table ' . $id,
 			'isFederated' => static fn (): bool => $table['federated'],
+			'getSort' => static fn (): ?string => null,
+			'getSortArray' => static fn (): array => [],
 		], $this->journal);
 	}
 
@@ -315,6 +387,7 @@ final class FakeTablesWriteApp extends TablesServices {
 	 */
 	private function column(array $fields): TablesDouble {
 		return new TablesDouble('Column#' . $fields['id'], [
+			'getId' => static fn (): int => (int)$fields['id'],
 			'getTableId' => static fn (): int => (int)$fields['tableId'],
 			'jsonSerialize' => static fn (): array => $fields,
 		], $this->journal);
@@ -333,11 +406,20 @@ final class FakeTablesWriteApp extends TablesServices {
 	 * @return list<TablesDouble> the rows
 	 */
 	private function findRows(array $columnIds, int $tableId, ?int $limit = null, ?int $offset = null, ?array $filter = null, ?array $sort = null, ?string $userId = null): array {
+		if ($this->rowsFail !== null) {
+			throw $this->rowsFail;
+		}
+		if ($this->wholeRowFails && count($columnIds) === count(array_filter($this->columns, static fn (array $c): bool => (int)$c['tableId'] === $tableId))) {
+			throw new \RuntimeException('hidden column unreadable');
+		}
 		$found = [];
 		foreach ($this->rows[$tableId] ?? [] as $id => $row) {
 			if ($filter === null || self::matches($id, $row['data'], $filter)) {
 				$found[] = $this->rowDouble($tableId, $id, $row, $columnIds);
 			}
+		}
+		if ($sort === [['columnId' => -1, 'mode' => 'DESC']]) {
+			$found = array_reverse($found);
 		}
 		return array_slice($found, (int)$offset, $limit);
 	}
@@ -385,7 +467,8 @@ final class FakeTablesWriteApp extends TablesServices {
 			}
 		}
 		$serialized = ['id' => $id, 'tableId' => $tableId, 'createdBy' => 'alice', 'lastEditBy' => 'alice', 'lastEditAt' => $row['lastEditAt'], 'data' => $data];
-		return new TablesDouble('Row#' . $id, ['jsonSerialize' => static fn (): array => $serialized], $this->journal);
+		return new TablesDouble('Row#' . $id, ['jsonSerialize' => static fn (): array => $serialized, 'getId' => static fn (): int => $id,
+			'getCreatedBy' => fn (): string => $this->creators[$id], 'getData' => static fn (): array => $data], $this->journal);
 	}
 
 	/**
@@ -419,16 +502,23 @@ final class FakeTablesWriteApp extends TablesServices {
 				}
 			}
 		}
-		$id = 1000 + count($this->rows[$tableId] ?? []);
+		$id = max(999 + count($this->rows[$tableId] ?? []), ...array_keys($this->rows[$tableId] ?? [0])) + 1;
 		$stored = [];
 		foreach ($values as $columnId => $value) {
 			$stored[$columnId] = $this->store($this->columns[$columnId], $value);
 		}
-		$this->withRow($tableId, $id, $stored, '2026-10-26 12:00:00');
+		$this->withRow($tableId, $id, $stored, '2026-10-26 12:00:00', $this->creator);
+		if ($this->rowAdded !== null) {
+			($this->rowAdded)($tableId, $id);
+		}
 		if ($this->sink === 'failAfter') {
 			throw new \RuntimeException('listener failed');
 		}
+		if ($this->afterCreate !== null) {
+			($this->afterCreate)();
+		}
 		$columns = $viewId !== null ? $this->views[$viewId]['columns'] : array_keys(array_filter($this->columns, static fn (array $c): bool => (int)$c['tableId'] === $tableId));
+		$values = $this->tamper === null ? $values : ($this->tamper)($values);
 		return $this->rowDouble($tableId, $id, ['data' => $values, 'lastEditAt' => '2026-10-26 12:00:00'], $columns);
 	}
 
@@ -452,7 +542,7 @@ final class FakeTablesWriteApp extends TablesServices {
 		$memory = $this->rows[$tableId][$id];
 		foreach ($data as $cell) {
 			$column = $this->columns[(int)$cell['columnId']];
-			$memory['data'][(int)$cell['columnId']] = $this->parse($column, $cell['value']);
+			$memory['data'][(int)$cell['columnId']] = $this->sink === 'alter' ? 'altered' : $this->parse($column, $cell['value']);
 			$this->rows[$tableId][$id]['data'][(int)$cell['columnId']] = $this->store($column, $memory['data'][(int)$cell['columnId']]);
 		}
 		$this->rows[$tableId][$id]['lastEditAt'] = $memory['lastEditAt'] = '2026-10-26 12:00:00';

@@ -27,16 +27,17 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  *   together with files.create or files.edit; no access level grants it.
  *
  * DK-47 adds the two opt-in Deck comment operations in 1.7.0.
+ * DK-47b adds the opt-in Deck board sharing operation in 1.8.0.
  * NW-62 adds the read-only opt-in news.read operation in 1.7.0.
  * ReleaseSixCatalogTest, DeckCommentsCatalogTest, and NewsCatalogTest check the tool definitions. The legacy
  * operation matrix must not invent cells for tools or optional arguments that reuse existing operations, nor accept
  * any unreviewed grant or reordering.
  */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact denied additions from 1.4.0 through 1.7.0, in matrix order. */
+	/** @var array<string,list<string>> Exact denied additions from 1.4.0 through 1.8.0, in matrix order. */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit', 'import_url'],
-		'deck' => ['labels', 'comments.read', 'comments.write'],
+		'deck' => ['labels', 'comments.read', 'comments.write', 'share', 'boards'],
 		'calendar' => ['availability', 'external_guests'],
 		'mail' => ['tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
@@ -51,7 +52,7 @@ final class RoutineCatalogAdditions {
 
 	/**
 	 * @param array<string,list<string>> $catalog Exact approved catalog through 1.3.0.
-	 * @return array<string,list<string>> Catalog with the ordered additions from 1.4.0 through 1.7.0.
+	 * @return array<string,list<string>> Catalog with the ordered additions from 1.4.0 through 1.8.0.
 	 */
 	public static function catalog(array $catalog): array {
 		foreach (self::PAIRS as $module => $operations) {

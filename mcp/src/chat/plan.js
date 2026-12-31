@@ -155,8 +155,10 @@
 		card.hidden = false
 		unavailable.hidden = true
 		const isPlan = data.mode === 'plan'
-		const state = translate(isPlan ? reply.heading : 'Done')
-		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
+		// A list that is not fully done never wears the badge of a finished change.
+		const incomplete = !isPlan && data.incomplete === true
+		const state = translate(isPlan ? reply.heading : incomplete ? 'Incomplete' : 'Done')
+		card.dataset.mode = byId('mcp-view-title').dataset.mode = incomplete ? 'incomplete' : data.mode
 		linkActions.hidden = !data.url || !canOpenLinks
 		linkButton.hidden = linkActions.hidden
 		linkButton.disabled = openingLink

@@ -65,18 +65,20 @@ final class MoveNotePreview {
 		if (!$note->isUpdateable()) {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
-		$this->moves->assertPlanned($note);
+		$this->moves->assertPlanned($note, $arguments['category']);
 		$category = (string)$arguments['category'];
 		if ($root !== null) {
 			// The same refusal the write gives: a target below a hidden ancestor is a target that does not
 			// exist, so the user is never asked to approve a move the server would not perform.
 			$this->notes->assertCategoryVisible($root, $category);
+			$this->moves->assertDownloadForMove($note, $this->notes->existingAncestor($userId, $category));
 		}
 		$folder = $this->categories->existing($root, $category);
+		$snapshot = $this->snapshots->of($root, $note);
 		return [
 			'action' => 'notes_move',
-			'note' => $this->snapshots->of($root, $note),
-			'from' => $this->snapshots->of($root, $note)['category'],
+			'note' => $snapshot,
+			'from' => $snapshot['category'],
 			'to' => trim($category, '/'),
 			'categoryCreated' => $folder === null && trim($category, '/') !== '',
 			'titleTaken' => $this->titleTaken($folder, $note),

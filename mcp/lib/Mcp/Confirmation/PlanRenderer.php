@@ -211,8 +211,8 @@ final class PlanRenderer {
 				$lines[] = $prefix . self::label('moves') . ':';
 				foreach ($value as $move) {
 					if (is_array($move) && isset($move['from'], $move['to'])) {
-						$lines[] = str_repeat('  ', min($depth + 1, 2)) . '- ' . Translator::t('from %s → to %s',
-							[PlanText::identifier(self::scalar($move['from'])), PlanText::identifier(self::scalar($move['to']))]);
+						$lines[] = str_repeat('  ', min($depth + 1, 2)) . '- ' . PlanText::item(Translator::t('from %s → to %s',
+							[PlanText::identifier(self::scalar($move['from'])), PlanText::identifier(self::scalar($move['to']))]));
 					}
 				}
 				continue;

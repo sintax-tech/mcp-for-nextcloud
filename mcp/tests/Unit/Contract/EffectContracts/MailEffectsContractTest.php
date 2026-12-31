@@ -81,11 +81,12 @@ final class MailEffectsContractTest extends TestCase {
 		(new FlowRunner($this, $this->gate, 'mail'))->run($flow);
 	}
 
-	/** @return void Legacy flag flow remains unchanged. */
+	/** @return void mail_set_flags marking a message read: plan, strict confirm, PlanChanged, effect and every refusal */
 	public function testMarkingAMessageRead(): void {
 		$flow = (new CriticalFlow('set-flags', 'mail_set_flags', 'mail', 'flags',
 			['message_id' => self::MESSAGE, 'seen' => true],
-			fn (): array => $this->state()))
+			// A confirmation answered with a new plan has compared the state on its own selection, the one a change would use.
+			fn (): array => self::effects($this->state(), ['imap:select'])))
 			// The server recreated the folder and Mail resynchronized it under the new UIDVALIDITY: the cached UID the
 			// plan showed may now name another message.
 			->changing(function (): void {
@@ -96,6 +97,45 @@ final class MailEffectsContractTest extends TestCase {
 			})
 			->withoutVisibility('Mail messages live in the Mail app, not in Files: no system tag or excluded folder can hide a message from MCP');
 		(new FlowRunner($this, $this->gate, 'mail'))->run($flow);
+	}
+
+	/** @return void mail_set_flags_batch: the critical flow, then one receipt of each kind: a message gone, one that was already so, a connection cut */
+	public function testMarkingAListOfMessages(): void {
+		// The real admission reads the policy again before each message, so the connection has to be on.
+		$this->gate->policy()->setGlobalEnabled(true);
+		$this->gate->policy()->setEligible(EffectsGate::USER, true);
+		$this->gate->policy()->setConnected(EffectsGate::USER, true);
+		foreach ([51, 52, 53] as $id) {
+			$this->app->withMessage(self::INBOX, ['id' => $id]);
+		}
+		$flags = fn (): array => ['serverFlags' => array_map(static fn (array $message): array => $message['serverFlags'], $this->app->messages), 'imap' => $this->app->imapCommands()];
+		$flow = (new CriticalFlow('set-flags-batch', 'mail_set_flags_batch', 'mail', 'flags', ['message_ids' => [self::MESSAGE, 51], 'seen' => true], static fn (): array => self::effects($flags())))
+			->changing(function (): void {
+				$this->app->uidValidity['INBOX'] = '8';
+				$token = FakeMailMessageApp::syncToken('8');
+				$this->app->folders[self::INBOX] = ['newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token] + $this->app->folders[self::INBOX];
+			})
+			->withoutVisibility('Mail messages live in the Mail app, not in Files: no system tag or excluded folder can hide a message from MCP');
+		(new FlowRunner($this, $this->gate, 'mail'))->run($flow);
+
+		$list = ['message_ids' => [self::MESSAGE, 51, 52, 53], 'flagged' => true];
+		$transcript = new EffectTranscript($this, 'mail.set-flags-batch-receipts');
+		foreach (['failed' => static fn (): bool => true, 'uncertain' => static fn (int $uid): bool => $uid !== 52 ? true : throw new \RuntimeException('lost')] as $group => $server) {
+			foreach ($this->app->messages as $id => $message) {
+				$this->app->messages[$id] = ['serverFlags' => $id === 51 ? ['\\flagged'] : [], 'onServer' => true] + $message;
+			}
+			$plan = $this->gate->call('mail_set_flags_batch', $list);
+			$confirmed = $list + ['confirm' => true, 'plan_state' => $plan['body']->result->structuredContent->plan_state];
+			$this->app->onStore = $server;
+			$this->app->messages[self::MESSAGE]['onServer'] = $group !== 'failed';
+			$answer = $this->gate->call('mail_set_flags_batch', $confirmed);
+			$this->app->onStore = null;
+			$transcript->record($group, $confirmed, $answer, $flags());
+			$batch = (array)$answer['body']->result->structuredContent->batch;
+			$this->assertSame(1, $batch[$group]);
+			$this->assertSame($group === 'failed' ? [3, 0] : [2, 1], [$batch['applied'], $batch['not_attempted']]);
+		}
+		$transcript->assertGolden();
 	}
 
 	/** @return void real PDF extraction preserves a CESU-8 surrogate pair without changing the message or flags */
@@ -117,6 +157,18 @@ final class MailEffectsContractTest extends TestCase {
 		$this->assertSame('pdf', $body['attachment']['kind']);
 		$this->assertSame(['imap:status', 'imap:fetch:envelope,size,structure', 'imap:status(selected)',
 			'imap:attachment:2', 'imap:logout'], $this->app->imapCommands());
+	}
+
+	/**
+	 * A plan of flags reads them on the server, with EXAMINE: only what can change something there is an effect of a step.
+	 *
+	 * @param array{serverFlags: array<mixed>, imap: list<string>} $state flags the server holds and every IMAP command
+	 * @param list<string> $more other commands that change no flag
+	 * @return array{serverFlags: array<mixed>, imap: list<string>} the same without the commands that only read
+	 */
+	private static function effects(array $state, array $more = []): array {
+		$reads = ['imap:status', 'imap:examine', 'imap:status(selected)', 'imap:fetch:envelope,flags', 'imap:logout', ...$more];
+		return array_replace($state, ['imap' => array_values(array_diff($state['imap'], $reads))]);
 	}
 
 	/** @return array{serverFlags: list<string>, imap: list<string>} the flags the server holds and every IMAP command */

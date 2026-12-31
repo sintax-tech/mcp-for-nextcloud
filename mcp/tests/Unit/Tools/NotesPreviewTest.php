@@ -51,7 +51,7 @@ final class NotesPreviewTest extends TestCase {
 		$this->users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$this->module = NotesTestModule::build(new NotesRepository($root, $this->config->mock($this)), $apps, $this->users,
-			new SharedWriteGuard($access), $access);
+			new SharedWriteGuard($access), $access, writes: $this->tree->contentOverwrite());
 		$this->before = $this->tree->nodes;
 	}
 
@@ -237,4 +237,44 @@ final class NotesPreviewTest extends TestCase {
 
 		return new ToolRegistry([$this->module], $policy, $apps, $this->users, $this->createMock(LoggerInterface::class));
 	}
+
+	/** Metadata-only note plans remain available inside the restricted mount. */
+	public function testRestrictedNotesPlansOmitExistingContent(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$share = ['scope' => 'shared', 'download' => false, 'storageId' => 'shared-notes'];
+		$this->tree->nodes[$path] = $share + $this->tree->nodes[$path];
+		$this->tree->addFolder('/alice/files/Notes/Reuniões/Work', $share);
+		$args = ['id' => $this->ata];
+
+		$delete = $this->module->preview('notes_delete', $args, 'alice');
+		$move = $this->module->preview('notes_move', $args + ['category' => 'Reuniões/Work'], 'alice');
+		$rename = $this->module->preview('notes_edit', $args + ['title' => 'Minutes'], 'alice');
+		$replace = $this->module->preview('notes_edit', $args + ['content' => 'New text'], 'alice');
+
+		self::assertArrayNotHasKey('content', $delete['note']);
+		self::assertArrayNotHasKey('content', $move['note']);
+		self::assertArrayNotHasKey('content', $rename['note']['before']);
+		self::assertArrayNotHasKey('content', $rename['note']['after']);
+		self::assertArrayNotHasKey('content', $replace['note']['before']);
+		self::assertSame('New text', $replace['note']['after']['content']);
+		self::assertSame([], $this->tree->contentReads);
+		self::assertSame([], $this->tree->ops);
+	}
+
+
+	/** The preview refuses a restricted note's transfer before it offers a plan. */
+	public function testMovePreviewRefusesRestrictedNoteLeavingItsStorage(): void {
+		$path = '/alice/files/Notes/Reuniões/Ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'storageId' => 'received', 'download' => false]
+			+ $this->tree->nodes[$path];
+		$this->expectException(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::class);
+		$this->expectExceptionMessage('Downloading the contents of this item is not allowed.');
+		try {
+			$this->module->preview('notes_move', ['id' => $this->ata, 'category' => 'Personal'], 'alice');
+		} finally {
+			self::assertSame([], $this->tree->contentReads);
+			self::assertSame([], $this->tree->ops);
+		}
+	}
+
 }

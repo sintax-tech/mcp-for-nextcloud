@@ -40,6 +40,13 @@ final class ReleaseUpgradeSnapshot {
 					}
 					unset($row['client_gen']);
 				}
+				// The pre-1.8.0 releases did not store a client authentication method.
+				if ($table === 'mcp_oauth_tokens' && !$baseline) {
+					if (!array_key_exists('client_auth_method', $row) || $row['client_auth_method'] !== null) {
+						throw new \UnexpectedValueException('The legacy probe token must retain a null client authentication method');
+					}
+					unset($row['client_auth_method']);
+				}
 				ksort($row);
 				$row = array_map('strval', $row);
 			}

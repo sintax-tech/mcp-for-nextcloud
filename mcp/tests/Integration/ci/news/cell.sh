@@ -14,7 +14,7 @@ VERSION=${MCP_IT_NEWS_RELEASE:-$DEFAULT_VERSION}
 case "$MCP_IT_NC:$VERSION" in
 	34:28.7.0) SHA=aaeadd2c018aa2d8e5844309d5c754ae8ba47067f06f87a0f82afe5af257dff8 ;;
 	34:29.0.0|35:29.0.0) SHA=e51d400e5712b5dc65d3499ab2752e89f03c50f7cfca25cede0e81db92c4b89a ;;
-	*) echo 'No News runtime pin for this Nextcloud and News version' >&2; exit 2 ;;
+	*) echo "No News release pinned as MCP_IT_NEWS_RELEASE=$VERSION for Nextcloud $MCP_IT_NC; leave it unset for $DEFAULT_VERSION" >&2; exit 2 ;;
 esac
 
 sha256_check() {
@@ -30,6 +30,7 @@ occ() {
 }
 
 case "${1:-}" in
+	check) ;;
 	provision)
 		mkdir -p "$WORK/tools"
 		if [ -n "${MCP_IT_NEWS_ARCHIVE:-}" ]; then
@@ -40,7 +41,8 @@ case "${1:-}" in
 		echo "$SHA  $WORK/tools/news.tar.gz" | sha256_check
 		docker exec -u www-data "$NC" tar -xzf /mcp-it-tools/news.tar.gz -C /var/www/html/custom_apps
 		occ app:enable news
-		[ "$(occ config:app:get news installed_version)" = "$VERSION" ]
+		actual=$(occ config:app:get news installed_version)
+		[ "$actual" = "$VERSION" ] || { echo "Unexpected installed News $actual" >&2; exit 1; }
 		password=$(openssl rand -hex 24)
 		for uid in owner other denied; do
 			docker exec -u www-data -e OC_PASS="$password" "$NC" php /var/www/html/occ user:add --password-from-env "mcp-it-news-$uid"
@@ -52,7 +54,7 @@ case "${1:-}" in
 		printf '%s\n' -e 'MCP_IT_WITH_NEWS=1' -e "MCP_IT_NEWS_VERSION=$VERSION" -e 'MCP_IT_NEWS_SCENE=/tmp/mcp-it-news-scene.json'
 		;;
 	*)
-		echo 'Usage: cell.sh <provision|test-env>' >&2
+		echo 'Usage: cell.sh <check|provision|test-env>' >&2
 		exit 2
 		;;
 esac

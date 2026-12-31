@@ -1,0 +1,498 @@
+{
+    "tool": "forms_clone_question",
+    "grant": "forms.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form question**\n\nForm #1: Survey\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nDuplicating the question changes the source form. This plan expires after the copy is made.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_question",
+                            "title": "Duplicate a form question",
+                            "action": "forms_clone_question",
+                            "formId": 1,
+                            "target": {
+                                "title": "Survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
+                                "Duplicating a question starts or renews a 15-minute native editing lock."
+                            ],
+                            "sourceOwner": "bob",
+                            "questionId": 4,
+                            "questionText": "Team & scores",
+                            "position": 1,
+                            "active": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form question**\n\nForm #1: Survey\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nDuplicating the question changes the source form. This plan expires after the copy is made.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_question",
+                            "title": "Duplicate a form question",
+                            "action": "forms_clone_question",
+                            "formId": 1,
+                            "target": {
+                                "title": "Survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
+                                "Duplicating a question starts or renews a 15-minute native editing lock."
+                            ],
+                            "sourceOwner": "bob",
+                            "questionId": 4,
+                            "questionText": "Team & scores",
+                            "position": 1,
+                            "active": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form question**\n\nForm #1: Updated survey\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nDuplicating the question changes the source form. This plan expires after the copy is made.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_question",
+                            "title": "Duplicate a form question",
+                            "action": "forms_clone_question",
+                            "formId": 1,
+                            "target": {
+                                "title": "Updated survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
+                                "Duplicating a question starts or renews a 15-minute native editing lock."
+                            ],
+                            "sourceOwner": "bob",
+                            "questionId": 4,
+                            "questionText": "Team & scores",
+                            "position": 1,
+                            "active": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Duplicate a form question**\n\nForm #1: Updated survey\n- Question #4: Team \\& scores\n- Insertion position: 1\nThe source form belongs to bob.\nPeople with edit access and people who can respond will see the new question immediately.\nThis duplication requires separate confirmation of shared content.\nDuplicating the question changes the source form. This plan expires after the copy is made.\nThe new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\nDuplicating a question starts or renews a 15-minute native editing lock.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_clone_question",
+                            "title": "Duplicate a form question",
+                            "action": "forms_clone_question",
+                            "formId": 1,
+                            "target": {
+                                "title": "Updated survey"
+                            },
+                            "shared": true,
+                            "notes": [
+                                "The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.",
+                                "Duplicating a question starts or renews a 15-minute native editing lock."
+                            ],
+                            "sourceOwner": "bob",
+                            "questionId": 4,
+                            "questionText": "Team & scores",
+                            "position": 1,
+                            "active": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4
+                    ]
+                },
+                "calls": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"status\": \"applied\",\n    \"formId\": 1,\n    \"questionId\": 5,\n    \"position\": 1,\n    \"title\": \"Team & scores\",\n    \"notes\": [\n        \"The new question keeps the source settings and options. Responses and uploaded files are not copied. The confirmation email recipient selection stays on the original question.\",\n        \"Duplicating a question starts or renews a 15-minute native editing lock.\"\n    ]\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4,
+                        5
+                    ]
+                },
+                "calls": [
+                    [
+                        "question",
+                        1,
+                        4,
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4,
+                        5
+                    ]
+                },
+                "calls": [
+                    [
+                        "question",
+                        1,
+                        4,
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4,
+                        5
+                    ]
+                },
+                "calls": [
+                    [
+                        "question",
+                        1,
+                        4,
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4,
+                        5
+                    ]
+                },
+                "calls": [
+                    [
+                        "question",
+                        1,
+                        4,
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "form_id": 1,
+                "question_id": 4,
+                "position": 1,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "The form or question is unavailable for duplication."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "formIds": [
+                    1
+                ],
+                "questionIds": {
+                    "1": [
+                        3,
+                        4,
+                        5
+                    ]
+                },
+                "calls": [
+                    [
+                        "question",
+                        1,
+                        4,
+                        1
+                    ]
+                ]
+            }
+        }
+    ]
+}

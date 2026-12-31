@@ -5,6 +5,8 @@
 	"OCP\\IUserSession",
 	"Psr\\Log\\LoggerInterface",
 	"OCP\\Files\\IRootFolder",
+	"OCP\\Files\\AppData\\IAppDataFactory",
+	"OCP\\Files\\IMimeTypeDetector",
 	"OCP\\Config\\IUserConfig",
 	"OCP\\IDBConnection",
 	"OCP\\Defaults",
@@ -19,6 +21,7 @@
 	"OCP\\IURLGenerator",
 	"OCP\\Share\\IManager",
 	"OCP\\IPreview",
+	"OCP\\IPhoneNumberUtil",
 	"OCP\\SystemTag\\ISystemTagManager",
 	"OCP\\Calendar\\IManager",
 	"OCP\\Lock\\ILockingProvider",
@@ -34,5 +37,7 @@
 	"OCP\\Security\\ICrypto",
 	"OCP\\ITagManager",
 	"OCP\\Comments\\ICommentsManager",
-	"OCP\\Http\\Client\\IClientService"
+	"OCP\\Http\\Client\\IClientService",
+	"OCP\\Activity\\IManager",
+	"OCP\\Files\\Mount\\IMountManager"
 ]

@@ -50,13 +50,13 @@
 				return row
 			}
 			const modules = context.moduleLabels()
-			const operations = context.operationLabels()
 			if (context.isLevelsView()) {
 				Object.entries(context.state.data.catalog).forEach(([module, ops], index) => row.append(context.levelCell(user, module, ops, index)))
 				row.append(context.actionsCell(user))
 				return row
 			}
 			Object.entries(context.state.data.catalog).forEach(([module, ops], index) => {
+				const operations = context.operationLabels(module)
 				ops.forEach((operation, i) => {
 					// The same name as the column header and the reset button, never the raw id ("files:read").
 					const label = (modules[module] || module) + ': ' + (operations[operation] || operation)

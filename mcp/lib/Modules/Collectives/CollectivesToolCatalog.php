@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Collectives;
 
 use OCA\Mcp\Modules\Collectives\Tools\AddMember;
 use OCA\Mcp\Modules\Collectives\Tools\AttachFile;
+use OCA\Mcp\Modules\Collectives\Tools\AttachFiles;
 use OCA\Mcp\Modules\Collectives\Tools\CreateCollective;
 use OCA\Mcp\Modules\Collectives\Tools\CreatePage;
 use OCA\Mcp\Modules\Collectives\Tools\EditPage;
@@ -38,6 +39,20 @@ final class CollectivesToolCatalog {
 		SetMemberLevel::class,
 		RemoveMember::class,
 		AttachFile::class,
+		AttachFiles::class,
+	];
+
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'collectives_create' => false,
+		'collectives_edit' => false,
+		'collectives_move' => false,
+		'collectives_create_collective' => false,
+		'collectives_add_member' => false,
+		'collectives_set_member_level' => false,
+		'collectives_remove_member' => false,
+		'collectives_attach_file' => false,
+		'collectives_attach_files' => false,
 	];
 
 	/** Constant holder only; never instantiated. */

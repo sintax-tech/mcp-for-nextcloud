@@ -34,6 +34,7 @@ final class MoveDestination {
 	 * @return void
 	 */
 	public function assertFree(Folder $root, string $to): void {
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($to);
 		$rel = ltrim($to, '/');
 		if ($to === '/' || $root->nodeExists($rel)) {
 			if ($to !== '/' && $this->visibilityGuard !== null) {

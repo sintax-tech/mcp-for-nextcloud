@@ -80,8 +80,8 @@ class GroupCreator {
 		} catch (TalkUnavailableException|ConversationAccessException $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			// Nothing was created, so there is nothing half built to clean up and nothing to report but a refusal.
-			throw new ConversationAccessException(Messages::conversationNotCreated(), $e);
+			// Talk gave no room back. A listener may have failed after it was stored, so this is no proof of a refusal.
+			throw new ConversationAccessException(Messages::conversationNotCreated(), $e, attempted: true);
 		}
 
 		$result = [

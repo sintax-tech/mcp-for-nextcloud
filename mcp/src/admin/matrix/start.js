@@ -85,6 +85,8 @@
 	context.initFileReadLimit()
 	context.initChatAttachments()
 	admin.modules.attachChatApps(context)
+	admin.modules.attachWriteRecords(context)
+	admin.modules.attachConfirmationPolicies(context)
 	context.initLogsAccess()
 	context.initLogsPrivacy()
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

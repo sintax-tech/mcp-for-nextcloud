@@ -105,6 +105,7 @@ final class NoteTypePolicyTest extends TestCase {
 			null,
 			new PlanState($this->config->mock($this)),
 			$this->types,
+			writes: $this->tree->contentOverwrite(),
 		);
 	}
 
@@ -247,7 +248,7 @@ final class NoteTypePolicyTest extends TestCase {
 		$this->policyJson = $this->encode('allowlist', ['txt']);
 		$note = $this->tree->node(self::ATA);
 		$this->assertInstanceOf(File::class, $note);
-		$write = (new NoteContentSink($this->types))->whole($note, 'depois', [$note->getName()]);
+		$write = (new NoteContentSink($this->types, $this->tree->contentOverwrite()))->whole('alice', $note, 'depois', \OCA\Mcp\Platform\FileAccess\FileDigest::measure($note), [$note->getName()]);
 		$this->denied($write);
 		$this->assertSame('decisões...', $this->tree->nodes[self::ATA]['content']);
 		$this->assertNoWrite();
@@ -259,8 +260,9 @@ final class NoteTypePolicyTest extends TestCase {
 		$note = $this->tree->node(self::ATA);
 		$this->assertInstanceOf(File::class, $note);
 		$rechecked = false;
-		$write = (new NoteContentSink($this->types))->partial($note, 'depois', function () use (&$rechecked): void {
+		$write = (new NoteContentSink($this->types, $this->tree->contentOverwrite()))->partial('alice', $note, 'depois', function () use (&$rechecked, $note): array {
 			$rechecked = true;
+			return \OCA\Mcp\Platform\FileAccess\FileDigest::measure($note);
 		}, [$note->getName()]);
 		$this->denied($write);
 		$this->assertTrue($rechecked);

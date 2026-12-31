@@ -21,12 +21,13 @@ final class NotesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			'Notes backed by files with downloads disabled can be found by title. Their content and excerpts are unavailable.',
 			new ToolGuideNote(['notes_create', 'notes_edit', 'notes_move'], 'In compatible chats, a receipt can link to a readable note in Nextcloud.', requiresChatApps: true),
 			'A note is addressed by the `id` notes_list or notes_search returns, not by its title; the title is the file name and '
 				. 'the category is the subfolder it sits in.',
 			'Use notes_search to find notes by keyword in title or Markdown content.',
-			'notes_create never overwrites: when the title is taken in that category it picks a free name, and the '
-				. 'response says which name it used.',
+			'notes_create picks a free name when the title is taken and reports the name it used. Creating, renaming and '
+				. 'moving a note need native Nextcloud file locking and refuse if the chosen name becomes occupied.',
 			'notes_delete only deletes where the Nextcloud trash bin takes the note back; anywhere else it refuses '
 				. 'instead of removing it for good.',
 			'Notes are capped at ' . NotesRepository::MAX_BYTES . ' bytes read or written, and a title at 200 characters.',

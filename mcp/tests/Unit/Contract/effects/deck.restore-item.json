@@ -1,0 +1,396 @@
+{
+    "tool": "deck_restore_item",
+    "grant": "deck.delete",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "type": "card",
+                "id": 70
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Restore Deck item**\n\nRestore card *Review� card* (#70) from the Deck trash.\n\nDeck board *Roadmap* (#7).\n\nRestore by 2027-01-15 08:00 (America/Sao\\_Paulo, UTC-03:00). Deck can permanently delete the item at any time after this deadline.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_restore_item",
+                            "title": "Restore Deck item",
+                            "action": "deck_restore_item",
+                            "item": {
+                                "type": "card",
+                                "id": 70,
+                                "title": "Review� card"
+                            },
+                            "board": {
+                                "type": "board",
+                                "id": 7,
+                                "title": "Roadmap",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "shared": false
+                            },
+                            "timezone": "America/Sao_Paulo",
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "deleted_at": "2027-01-15T08:00:00+00:00",
+                            "restore_until": "2027-01-15T11:00:00+00:00",
+                            "expired": false,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 1800000000,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "type": "card",
+                "id": 70,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 1800000000,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "type": "card",
+                "id": 70,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Restore Deck item**\n\nRestore card *Review� card* (#70) from the Deck trash.\n\nDeck board *Roadmap* (#7).\n\nRestore by 2027-01-15 08:00 (America/Sao\\_Paulo, UTC-03:00). Deck can permanently delete the item at any time after this deadline.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_restore_item",
+                            "title": "Restore Deck item",
+                            "action": "deck_restore_item",
+                            "item": {
+                                "type": "card",
+                                "id": 70,
+                                "title": "Review� card"
+                            },
+                            "board": {
+                                "type": "board",
+                                "id": 7,
+                                "title": "Roadmap",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "shared": false
+                            },
+                            "timezone": "America/Sao_Paulo",
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "deleted_at": "2027-01-15T08:00:00+00:00",
+                            "restore_until": "2027-01-15T11:00:00+00:00",
+                            "expired": false,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 1800000000,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "type": "card",
+                "id": 70,
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Restore Deck item**\n\nRestore card *Review� card* (#70) from the Deck trash.\n\nDeck board *Roadmap* (#7).\n\nRestore by 2027-01-15 09:00 (America/Sao\\_Paulo, UTC-03:00). Deck can permanently delete the item at any time after this deadline.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_restore_item",
+                            "title": "Restore Deck item",
+                            "action": "deck_restore_item",
+                            "item": {
+                                "type": "card",
+                                "id": 70,
+                                "title": "Review� card"
+                            },
+                            "board": {
+                                "type": "board",
+                                "id": 7,
+                                "title": "Roadmap",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "shared": false
+                            },
+                            "timezone": "America/Sao_Paulo",
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "deleted_at": "2027-01-15T08:00:00+00:00",
+                            "restore_until": "2027-01-15T12:00:00+00:00",
+                            "expired": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 1800000000,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "type": "card",
+                "id": 70
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Restore Deck item**\n\nRestore card *Review� card* (#70) from the Deck trash.\n\nDeck board *Roadmap* (#7).\n\nRestore by 2027-01-15 09:00 (America/Sao\\_Paulo, UTC-03:00). Deck can permanently delete the item at any time after this deadline.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_restore_item",
+                            "title": "Restore Deck item",
+                            "action": "deck_restore_item",
+                            "item": {
+                                "type": "card",
+                                "id": 70,
+                                "title": "Review� card"
+                            },
+                            "board": {
+                                "type": "board",
+                                "id": 7,
+                                "title": "Roadmap",
+                                "owner": "alice",
+                                "owner_name": "alice",
+                                "shared": false
+                            },
+                            "timezone": "America/Sao_Paulo",
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "deleted_at": "2027-01-15T08:00:00+00:00",
+                            "restore_until": "2027-01-15T12:00:00+00:00",
+                            "expired": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 1800000000,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "type": "card",
+                "id": 70,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"item\": {\n        \"type\": \"card\",\n        \"id\": 70,\n        \"title\": \"Review� card\"\n    },\n    \"board_id\": 7,\n    \"deleted_at\": \"2027-01-15T08:00:00+00:00\",\n    \"restore_until\": \"2027-01-15T12:00:00+00:00\",\n    \"message\": \"Deck restored the item with its original ID.\",\n    \"untrusted_content\": true\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "confirmed": true,
+                            "item": {
+                                "type": "card",
+                                "id": 70,
+                                "title": "Review� card"
+                            },
+                            "board_id": 7,
+                            "deleted_at": "2027-01-15T08:00:00+00:00",
+                            "restore_until": "2027-01-15T12:00:00+00:00",
+                            "message": "Deck restored the item with its original ID.",
+                            "untrusted_content": true
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 0,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "type": "card",
+                "id": 72,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 0,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "type": "card",
+                "id": 72
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 0,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "type": "card",
+                "id": 72,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "70": 0,
+                "72": 1800000000
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "type": "card",
+                "id": 72,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "This item is unavailable in the Deck trash. It may have been restored or permanently deleted."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "70": 0,
+                "72": 1800000000
+            }
+        }
+    ]
+}

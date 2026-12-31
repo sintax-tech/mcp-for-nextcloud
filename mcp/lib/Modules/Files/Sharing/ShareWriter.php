@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Files\Presentation\SharingMessages;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 use OCP\Share\IManager as IShareManager;
@@ -197,7 +198,7 @@ final class ShareWriter {
 		} catch (\Throwable $e) {
 			// A password may exist by now: keep the native failure text out of both the response and the log.
 			$this->logger->warning('MCP share result failed: {exception_class} (code {exception_code})', ['app' => 'mcp', 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e)]);
-			throw new ToolFailure(SharingMessages::shareRefused());
+			throw $change['action'] === self::NONE ? new ToolFailure(SharingMessages::shareRefused()) : new UncertainWriteFailure(SharingMessages::shareRefused());
 		}
 		$result = ['action' => $change['action'], 'changed' => $change['action'] !== self::NONE] + $item;
 		if ($password !== null) {

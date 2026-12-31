@@ -39,7 +39,7 @@ final class MailReplaceAttachmentFailuresTest extends MailReplaceAttachmentTestC
 		$out = $this->replaceFile();
 		self::assertSame('uncertain', $out['outcome']);
 		self::assertSame('', $out['backup']);
-		self::assertSame(BackupMessages::originalKept(''), $out['backupNote']);
+		self::assertSame(BackupMessages::copySuspended(), $out['backupNote']);
 		self::assertSame(MailSaveMessages::replaceUncertain(''), $out['message']);
 		self::assertStringNotContainsString('backup named in this receipt', $out['message']);
 		self::assertStringContainsString('native versions', $out['message']);

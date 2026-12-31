@@ -907,7 +907,9 @@
                                         "delete": false,
                                         "labels": false,
                                         "comments.read": false,
-                                        "comments.write": false
+                                        "comments.write": false,
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -960,13 +962,20 @@
                                         "create": false,
                                         "edit": false,
                                         "schema": false,
-                                        "share": false
+                                        "share": false,
+                                        "delete": false,
+                                        "apps": false,
+                                        "import_file": false
                                     },
                                     "forms": {
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false,
+                                        "share": false,
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1128,6 +1137,14 @@
                                                 "groupIds": []
                                             },
                                             "comments.write": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1294,6 +1311,18 @@
                                             "share": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_file": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "forms": {
@@ -1310,6 +1339,22 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "settings": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "link": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1535,7 +1580,9 @@
                                         "delete": false,
                                         "labels": false,
                                         "comments.read": false,
-                                        "comments.write": false
+                                        "comments.write": false,
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -1588,13 +1635,20 @@
                                         "create": false,
                                         "edit": false,
                                         "schema": false,
-                                        "share": false
+                                        "share": false,
+                                        "delete": false,
+                                        "apps": false,
+                                        "import_file": false
                                     },
                                     "forms": {
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false,
+                                        "share": false,
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -1756,6 +1810,14 @@
                                                 "groupIds": []
                                             },
                                             "comments.write": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1922,6 +1984,18 @@
                                             "share": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_file": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "forms": {
@@ -1938,6 +2012,22 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "settings": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "link": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2490,7 +2580,9 @@
                                         "delete": false,
                                         "labels": false,
                                         "comments.read": false,
-                                        "comments.write": false
+                                        "comments.write": false,
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -2543,13 +2635,20 @@
                                         "create": false,
                                         "edit": false,
                                         "schema": false,
-                                        "share": false
+                                        "share": false,
+                                        "delete": false,
+                                        "apps": false,
+                                        "import_file": false
                                     },
                                     "forms": {
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false,
+                                        "share": false,
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -2711,6 +2810,14 @@
                                                 "groupIds": []
                                             },
                                             "comments.write": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2877,6 +2984,18 @@
                                             "share": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_file": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "forms": {
@@ -2893,6 +3012,22 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "settings": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "link": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3118,7 +3253,9 @@
                                         "delete": false,
                                         "labels": false,
                                         "comments.read": false,
-                                        "comments.write": false
+                                        "comments.write": false,
+                                        "share": false,
+                                        "boards": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -3171,13 +3308,20 @@
                                         "create": false,
                                         "edit": false,
                                         "schema": false,
-                                        "share": false
+                                        "share": false,
+                                        "delete": false,
+                                        "apps": false,
+                                        "import_file": false
                                     },
                                     "forms": {
                                         "read": true,
                                         "results": false,
                                         "create": false,
-                                        "edit": false
+                                        "edit": false,
+                                        "settings": false,
+                                        "share": false,
+                                        "link": false,
+                                        "delete": false
                                     },
                                     "polls": {
                                         "read": true,
@@ -3339,6 +3483,14 @@
                                                 "groupIds": []
                                             },
                                             "comments.write": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "boards": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3505,6 +3657,18 @@
                                             "share": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "delete": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "apps": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_file": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "forms": {
@@ -3521,6 +3685,22 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "settings": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "share": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "link": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

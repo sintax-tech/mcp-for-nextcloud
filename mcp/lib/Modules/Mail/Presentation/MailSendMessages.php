@@ -131,6 +131,11 @@ final class MailSendMessages {
 		return Translator::t('The SMTP server of the account accepted the message and the Mail app saved a copy in Sent. This does not mean it was delivered.');
 	}
 
+	/** @return string SMTP accepted the message and this account skips saving a copy. */
+	public static function sentWithoutCopy(): string {
+		return Translator::t('The SMTP server accepted the message. The account is configured to skip saving a copy in Sent.');
+	}
+
 	/**
 	 * Answer of a message the SMTP server accepted that the Mail app could not copy to Sent.
 	 *

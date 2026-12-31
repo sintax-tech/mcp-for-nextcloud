@@ -69,13 +69,13 @@ final class CheckoutRefusals {
 
 	/**
 	 * @param LockWriteFailure $e the lock that refused an upload whose link is already spent
-	 * @param string $copy user-relative path of the backup taken before, '' when there is none
+	 * @param string $note where the original is kept, '' when there is no backup
 	 * @return Response 423 with the explanation, where the original is, and the advice to run a new checkout
 	 */
-	public function lockRefusal(LockWriteFailure $e, string $copy): Response {
+	public function lockRefusal(LockWriteFailure $e, string $note): Response {
 		return $this->refuseSpent(Http::STATUS_LOCKED, implode(' ', array_filter([
 			$e->getMessage(),
-			$copy === '' ? '' : \OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalKept($copy),
+			$note,
 			LockMessages::newCheckoutNeeded(),
 		])), 'locked');
 	}

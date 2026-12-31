@@ -53,6 +53,7 @@ final class MoveInspection {
 	 */
 	public function inspect(Folder $root, string $from, string $to, ?string $etag = null, array $mkdirs = [], ?string $userId = null): Inspection {
 		$source = $this->writable($root, $from);
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($source->getPath());
 		NodeAccess::checkEtag($source, $etag);
 		$to = self::notBackup(PathGuard::normalize($to, 'to'), $this->backupLocation);
 		// A folder landing inside itself is refused before the destination check, so the user hears the real

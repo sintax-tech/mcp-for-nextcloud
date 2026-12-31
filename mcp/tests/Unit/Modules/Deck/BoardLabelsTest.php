@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Deck;
 
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestHelpers;
 
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
@@ -29,6 +30,7 @@ require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
 
 /** deck_create_label, deck_update_label and deck_delete_label: plans, refusals, writes and read-backs. */
 final class BoardLabelsTest extends TestCase {
+	use ReadsWriteOutcome;
 	use DeckTestHelpers;
 
 	/** @return array<string, mixed> catalog of board 20 with bug (2 cards) and Feature */
@@ -54,11 +56,21 @@ final class BoardLabelsTest extends TestCase {
 	/** Gateway of the handler under test; its boardLabels() is the catalog of the last {@see self::catalog()}. */
 	private DeckGatewayInterface&MockObject $deck;
 
+	/** Whether the reads of the catalog fail from here on. */
+	private bool $unreadable = false;
+
+	/** @return void fails while the catalog is unreadable */
+	private function assertReadable(): void {
+		if ($this->unreadable) {
+			throw new \RuntimeException('private read detail');
+		}
+	}
+
 	/** @return DeckLabelCatalog&MockObject catalog whose label reads answer the given states, behind {@see self::$deck} */
 	private function catalog(array &$label, array &$board): DeckLabelCatalog&MockObject {
 		$labels = $this->createMock(DeckLabelCatalog::class);
-		$labels->method('labelState')->willReturnCallback(static function () use (&$label): array { return $label; });
-		$labels->method('boardLabelState')->willReturnCallback(static function () use (&$board): array { return $board; });
+		$labels->method('labelState')->willReturnCallback(function () use (&$label): array { $this->assertReadable(); return $label; });
+		$labels->method('boardLabelState')->willReturnCallback(function () use (&$board): array { $this->assertReadable(); return $board; });
 		$this->deck = $this->createMock(DeckGatewayInterface::class);
 		$this->deck->method('boardLabels')->willReturn($labels);
 		return $labels;
@@ -142,6 +154,35 @@ final class BoardLabelsTest extends TestCase {
 		self::assertSame('defect', $payload['label']['title']);
 	}
 
+	/** @return void Recoloring preserves the exact title even when a case variant exists. */
+	public function testUpdateColorWithCaseVariant(): void {
+		$label = $this->label();
+		$board = $this->board();
+		$label['labels'][1]['title'] = 'Bug';
+		$labels = $this->catalog($label, $board);
+		$labels->expects(self::once())->method('updateLabel')->with('alice', 1, 'bug', '00ff00', LabelSnapshot::of($label, false))
+			->willReturn(['id' => 1, 'boardId' => 20, 'title' => 'bug', 'color' => '00ff00']);
+		$handler = new UpdateLabelHandler($this->deck, $this->createMock(LoggerInterface::class), $this->states());
+		$args = ['labelId' => 1, 'color' => '00ff00'];
+		$plan = $handler->preview($args, 'alice');
+		self::assertSame(['title' => 'bug', 'color' => '00ff00'], $plan['after']);
+		$payload = $this->payload($handler->handle($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice'));
+		self::assertTrue($payload['changed']);
+		self::assertSame('00ff00', $payload['label']['color']);
+	}
+
+	/** @return void An exact duplicate makes a color-only update invalid before confirmation. */
+	public function testUpdateColorRefusesExactDuplicate(): void {
+		$label = $this->label();
+		$board = $this->board();
+		$label['labels'][1]['title'] = 'bug';
+		$this->catalog($label, $board)->expects(self::never())->method('updateLabel');
+		$handler = new UpdateLabelHandler($this->deck, $this->createMock(LoggerInterface::class), $this->states());
+		$this->expectException(\OCA\Mcp\Modules\Deck\Failures\DeckRefusalException::class);
+		$this->expectExceptionMessageMatches('/already has a label named bug/');
+		$handler->preview(['labelId' => 1, 'color' => '00ff00'], 'alice');
+	}
+
 	/** @return void Verifies the label operation against the native boundary. */
 	public function testUpdateOfALabelChangedAfterThePlanNeedsANewApproval(): void {
 		$label = $this->label(); $board = $this->board();
@@ -205,5 +246,24 @@ final class BoardLabelsTest extends TestCase {
 		$plan = $handler->preview(['labelId' => 1], 'alice');
 		$result = $handler->handle(['labelId' => 1, 'confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
 		self::assertTrue($result['isError']);
+	}
+
+	/** @return void Verifies the label operation against the native boundary. */
+	public function testAChangeOrDeletionThatCannotBeReadBackIsUnconfirmed(): void {
+		foreach ([['updateLabel', UpdateLabelHandler::class, ['title' => 'defect']], ['deleteLabel', DeleteLabelHandler::class, []]] as [$method, $class, $change]) {
+			$label = $this->label(); $board = $this->board();
+			$labels = $this->catalog($label, $board);
+			$labels->expects(self::once())->method($method)->willReturnCallback(function (): never {
+				$this->unreadable = true;
+				throw new \RuntimeException('private listener detail');
+			});
+			$this->unreadable = false;
+			$handler = new $class($this->deck, $this->createMock(LoggerInterface::class), $this->states());
+			$args = ['labelId' => 1] + $change;
+			$plan = $handler->preview($args, 'alice');
+			$payload = $this->payload(self::incompleteAnswer(fn (): array => $handler->handle($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice')));
+			self::assertFalse($payload['confirmed'], $method);
+			self::assertStringNotContainsString('private listener detail', (string)json_encode($payload));
+		}
 	}
 }

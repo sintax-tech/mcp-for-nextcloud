@@ -409,6 +409,42 @@
             "resolves": "ChatAppsController::update"
         },
         {
+            "name": "write_activity#update",
+            "url": "/api/write-activity",
+            "verb": "PUT",
+            "resolves": "WriteActivityController::update"
+        },
+        {
+            "name": "write_audit#update",
+            "url": "/api/write-audit",
+            "verb": "PUT",
+            "resolves": "WriteAuditController::update"
+        },
+        {
+            "name": "confirmation_policies#index",
+            "url": "/api/confirmation-policies",
+            "verb": "GET",
+            "resolves": "ConfirmationPoliciesController::index"
+        },
+        {
+            "name": "confirmation_policies#create",
+            "url": "/api/confirmation-policies",
+            "verb": "POST",
+            "resolves": "ConfirmationPoliciesController::create"
+        },
+        {
+            "name": "confirmation_policies#revokeById",
+            "url": "/api/confirmation-policies",
+            "verb": "DELETE",
+            "resolves": "ConfirmationPoliciesController::revokeById"
+        },
+        {
+            "name": "confirmation_policies#revoke",
+            "url": "/api/confirmation-policies/{id}",
+            "verb": "DELETE",
+            "resolves": "ConfirmationPoliciesController::revoke"
+        },
+        {
             "name": "chat_attachments#show",
             "url": "/api/chat-attachments",
             "verb": "GET",

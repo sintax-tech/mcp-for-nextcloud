@@ -52,7 +52,7 @@ final class FilesEditEffectsContractTest extends TestCase {
 			fn (): array => ['path' => self::PATH, 'content' => $this->content() === self::VERSIONS[0] ? self::VERSIONS[1] : self::VERSIONS[0],
 				'etag' => $this->tree->nodes[self::NODE]['etag']],
 			fn (): array => FilesEffectState::tree($this->tree)))
-			->withoutPlanChanged('files_edit carries no plan_state: the plan is bound to the ETag the caller sends, and a '
+			->withoutPlanChanged('files_edit binds its plan to the ETag and the bytes of the original: a '
 				. 'file changed after the plan is refused as a conflict (see files.edit-refusals), never answered with a new plan');
 		$this->hidingTheFile($flow);
 		(new FlowRunner($this, $this->gate, 'files'))->run($flow);
@@ -73,8 +73,8 @@ final class FilesEditEffectsContractTest extends TestCase {
 				? ['path' => self::PATH, 'old' => 'olá', 'new' => 'mundo', 'etag' => $this->tree->nodes[self::NODE]['etag']]
 				: ['path' => self::PATH, 'old' => 'mundo', 'new' => 'olá', 'etag' => $this->tree->nodes[self::NODE]['etag']],
 			fn (): array => FilesEffectState::tree($this->tree)))
-			->withoutPlanChanged('files_replace carries no plan_state: a file changed after the plan is refused as a '
-				. 'conflict on its ETag or as a snippet no longer found, never answered with a new plan');
+			->withoutPlanChanged('files_replace binds its plan to the ETag and the bytes of the original: a file changed after it is refused as a '
+				. 'conflict, never answered with a new plan');
 		$this->hidingTheFile($flow);
 		(new FlowRunner($this, $this->gate, 'files'))->run($flow);
 

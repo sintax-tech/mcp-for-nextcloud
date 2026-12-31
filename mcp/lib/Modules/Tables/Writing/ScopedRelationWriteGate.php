@@ -10,7 +10,12 @@ namespace OCA\Mcp\Modules\Tables\Writing;
 use OCA\Mcp\Modules\Tables\Checking\TableReferences;
 use OCA\Mcp\Modules\Tables\Integration\TableQueryScope;
 
-/** Checks both relation endpoints, including view rules and label references, before the native parser reads rows. */
+/**
+ * Checks both relation endpoints, including view rules and label references, before the native parser reads rows.
+ *
+ * A target outside the scope, a missing one and one without access give the same answer, text and error alike. The work is
+ * not the same: the scope refuses before any native read, on purpose, so the time of the answer is not promised to be equal.
+ */
 final class ScopedRelationWriteGate extends RelationWriteGate {
 	/** @param RelationWriteGate $inner Native ACL/domain check. @param TableReferences $references Scope. @param TableQueryScope $queries Rules metadata guard. */
 	public function __construct(private RelationWriteGate $inner, private TableReferences $references, private TableQueryScope $queries) {}

@@ -10,8 +10,10 @@ namespace OCA\Mcp\Modules\Files\Checkout;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Modules\Files\Presentation\CheckoutMessages;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Response;
+use OCP\Files\File;
 
 /**
  * The two routes a checkout hands to an agent: GET downloads the file, PUT/POST uploads the edited one. The
@@ -25,7 +27,7 @@ use OCP\AppFramework\Http\Response;
  *
  * The order of the checks is itself the contract: refuse what the headers and the token alone can refuse before a
  * byte of the body reaches the disk, keep the body, re-read the policy, resolve the node, spend the token, re-check
- * the ETag, take the backup and only then write. A create link follows the same order with its own checks.
+ * the ETag and the bytes, take the backup and only then write, comparing the file once more under the server's lock. A create link follows the same order with its own checks.
  *
  * A file locked by files_lock (open in Text or Office, locked by another person or a WebDAV client) is a 423. When the
  * lock is there before the link is spent, the link stays usable; a lock met after that asks for a new checkout.
@@ -115,7 +117,7 @@ final class CheckoutFlow {
 			}
 			return $this->body->withBody($limit, $openInput,
 				fn (string $body): Response => $this->policy->asOwner($row,
-					fn (): Response => $create ? $this->writer->create($row, $body) : $this->writer->replace($row, $body)),
+					fn (): Response => $create ? $this->writer->create($row, $body) : $this->writer->replace($row, $body, fn (File $file): ExpectedFile => $this->checkout->original($token, $file))),
 				fn (): Response => $this->refusals->refuse(Http::STATUS_REQUEST_ENTITY_TOO_LARGE, CheckoutMessages::uploadTooLarge($limit)));
 		} finally {
 			Translator::reset();

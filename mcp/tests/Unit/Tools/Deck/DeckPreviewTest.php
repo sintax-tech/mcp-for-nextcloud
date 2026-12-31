@@ -66,11 +66,16 @@ final class DeckPreviewTest extends TestCase {
 		return $gateway;
 	}
 
-	private function moduleWith(DeckGatewayInterface $gateway, ?IUserManager $users = null, ?IConfig $config = null): DeckToolModule {
+	private function moduleWith(DeckGatewayInterface $gateway, ?IUserManager $users = null, ?IConfig $config = null,
+		?\OCA\Deck\Service\ConfigService $retention = null): DeckToolModule {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		if ($retention !== null) {
+			$container->method('get')->willReturnMap([[\OCA\Deck\Service\ConfigService::class, $retention]]);
+		}
 		$module = \OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule::build(
-			$this->createMock(ContainerInterface::class),
+			$container,
 			$apps,
 			$this->createMock(LoggerInterface::class),
 			$this->createMock(IURLGenerator::class),
@@ -301,17 +306,20 @@ final class DeckPreviewTest extends TestCase {
 		self::assertSame([], $plan['shared']);
 	}
 
-	public function testDeletePlanSaysTheCardCannotBeBroughtBack(): void {
+	public function testDeletePlanShowsNativeTrashDeadline(): void {
 		$gateway = $this->readOnlyGateway();
 		$gateway->method('cardOwnership')->willReturn($this->ownershipOf('alice'));
 
-		$plan = $this->moduleWith($gateway)->preview('deck_delete_card', ['cardId' => 7], 'alice');
+		$retention = $this->createStub(\OCA\Deck\Service\ConfigService::class);
+		$retention->method('getTrashRetention')->willReturn(9 * 3600);
+		$plan = $this->moduleWith($gateway, retention: $retention)->preview('deck_delete_card', ['cardId' => 7], 'alice');
 
 		self::assertSame(7, $plan['card']['id']);
 		self::assertSame('Antes', $plan['card']['title']);
 		self::assertSame('Pessoal', $plan['board']['board']);
 		self::assertSame([], $plan['shared']);
-		self::assertFalse($plan['recoverable']);
+		self::assertTrue($plan['recoverable']);
+		self::assertSame(gmdate(DATE_ATOM, 9 * 3600), $plan['restore_until']);
 		self::assertNotSame('', $plan['consequence']);
 	}
 

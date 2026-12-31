@@ -30,7 +30,7 @@ final class SchemaSurfaceContract {
 			$apps = $mock->invoke($test, IAppManager::class);
 			$apps->method('getAppVersion')->willReturn($pin);
 			$apps->method('isEnabledForAnyone')->willReturn(true);
-			$probe = new TablesWriteCapabilities($apps, (int)$major, static fn (): bool => true);
+			$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), (int)$major, static fn (): bool => true);
 			$expected = in_array($major, ['34', '35'], true);
 			$test::assertSame($expected, $probe->supports('tables.native_schema_api'));
 			$test::assertSame($expected, $probe->supports('tables.native_sharing_api'));

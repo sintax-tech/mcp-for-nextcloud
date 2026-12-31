@@ -1,0 +1,1432 @@
+{
+    "2.4.0": {
+        "archiveSha256": "47847b64ee65a58afd2a8ac3f943c53128a927a1b321ed94c4a322daa6b5eb99",
+        "files": {
+            "lib/Service/ImportService.php": "34006facb93034fe13c36970869e60b45d56f4edea416bbb4add44459f666cb7",
+            "lib/Model/ImportStats.php": "c235809131d92c48c668069fcd2223af056d84fbeb47543d049ffe9558db9f52",
+            "lib/Db/RowCellNumberMapper.php": "343b31acf720a91cdabd8b7afce36d5c33b6481378cd78d0eca6c6ce4a750065",
+            "lib/Service/ColumnTypes/DatetimeBusiness.php": "ab25d9e6f89be46a05213bc01543c4aa400e6c4e970f3a8bff50f80586aadc7e",
+            "lib/Service/ColumnTypes/DatetimeDateBusiness.php": "1695df630d9ddae40f4fd5f5d455b920323d76d3a1e1d768f8212ba27fae573e",
+            "lib/Service/ColumnTypes/DatetimeTimeBusiness.php": "7e12fb375599878de9178c92893868456678b9c75332aa0ec29c6df2fe27177c",
+            "lib/Service/ColumnTypes/IColumnTypeBusiness.php": "4593a4da6825c65257a222c5621091d3d8e570f72b3ed1616e1d456b94563ea1",
+            "lib/Service/ColumnTypes/NumberBusiness.php": "90b41f1cd635e641d4590214a5279ebd12b0d96794407a16e9b870c901fae296",
+            "lib/Service/ColumnTypes/NumberProgressBusiness.php": "1507d79b91e9202066ef6a4120dd741961bed36fc196b31042d2a0bd354d5d61",
+            "lib/Service/ColumnTypes/NumberStarsBusiness.php": "63b34032ea78b33096ea53d79948d731a9eb63753bf0ea95d2340bc22859e7a9",
+            "lib/Service/ColumnTypes/RelationBusiness.php": "c1a4ec52a8505947b3fe79266b66cdab262e15d9e4fc70d25c8393860d165504",
+            "lib/Service/ColumnTypes/SelectionBusiness.php": "4dd882579e6a884896793e5aa8ede21a5f53e6a1f56dc8ed067129bd33b9afac",
+            "lib/Service/ColumnTypes/SelectionCheckBusiness.php": "58edb5307c8b79f5543e5b1ed14e5ea6e3ceec1c7d4baec8f4973794bb6446a3",
+            "lib/Service/ColumnTypes/SelectionMultiBusiness.php": "482d59c39beb4da2c0d183544da98241785424150a9ccadd2f28f22700033bbd",
+            "lib/Service/ColumnTypes/SuperBusiness.php": "c4ef6393e131d63845fb989b00b299820af6d9003eaab35aca3c9fd69f839782",
+            "lib/Service/ColumnTypes/TextLineBusiness.php": "c5d695e26c12e64a65cf7a431aa62103fae4fbfeb24ae9d2b0f2438a53ceab68",
+            "lib/Service/ColumnTypes/TextLinkBusiness.php": "a78790be41c58cd963dd0a0a782b8ac46b6fdd53cb97cb81434ac8459f4510d9",
+            "lib/Service/ColumnTypes/TextLongBusiness.php": "04f89c77946b61a2dd14d4b9221dbfcb1c41ed59cd234341cff10e290cdee382",
+            "lib/Service/ColumnTypes/TextRichBusiness.php": "e955205c4b40467fe025c367fb4f514bdcf26c53d812657177009818b4f39cc2",
+            "lib/Service/ColumnService.php": "adf5dce02dbcf10a808e5a09bb92806f6a2b1b66b799c18b7ef562ab5184cb3a",
+            "lib/Db/ColumnMapper.php": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a",
+            "lib/Event/RowAddedEvent.php": "e5723c37c00e6af34987d032ec427d0366078b52e6659f6524e640b4d0051828",
+            "lib/Event/AbstractRowEvent.php": "dcbdc079473d00db505e789fe89795c2b498ebcab762e35eeaa4f4f7282b38e4",
+            "lib/Model/Public/Row.php": "a25bbf0c70353207b543ad4529fdd0d6773d3fd41c4cf3beb738f23f771bbec0",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/IOFactory.php": "5e9cdea85509a2db54a2c7ef1b48f238d62d6f9110363b1ce8bba00ac01046e5",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Spreadsheet.php": "619946b2ac0dee95a671c312182cc9280f0d6027fee10f56fb40c7b3bab608e0",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Csv.php": "019bb6c31ec714d766d7957bf1398cfaa2a0f5f3a2a65c00360c1ae018c0bcb9",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Csv/Delimiter.php": "756ff02e00ab0721eacc522868a43f9140e271f2e5242b7e9d43981c16784970",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Xlsx/Hyperlinks.php": "e2faf0d54576123da8d43697b96dcc29ee4fb4c449178e1b4142dc6706a23255",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DataType.php": "8b9070f033c7456f838a9fad2f8140c2cec5ece52e9b131382f59d29bacae4fe",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DefaultValueBinder.php": "89c7c06a96e17b772fadb5647ac723c8b8cb42227cf2c294638a7b27df954b6b",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/Date.php": "348389559dceb8607c904f212e69e17f7ad4428bbb786d019bb5c0f5ad8e8923",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/StringHelper.php": "ba68e2d2527b2e6c3b3b344b6a9391e74e70f397d5ea096c4eb7e77def358fcb",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/DateFormatter.php": "1cbeff3f9afb345ec48aedd9cc7d3fa0548eeacba043005e30c01b6a7f38f24c",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/Row.php": "8eaf032f3e3446dcc144b33510361fe1a98ca71d4bb4eed4abf8f6fba71ec297",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/RowIterator.php": "8afe8af2897b5947f1307c3b031d8c8587d93a8f265508ee647642d30c793fda",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/CellIterator.php": "65eb89db00e53d2002c723d3291ce1c5949918c63ae4504f0b9c30ab00a791b9",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/RowCellIterator.php": "31dada3b5f942981ebe4bcf9374ceed7c96e8c7130f8003f671252263ea7701c",
+            "lib/Service/RowService.php": "2b3f3f5abf0fee58545ac1a24422d58f4d127edc8c98d52f0e75d6bf4f1f2786",
+            "lib/Helper/ColumnsHelper.php": "31acac25e160c3af7f536fb9067a610dd87ac918600646489897f896b77bc507",
+            "lib/Service/ColumnTypes/UsergroupBusiness.php": "8770257483b05612dcf03dc503f40d1d27844977f12235e215516494ec69b409",
+            "lib/Db/Row2Mapper.php": "c668a86f92b253abb29c4c0f7a830e2dd8d5dde627449beae2cab3878fc51113",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/BaseReader.php": "3efc9c03c1f5d37444668378ba6a01629cb400dbdbb0b6f865101cf1d49a8de7",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Xlsx.php": "45cec14ffe99c7d6636d1423d7bfd2b1cd73c94855387e0d90d1fd97f1d7a043",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Xlsx/ColumnAndRowAttributes.php": "6fcf23d39a95eadcaeafafe944450c605c5b896d02f848c618156167afdea57a",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Security/XmlScanner.php": "bbd4571961d247b1a88305cebb020dbd31186f99648a9002d80f4a5286d10ba5",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/Cell.php": "45f359eef6c2d56a2a4b18258158474a171bb5010390746aa2b27e648837c46c",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/Coordinate.php": "0fe78500f9570f82ae63cc7cbd56bf8b6ccfee8f31a57bfe45a44e3c68504c00",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/Formatter.php": "dd27d48962a4922414dee3e768e81c98abcd9c04bc3235cb130e03b3a40d4b4d",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php": "970fbc2f3f1f448b278987dc54f0d011e1362b4507ea8e96681b942347fa9b95",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/Worksheet.php": "2ea20f9941a0dc2a17e5ff508bec50289ca5d7a911a9470bf0f9c1e5a4927035"
+        },
+        "surfaces": {
+            "OCA\\Tables\\Db\\Column": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Db\\ColumnMapper": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "id"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "array"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\Context": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
+            "OCA\\Tables\\Db\\ContextMapper": {
+                "fields": [],
+                "methods": {
+                    "findById": [
+                        "contextId",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "findById": [
+                        "int",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\ContextNodeRelation": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
+            "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+                "fields": [],
+                "methods": {
+                    "getRelIdsForNode": [
+                        "nodeId",
+                        "nodeType"
+                    ],
+                    "findById": [
+                        "nodeRelId"
+                    ]
+                },
+                "types": {
+                    "getRelIdsForNode": [
+                        "int",
+                        "int"
+                    ],
+                    "findById": [
+                        "int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\Row2": {
+                "fields": [],
+                "methods": {
+                    "getId": [],
+                    "getCreatedBy": [],
+                    "getData": []
+                },
+                "types": {
+                    "getId": [],
+                    "getCreatedBy": [],
+                    "getData": []
+                }
+            },
+            "OCA\\Tables\\Db\\Row2Mapper": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "showColumnIds",
+                        "tableId",
+                        "limit?",
+                        "offset?",
+                        "filter?",
+                        "sort?",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "array",
+                        "int",
+                        "?int",
+                        "?int",
+                        "?array",
+                        "?array",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\RowCellNumberMapper": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Db\\ViewMapper": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "tableId?"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "?int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Event\\AbstractRowEvent": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Event\\RowAddedEvent": {
+                "fields": [],
+                "methods": {
+                    "getRow": []
+                },
+                "types": {
+                    "getRow": []
+                }
+            },
+            "OCA\\Tables\\Helper\\ColumnsHelper": {
+                "fields": [],
+                "methods": {
+                    "getColumnBusinessObject": [
+                        "column"
+                    ]
+                },
+                "types": {
+                    "getColumnBusinessObject": [
+                        "OCA\\Tables\\Db\\Column"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Model\\ImportStats": {
+                "fields": [
+                    "matchingColumnsCount",
+                    "createdColumnsCount",
+                    "insertedRowsCount",
+                    "updatedRowsCount",
+                    "errorsParsingCount",
+                    "errorsCount"
+                ],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Model\\Public\\Row": {
+                "fields": [
+                    "tableId",
+                    "rowId"
+                ],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnService": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\DatetimeBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\DatetimeDateBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\DatetimeTimeBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\IColumnTypeBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\NumberBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\NumberProgressBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\NumberStarsBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\RelationBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SelectionBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SelectionCheckBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SelectionMultiBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SuperBusiness": {
+                "fields": [],
+                "methods": {
+                    "canBeParsedDisplayValue": [
+                        "value",
+                        "column"
+                    ],
+                    "parseDisplayValue": [
+                        "value",
+                        "column"
+                    ],
+                    "canBeParsed": [
+                        "value",
+                        "column"
+                    ],
+                    "parseValue": [
+                        "value",
+                        "column"
+                    ],
+                    "validateValue": [
+                        "value",
+                        "column",
+                        "userId",
+                        "tableId",
+                        "rowId"
+                    ]
+                },
+                "types": {
+                    "canBeParsedDisplayValue": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "parseDisplayValue": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "canBeParsed": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "parseValue": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "validateValue": [
+                        "mixed",
+                        "OCA\\Tables\\Db\\Column",
+                        "string",
+                        "int",
+                        "?int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextLineBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextLinkBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextLongBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextRichBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\UsergroupBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ImportService": {
+                "fields": [],
+                "methods": {
+                    "importV2": [
+                        "userId",
+                        "importType",
+                        "path",
+                        "tableId",
+                        "viewId",
+                        "createMissingColumns?",
+                        "columnsConfig?"
+                    ]
+                },
+                "types": {
+                    "importV2": [
+                        "string",
+                        "string",
+                        "string",
+                        "?int",
+                        "?int",
+                        "bool",
+                        "array"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\PermissionsService": {
+                "fields": [],
+                "methods": {
+                    "canReadRowsByElementId": [
+                        "elementId",
+                        "nodeType",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "canReadRowsByElementId": [
+                        "int",
+                        "string",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\RowService": {
+                "fields": [],
+                "methods": {
+                    "getRowsCount": [
+                        "tableId"
+                    ]
+                },
+                "types": {
+                    "getRowsCount": [
+                        "int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\ShareService": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "nodeType",
+                        "nodeId",
+                        "userId?",
+                        "enhanceShares?"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "string",
+                        "int",
+                        "?string",
+                        "bool"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell": {
+                "fields": [],
+                "methods": {
+                    "getValue": [],
+                    "getDataType": [],
+                    "getFormattedValue": []
+                },
+                "types": {
+                    "getValue": [],
+                    "getDataType": [],
+                    "getFormattedValue": []
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Coordinate": {
+                "fields": [],
+                "methods": {
+                    "columnIndexFromString": [
+                        "columnAddress"
+                    ]
+                },
+                "types": {
+                    "columnIndexFromString": [
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\DataType": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\DefaultValueBinder": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\IOFactory": {
+                "fields": [],
+                "methods": {
+                    "createReaderForFile": [
+                        "filename",
+                        "readers?",
+                        "mergeArray?"
+                    ]
+                },
+                "types": {
+                    "createReaderForFile": [
+                        "string",
+                        "?array",
+                        "array"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\BaseReader": {
+                "fields": [],
+                "methods": {
+                    "load": [
+                        "filename",
+                        "flags?"
+                    ]
+                },
+                "types": {
+                    "load": [
+                        "string",
+                        "int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv": {
+                "fields": [],
+                "methods": {
+                    "listWorksheetInfo": [
+                        "filename"
+                    ],
+                    "getDelimiter": []
+                },
+                "types": {
+                    "listWorksheetInfo": [
+                        "string"
+                    ],
+                    "getDelimiter": []
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv\\Delimiter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\IReader2": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Security\\XmlScanner": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx": {
+                "fields": [],
+                "methods": {
+                    "listWorksheetInfo": [
+                        "filename"
+                    ]
+                },
+                "types": {
+                    "listWorksheetInfo": [
+                        "string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx\\ColumnAndRowAttributes": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx\\Hyperlinks": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\Date": {
+                "fields": [],
+                "methods": {
+                    "isDateTime": [
+                        "cell",
+                        "value?",
+                        "dateWithoutTimeOkay?"
+                    ],
+                    "excelToDateTimeObject": [
+                        "excelTimestamp",
+                        "timeZone?",
+                        "calendar?"
+                    ],
+                    "roundMicroseconds": [
+                        "dti"
+                    ]
+                },
+                "types": {
+                    "isDateTime": [
+                        "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell",
+                        "mixed",
+                        "bool"
+                    ],
+                    "excelToDateTimeObject": [
+                        "float|int",
+                        "null|DateTimeZone|string",
+                        "?int"
+                    ],
+                    "roundMicroseconds": [
+                        "DateTime"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\StringHelper": {
+                "fields": [],
+                "methods": {
+                    "convertEncoding": [
+                        "textValue",
+                        "to",
+                        "from",
+                        "options?"
+                    ]
+                },
+                "types": {
+                    "convertEncoding": [
+                        "string",
+                        "string",
+                        "string",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Spreadsheet": {
+                "fields": [],
+                "methods": {
+                    "getActiveSheet": [],
+                    "disconnectWorksheets": []
+                },
+                "types": {
+                    "getActiveSheet": [],
+                    "disconnectWorksheets": []
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Style\\NumberFormat\\DateFormatter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Style\\NumberFormat\\Formatter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Style\\NumberFormat\\NumberFormatter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\CellIterator": {
+                "fields": [],
+                "methods": {
+                    "setIterateOnlyExistingCells": [
+                        "value"
+                    ]
+                },
+                "types": {
+                    "setIterateOnlyExistingCells": [
+                        "bool"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\Row": {
+                "fields": [],
+                "methods": {
+                    "getRowIndex": [],
+                    "getCellIterator": [
+                        "startColumn?",
+                        "endColumn?",
+                        "iterateOnlyExistingCells?"
+                    ]
+                },
+                "types": {
+                    "getRowIndex": [],
+                    "getCellIterator": [
+                        "string",
+                        "?string",
+                        "bool"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\RowCellIterator": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\RowIterator": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\Worksheet": {
+                "fields": [],
+                "methods": {
+                    "getTitle": [],
+                    "getHighestRow": [
+                        "column?"
+                    ],
+                    "getHighestColumn": [
+                        "row?"
+                    ],
+                    "getRowIterator": [
+                        "startRow?",
+                        "endRow?"
+                    ]
+                },
+                "types": {
+                    "getTitle": [],
+                    "getHighestRow": [
+                        "?string"
+                    ],
+                    "getHighestColumn": [
+                        ""
+                    ],
+                    "getRowIterator": [
+                        "int",
+                        "?int"
+                    ]
+                }
+            }
+        }
+    },
+    "2.5.0": {
+        "archiveSha256": "5144d6b74f4ea4e907d9942539aade55d9bf3f2e5d0e58468cd2ce5a679a23c4",
+        "files": {
+            "lib/Service/ImportService.php": "34006facb93034fe13c36970869e60b45d56f4edea416bbb4add44459f666cb7",
+            "lib/Model/ImportStats.php": "c235809131d92c48c668069fcd2223af056d84fbeb47543d049ffe9558db9f52",
+            "lib/Db/RowCellNumberMapper.php": "343b31acf720a91cdabd8b7afce36d5c33b6481378cd78d0eca6c6ce4a750065",
+            "lib/Service/ColumnTypes/DatetimeBusiness.php": "ab25d9e6f89be46a05213bc01543c4aa400e6c4e970f3a8bff50f80586aadc7e",
+            "lib/Service/ColumnTypes/DatetimeDateBusiness.php": "1695df630d9ddae40f4fd5f5d455b920323d76d3a1e1d768f8212ba27fae573e",
+            "lib/Service/ColumnTypes/DatetimeTimeBusiness.php": "7e12fb375599878de9178c92893868456678b9c75332aa0ec29c6df2fe27177c",
+            "lib/Service/ColumnTypes/IColumnTypeBusiness.php": "4593a4da6825c65257a222c5621091d3d8e570f72b3ed1616e1d456b94563ea1",
+            "lib/Service/ColumnTypes/NumberBusiness.php": "90b41f1cd635e641d4590214a5279ebd12b0d96794407a16e9b870c901fae296",
+            "lib/Service/ColumnTypes/NumberProgressBusiness.php": "1507d79b91e9202066ef6a4120dd741961bed36fc196b31042d2a0bd354d5d61",
+            "lib/Service/ColumnTypes/NumberStarsBusiness.php": "63b34032ea78b33096ea53d79948d731a9eb63753bf0ea95d2340bc22859e7a9",
+            "lib/Service/ColumnTypes/RelationBusiness.php": "c1a4ec52a8505947b3fe79266b66cdab262e15d9e4fc70d25c8393860d165504",
+            "lib/Service/ColumnTypes/SelectionBusiness.php": "4dd882579e6a884896793e5aa8ede21a5f53e6a1f56dc8ed067129bd33b9afac",
+            "lib/Service/ColumnTypes/SelectionCheckBusiness.php": "58edb5307c8b79f5543e5b1ed14e5ea6e3ceec1c7d4baec8f4973794bb6446a3",
+            "lib/Service/ColumnTypes/SelectionMultiBusiness.php": "482d59c39beb4da2c0d183544da98241785424150a9ccadd2f28f22700033bbd",
+            "lib/Service/ColumnTypes/SuperBusiness.php": "c4ef6393e131d63845fb989b00b299820af6d9003eaab35aca3c9fd69f839782",
+            "lib/Service/ColumnTypes/TextLineBusiness.php": "c5d695e26c12e64a65cf7a431aa62103fae4fbfeb24ae9d2b0f2438a53ceab68",
+            "lib/Service/ColumnTypes/TextLinkBusiness.php": "a78790be41c58cd963dd0a0a782b8ac46b6fdd53cb97cb81434ac8459f4510d9",
+            "lib/Service/ColumnTypes/TextLongBusiness.php": "04f89c77946b61a2dd14d4b9221dbfcb1c41ed59cd234341cff10e290cdee382",
+            "lib/Service/ColumnTypes/TextRichBusiness.php": "e955205c4b40467fe025c367fb4f514bdcf26c53d812657177009818b4f39cc2",
+            "lib/Service/ColumnService.php": "adf5dce02dbcf10a808e5a09bb92806f6a2b1b66b799c18b7ef562ab5184cb3a",
+            "lib/Db/ColumnMapper.php": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a",
+            "lib/Event/RowAddedEvent.php": "e5723c37c00e6af34987d032ec427d0366078b52e6659f6524e640b4d0051828",
+            "lib/Event/AbstractRowEvent.php": "dcbdc079473d00db505e789fe89795c2b498ebcab762e35eeaa4f4f7282b38e4",
+            "lib/Model/Public/Row.php": "a25bbf0c70353207b543ad4529fdd0d6773d3fd41c4cf3beb738f23f771bbec0",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/IOFactory.php": "5e9cdea85509a2db54a2c7ef1b48f238d62d6f9110363b1ce8bba00ac01046e5",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Spreadsheet.php": "619946b2ac0dee95a671c312182cc9280f0d6027fee10f56fb40c7b3bab608e0",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Csv.php": "019bb6c31ec714d766d7957bf1398cfaa2a0f5f3a2a65c00360c1ae018c0bcb9",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Csv/Delimiter.php": "756ff02e00ab0721eacc522868a43f9140e271f2e5242b7e9d43981c16784970",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Xlsx/Hyperlinks.php": "e2faf0d54576123da8d43697b96dcc29ee4fb4c449178e1b4142dc6706a23255",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DataType.php": "8b9070f033c7456f838a9fad2f8140c2cec5ece52e9b131382f59d29bacae4fe",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/DefaultValueBinder.php": "89c7c06a96e17b772fadb5647ac723c8b8cb42227cf2c294638a7b27df954b6b",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/Date.php": "348389559dceb8607c904f212e69e17f7ad4428bbb786d019bb5c0f5ad8e8923",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Shared/StringHelper.php": "ba68e2d2527b2e6c3b3b344b6a9391e74e70f397d5ea096c4eb7e77def358fcb",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/DateFormatter.php": "1cbeff3f9afb345ec48aedd9cc7d3fa0548eeacba043005e30c01b6a7f38f24c",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/Row.php": "8eaf032f3e3446dcc144b33510361fe1a98ca71d4bb4eed4abf8f6fba71ec297",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/RowIterator.php": "8afe8af2897b5947f1307c3b031d8c8587d93a8f265508ee647642d30c793fda",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/CellIterator.php": "65eb89db00e53d2002c723d3291ce1c5949918c63ae4504f0b9c30ab00a791b9",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/RowCellIterator.php": "31dada3b5f942981ebe4bcf9374ceed7c96e8c7130f8003f671252263ea7701c",
+            "lib/Service/RowService.php": "c69848048e5035bd2d0f396f5278720cdd1e1f8870f9f42e5fe07b36f4a99ec3",
+            "lib/Helper/ColumnsHelper.php": "c8aa3187d02b9b2321f99c49914cf024ecbad7eb3cc4a96bbc00b2bb9b8c7b1a",
+            "lib/Service/ColumnTypes/UsergroupBusiness.php": "f15ad4de6d5205799c8ca638258e0f1baa2c9b8216ddf6f52621e33535915581",
+            "lib/Db/Row2Mapper.php": "154ced4a50159fad04c735df164286dcb084ede2976643ea77f948002021d59f",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/BaseReader.php": "09cc175e5f744c6aa9fdbc57c07fe9b2ada20b7a1801f7cf8e71b15e0ec5a804",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Xlsx.php": "3224b9b19f5fb352c7ebc7498e8c44c33f3e378ac124c86d18d3a898257cea30",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Xlsx/ColumnAndRowAttributes.php": "34f199fea48c74d8f9db25b091fd5b99e4db07f58af3ca524779fbb157b7d999",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Reader/Security/XmlScanner.php": "c4064847b9e12fef9eaf2e676ba1d9346c1cb7e5687f1bdbfed8b087ad263add",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/Cell.php": "5f588bcde81a5bd137ff0463e44814226802e63ca19570e9cf3acb0690af3316",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Cell/Coordinate.php": "178e97f7f0818c9962e2e3ae4de2b889aa6a72674d2941d67b5f7941b2b926dc",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/Formatter.php": "a8c9ebcb503e8654c27815ac8f3d73dbf5bd8270e6174e64f14521638231eac9",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Style/NumberFormat/NumberFormatter.php": "1e81265a708653aec15026a0d6f8b9769560ad1649046ddf10e4748fb112d212",
+            "lib/Vendor/PhpOffice/PhpSpreadsheet/Worksheet/Worksheet.php": "cb5712bb543a864804431236187c1f0315145d7cacb7ebbae04144ec0b67c3e9"
+        },
+        "surfaces": {
+            "OCA\\Tables\\Db\\Column": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Db\\ColumnMapper": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "id"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "array"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\Context": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
+            "OCA\\Tables\\Db\\ContextMapper": {
+                "fields": [],
+                "methods": {
+                    "findById": [
+                        "contextId",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "findById": [
+                        "int",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\ContextNodeRelation": {
+                "fields": [],
+                "methods": {
+                    "jsonSerialize": []
+                },
+                "types": {
+                    "jsonSerialize": []
+                }
+            },
+            "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+                "fields": [],
+                "methods": {
+                    "getRelIdsForNode": [
+                        "nodeId",
+                        "nodeType"
+                    ],
+                    "findById": [
+                        "nodeRelId"
+                    ]
+                },
+                "types": {
+                    "getRelIdsForNode": [
+                        "int",
+                        "int"
+                    ],
+                    "findById": [
+                        "int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\Row2": {
+                "fields": [],
+                "methods": {
+                    "getId": [],
+                    "getCreatedBy": [],
+                    "getData": []
+                },
+                "types": {
+                    "getId": [],
+                    "getCreatedBy": [],
+                    "getData": []
+                }
+            },
+            "OCA\\Tables\\Db\\Row2Mapper": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "showColumnIds",
+                        "tableId",
+                        "limit?",
+                        "offset?",
+                        "filter?",
+                        "sort?",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "array",
+                        "int",
+                        "?int",
+                        "?int",
+                        "?array",
+                        "?array",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Db\\RowCellNumberMapper": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Db\\ViewMapper": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "tableId?"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "?int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Event\\AbstractRowEvent": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Event\\RowAddedEvent": {
+                "fields": [],
+                "methods": {
+                    "getRow": []
+                },
+                "types": {
+                    "getRow": []
+                }
+            },
+            "OCA\\Tables\\Helper\\ColumnsHelper": {
+                "fields": [],
+                "methods": {
+                    "getColumnBusinessObject": [
+                        "column"
+                    ]
+                },
+                "types": {
+                    "getColumnBusinessObject": [
+                        "OCA\\Tables\\Db\\Column"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Model\\ImportStats": {
+                "fields": [
+                    "matchingColumnsCount",
+                    "createdColumnsCount",
+                    "insertedRowsCount",
+                    "updatedRowsCount",
+                    "errorsParsingCount",
+                    "errorsCount"
+                ],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Model\\Public\\Row": {
+                "fields": [
+                    "tableId",
+                    "rowId"
+                ],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnService": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\DatetimeBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\DatetimeDateBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\DatetimeTimeBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\IColumnTypeBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\NumberBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\NumberProgressBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\NumberStarsBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\RelationBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SelectionBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SelectionCheckBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SelectionMultiBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\SuperBusiness": {
+                "fields": [],
+                "methods": {
+                    "canBeParsedDisplayValue": [
+                        "value",
+                        "column"
+                    ],
+                    "parseDisplayValue": [
+                        "value",
+                        "column"
+                    ],
+                    "canBeParsed": [
+                        "value",
+                        "column"
+                    ],
+                    "parseValue": [
+                        "value",
+                        "column"
+                    ],
+                    "validateValue": [
+                        "value",
+                        "column",
+                        "userId",
+                        "tableId",
+                        "rowId"
+                    ]
+                },
+                "types": {
+                    "canBeParsedDisplayValue": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "parseDisplayValue": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "canBeParsed": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "parseValue": [
+                        "",
+                        "OCA\\Tables\\Db\\Column"
+                    ],
+                    "validateValue": [
+                        "mixed",
+                        "OCA\\Tables\\Db\\Column",
+                        "string",
+                        "int",
+                        "?int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextLineBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextLinkBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextLongBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\TextRichBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ColumnTypes\\UsergroupBusiness": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Service\\ImportService": {
+                "fields": [],
+                "methods": {
+                    "importV2": [
+                        "userId",
+                        "importType",
+                        "path",
+                        "tableId",
+                        "viewId",
+                        "createMissingColumns?",
+                        "columnsConfig?"
+                    ]
+                },
+                "types": {
+                    "importV2": [
+                        "string",
+                        "string",
+                        "string",
+                        "?int",
+                        "?int",
+                        "bool",
+                        "array"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\PermissionsService": {
+                "fields": [],
+                "methods": {
+                    "canReadRowsByElementId": [
+                        "elementId",
+                        "nodeType",
+                        "userId?"
+                    ]
+                },
+                "types": {
+                    "canReadRowsByElementId": [
+                        "int",
+                        "string",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\RowService": {
+                "fields": [],
+                "methods": {
+                    "getRowsCount": [
+                        "tableId"
+                    ]
+                },
+                "types": {
+                    "getRowsCount": [
+                        "int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Service\\ShareService": {
+                "fields": [],
+                "methods": {
+                    "findAll": [
+                        "nodeType",
+                        "nodeId",
+                        "userId?",
+                        "enhanceShares?"
+                    ]
+                },
+                "types": {
+                    "findAll": [
+                        "string",
+                        "int",
+                        "?string",
+                        "bool"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell": {
+                "fields": [],
+                "methods": {
+                    "getValue": [],
+                    "getDataType": [],
+                    "getFormattedValue": []
+                },
+                "types": {
+                    "getValue": [],
+                    "getDataType": [],
+                    "getFormattedValue": []
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Coordinate": {
+                "fields": [],
+                "methods": {
+                    "columnIndexFromString": [
+                        "columnAddress"
+                    ]
+                },
+                "types": {
+                    "columnIndexFromString": [
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\DataType": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\DefaultValueBinder": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\IOFactory": {
+                "fields": [],
+                "methods": {
+                    "createReaderForFile": [
+                        "filename",
+                        "readers?",
+                        "mergeArray?"
+                    ]
+                },
+                "types": {
+                    "createReaderForFile": [
+                        "string",
+                        "?array",
+                        "array"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\BaseReader": {
+                "fields": [],
+                "methods": {
+                    "load": [
+                        "filename",
+                        "flags?"
+                    ]
+                },
+                "types": {
+                    "load": [
+                        "string",
+                        "int"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv": {
+                "fields": [],
+                "methods": {
+                    "listWorksheetInfo": [
+                        "filename"
+                    ],
+                    "getDelimiter": []
+                },
+                "types": {
+                    "listWorksheetInfo": [
+                        "string"
+                    ],
+                    "getDelimiter": []
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Csv\\Delimiter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\IReader2": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Security\\XmlScanner": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx": {
+                "fields": [],
+                "methods": {
+                    "listWorksheetInfo": [
+                        "filename"
+                    ]
+                },
+                "types": {
+                    "listWorksheetInfo": [
+                        "string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx\\ColumnAndRowAttributes": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Reader\\Xlsx\\Hyperlinks": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\Date": {
+                "fields": [],
+                "methods": {
+                    "isDateTime": [
+                        "cell",
+                        "value?",
+                        "dateWithoutTimeOkay?"
+                    ],
+                    "excelToDateTimeObject": [
+                        "excelTimestamp",
+                        "timeZone?",
+                        "calendar?"
+                    ],
+                    "roundMicroseconds": [
+                        "dti"
+                    ]
+                },
+                "types": {
+                    "isDateTime": [
+                        "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Cell\\Cell",
+                        "mixed",
+                        "bool"
+                    ],
+                    "excelToDateTimeObject": [
+                        "float|int",
+                        "null|DateTimeZone|string",
+                        "?int"
+                    ],
+                    "roundMicroseconds": [
+                        "DateTime"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Shared\\StringHelper": {
+                "fields": [],
+                "methods": {
+                    "convertEncoding": [
+                        "textValue",
+                        "to",
+                        "from",
+                        "options?"
+                    ]
+                },
+                "types": {
+                    "convertEncoding": [
+                        "string",
+                        "string",
+                        "string",
+                        "?string"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Spreadsheet": {
+                "fields": [],
+                "methods": {
+                    "getActiveSheet": [],
+                    "disconnectWorksheets": []
+                },
+                "types": {
+                    "getActiveSheet": [],
+                    "disconnectWorksheets": []
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Style\\NumberFormat\\DateFormatter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Style\\NumberFormat\\Formatter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Style\\NumberFormat\\NumberFormatter": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\CellIterator": {
+                "fields": [],
+                "methods": {
+                    "setIterateOnlyExistingCells": [
+                        "value"
+                    ]
+                },
+                "types": {
+                    "setIterateOnlyExistingCells": [
+                        "bool"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\Row": {
+                "fields": [],
+                "methods": {
+                    "getRowIndex": [],
+                    "getCellIterator": [
+                        "startColumn?",
+                        "endColumn?",
+                        "iterateOnlyExistingCells?"
+                    ]
+                },
+                "types": {
+                    "getRowIndex": [],
+                    "getCellIterator": [
+                        "string",
+                        "?string",
+                        "bool"
+                    ]
+                }
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\RowCellIterator": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\RowIterator": {
+                "fields": [],
+                "methods": [],
+                "types": []
+            },
+            "OCA\\Tables\\Vendor\\PhpOffice\\PhpSpreadsheet\\Worksheet\\Worksheet": {
+                "fields": [],
+                "methods": {
+                    "getTitle": [],
+                    "getHighestRow": [
+                        "column?"
+                    ],
+                    "getHighestColumn": [
+                        "row?"
+                    ],
+                    "getRowIterator": [
+                        "startRow?",
+                        "endRow?"
+                    ]
+                },
+                "types": {
+                    "getTitle": [],
+                    "getHighestRow": [
+                        "?string"
+                    ],
+                    "getHighestColumn": [
+                        ""
+                    ],
+                    "getRowIterator": [
+                        "int",
+                        "?int"
+                    ]
+                }
+            }
+        }
+    }
+}

@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Tools;
 
 use OCA\Mcp\Mcp\Tools\{Tool, ToolContext, ToolDefinition};
-use OCA\Mcp\Modules\Mail\Presentation\MailSchema;
+use OCA\Mcp\Modules\Mail\Presentation\{MailSchema, MailSyncMessages};
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Reading\ListMailboxesHandler;
 
@@ -24,7 +24,7 @@ final class ListMailboxes implements Tool {
 			'account_id' => MailSchema::id('Id of the account, as mail_list_accounts returns it.'),
 			'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => ListMailboxesHandler::MAX_LIMIT, 'default' => ListMailboxesHandler::DEFAULT_LIMIT, 'description' => 'Maximum number of folders returned (default 200, at most 500).'],
 			'offset' => ['type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => 'Number of folders to skip, from nextOffset of the previous page (default 0).'],
-		], ['account_id'], null, [], false);
+		] + MailSyncMessages::properties(), ['account_id'], null, [], false);
 	}
 
 	/** {@inheritDoc} */

@@ -33,12 +33,31 @@ class SchemaServices {
 			'tables' => 'OCA\\Tables\\Service\\TableService', 'views' => 'OCA\\Tables\\Service\\ViewService',
 			'columns' => 'OCA\\Tables\\Service\\ColumnService', 'shares' => 'OCA\\Tables\\Service\\ShareService',
 			'permissions' => 'OCA\\Tables\\Service\\PermissionsService', 'tableMapper' => 'OCA\\Tables\\Db\\TableMapper',
-			'viewMapper' => 'OCA\\Tables\\Db\\ViewMapper', 'columnMapper' => 'OCA\\Tables\\Db\\ColumnMapper',
+			'viewMapper' => 'OCA\\Tables\\Db\\ViewMapper', 'columnMapper' => 'OCA\\Tables\\Db\\ColumnMapper', 'contextNodeMapper' => 'OCA\\Tables\\Db\\ContextNodeRelationMapper',
+			'contextMapper' => 'OCA\\Tables\\Db\\ContextMapper',
+			'contexts' => 'OCA\\Tables\\Service\\ContextService',
+			// The instance ColumnService updates from, with what it already read in this request.
+			'columnState' => 'OCA\\Tables\\Db\\ColumnMapper',
+			'import' => 'OCA\\Tables\\Service\\ImportService',
 			'validator' => 'OCA\\Tables\\Validation\\ColumnDtoValidator',
 			'circles' => 'OCA\\Tables\\Helper\\CircleHelper',
 		};
 		if (!class_exists($class)) throw new TablesUnavailableException();
-		return str_ends_with($name, 'Mapper') || $name === 'permissions' ? $this->fresh($class, $uid) : $this->container->get($class);
+		return str_ends_with($name, 'Mapper') || in_array($name, ['permissions', 'import'], true) ? $this->fresh($class, $uid) : $this->container->get($class);
+	}
+	/**
+	 * @param 'table'|'view' $type Kind of node.
+	 * @param string $uid Caller.
+	 * @return int The number Tables gives that kind in an application.
+	 * @throws TablesUnavailableException When Tables is not available or no longer names it.
+	 */
+	public function nodeType(string $type, string $uid): int {
+		$constant = match ($type) {
+			'table' => 'OCA\\Tables\\AppInfo\\Application::NODE_TYPE_TABLE',
+			'view' => 'OCA\\Tables\\AppInfo\\Application::NODE_TYPE_VIEW',
+		};
+		if (!$this->existing->isEnabledFor($uid) || !defined($constant)) throw new TablesUnavailableException();
+		return (int)constant($constant);
 	}
 	/**
 	 * @param class-string $class Native read boundary.

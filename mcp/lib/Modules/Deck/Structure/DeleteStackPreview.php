@@ -47,9 +47,8 @@ final class DeleteStackPreview {
 			'stack' => ['id' => $stackId, 'title' => $place['list'], 'cards' => $cards],
 			'board' => $board,
 			'shared' => $place['shared'] ? [$board] : [],
-			'recoverable' => true,
 			'consequence' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planDeleteStackConsequence(),
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planDeleteStack(),
-		];
+		] + $this->context->trashRetention()->forDelete();
 	}
 }

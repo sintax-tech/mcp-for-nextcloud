@@ -185,6 +185,21 @@ test('cancellation clears the card and a subsequent receipt has no confirmation 
 	assert.equal(view.node('mcp-plan-card').hidden, true)
 })
 
+test('an incomplete list never wears the badge of a finished change', { skip }, async () => {
+	for (const [locale, incomplete, done] of [['en', 'Incomplete', 'Done'], ['pt-BR', 'Incompleto', 'Feito'], ['es', 'Incompleto', 'Hecho'], ['de', 'Unvollständig', 'Erledigt']]) {
+		const view = mount()
+		await view.initialize({ locale })
+		const receipt = structuredClone(examples.receipt)
+		receipt.structuredContent.writeCard.incomplete = true
+		view.notify('tool-result', receipt)
+		assert.equal(view.node('mcp-view-title').text, incomplete)
+		assert.equal(view.node('mcp-view-title').dataset.mode, 'incomplete')
+		view.notify('tool-result', examples.receipt)
+		assert.equal(view.node('mcp-view-title').text, done)
+		assert.equal(view.node('mcp-view-title').dataset.mode, 'receipt')
+	}
+})
+
 test('receipt uses localized headings and the server-localized Calendar interval in all four languages', { skip }, async () => {
 	for (const [locale, state, label, interval] of [
 		['en', 'Done', 'When', 'Thu, Mar 12, 2026, 9:00 AM–10:00 AM (America/Sao_Paulo)'],
@@ -339,6 +354,57 @@ test('plan replies quote each target and update the badge in all four languages'
 			await request
 			assert.equal(view.node('mcp-view-title').text, badge)
 		}
+	}
+})
+
+test('only a shortened target or list item is answered in the chat, not on the card', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' }, textMessages)
+	const plan = replyPlan()
+	plan.structuredContent.writeCard.truncated = true
+	plan.structuredContent.writeCard.replyInChat = true
+	view.notify('tool-result', plan)
+	assert.equal(view.node('mcp-plan-truncated').hidden, false)
+	assert.match(view.node('mcp-plan-truncated').text, /See the response in the chat/)
+	assert.equal(view.node('mcp-plan-reply-actions').hidden, true)
+	assert.equal(view.node('mcp-plan-confirmation').text, 'To confirm, reply in the chat.')
+	await view.node('mcp-plan-approve').click(trusted)
+	assert.equal(messages(view).length, 0)
+	const detail = replyPlan('b')
+	detail.structuredContent.writeCard.truncated = true
+	detail.structuredContent.writeCard.rows.push({ kind: 'field', text: 'Folders that will be created: /a, /a/b…' })
+	view.notify('tool-result', detail)
+	assert.equal(view.node('mcp-plan-truncated').hidden, false)
+	assert.equal(view.node('mcp-plan-reply-actions').hidden, false)
+	assert.equal(view.node('mcp-plan-confirmation').text, 'Nothing is saved until you confirm.')
+})
+
+test('Forms deletion and duplication cards can reply with an exact form title', { skip }, async () => {
+	for (const [tool, action] of [
+		['forms_delete_form', 'Permanently delete an empty form'],
+		['forms_clone_form', 'Duplicate a form'],
+		['forms_clone_question', 'Duplicate a question'],
+	]) {
+		const view = mount()
+		await view.initialize({ locale: 'en' }, textMessages)
+		for (const [index, target, replyInChat] of [
+			['1', 'Form #5: **Trial form**', false],
+			['2', 'Form #5: Trial form', true],
+			['3', 'Form #5: Trial…', true],
+		]) {
+			const plan = replyPlan(index)
+			plan.structuredContent.tool = tool
+			Object.assign(plan.structuredContent.writeCard, {
+				title: action, rows: [{ kind: 'target', text: target }], replyInChat,
+			})
+			view.notify('tool-result', plan)
+			assert.equal(view.node('mcp-plan-reply-actions').hidden, replyInChat, tool)
+			const request = view.node('mcp-plan-approve').click(trusted)
+			if (!replyInChat) view.deliver({ id: view.sends.at(-1).id, result: {} })
+			await request
+		}
+		assert.deepEqual(messages(view).map((message) => message.params.content[0].text),
+			[`Confirm: ${action} for “Trial form”`])
 	}
 })
 

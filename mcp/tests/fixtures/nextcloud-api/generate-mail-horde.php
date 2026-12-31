@@ -28,6 +28,8 @@ if (!is_dir((string)$archives)) {
 	exit(2);
 }
 $pins = json_decode((string)file_get_contents(__DIR__ . '/mail-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+$profile = json_decode((string)file_get_contents(__DIR__ . '/mail-6-0-1.json'), true, 512, JSON_THROW_ON_ERROR);
+$pins['mail-' . $profile['version']] = ['mail' => $profile];
 
 /**
  * The file of a PEAR-named Horde class inside the vendor tree of the Mail app.
@@ -92,7 +94,7 @@ foreach ($pins as $major => $pin) {
 		}
 		ksort($packages);
 		$classes = [];
-		foreach (array_keys(NextcloudApiUsage::HORDE) as $class) {
+		foreach (NextcloudApiUsage::HORDE as $class => $used) {
 			$surface = ['methods' => [], 'constants' => [], 'properties' => []];
 			for ($current = $class; $current !== null;) {
 				$file = $fileOf($root, $current);
@@ -103,10 +105,15 @@ foreach ($pins as $major => $pin) {
 				$surface['methods'] += $own['methods'];
 				$surface['constants'] = array_values(array_unique([...$surface['constants'], ...$own['constants']]));
 				$surface['properties'] = array_values(array_unique([...$surface['properties'], ...$own['properties']]));
+				// Stop once every requested member is present. Some parents are in other vendor packages.
+				if (array_diff_key($used['methods'] ?? [], $surface['methods']) === []
+					&& array_diff($used['constants'] ?? [], $surface['constants']) === []
+					&& array_diff($used['properties'] ?? [], $surface['properties']) === []) {
+					break;
+				}
 				$current = $own['parent'];
 			}
 			// Only the members the app uses are kept; one the release lacks is simply absent, which the test reports.
-			$used = NextcloudApiUsage::HORDE[$class];
 			$classes[$class] = [
 				'methods' => array_intersect_key($surface['methods'], $used['methods'] ?? []),
 				'constants' => array_values(array_intersect($used['constants'] ?? [], $surface['constants'])),

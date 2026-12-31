@@ -712,4 +712,38 @@ final class ResourceRegistryTest extends TestCase {
 		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
 		$registry->read('nc://files/Projects/plan.txt', 'alice');
 	}
+
+	/** Both representations of a Files resource require download permission. */
+	public function testFileResourcesRespectTheDownloadAttribute(): void {
+		foreach (['txt' => 'text/plain', 'bin' => 'application/octet-stream'] as $ext => $mime) {
+			$absolute = '/alice/files/Documentos/shared.' . $ext;
+			$uri = 'nc://files/Documentos/shared.' . $ext;
+			$this->tree->addFile($absolute, 'payload', $mime, ['scope' => 'shared', 'download' => false]);
+			try {
+				$this->registry->read($uri, 'alice');
+				self::fail('A download-disabled resource returned content');
+			} catch (ToolFailure $failure) {
+				self::assertSame('Downloading the contents of this item is not allowed.', $failure->getMessage());
+			}
+			self::assertNotContains($absolute, $this->tree->opened);
+			$this->tree->nodes[$absolute]['download'] = true;
+			$result = $this->registry->read($uri, 'alice')['contents'][0];
+			self::assertSame('payload', $ext === 'txt' ? $result['text'] : base64_decode($result['blob'], true));
+		}
+	}
+
+
+	/** A note addressed as a resource has the same download admission as notes_read. */
+	public function testNoteResourceRefusesDisabledDownload(): void {
+		$path = '/alice/files/Notes/Ideia.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Downloading the contents of this item is not allowed.');
+		try {
+			$this->registry->read('nc://notes/' . $this->noteId, 'alice');
+		} finally {
+			self::assertNotContains($path, $this->tree->contentReads);
+		}
+	}
+
 }

@@ -11,7 +11,7 @@ use OCA\Mcp\Modules\Forms\Presentation\FormsText;
 
 /** Keeps only the native visible question and option structure, with bounded untrusted text. */
 final class FormStructureShape {
-	private const EXTRA = ['allowOtherAnswer', 'allowedFileExtensions', 'allowedFileTypes', 'dateMax', 'dateMin', 'dateRange', 'maxAllowedFilesCount', 'maxFileSize', 'optionsHighest', 'optionsLabelHighest', 'optionsLabelLowest', 'optionsLimitMax', 'optionsLimitMin', 'optionsLowest', 'shuffleOptions', 'timeMax', 'timeMin', 'timeRange', 'validationRegex', 'validationType', 'questionType'];
+	private const EXTRA = ['allowMaybe', 'allowOtherAnswer', 'allowedFileExtensions', 'allowedFileTypes', 'dateMax', 'dateMin', 'dateRange', 'maxAllowedFilesCount', 'maxFileSize', 'optionsHighest', 'optionsLabelHighest', 'optionsLabelLowest', 'optionsLimitMax', 'optionsLimitMin', 'optionsLowest', 'ratingIcon', 'shuffleOptions', 'timeMax', 'timeMin', 'timeRange', 'timeZone', 'yesLimitPerPerson', 'yesLimitPerSlot', 'validationRegex', 'validationType', 'questionType'];
 
 	/** Shapes only nondeleted questions returned by the native service.
 	 * @param array<array<string,mixed>> $questions getForm questions, already filtered by the service.

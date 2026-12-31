@@ -32,7 +32,7 @@ final class CreateDraftPreview {
 	 * @param IAppManager $apps installed Mail version for Bcc preservation
 	 * @return void
 	 */
-	public function __construct(private MailDraftAccount $accounts, private MailDraftPlan $plans, private IAppManager $apps, private MailDraftHtml $html) {}
+	public function __construct(private MailDraftAccount $accounts, private MailDraftPlan $plans, private IAppManager $apps, private MailDraftHtml $html, private MailDraftReply $replies) {}
 
 	/**
 	 * The plan of a call without confirm.
@@ -46,7 +46,7 @@ final class CreateDraftPreview {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function plan(array $arguments, string $userId): array {
-		$draft = MailDraftRequest::from($arguments);
+		$draft = $this->replies->prepare($arguments, $userId);
 		MailDraftBcc::assertKept($draft, $this->apps);
 		[$account, $drafts] = $this->accounts->resolve($userId, (int)$arguments['account_id']);
 		$draft = $this->plans->withFiles($userId, $draft->sanitized($this->html));

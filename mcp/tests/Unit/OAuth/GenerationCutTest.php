@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\OAuth;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\Db\AuthUsersMapper;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Db\PolicyStateMapper;
@@ -18,6 +19,7 @@ use OCA\Mcp\Migration\Version000800Date20261002010000;
 use OCA\Mcp\Migration\Version001002Date20261008000000;
 use OCA\Mcp\Migration\Version001100Date20261015000000;
 use OCA\Mcp\Migration\Version001100Date20261015010000;
+use OCA\Mcp\Migration\Version001800Date20261228000000;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\OAuth\Authorization\AuthorizationRequest;
 use OCA\Mcp\OAuth\Clients\ClientMetadata;
@@ -81,7 +83,8 @@ final class GenerationCutTest extends TestCase {
 			new Version000800Date20261002000000(), new Version000800Date20261002010000(), new Version001002Date20261008000000(),
 			new Version001100Date20261015000000($this->createMock(IDBConnection::class)), new Version001100Date20261015010000(),
 			new \OCA\Mcp\Migration\Version001100Date20261014000000(), new \OCA\Mcp\Migration\Version001100Date20261015020000(),
-			new \OCA\Mcp\Migration\Version001205Date20261106000000($this->createMock(IDBConnection::class), $this->createMock(IConfig::class), $this->createMock(IAppConfig::class))]);
+			new \OCA\Mcp\Migration\Version001205Date20261106000000($this->createMock(IDBConnection::class), $this->createMock(IConfig::class), $this->createMock(IAppConfig::class)),
+			new Version001800Date20261228000000()]);
 		$this->db = $this->database->connection();
 		(new PolicyStateSeeder($this->db))->seed();
 		$this->data = new InMemoryConfig();
@@ -128,7 +131,8 @@ final class GenerationCutTest extends TestCase {
 				})]));
 		$gate = new TokenOwnerGate($users, $this->policy, $this->writer, $userConfig, $apps, new NullLogger(), InMemoryConfig::noCauses($this));
 		$hasher = $this->hasher;
-		$this->service = new TokenService($this->store, $hasher, $time, $gate, $this->writer, $this->authUsers, $processor, (new ClientsTable($this))->mapper);
+		$this->service = new TokenService($this->store, $hasher, $time, $gate, $this->writer, $this->authUsers, $processor, (new ClientsTable($this))->mapper,
+			new TokenGrantIssuer($this->store, $hasher, $time));
 		$this->authenticator = new AccessTokenAuthenticator($this->store, $hasher, $time, $gate, $this->authUsers, $this->state, (new ClientsTable($this))->mapper);
 		$this->policy->setGlobalEnabled(true);
 		$this->policy->setEligible('alice', true);
@@ -397,12 +401,15 @@ final class GenerationCutTest extends TestCase {
 		unset($grant);
 
 		$this->now += PolicyWriter::RECEIPT_TTL + 120;
+		$this->database->dbal->insert('mcp_oauth_assertions', ['assertion_key' => 'expired', 'expires_at' => $this->now]);
+		$this->database->dbal->insert('mcp_oauth_assertions', ['assertion_key' => 'live', 'expires_at' => $this->now + 1]);
 		$job = new \OCA\Mcp\BackgroundJob\PolicyCleanupJob($this->timeAt(), $this->processor());
 		$this->assertSame([86400, false], [$job->getInterval(), $job->isTimeSensitive()]);
 		(new \ReflectionMethod($job, 'run'))->invoke($job, null);
 
 		$this->assertSame([], $this->generations('mcp_oauth_tokens'));
 		$this->assertSame([], $this->database->rows('mcp_oauth_codes'));
+		$this->assertSame(['live'], $this->database->dbal->fetchFirstColumn('SELECT assertion_key FROM mcp_oauth_assertions'));
 		$kinds = array_column($this->database->rows('mcp_policy_events'), 'status', 'kind');
 		$this->assertArrayNotHasKey('receipt', $kinds, 'the expired receipt is purged, never delivered');
 		$this->assertSame('delivered', $kinds['cleanup']);

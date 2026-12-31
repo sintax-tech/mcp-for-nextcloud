@@ -17,12 +17,14 @@ class ClientMetadata {
 	 * @param string[] $redirectUris registered redirect URIs
 	 * @param string $generation generation of an administrator's client (native or self-hosted) when the request was
 	 *     made, a canonical counter; CIMD uses its authoritative host generation
+	 * @param Assertions\ClientSigningKeys|null $signingKeys metadata for optional signed token requests
 	 */
 	public function __construct(
 		public readonly string $clientId,
 		public readonly string $name,
 		public readonly array $redirectUris,
 		public readonly string $generation = '1',
+		public readonly ?Assertions\ClientSigningKeys $signingKeys = null,
 	) {}
 
 	/**

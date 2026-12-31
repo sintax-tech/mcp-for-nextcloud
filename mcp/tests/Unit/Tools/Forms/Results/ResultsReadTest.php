@@ -38,8 +38,10 @@ final class ResultsReadTest extends TestCase {
 	private ResultsAccess $access;
 	private ResultFileAccess $files;
 	private ResultsReadFlow $flow;
+	private \OCA\Mcp\Modules\Forms\Reading\SummarizeSubmissionsHandler $summary;
 	private bool $granted = true;
 	private string $mode = 'all';
+	private string $version = '5.5.2';
 	private PlanState $mac;
 	/** Builds the actual mapper/shape/cursor/budget flow, never stubbing its decisions.
 	 * @return void
@@ -50,14 +52,22 @@ final class ResultsReadTest extends TestCase {
 		$this->state->questions = [NativeResults::entity('Question', ['id'=>9,'formId'=>5,'order'=>1,'type'=>'short','name'=>'n','text'=>'Question'])];
 		$this->state->answers = [1=>[NativeResults::entity('Answer',['id'=>11,'submissionId'=>1,'questionId'=>9,'text'=>'001'])],2=>[NativeResults::entity('Answer',['id'=>12,'submissionId'=>2,'questionId'=>9,'text'=>'Second'])]];
 		$this->access = $this->createMock(ResultsAccess::class);
-		$this->access->method('open')->willReturnCallback(fn (): array => ['service'=>new \stdClass(),'form'=>FormsFixture::form(5,'alice'),'mode'=>$this->mode,'version'=>'5.4.1']);
+		$this->access->method('full')->willReturnCallback(function (): array {
+			if ($this->mode !== 'all') {
+				throw new ToolFailure('Form not found.');
+			}
+			return $this->access->open('alice', 5);
+		});
+		$this->access->method('open')->willReturnCallback(fn (): array => ['service'=>new \stdClass(),'form'=>FormsFixture::form(5,'alice'),'mode'=>$this->mode,'version'=>$this->version]);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $class): object => new ResultMapper($this->state, substr($class,strrpos($class,'\\')+1)));
 		$reads = new SubmissionReads($container); $schema = new ResultsSchema($reads);
 		$this->files = $this->createMock(ResultFileAccess::class); $this->files->method('begin')->willReturn(false);
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('within')->willReturnCallback(static fn ($uid,$work) => $work());
 		$policy->method('granted')->willReturnCallback(fn (): bool => $this->granted);
-		$config = new InMemoryConfig(); $config->system['secret']='test-only'; $this->mac = new PlanState($config->mock($this));
+		$config = new InMemoryConfig(); $config->system['secret']='test-only'; $config->user['alice']['core']['timezone']='America/Sao_Paulo'; $this->mac = new PlanState($config->mock($this));
+		$this->summary = new \OCA\Mcp\Modules\Forms\Reading\SummarizeSubmissionsHandler($policy, $this->access, $schema,
+			$reads, new \OCA\Mcp\Modules\Forms\Integration\SummaryAnswers($reads), new \OCA\Mcp\Platform\Time\UserTimezone($config->mock($this)));
 		$this->flow = new class($policy,$this->access,$reads,$schema,new SubmissionShape($reads,new AnswerShape($this->files)),$this->files,$this->mac) extends ResultsReadFlow {
 			/** Reduces only the cursor ceiling to exercise producer/consumer boundaries with four entities.
 			 * @return int Largest admitted offset in this discriminant fixture.
@@ -95,6 +105,151 @@ final class ResultsReadTest extends TestCase {
 		self::assertSame('001',$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0]['value']);
 		$this->refused(fn()=>$this->call(['submission_id'=>2],false));
 	}
+	/** Native search honors mode and binds cursors to the query. */
+	public function testSearchTotalAndCursorBinding(): void {
+		self::assertArrayNotHasKey('filteredSubmissionsCount', $this->call());
+		$result = $this->call(['query' => 'Second']);
+		self::assertSame(1, $result['filteredSubmissionsCount']);
+		self::assertSame([2], array_column($result['untrusted']['submissions'], 'id'));
+		$first = $this->call(['limit' => 1, 'query' => '']);
+		$this->refused(fn () => $this->call(['limit' => 1, 'query' => 'Second', 'cursor' => $first['nextCursor']]));
+		$this->mode = 'own';
+		self::assertSame(0, $this->call(['query' => 'Second'])['filteredSubmissionsCount']);
+	}
+
+	/** Search may never ask the native mapper to match hidden attachment names. */
+	public function testNativeSearchCannotProbeAttachmentNames(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5, 'order' => 2,
+			'type' => 'file', 'name' => '', 'text' => 'Upload']);
+		$this->refused(fn () => $this->call(['query' => 'needle']), ResultsMessages::searchFileQuestions());
+		self::assertNotContains('SubmissionMapper::findByForm', array_column($this->state->calls, 0));
+		self::assertCount(2, $this->call()['untrusted']['submissions']);
+	}
+
+	/** Search is available only on exact known versions with the native deleted-question filter. */
+	public function testNativeSearchVersionFloorKeepsOrdinaryList(): void {
+		foreach (['5.3.0', '5.4.3', '5.5.3'] as $version) {
+			$this->version = $version;
+			$this->state->calls = [];
+			$this->refused(fn () => $this->call(['query' => 'Second']), ResultsMessages::searchVersion());
+			self::assertSame([], $this->state->calls);
+			self::assertCount(2, $this->call()['untrusted']['submissions']);
+		}
+		$this->version = '5.4.4';
+		self::assertSame(1, $this->call(['query' => 'Second'])['filteredSubmissionsCount']);
+	}
+
+	/** Deleted upload questions and converted attachments both close search before the filtered read. */
+	public function testSearchRejectsHistoricalUploadsIndependentlyOfQuery(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5,
+			'order' => 0, 'type' => 'file']);
+		$this->refused(fn () => $this->call(['query' => 'unrelated']), ResultsMessages::searchFileQuestions());
+		array_pop($this->state->questions);
+		$this->state->answers[2][] = NativeResults::entity('Answer', ['id' => 31, 'submissionId' => 2,
+			'questionId' => 9, 'fileId' => 13, 'text' => 'private upload']);
+		$this->refused(fn () => $this->call(['query' => 'unrelated']), ResultsMessages::searchFileQuestions());
+		foreach ($this->state->calls as [$method, $arguments]) {
+			if ($method === 'SubmissionMapper::findByForm') {
+				self::assertNull($arguments[2]);
+			}
+		}
+		self::assertCount(2, $this->call()['untrusted']['submissions']);
+	}
+
+	/** Summary counts choices once and reports an explicit partial result at the submission ceiling. */
+	public function testSummaryCountsChoicesWithoutReturningTextAndReportsItsCeiling(): void {
+		$choice = NativeResults::entity('Question', ['id' => 10, 'formId' => 5, 'order' => 2,
+			'type' => 'multiple', 'name' => '', 'text' => 'Choices']);
+		$this->state->questions[] = $choice;
+		$this->state->options[10] = [NativeResults::entity('Option', ['id' => 7, 'questionId' => 10,
+			'order' => 1, 'text' => "A\u{202e}", 'optionType' => 'choice'])];
+		foreach ([30, 31] as $id) {
+			$this->state->answers[1][] = NativeResults::entity('Answer', ['id' => $id, 'submissionId' => 1,
+				'questionId' => 10, 'text' => "A\u{202e}"]);
+		}
+		$summary = fn (): array => json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		$this->state->headers[0]->setTimestamp(strtotime('2026-03-06T21:15:00-03:00'));
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 14, 'formId' => 5, 'order' => 3,
+			'type' => 'file', 'name' => '', 'text' => 'Upload']);
+		foreach (['private other', 'old label', 'removed label'] as $index => $label) {
+			$this->state->answers[2][] = NativeResults::entity('Answer', ['id' => 90 + $index, 'submissionId' => 2,
+				'questionId' => 10, 'text' => $label]);
+		}
+		$this->state->calls = [];
+		$result = $summary();
+		self::assertSame(2, $result['total']);
+		self::assertSame('America/Sao_Paulo', $result['timezone']);
+		self::assertSame(['1969-12-31' => 1, '2026-03-06' => 1], $result['byDay']);
+		self::assertSame([['SubmissionMapper::findByForm', [5, null, null, 1001, 0]]],
+			array_values(array_filter($this->state->calls, static fn (array $call): bool => $call[0] === 'SubmissionMapper::findByForm')));
+		self::assertSame([['AnswerMapper::findBySubmissions', [[1, 2]]]],
+			array_values(array_filter($this->state->calls, static fn (array $call): bool => str_starts_with($call[0], 'AnswerMapper::'))));
+		self::assertSame(['optionId' => 7, 'text' => 'A�', 'count' => 1], $result['untrusted']['questions'][1]['choices'][0]);
+		self::assertSame(0, $result['untrusted']['questions'][1]['unanswered']);
+		self::assertSame(3, $result['untrusted']['questions'][1]['unmatched']);
+		self::assertArrayNotHasKey('unanswered', $result['untrusted']['questions'][2]);
+		self::assertStringNotContainsString('private other', json_encode($result));
+		self::assertStringNotContainsString('old label', json_encode($result));
+		self::assertStringNotContainsString('removed label', json_encode($result));
+		self::assertStringNotContainsString('Second', json_encode($result));
+		foreach (range(3, 1001) as $id) {
+			$this->state->headers[] = NativeResults::entity('Submission',
+				['id' => $id, 'formId' => 5, 'userId' => 'alice', 'timestamp' => 10]);
+		}
+		$result = $summary();
+		self::assertFalse($result['complete']);
+		self::assertNull($result['total']);
+		self::assertSame(1000, $result['processed']);
+		$this->mode = 'own';
+		$this->refused($summary);
+	}
+
+	/** A valid form with over 10,000 answers splits into two bounded native reads. */
+	public function testSummaryFetchesFiveFullSubmissionsPerBatch(): void {
+		$this->state->headers = [];
+		foreach (range(1, 6) as $id) {
+			$this->state->headers[] = NativeResults::entity('Submission',
+				['id' => $id, 'formId' => 5, 'userId' => 'alice', 'timestamp' => 10]);
+			$this->state->answers[$id] = array_fill(0, 2000, NativeResults::entity('Answer',
+				['id' => $id, 'submissionId' => $id, 'questionId' => 9, 'text' => 'private']));
+		}
+		$result = json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		self::assertSame(6, $result['total']);
+		self::assertSame(0, $result['untrusted']['questions'][0]['unanswered']);
+		self::assertSame([['AnswerMapper::findBySubmissions', [[1, 2, 3, 4, 5]]], ['AnswerMapper::findBySubmissions', [[6]]]],
+			array_values(array_filter($this->state->calls, static fn (array $call): bool => str_starts_with($call[0], 'AnswerMapper::'))));
+	}
+
+	/** Scale values outside the supported range are counted without exposing text. */
+	public function testInvalidScaleValuesAreUnmatched(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5, 'order' => 2,
+			'type' => 'linearscale', 'name' => '', 'text' => 'Scale']);
+		foreach (['0', '10', '-1', '11', 'hidden'] as $index => $text) {
+			$this->state->answers[1][] = NativeResults::entity('Answer', ['id' => 90 + $index, 'submissionId' => 1,
+				'questionId' => 10, 'text' => $text]);
+		}
+		$result = json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		$row = $result['untrusted']['questions'][1];
+		self::assertSame([['value' => 0, 'count' => 1], ['value' => 10, 'count' => 1]], $row['choices']);
+		self::assertSame(3, $row['unmatched']);
+		self::assertSame(1, $row['unanswered']);
+		self::assertStringNotContainsString('hidden', json_encode($result));
+	}
+
+	/** A converted upload proves presence without projecting its name or an unmatched choice. */
+	public function testConvertedUploadDoesNotInflateUnanswered(): void {
+		$this->state->questions[] = NativeResults::entity('Question', ['id' => 10, 'formId' => 5,
+			'order' => 2, 'type' => 'multiple', 'name' => '', 'text' => 'Converted']);
+		$this->state->answers[1][] = NativeResults::entity('Answer', ['id' => 21, 'submissionId' => 1,
+			'questionId' => 10, 'fileId' => 47, 'text' => 'private attachment']);
+		$result = json_decode($this->summary->handle(['form_id' => 5], 'alice')['content'][0]['text'], true);
+		$row = $result['untrusted']['questions'][1];
+		self::assertSame(1, $row['unanswered']);
+		self::assertSame(0, $row['unmatched']);
+		self::assertSame([], $row['choices']);
+		self::assertStringNotContainsString('private attachment', json_encode($result));
+	}
+
 	/** Omits inactive/foreign/file answers before any Files or text inspection in both handlers.
 	 * @return void
 	 */
@@ -167,6 +322,17 @@ final class ResultsReadTest extends TestCase {
 	public function testStructuredJsonAndHistoricalLabelsRemainExact(): void {
 		$this->state->questions[0]->setType('ranking');$this->state->answers[1][0]->setText('[2,1]');$row=$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0];self::assertSame([2,1],$row['value']);self::assertSame('[2,1]',$row['storedText']);
 		$this->state->answers[1][0]->setText('{oops');$row=$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0];self::assertSame('unparsed',$row['encoding']);self::assertSame('{oops',$row['storedText']);
+	}
+
+	/** Reads the native date poll map from slot IDs to votes. */
+	public function testDatePollSubmission(): void {
+		$this->state->questions[0]->setType('datepoll');
+		$this->state->answers[1][0]->setText('{"2":"yes","3":"maybe"}');
+		$result = $this->call(['submission_id' => 1], false)['untrusted'];
+		$row = $result['submission']['answers'][0];
+		self::assertSame('datepoll', $row['type']);
+		self::assertSame('forms-json', $row['encoding']);
+		self::assertSame([2 => 'yes', 3 => 'maybe'], $row['value']);
 	}
 
 	public function testSubmissionMarksFreeTextInBothEncodings(): void {

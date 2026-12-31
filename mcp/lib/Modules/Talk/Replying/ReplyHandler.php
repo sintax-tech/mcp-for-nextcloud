@@ -37,7 +37,7 @@ final class ReplyHandler {
 	 * @throws PolicyUnavailable when policy scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_reply', function () use ($arguments, $userId): array {
+		return $this->errors->write('talk_reply', function () use ($arguments, $userId): array {
 			$resolved = $this->draft->resolve($userId, $arguments);
 			$this->resolver->openElapsedLobby($userId, $resolved['conversation']);
 

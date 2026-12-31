@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Hashing;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Files\FilesCallContext;
@@ -51,9 +52,12 @@ final class HashFileHandler {
 	private function hash(Folder $root, string $path, array $algorithms): array {
 		$path = PathGuard::normalize($path);
 		$file = $this->files->get($root, $path);
+		DownloadPermission::assertAllowed($file);
 		$before = self::state($file);
 		$hashes = FileDigests::of($file, $algorithms);
-		if (self::state($this->files->fresh($root, $path)) !== $before) {
+		$fresh = $this->files->fresh($root, $path);
+		DownloadPermission::assertAllowed($fresh);
+		if (self::state($fresh) !== $before) {
 			throw new ToolFailure(HashingMessages::changedDuringRead());
 		}
 		$data = ['path' => $path, 'size' => $before['size'], 'etag' => $before['etag'], 'mtime' => $before['mtime'],

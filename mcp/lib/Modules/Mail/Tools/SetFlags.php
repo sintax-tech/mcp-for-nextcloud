@@ -11,7 +11,8 @@ use OCA\Mcp\Modules\Mail\Presentation\MailSchema;
 use OCA\Mcp\Modules\Mail\Presentation\MailFlagMessages;
 use OCA\Mcp\Modules\Mail\Editing\SetFlagsHandler;
 use OCA\Mcp\Modules\Mail\Editing\SetFlagsPreview;
-use OCA\Mcp\Modules\Mail\Editing\MailFlagTools;
+use OCA\Mcp\Modules\Mail\Editing\{MailFlagBatchRequest, MailFlagTools};
+use OCA\Mcp\Modules\Mail\Presentation\MailFlagBatchMessages;
 
 /** Publishes `mail_set_flags` and delegates its plan and effect. */
 final class SetFlags implements WriteTool {
@@ -28,7 +29,7 @@ final class SetFlags implements WriteTool {
 			'seen' => MailSchema::boolean('true to mark the message read, false to mark it unread; omit to leave it.'),
 			'flagged' => MailSchema::boolean('true to flag the message, false to remove the flag; omit to leave it.'),
 			'plan_state' => MailSchema::planState(),
-		], ['message_id'], null, [], false);
+		], ['message_id'], descriptionHints: [MailFlagBatchRequest::TOOL => MailFlagBatchMessages::PREFER_BATCH]);
 	}
 
 	/** {@inheritDoc} */

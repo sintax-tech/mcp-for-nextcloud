@@ -58,6 +58,14 @@ final class OAuthStoreTest extends TestCase {
 		$this->assertSame([], $this->db->tables['mcp_oauth_spent']);
 	}
 
+	/** Signed authentication remains on the grant and follows the spent hash. */
+	public function testSignedRotationPreservesAuthenticationOnCurrentAndSpentRows(): void {
+		$this->db->tables['mcp_oauth_tokens'] = [['client_auth_method' => 'private_key_jwt'] + $this->grant()];
+		$this->assertTrue($this->rotate(1, 'old-1', 'new-access', 4000, 'new-refresh', 8000));
+		$this->assertSame('private_key_jwt', $this->store->findByRefresh('new-refresh')['client_auth_method']);
+		$this->assertSame('private_key_jwt', $this->store->findSpent('old-1')['client_auth_method']);
+	}
+
 	/** Rotation is single use only under the writer's transaction: outside one it refuses to run at all. */
 	public function testARotationOutsideATransactionIsRefusedAndChangesNothing(): void {
 		$this->db->tables['mcp_oauth_tokens'] = [$this->grant()];
@@ -251,12 +259,18 @@ final class OAuthStoreTest extends TestCase {
 		$this->db->tables['mcp_oauth_codes'] = [['id' => 1, 'expires_at' => 99] + $this->code('old', 'alice'), ['id' => 2, 'expires_at' => 100] + $this->code('now', 'alice')];
 		$this->db->tables['mcp_oauth_tokens'] = [['refresh_expires' => 99] + $this->grant(1), ['refresh_expires' => 100] + $this->grant(2)];
 		$this->db->tables['mcp_oauth_spent'] = [['refresh_hash' => 'a', 'expires_at' => 99], ['refresh_hash' => 'b', 'expires_at' => 100]];
+		$this->db->tables['mcp_oauth_assertions'] = [
+			['assertion_key' => 'old', 'expires_at' => 99],
+			['assertion_key' => 'now', 'expires_at' => 100],
+			['assertion_key' => 'future', 'expires_at' => 101],
+		];
 
 		$this->store->purgeExpired(100);
 
 		$this->assertSame(['now'], array_values(array_column($this->db->tables['mcp_oauth_codes'], 'code_hash')));
 		$this->assertSame([2], array_values(array_column($this->db->tables['mcp_oauth_tokens'], 'id')));
 		$this->assertSame(['b'], array_values(array_column($this->db->tables['mcp_oauth_spent'], 'refresh_hash')));
+		$this->assertSame(['future'], array_column($this->db->tables['mcp_oauth_assertions'], 'assertion_key'));
 	}
 
 	/** Two refreshes racing for the same grant: the loser's UPDATE finds the refresh hash already changed. */

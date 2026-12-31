@@ -11,15 +11,24 @@ use OCA\Mcp\L10n\Translator;
 
 /** Tool descriptions, parameter descriptions and user messages for Files reorganization. */
 final class ReorganizationMessages {
+	/** Published on the single move only if the caller can use the batch. */
+	public const PREFER_BATCH = 'For several moves in one reorganization, prefer files_move_batch and keep the requested order. Plan cross-storage moves and moves outside the personal folder separately.';
+
+	/** @param list<string> $paths Visible user-relative folders created before the operation stopped. */
+	public static function foldersCreatedBeforeFailure(array $paths): string {
+		return Translator::t('Folders created before the operation stopped: %s.', [implode(', ', $paths)]);
+	}
+
 	/** @return string description of files_move_batch */
 	public static function batchTool(): string {
-		return 'Move several files and create folders, in the given order. Without confirm: true writes nothing '
+		return 'Use this for several coordinated file or folder moves, optionally creating destination folders. Keep them in the requested order. '
+			. 'For a single move, use the single-item tool. Without confirm: true writes nothing '
 			. 'and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs '
 			. 'to someone else, and which folders would be created. With confirm: true it executes in order, '
 			. 'creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item '
 			. 'failing midway halts the batch: items already moved remain recorded and can be undone, and '
 			. 'unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, '
-			. 'may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.';
+			. 'may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.' . FolderMoveMessages::TOOL;
 	}
 
 	/** @return string description of files_undo_batch */
@@ -28,7 +37,7 @@ final class ReorganizationMessages {
 			. 'Before making any changes checks the whole batch: if any item is no longer what the '
 			. 'batch placed at destination, if the source path is already occupied, or if permissions changed, '
 			. 'nothing is undone and the response identifies the blocking item. Removes only empty folders that the '
-			. 'batch itself created; a folder with content is preserved and listed in kept_dirs.';
+			. 'batch itself created; a folder with content is preserved and listed in kept_dirs.' . FolderMoveMessages::TOOL;
 	}
 
 	/** @return string files_move_batch executed without confirm: true */
@@ -39,6 +48,16 @@ final class ReorganizationMessages {
 	/** @return string an unexpected failure while moving one item of a batch */
 	public static function moveFailed(): string {
 		return Translator::t('Failed to move the item.');
+	}
+
+	/** @return string an item that may or may not have gone back */
+	public static function moveUncertain(): string {
+		return Translator::t('It could not be confirmed whether this item was moved. Check both places in the Nextcloud Files interface before trying again.');
+	}
+
+	/** @return string an item of an undo that may already be back */
+	public static function undoUncertain(): string {
+		return Translator::t('It could not be confirmed whether this item went back. It will not be tried again. Check it in the Nextcloud Files interface.');
 	}
 
 	/** @return string a batch that does not exist, is not this user's, or is past its lifetime */
@@ -82,7 +101,7 @@ final class ReorganizationMessages {
 		return 'Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions '
 			. 'and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move '
 			. 'may copy then remove the source without trash recovery. Review the preview for metadata and link risks. '
-			. 'If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.';
+			. 'If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.' . FolderMoveMessages::TOOL;
 	}
 
 	/**

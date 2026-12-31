@@ -110,6 +110,54 @@ final class BatchOAuthHttpTest extends OAuthAccountTestCase {
 		}
 	}
 
+	/** @return void Ten moves use one read-only plan and one receipt on the normal OAuth path. */
+	public function testLt2MovesTenFilesInTwoCalls(): void {
+		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
+		try {
+			$client = $session->mcp($session->authorize());
+			$root = Server::get(IRootFolder::class)->getUserFolder($this->uid);
+			$source = $root->newFolder('lt2-source');
+			$destination = $root->newFolder('lt2-destination');
+			$files = $moves = [];
+			foreach (range(1, 10) as $index) {
+				$name = 'item-' . $index . '.txt';
+				$files[$name] = $source->newFile($name, $name)->getId();
+				$moves[] = ['from' => '/lt2-source/' . $name, 'to' => '/lt2-destination/' . $name];
+			}
+			$policy = Server::get(GrantPolicy::class);
+			$policy->setGrant($this->uid, 'files', 'read', true);
+			$policy->setGrant($this->uid, 'files', 'move', false);
+			self::assertNotContains('files_move_batch', $client->listToolNames());
+			$guide = $client->tool('mcp_guide', ['module' => 'files']);
+			self::assertTrue($guide->ok(), $guide->describe());
+			self::assertStringNotContainsString('files_move_batch', json_encode($guide->body, JSON_THROW_ON_ERROR));
+			$policy->setGrant($this->uid, 'files', 'move', true);
+			self::assertContains('files_move_batch', $client->listToolNames());
+			$before = NativeFileTree::read($this->uid);
+			$args = ['moves' => $moves];
+			$plan = $client->tool('files_move_batch', $args);
+			self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
+			self::assertSame(10, $plan->structured()['summary']['planned']);
+			self::assertSame($before, NativeFileTree::read($this->uid));
+			self::assertSame([], $this->rows($this->uid));
+			$receipt = $client->tool('files_move_batch', $args + ['confirm' => true]);
+			self::assertTrue($receipt->ok(), $receipt->describe());
+			self::assertCount(10, $receipt->json()['moved']);
+			self::assertCount(1, $this->rows($this->uid));
+			foreach ($files as $name => $id) {
+				self::assertFalse($source->nodeExists($name));
+				self::assertSame($id, $destination->get($name)->getId());
+				self::assertSame($name, $destination->get($name)->getContent());
+			}
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
+		} finally {
+			$session->close($failure);
+		}
+	}
+
 	/** @param string $uid Fixture owner. @return list<array<string,mixed>> App persistence observed directly, without BatchStore as its own oracle. */
 	private function rows(string $uid): array {
 		$query = Server::get(IDBConnection::class)->getQueryBuilder();

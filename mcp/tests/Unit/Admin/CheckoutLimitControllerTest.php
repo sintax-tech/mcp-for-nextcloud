@@ -12,6 +12,7 @@ use OCA\Mcp\Controller\CheckoutLimitController;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCA\Mcp\Platform\Php\IniQuantity;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -35,7 +36,8 @@ final class CheckoutLimitControllerTest extends TestCase {
 	private function controller(array $body = []): CheckoutLimitController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, $default = null) => array_key_exists($key, $body) ? $body[$key] : $default);
-		return new CheckoutLimitController('mcp', $request, $this->checkout, $this->config->mock($this));
+		$request->method('getParams')->willReturn($body + ['_route' => 'mcp.checkoutLimit.update']);
+		return new CheckoutLimitController('mcp', $request, $this->checkout, $this->config->mock($this), new InlineTransferLimit($this->config->mock($this)));
 	}
 
 	/** The effective limit is the configured one capped by post_max_size, exactly as CheckoutService applies it. */
@@ -81,5 +83,24 @@ final class CheckoutLimitControllerTest extends TestCase {
 		}
 		$this->assertArrayNotHasKey(CheckoutService::MAX_BYTES_KEY, $this->config->app['mcp'] ?? []);
 		$this->assertSame(200, $this->controller(['mib' => CheckoutLimitController::MAX_MIB])->update()->getStatus());
+	}
+
+	/** The limit of a file inside a call is edited in KiB, alone, and leaves the checkout limit as it was. */
+	public function testInlineLimitIsStoredInBytesWithoutTouchingTheCheckoutLimit(): void {
+		$this->assertSame(512 * 1024, $this->controller()->show()->getData()['inlineConfiguredBytes']);
+		$data = $this->controller(['inlineKib' => 700])->update()->getData();
+		$this->assertSame((string)(700 * 1024), $this->config->app['mcp'][InlineTransferLimit::KEY]);
+		$this->assertSame(700 * 1024, $data['inlineConfiguredBytes']);
+		$this->assertArrayNotHasKey(CheckoutService::MAX_BYTES_KEY, $this->config->app['mcp']);
+	}
+
+	/** A value over the fixed maximum of 4 MiB, or one invalid limit of the two, writes nothing. */
+	public function testInvalidInlineLimitWritesNothing(): void {
+		$this->assertSame(4096, CheckoutLimitController::MAX_INLINE_KIB);
+		foreach ([['inlineKib' => 0], ['inlineKib' => null], ['mib' => 5, 'inlineKib' => null], ['mib' => null, 'inlineKib' => 5], ['inlineKib' => 4097], ['inlineKib' => '512'], ['inlineKib' => 1.5], ['mib' => 5, 'inlineKib' => 4097], ['mib' => 0, 'inlineKib' => 5]] as $body) {
+			$this->assertSame(400, $this->controller($body)->update()->getStatus(), json_encode($body));
+		}
+		$this->assertSame([], $this->config->app['mcp'] ?? []);
+		$this->assertSame(200, $this->controller(['mib' => 20, 'inlineKib' => 4096])->update()->getStatus());
 	}
 }

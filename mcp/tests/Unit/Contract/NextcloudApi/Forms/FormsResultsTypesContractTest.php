@@ -16,7 +16,7 @@ final class FormsResultsTypesContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testFourPinsMatchMcpSupportedValues(): void {
-		$expected = ResultsTypes::SUPPORTED;
+		$expected = array_values(array_diff(ResultsTypes::SUPPORTED, ['datepoll']));
 		self::assertCount(13, $expected);
 		self::assertSame($expected, array_values(array_unique($expected)));
 		sort($expected);

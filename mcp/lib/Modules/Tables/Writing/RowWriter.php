@@ -13,7 +13,7 @@ use OCA\Mcp\Modules\Tables\Reading\RowsRefusal;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCA\Mcp\Modules\Tables\Integration\TablesServices;
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 
 /**
  * The one call that writes: RowService::create() or updateSet(), in the form the Tables controllers use, right after the
@@ -45,7 +45,7 @@ class RowWriter {
 	 * @return array{rowId:int, cells:list<array{columnId:int, requested:mixed, returned:mixed}>, differs:bool} what the service
 	 *   returned
 	 * @throws RowWriteRefusal when the session is not the caller's; nothing was written
-	 * @throws ToolFailure when the service did not confirm the write; it may or may not have happened
+	 * @throws UncertainWriteFailure when the service did not confirm the write; it may or may not have happened
 	 * @throws TablesUnavailableException when Tables is not available for the user; nothing was written
 	 */
 	public function write(RowWritePrepared $prepared, string $userId): array {
@@ -66,7 +66,7 @@ class RowWriter {
 				: $service->updateSet($rowId, $viewId, $data, $userId, $tableId);
 			$returned = (array)$row->jsonSerialize();
 		} catch (\Throwable $e) {
-			throw new ToolFailure($rowId === null ? RowWriteMessages::createUncertain() : RowWriteMessages::updateUncertain($rowId), 0, $e);
+			throw new UncertainWriteFailure($rowId === null ? RowWriteMessages::createUncertain() : RowWriteMessages::updateUncertain($rowId), 0, $e);
 		}
 		$values = [];
 		foreach ((array)($returned['data'] ?? []) as $cell) {

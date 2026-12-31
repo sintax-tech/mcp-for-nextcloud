@@ -179,7 +179,7 @@ final class StoreDoublesContractTest extends TestCase {
 	}
 
 	public function testTheOAuthDoubleAnswersLikeTheRealStore(): void {
-		$db = new FakeDatabase($this, ['mcp_oauth_codes' => [], 'mcp_oauth_tokens' => [], 'mcp_oauth_spent' => []],
+		$db = new FakeDatabase($this, ['mcp_oauth_codes' => [], 'mcp_oauth_tokens' => [], 'mcp_oauth_spent' => [], 'mcp_oauth_assertions' => []],
 			['mcp_oauth_codes', 'mcp_oauth_tokens']);
 
 		$connection = $db->connection();

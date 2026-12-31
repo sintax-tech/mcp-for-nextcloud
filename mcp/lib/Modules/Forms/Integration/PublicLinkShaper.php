@@ -11,27 +11,28 @@ use OCA\Forms\Constants;
 use OCP\IURLGenerator;
 use OCP\Share\IShare;
 
-/** Whitelists participation credentials from TYPE_LINK only, after native editor admission by the caller. */
+/** Projects existing public routes for callers with native editor access. */
 final class PublicLinkShaper {
-	/** Receives the official route generator.
-	 * @param IURLGenerator $urls Generates public and embedded native routes.
-	 */
-	public function __construct(private IURLGenerator $urls) {
-	}
+	/** @param IURLGenerator $urls Native public and embedded Forms routes. */
+	public function __construct(private IURLGenerator $urls) {}
 
-	/** Excludes every recipient and non-link share field, including names and raw shareWith.
+	/**
 	 * @param array<array<string,mixed>> $shares Native getShares result, never serialized wholesale.
-	 * @return list<array<string,mixed>> Existing public routes, not new shares.
+	 * @return list<array{shareId:int,url:string,embedUrl?:string,embedEnabled:bool}> Existing native public routes.
 	 */
 	public function of(array $shares): array {
 		$result = [];
 		foreach ($shares as $share) {
-			if (($share['shareType'] ?? null) !== IShare::TYPE_LINK) { continue; }
-			$link = ['shareId' => (int)$share['id'], 'url' => $this->urls->linkToRouteAbsolute('forms.page.publicLinkView', ['hash' => $share['shareWith']])];
-			if (in_array(Constants::PERMISSION_EMBED, $share['permissions'], true)) {
-				$link['embedUrl'] = $this->urls->linkToRouteAbsolute('forms.page.embeddedFormView', ['hash' => $share['shareWith']]);
+			if (($share['shareType'] ?? null) !== IShare::TYPE_LINK) {
+				continue;
 			}
-			$result[] = $link;
+			$hash = ['hash' => $share['shareWith']];
+			$link = ['shareId' => (int)$share['id'], 'url' => $this->urls->linkToRouteAbsolute('forms.page.publicLinkView', $hash)];
+			$embed = in_array(Constants::PERMISSION_EMBED, $share['permissions'], true);
+			if ($embed) {
+				$link['embedUrl'] = $this->urls->linkToRouteAbsolute('forms.page.embeddedFormView', $hash);
+			}
+			$result[] = $link + ['embedEnabled' => $embed];
 		}
 		return $result;
 	}

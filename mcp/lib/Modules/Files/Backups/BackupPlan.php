@@ -35,7 +35,7 @@ final class BackupPlan {
 			'backup' => '',
 			'recoverable' => false,
 			'message' => BackupPlanInstructions::withoutCopy((string)($plan['action'] ?? '')),
-			'consequence' => Translator::t('MCP pre-write copies are suspended. Nextcloud versioning follows its own policy and may not retain a version for every file or backend.'),
+			'consequence' => BackupMessages::copySuspended(),
 		]);
 	}
 }

@@ -31,7 +31,9 @@
             "delete",
             "labels",
             "comments.read",
-            "comments.write"
+            "comments.write",
+            "share",
+            "boards"
         ],
         "contacts": [
             "read",
@@ -84,13 +86,20 @@
             "create",
             "edit",
             "schema",
-            "share"
+            "share",
+            "delete",
+            "apps",
+            "import_file"
         ],
         "forms": [
             "read",
             "results",
             "create",
-            "edit"
+            "edit",
+            "settings",
+            "share",
+            "link",
+            "delete"
         ],
         "polls": [
             "read",

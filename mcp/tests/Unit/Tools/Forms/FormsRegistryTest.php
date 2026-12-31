@@ -41,4 +41,17 @@ final class FormsRegistryTest extends TestCase {
 			catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure) { self::assertTrue(true); }
 		}
 	}
+	/** @return void Unsupported versions retain the list tool and omit only its query argument. */
+	public function testInstalledProfileProjectsSearchArgument(): void {
+		$apps = $this->createStub(\OCP\App\IAppManager::class);
+		$version = '5.4.3';
+		$apps->method('getAppVersion')->willReturnCallback(static function () use (&$version): string { return $version; });
+		$module = new \OCA\Mcp\Modules\Forms\FormsModule($this->createStub(\Psr\Container\ContainerInterface::class), $apps);
+		$tools = array_column($module->definitions(), null, 'name');
+		self::assertArrayNotHasKey('query', $tools['forms_list_submissions']['inputSchema']['properties']);
+		self::assertArrayHasKey('limit', $tools['forms_list_submissions']['inputSchema']['properties']);
+		$version = '5.4.4';
+		$tools = array_column($module->definitions(), null, 'name');
+		self::assertArrayHasKey('query', $tools['forms_list_submissions']['inputSchema']['properties']);
+	}
 }

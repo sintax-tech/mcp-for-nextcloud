@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 final class PriorityGrantCatalogTest extends TestCase {
 	/** @return void exact pairs are known, while near spellings never alias an operation */
 	public function testExactCatalogPairs(): void {
-		foreach (['polls' => ['configure', 'options', 'options.remove', 'share', 'invite'], 'tables' => ['schema', 'share']] as $module => $operations) {
+		foreach (['polls' => ['configure', 'options', 'options.remove', 'share', 'invite'], 'tables' => ['schema', 'share', 'delete', 'import_file']] as $module => $operations) {
 			foreach ($operations as $operation) {
 				$this->assertTrue(GrantPolicy::inCatalog($module, $operation), "$module.$operation");
 			}

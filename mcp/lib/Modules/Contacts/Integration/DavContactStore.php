@@ -14,6 +14,9 @@ use OCA\Mcp\Modules\Contacts\Locating\ContactStore;
 
 /** Resolves the Nextcloud 33 CardDAV backend only when a contact tool is used. */
 class DavContactStore implements ContactStore {
+	/** Bytes of a property the native index keeps. */
+	private const INDEXED_BYTES = 254;
+
 	/**
 	 * Receives the container without resolving the optional CardDAV backend yet.
 	 *
@@ -63,6 +66,38 @@ class DavContactStore implements ContactStore {
 	 */
 	public function cards(int $bookId): array {
 		return array_values(array_map([$this, 'row'], $this->backend()->getCards($bookId)));
+	}
+
+	/**
+	 * Lists the object URIs through the native initial sync, the only backend read that does not load the cards.
+	 *
+	 * @param int $bookId ID of an authorized address book
+	 * @return list<string> the URI of every contact
+	 * @throws ContainerExceptionInterface when the core backend cannot be resolved
+	 */
+	public function uris(int $bookId): array {
+		$uris = [];
+		$token = '';
+		do {
+			// The server answers in pages; the token of a truncated one continues it.
+			$page = $this->backend()->getChangesForAddressBook($bookId, $token, 1);
+			array_push($uris, ...array_map(strval(...), $page['added'] ?? []));
+			$token = (string)($page['syncToken'] ?? '');
+		} while (($page['result_truncated'] ?? false) === true);
+		return $uris;
+	}
+
+	/**
+	 * Reads the contacts the native index lists under a UID. The direct lookup by UID only exists since Nextcloud 34.0.2.
+	 *
+	 * @param int $bookId ID of an authorized address book
+	 * @param string $uid UID to look for
+	 * @return list<string> their vCards; the index cuts long values, so the caller compares the UID
+	 * @throws ContainerExceptionInterface when the core backend cannot be resolved
+	 */
+	public function withUid(int $bookId, string $uid): array {
+		$rows = $this->backend()->search($bookId, mb_strcut($uid, 0, self::INDEXED_BYTES), ['UID'], ['wildcard' => false]);
+		return array_values(array_map(static fn (array $row): string => (string)$row['carddata'], $rows));
 	}
 
 	/**

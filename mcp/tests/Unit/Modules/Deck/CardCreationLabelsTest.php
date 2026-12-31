@@ -113,6 +113,7 @@ final class CardCreationLabelsTest extends TestCase {
 		self::assertSame([1, 7], array_column($payload['labels'], 'id'));
 		self::assertSame(7, $payload['labelsCreated'][0]['id']);
 		self::assertArrayNotHasKey('warnings', $payload);
+		self::assertArrayNotHasKey('partial', $payload);
 	}
 
 	/** @return void Verifies the label operation against the native boundary. */
@@ -129,6 +130,7 @@ final class CardCreationLabelsTest extends TestCase {
 		$payload = $this->payload($result);
 		self::assertSame(9, $payload['id']);
 		self::assertSame([], $payload['labels']);
+		self::assertTrue($payload['partial']);
 		self::assertStringContainsString('labels sev:medium, bug were not completed', $payload['warnings'][0]);
 		self::assertStringNotContainsString('secret', json_encode($result));
 	}

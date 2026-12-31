@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Node;
@@ -44,6 +45,9 @@ final class NoteSnapshot {
 	 */
 	public function of(Folder $root, File $note): array {
 		$size = (int)$note->getSize();
+		if (!DownloadPermission::allows($note)) {
+			return $this->notes->displayInfo($note, $root) + ['bytes' => $size];
+		}
 		if ($size > NotesRepository::MAX_BYTES) {
 			throw new ToolFailure(NotesMessages::noteTooLargeForReading(NotesRepository::MAX_BYTES));
 		}

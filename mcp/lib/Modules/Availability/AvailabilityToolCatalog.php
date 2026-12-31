@@ -14,6 +14,11 @@ use OCA\Mcp\Modules\Availability\Tools\SetAbsence;
 final class AvailabilityToolCatalog {
 	/** Ordered tools; new tools append here. */
 	public const TOOLS = [ReadAbsence::class, SetAbsence::class];
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'availability_set_absence' => false,
+	];
+
 	/** Static catalog only. */
 	private function __construct() {}
 }

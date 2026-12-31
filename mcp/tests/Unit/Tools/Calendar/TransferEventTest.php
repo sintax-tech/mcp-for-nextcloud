@@ -7,9 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Calendar;
 
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use RuntimeException;
 
 final class TransferEventTest extends CalendarTestCase {
+	use ReadsWriteOutcome;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store->addObject(1, 't.ics', self::ics("UID:t\nCLASS:PRIVATE\nDTSTART:20260312T090000Z\nDTEND:20260312T100000Z"));
@@ -84,5 +87,11 @@ final class TransferEventTest extends CalendarTestCase {
 		$this->dav->failureFor['move'] = new RuntimeException('boom');
 		$this->expectException(RuntimeException::class);
 		$this->transfer([]);
+	}
+
+	/** @return void a transfer the server failed to answer may be done: it is never told as a refusal */
+	public function testAFailureOfTheServerIsUncertain(): void {
+		$this->dav->failureFor['move'] = new RuntimeException('private native detail');
+		self::assertInstanceOf(RuntimeException::class, self::incompleteAnswer(fn (): array => $this->transfer([])));
 	}
 }

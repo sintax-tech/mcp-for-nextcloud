@@ -237,7 +237,7 @@ final class DeckPlanRendererTest extends TestCase {
 		$en = $this->renderer->render('deck_delete_card', $plan);
 		$this->assertNotNull($en);
 		$this->assertStringContainsString('Delete card in *Pessoal*: **Tarefa Antiga**', $en);
-		$this->assertStringContainsString('web interface', $en);
+		$this->assertStringContainsString('can be restored', $en);
 
 		// pt_BR
 		Translator::use(new JsonL10n('pt_BR'));
@@ -247,7 +247,7 @@ final class DeckPlanRendererTest extends TestCase {
 		$pt = $this->renderer->render('deck_delete_card', $planPt);
 		$this->assertNotNull($pt);
 		$this->assertStringContainsString('Excluir cartão em *Pessoal*: **Tarefa Antiga**', $pt);
-		$this->assertStringContainsString('interface web', $pt);
+		$this->assertStringContainsString('pode ser restaurado', $pt);
 	}
 
 	public function testModuleDelegatesToRenderer(): void {
@@ -315,9 +315,16 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_edit_card' => $this->module->preview('deck_edit_card', ['cardId' => 7, 'title' => 'Tarefa Nova'], 'alice'),
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
+			'deck_restore_item' => ['item' => ['id' => 7, 'type' => 'card', 'title' => '**Urgent** [x](javascript:alert(1))'],
+				'board' => ['id' => 20, 'title' => '<img src=x>', 'owner' => 'pedro', 'owner_name' => 'Paulo', 'shared' => true],
+				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
+			'deck_clone_board' => self::boardClonePlan(),
+			'deck_align_labels' => self::alignmentPlan(),
 			'deck_create_comment' => self::commentPlan(),
-		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+			'deck_edit_comment' => self::commentChangePlan(),
+			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
+		] + self::boardEditPlans() + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 
 	/**
@@ -347,6 +354,11 @@ final class DeckPlanRendererTest extends TestCase {
 			'mentions' => [['type' => 'user', 'id' => 'pedro']],
 			'requiresSharedConfirmation' => true,
 		];
+	}
+
+	/** @return array<string,mixed> An owned comment on a received board with the signed display fields. */
+	private static function commentChangePlan(): array {
+		return ['comment_id' => 5, 'before_message' => 'Original text'] + self::commentPlan();
 	}
 
 	/** @return void Only comments with mentions show the supported Deck versions' notification limit. */
@@ -448,9 +460,90 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_edit_card' => $this->assigneePlan(),
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
+			'deck_restore_item' => ['item' => ['id' => 7, 'type' => 'card', 'title' => '**Urgent** [x](javascript:alert(1))'],
+				'board' => ['id' => 20, 'title' => '<img src=x>', 'owner' => 'pedro', 'owner_name' => 'Paulo', 'shared' => true],
+				'restore_until' => '2027-01-15T12:00:00+00:00'],
 			'deck_clone_card' => self::clonePlan(),
+			'deck_clone_board' => self::boardClonePlan(),
+			'deck_align_labels' => self::alignmentPlan(),
 			'deck_create_comment' => self::commentPlan(),
-		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+			'deck_edit_comment' => self::commentChangePlan(),
+			'deck_delete_comment' => array_replace(self::commentChangePlan(), ['message' => null]),
+		] + self::boardEditPlans() + self::memberPlans() + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
+	}
+
+	/** @return array<string,mixed> An alignment plan for a destination owned by someone else. */
+	private static function alignmentPlan(): array {
+		$reference = ['id' => 1, 'title' => 'Reference', 'owner' => 'alice', 'owner_name' => 'Alice'];
+		$destination = ['id' => 2, 'title' => 'Destination', 'owner' => 'bob', 'owner_name' => 'Bob'];
+		return ['reference' => $reference, 'count' => 1,
+			'items' => [['index' => 0, 'title' => 'Label', 'color' => '123456', 'before_color' => null,
+				'label_id' => null, 'board' => $destination]],
+			'review' => [], 'not_changed' => [3], 'shared' => [$destination], 'requiresSharedConfirmation' => true];
+	}
+
+	public function testAlignmentRendererRejectsMalformedSharedBoards(): void {
+		$plan = self::alignmentPlan();
+		unset($plan['shared']);
+		self::assertNull($this->renderer->render('deck_align_labels', $plan));
+		$plan['shared'] = null;
+		self::assertNull($this->renderer->render('deck_align_labels', $plan));
+		$plan['shared'] = [['title' => 'Missing owner']];
+		self::assertNull($this->renderer->render('deck_align_labels', $plan));
+		$plan['shared'] = [];
+		$plan['requiresSharedConfirmation'] = false;
+		self::assertNotNull($this->renderer->render('deck_align_labels', $plan));
+	}
+
+	/** @return array<string,mixed> A board clone with access and third-party display fields. */
+	private static function boardClonePlan(): array {
+		$people = [['id' => 'bob', 'display_name' => 'Bob']];
+		return [
+			'board' => ['id' => 7, 'title' => 'Project', 'owner_name' => 'Alice', 'owner' => 'alice'],
+			'copy_title' => 'Project (copy)', 'copy_owner' => 'alice',
+			'lists' => [['id' => 8, 'title' => 'Inbox']], 'label_count' => 1, 'card_count' => 2,
+			'options' => ['with_labels' => false, 'with_assignments' => true, 'with_due_date' => false],
+			'access' => [['type' => 'user', 'participant_id' => 'bob', 'display_name' => 'Bob', 'accounts' => $people,
+				'permissions' => ['edit' => true, 'manage' => false, 'share' => false]]],
+			'people' => [$people[0] + ['board_notice' => true, 'assignment_notice' => true]],
+			'people_count' => 1, 'requiresSharedConfirmation' => true, 'original_owner_loses_access' => false,
+			'active_card_count' => 1, 'archived_card_count' => 1,
+		];
+	}
+
+	/** @return array<string,array<string,mixed>> Confirmation fixtures with untrusted board and list titles. */
+	private static function boardEditPlans(): array {
+		$board = ['board' => ['id' => 7, 'title' => 'Project', 'owner' => 'alice',
+			'owner_name' => 'Alice'], 'requiresSharedConfirmation' => true];
+		$list = ['id' => 8, 'title' => 'Sprint'];
+		return [
+			'deck_edit_board' => $board + ['action' => 'deck_edit_board', 'before' => ['title' => 'Board', 'color' => 'ffffff'],
+				'after' => ['title' => 'New board', 'color' => 'abcdef']],
+			'deck_set_board_archived' => $board + ['action' => 'deck_set_board_archived', 'before' => ['archived' => false], 'after' => ['archived' => true]],
+			'deck_edit_stack' => $board + ['action' => 'deck_edit_stack', 'before' => $list, 'after' => ['title' => 'Backlog'] + $list],
+			'deck_reorder_stacks' => $board + ['action' => 'deck_reorder_stacks', 'before' => [$list, ['id' => 9, 'title' => 'Ready']],
+				'after' => [['id' => 9, 'title' => 'Ready'], $list]],
+		];
+	}
+
+	/** @return array<string,array<string,mixed>> Plan fixtures with hostile board and recipient names. */
+	private static function memberPlans(): array {
+		$plan = [
+			'board' => ['id' => 7, 'title' => '**Project** [x](javascript:alert(1))', 'owner' => 'alice',
+				'owner_name' => '<img src=x>', 'shared' => true],
+			'member' => ['type' => 'user', 'participant_id' => 'bob', 'display_name' => '[Bob](javascript:alert(1))',
+				'permissions' => ['edit' => false, 'share' => false, 'manage' => false]],
+			'requested' => ['edit' => true, 'share' => false, 'manage' => false],
+			'expected' => ['edit' => true, 'share' => false, 'manage' => false],
+			'assignments_removed' => [], 'remaining_access' => [],
+			'audience_count' => 1, 'loses_board_access' => false, 'requiresSharedConfirmation' => true,
+		];
+		return [
+			'deck_add_member' => $plan + ['sends_notification' => true],
+			'deck_set_member_permissions' => $plan + ['sends_notification' => false],
+			'deck_remove_member' => ['requested' => null, 'sends_notification' => false,
+				'assignments_removed' => [['id' => 70, 'title' => 'Sensitive card']]] + $plan,
+		];
 	}
 
 	public function testMarkdownInTitleBoardAndListStaysLiteral(): void {

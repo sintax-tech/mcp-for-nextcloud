@@ -24,6 +24,11 @@ final class CollectivesModule extends CatalogModule {
 		return CollectivesToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return CollectivesToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/**
 	 * @return class-string<CollectivesRegistration> the DI of this module
 	 */
@@ -32,7 +37,7 @@ final class CollectivesModule extends CatalogModule {
 	}
 
 	/**
-	 * @return list<string> what the schemas cannot say: how pages are addressed and what the module refuses
+	 * @return list<string|\OCA\Mcp\Mcp\Guide\ToolGuideNote> what the schemas cannot say: how pages are addressed and what the module refuses
 	 */
 	public function guideNotes(): array {
 		return CollectivesGuideNotes::notes();

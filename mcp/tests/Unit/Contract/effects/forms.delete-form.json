@@ -1,0 +1,427 @@
+{
+    "tool": "forms_delete_form",
+    "grant": "forms.delete",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "form_id": 5
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Trial\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_delete_form",
+                            "title": "Permanently delete an empty form",
+                            "formId": 5,
+                            "target": {
+                                "text": "Trial",
+                                "inexact": false
+                            },
+                            "state": "closed",
+                            "permanent": true,
+                            "trash": false,
+                            "shared": true,
+                            "questions": [
+                                {
+                                    "questionId": 51,
+                                    "alreadyDeleted": true,
+                                    "text": "Question�",
+                                    "inexact": true
+                                }
+                            ],
+                            "shares": [],
+                            "publicLinkIds": [
+                                7
+                            ],
+                            "instanceAccess": {
+                                "permitAllUsers": false,
+                                "showToAllUsers": false
+                            },
+                            "linkedResultsFile": false,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": true,
+                "calls": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "form_id": 5,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": true,
+                "calls": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "form_id": 5,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Trial\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_delete_form",
+                            "title": "Permanently delete an empty form",
+                            "formId": 5,
+                            "target": {
+                                "text": "Trial",
+                                "inexact": false
+                            },
+                            "state": "closed",
+                            "permanent": true,
+                            "trash": false,
+                            "shared": true,
+                            "questions": [
+                                {
+                                    "questionId": 51,
+                                    "alreadyDeleted": true,
+                                    "text": "Question�",
+                                    "inexact": true
+                                }
+                            ],
+                            "shares": [],
+                            "publicLinkIds": [
+                                7
+                            ],
+                            "instanceAccess": {
+                                "permitAllUsers": false,
+                                "showToAllUsers": false
+                            },
+                            "linkedResultsFile": false,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": true,
+                "calls": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "form_id": 5,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Changed form\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_delete_form",
+                            "title": "Permanently delete an empty form",
+                            "formId": 5,
+                            "target": {
+                                "text": "Changed form",
+                                "inexact": false
+                            },
+                            "state": "closed",
+                            "permanent": true,
+                            "trash": false,
+                            "shared": true,
+                            "questions": [
+                                {
+                                    "questionId": 51,
+                                    "alreadyDeleted": true,
+                                    "text": "Question�",
+                                    "inexact": true
+                                }
+                            ],
+                            "shares": [],
+                            "publicLinkIds": [
+                                7
+                            ],
+                            "instanceAccess": {
+                                "permitAllUsers": false,
+                                "showToAllUsers": false
+                            },
+                            "linkedResultsFile": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": true,
+                "calls": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "form_id": 5
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Permanently delete an empty form**\n\nForm #5: Changed form\n- State: Closed\n\nForms permanently deletes this form and its comments. Forms has no trash for forms.\nMCP checks for responses immediately before deletion, but a submission already in progress can still race with deletion.\n- Previously deleted question #51: Question�\n- Revoke public form link #7.\n\nConfirm the loss of shared access separately before deleting this form.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "forms_delete_form",
+                            "title": "Permanently delete an empty form",
+                            "formId": 5,
+                            "target": {
+                                "text": "Changed form",
+                                "inexact": false
+                            },
+                            "state": "closed",
+                            "permanent": true,
+                            "trash": false,
+                            "shared": true,
+                            "questions": [
+                                {
+                                    "questionId": 51,
+                                    "alreadyDeleted": true,
+                                    "text": "Question�",
+                                    "inexact": true
+                                }
+                            ],
+                            "shares": [],
+                            "publicLinkIds": [
+                                7
+                            ],
+                            "instanceAccess": {
+                                "permitAllUsers": false,
+                                "showToAllUsers": false
+                            },
+                            "linkedResultsFile": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": true,
+                "calls": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "form_id": 5,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"status\": \"applied\",\n    \"deleted\": true,\n    \"formId\": 5,\n    \"title\": \"Changed form\",\n    \"permanent\": true,\n    \"trash\": false\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "exists": false,
+                "calls": [
+                    [
+                        5,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "form_id": 6,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": false,
+                "calls": [
+                    [
+                        5,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "form_id": 6
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": false,
+                "calls": [
+                    [
+                        5,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "form_id": 6,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "exists": false,
+                "calls": [
+                    [
+                        5,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "form_id": 6,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "The form is unavailable for deletion."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "exists": false,
+                "calls": [
+                    [
+                        5,
+                        true
+                    ]
+                ]
+            }
+        }
+    ]
+}

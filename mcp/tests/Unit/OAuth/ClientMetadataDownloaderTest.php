@@ -7,10 +7,12 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\OAuth;
 
 use OCA\Mcp\OAuth\Clients\ClientMetadataDownloader;
+use OCA\Mcp\OAuth\Clients\ClientMetadataUnavailable;
 use OCA\Mcp\OAuth\Authorization\OAuthException;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\Http\Client\LocalServerException;
 use OCP\ICache;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -131,6 +133,33 @@ final class ClientMetadataDownloaderTest extends TestCase {
 		$this->assertSame('invalid_client', $e->error);
 		$this->assertFalse($e->redirectable);
 		$this->assertSame(ClientMetadataDownloader::TIMEOUT_MESSAGE, $e->getMessage());
+	}
+
+	/** Nextcloud can use the same exception for an empty DNS response. */
+	public function testAnEmptyDnsResponseIsRetryableAndCached(): void {
+		$downloader = $this->downloader(static function (): IResponse {
+			throw new LocalServerException('No DNS record found');
+		});
+
+		$this->assertInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+		$this->assertInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+		$this->assertSame([self::CLIENT], $this->requested);
+	}
+
+	/** Invalid HTTP responses are cached without being classified as transient. */
+	public function testInvalidHttpStatusOrSizeIsCached(): void {
+		foreach ([404, 302, 200] as $status) {
+			$this->stored = $this->requested = [];
+			$response = $this->createMock(IResponse::class);
+			$response->method('getStatusCode')->willReturn($status);
+			$response->method('getHeader')->with('Content-Length')->willReturn($status === 200 ? '65537' : '');
+			$response->method('getBody')->willReturn(self::memory(''));
+			$downloader = $this->downloader(static fn (): IResponse => $response);
+
+			$this->assertNotInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+			$this->assertNotInstanceOf(ClientMetadataUnavailable::class, $this->refusal($downloader));
+			$this->assertSame([self::CLIENT], $this->requested);
+		}
 	}
 
 	/** A failure that comes back before the budget ends keeps the generic message instead of the timeout one. */

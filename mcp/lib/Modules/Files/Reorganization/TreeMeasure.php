@@ -8,6 +8,7 @@ declare(strict_types=1);
 /** Measure copy sources while preserving visibility and size refusals. */
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\Files\Folder;
@@ -47,6 +48,7 @@ final class TreeMeasure {
 			if ($current !== $node && $this->visibilityGuard !== null && !$this->visibilityGuard->isVisible($current)) {
 				throw new ToolFailure(CommonMessages::forbidden());
 			}
+			DownloadPermission::assertAllowed($current);
 			$nodes++;
 			if ($nodes > ReorganizationLimits::NODES) {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::copyTooManyNodes(ReorganizationLimits::NODES));

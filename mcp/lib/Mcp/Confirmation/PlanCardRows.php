@@ -20,6 +20,9 @@ final class PlanCardRows {
 		$label = "\x01";
 		$patterns = [
 			'affected' => [
+				Translator::t('The source form belongs to %s.', [$label]),
+				Translator::t('People with edit access and people who can respond will see the new question immediately.'),
+				Translator::t('People with edit access will see the new question immediately. Respondents will see it when they can respond again.'),
 				Translator::t('- Participants: %s', [$label]),
 				Translator::t('- Assignee: %s', [$label]),
 				Translator::t('- Assignees: %s', [$label]),
@@ -41,6 +44,8 @@ final class PlanCardRows {
 				Translator::t('You can undo the whole batch afterwards.'),
 				Translator::t('The current content is replaced by that version.'),
 				Translator::t('A copy of the card (%s) is saved in %s before the deletion; if that copy fails, nothing is deleted.', [$label, $label]),
+				Translator::t('A copy of the card is saved in %s before the move; if that copy fails, nothing is moved.', [$label]),
+				Translator::t('A copy of the current card is saved in %s before the import; if that copy fails, nothing is changed.', [$label]),
 				Translator::t('The card stays there: import the file through Contacts to bring the contact back.'),
 				Translator::t('This item belongs to another person who shared it with you, so Nextcloud sends it to the trash bin of the owner. MCP does not check the trash bin of another person, so the destination is not confirmed.'),
 				Translator::t('Backup') . ': ' . $label,
@@ -65,9 +70,17 @@ final class PlanCardRows {
 		$lead = true;
 		$pending = null;
 		foreach (explode("\n", $body) as $line) {
-			$row = self::line($line, $lead, $tool, $patterns, $before, $after, $cell);
+			$plain = preg_replace('/\A(\s*(?:- )?)' . PlanText::ITEM . '/', '$1', $line, count: $item);
+			$plain = str_replace(PlanText::INEXACT, '', $plain ?? $line, $inexact);
+			$row = self::line($plain, $lead, $tool, $patterns, $before, $after, $cell);
 			if ($row === null) {
 				continue;
+			}
+			if ($item > 0) {
+				$row[PlanText::ITEM] = '';
+			}
+			if ($inexact > 0) {
+				$row[PlanText::INEXACT] = '';
 			}
 			$lead = false;
 			if (isset($pending['before'], $row['after']) && !isset($row['before'])) {

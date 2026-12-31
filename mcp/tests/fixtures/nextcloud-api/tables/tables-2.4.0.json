@@ -247,6 +247,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ColumnMapper": {
@@ -427,6 +430,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ContextMapper": {
@@ -516,6 +522,80 @@
                 "table",
                 "tableName",
                 "userHelper"
+            ],
+            "external": []
+        },
+        "OCA\\Tables\\Db\\ContextNodeRelationMapper": {
+            "kind": "class",
+            "methods": {
+                "__construct": [
+                    "db"
+                ],
+                "delete": [
+                    "entity"
+                ],
+                "deleteAllByContextId": [
+                    "contextId"
+                ],
+                "deleteByNodeRelIds": [
+                    "nodeRelIds"
+                ],
+                "findById": [
+                    "nodeRelId"
+                ],
+                "getRelIdsForNode": [
+                    "nodeId",
+                    "nodeType"
+                ],
+                "getTableName": [],
+                "insert": [
+                    "entity"
+                ],
+                "insertOrUpdate": [
+                    "entity"
+                ],
+                "update": [
+                    "entity"
+                ]
+            },
+            "types": {
+                "__construct": [
+                    "OCP\\IDBConnection"
+                ],
+                "delete": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "deleteAllByContextId": [
+                    "int"
+                ],
+                "deleteByNodeRelIds": [
+                    "array"
+                ],
+                "findById": [
+                    "int"
+                ],
+                "getRelIdsForNode": [
+                    "int",
+                    "int"
+                ],
+                "getTableName": [],
+                "insert": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "insertOrUpdate": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "update": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ]
+            },
+            "constants": [],
+            "properties": [],
+            "fields": [
+                "db",
+                "entityClass",
+                "table",
+                "tableName"
             ],
             "external": []
         },
@@ -843,6 +923,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\RowSleeveMapper": {
@@ -1021,6 +1104,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ShareMapper": {
@@ -1299,6 +1385,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\TableMapper": {
@@ -1545,6 +1634,9 @@
             ],
             "external": [
                 "JsonSerializable"
+            ],
+            "publicFields": [
+                "id"
             ]
         },
         "OCA\\Tables\\Db\\ViewMapper": {
@@ -1783,6 +1875,36 @@
             "fields": [],
             "external": []
         },
+        "OCA\\Tables\\Errors\\BadRequestError": {
+            "kind": "class",
+            "methods": {
+                "__construct": [
+                    "message?",
+                    "code?",
+                    "previous?",
+                    "translatedMessage?"
+                ]
+            },
+            "types": {
+                "__construct": [
+                    "string",
+                    "int",
+                    "?Throwable",
+                    "?string"
+                ]
+            },
+            "constants": [],
+            "properties": [],
+            "fields": [
+                "translatedMessage"
+            ],
+            "external": [
+                "Exception"
+            ],
+            "publicFields": [
+                "translatedMessage"
+            ]
+        },
         "OCA\\Tables\\Errors\\NotFoundError": {
             "kind": "class",
             "methods": [],
@@ -1897,7 +2019,10 @@
             "fields": [
                 "columns"
             ],
-            "external": []
+            "external": [],
+            "publicFields": [
+                "columns"
+            ]
         },
         "OCA\\Tables\\Model\\ColumnSettings": {
             "kind": "class",
@@ -5042,6 +5167,7 @@
         "Db/ColumnMapper.php": "b9944069d35452c84d0543ff882688f68240a7529066e74b8d243fbda2841e9a",
         "Db/Context.php": "7b75540c2bb97a38fb7ea102056f933473c5ade3a8bc412ef44722520fcab927",
         "Db/ContextMapper.php": "8384a5af55ef045fc50588534afc6c949f6606c598d3a173e39215fa9c5139e5",
+        "Db/ContextNodeRelationMapper.php": "4f7fc86d4bbbefd7ddcb0e6801ce1dc956b7c99d6b7178c14a4119303b51f89a",
         "Db/Row2.php": "67e7a8d0d092affa2953901a251cbad9a9bf408e7e29266aca68920d820a1096",
         "Db/Row2Mapper.php": "c668a86f92b253abb29c4c0f7a830e2dd8d5dde627449beae2cab3878fc51113",
         "Db/RowSleeve.php": "e7c12759857b1a80e5fe67cf50b45621de31881bd835d65188b7b7067fbfcc21",
@@ -5053,6 +5179,7 @@
         "Db/View.php": "0173c616eca7fd857c6158aa538eaa9df0265da726c6f190145e9e98e61cdca7",
         "Db/ViewMapper.php": "6eeca9d8a034214488f2b461bb1d995d3b5a7e58b95c76af0e0220e1478ebc00",
         "Dto/Column.php": "c252f253811de9f0f12192a3f4aef88879c1ce8552147835cc5dd350f10032f3",
+        "Errors/BadRequestError.php": "25aacc451a2e6357da81dca4d069b4caa3c7a518769fee11a6be3791e44c59b7",
         "Errors/NotFoundError.php": "aebf00d9e868c72912315cf9cd66deadeea34725c4338024c266267e3e70fd70",
         "Errors/PermissionError.php": "9a5a89e7688dd61679f274eca3a0b97bc5f084595d659d8177eb746b91baeac4",
         "Helper/CircleHelper.php": "9f86c7db6f4868dfc809af8fffe846d21ea95308c6f4ea4519cc4022bff3f5fa",

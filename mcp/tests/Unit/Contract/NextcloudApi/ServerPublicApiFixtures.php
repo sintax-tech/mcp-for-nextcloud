@@ -12,15 +12,19 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
  * checksum-pinned official sources without executing them: public tag/crypto interfaces, the DAV scheduling
  * services used by native availability reads, the configuration value types and app lifecycle events of the access
  * notices, the HTTP client of the chat attachment download, and the storage/cache locking interfaces used by exclusive
- * file creation.
+ * file creation, and the active filesystem root used to match the native destination hooks, the phone number
+ * service of the contact tools, the mounts and the storage wrapper of the checked folder move, and the full-text
+ * document and request of the content search and the unavailable storage it reports.
  */
 final class ServerPublicApiFixtures {
 	/** The server public interfaces this generator adds. */
-	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
+	public const CLASSES = ['OC\\Files\\Filesystem', 'OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
 		'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent',
-		'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse',
-		'OCP\\Defaults', 'OCP\\Files\\SimpleFS\\ISimpleFile', 'OCA\\Theming\\ImageManager',
-		'OCP\\Files\\Storage\\IStorage', 'OCP\\Files\\Storage\\ILockingStorage', 'OCP\\Files\\Cache\\ICache', 'OCP\\Files\\Cache\\IUpdater'];
+		'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse', 'OCP\\IMemcache',
+		'OCP\\Defaults', 'OCP\\Files\\SimpleFS\\ISimpleFile', 'OCP\\Files\\SimpleFS\\ISimpleFolder', 'OCP\\Files\\AppData\\IAppDataFactory', 'OCA\\Theming\\ImageManager',
+		'OC\\Files\\Storage\\Wrapper\\Wrapper', 'OCP\\Files\\Mount\\IMountManager', 'OCP\\Files\\Mount\\IMountPoint', 'OCP\\Files\\Storage\\IStorage', 'OCP\\Files\\Storage\\ILockingStorage', 'OCP\\Files\\Cache\\ICache', 'OCP\\Files\\Cache\\IUpdater', 'OCP\\IPhoneNumberUtil', 'OCP\\FullTextSearch\\Model\\IIndexDocument', 'OCP\\FullTextSearch\\Model\\ISearchRequest', 'OCP\\Files\\StorageNotAvailableException',
+		'OCP\\AppFramework\\OCS\\OCSBadRequestException', 'OCP\\AppFramework\\OCS\\OCSForbiddenException', 'OCP\\AppFramework\\OCS\\OCSNotFoundException',
+		'OCP\\Activity\\IManager', 'OCP\\Activity\\IEvent', 'OCP\\Activity\\IProvider', 'OCP\\Activity\\IFilter', 'OCP\\Activity\\ISetting', 'OCP\\Activity\\ActivitySettings', 'OCP\\Activity\\Exceptions\\UnknownActivityException'];
 
 	/** Static generator only. */
 	private function __construct() {

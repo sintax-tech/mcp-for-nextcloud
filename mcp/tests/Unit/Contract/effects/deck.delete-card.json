@@ -16,7 +16,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete Deck card**\n\nDelete card in *Comercial*: **Proposta comercial**\n- Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the card is deleted from the board below.*"
+                                "text": "**Delete Deck card**\n\nDelete card in *Comercial*: **Proposta comercial**\n- The card goes to the Deck trash and can be restored while it is still there.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the card is deleted from the board below.*"
                             }
                         ],
                         "structuredContent": {
@@ -37,9 +37,9 @@
                                 "shared": false
                             },
                             "shared": [],
-                            "recoverable": false,
-                            "consequence": "Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.",
+                            "consequence": "The card goes to the Deck trash and can be restored while it is still there.",
                             "message": "Nothing was changed. After your approval the card is deleted from the board below.",
+                            "recoverable": true,
                             "timezone": "America/Sao_Paulo"
                         }
                     }
@@ -301,7 +301,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete Deck card**\n\nDelete card in *Comercial*: **Proposta comercial**\n- Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the card is deleted from the board below.*"
+                                "text": "**Delete Deck card**\n\nDelete card in *Comercial*: **Proposta comercial**\n- The card goes to the Deck trash and can be restored while it is still there.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the card is deleted from the board below.*"
                             }
                         ],
                         "structuredContent": {
@@ -322,9 +322,9 @@
                                 "shared": false
                             },
                             "shared": [],
-                            "recoverable": false,
-                            "consequence": "Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.",
+                            "consequence": "The card goes to the Deck trash and can be restored while it is still there.",
                             "message": "Nothing was changed. After your approval the card is deleted from the board below.",
+                            "recoverable": true,
                             "timezone": "America/Sao_Paulo"
                         }
                     }
@@ -458,7 +458,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Delete Deck card**\n\nDelete card in *Comercial*: **Proposta comercial**\n- Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the card is deleted from the board below.*"
+                                "text": "**Delete Deck card**\n\nDelete card in *Comercial*: **Proposta comercial**\n- The card goes to the Deck trash and can be restored while it is still there.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the card is deleted from the board below.*"
                             }
                         ],
                         "structuredContent": {
@@ -479,9 +479,9 @@
                                 "shared": false
                             },
                             "shared": [],
-                            "recoverable": false,
-                            "consequence": "Deck deletes the card the way the web interface does: it leaves the lists, and only the board owner or an administrator can bring it back from the Deck web interface. No tool of this app undoes it.",
+                            "consequence": "The card goes to the Deck trash and can be restored while it is still there.",
                             "message": "Nothing was changed. After your approval the card is deleted from the board below.",
+                            "recoverable": true,
                             "timezone": "America/Sao_Paulo"
                         }
                     }

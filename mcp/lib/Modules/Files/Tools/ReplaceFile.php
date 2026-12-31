@@ -35,6 +35,7 @@ final class ReplaceFile implements WriteTool {
 					'new' => ['type' => 'string', 'description' => \OCA\Mcp\Modules\Files\Presentation\EditingMessages::newSnippet()],
 					'etag' => $etag,
 					'confirm_shared' => $confirmShared,
+					\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT => ['description' => \OCA\Mcp\Modules\Files\Presentation\EditingMessages::planStateParameter()] + \OCA\Mcp\Mcp\Confirmation\PlanState::property(),
 				], ['path', 'old', 'new'])]);
 	}
 

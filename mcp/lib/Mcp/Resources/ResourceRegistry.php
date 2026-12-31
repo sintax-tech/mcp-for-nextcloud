@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Resources;
 
 use OCA\Mcp\Mcp\Tools\Results\DocumentDisplay;
-use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use InvalidArgumentException;
 use OCA\Mcp\Mcp\Apps\ChatAppResources;
@@ -16,7 +15,6 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
-use OCA\Mcp\Platform\FileAccess\BinaryResourceMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
@@ -236,41 +234,7 @@ class ResourceRegistry {
 			// revealing that it exists and is a folder.
 			$node = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->filesGuard));
 
-			$mime = (string)$node->getMimetype();
-			$name = $node->getName();
-
-			if ($this->textExtractor->canExtract($name, $mime)) {
-				$content = $this->textExtractor->readContent($node, self::MAX_TEXT_CHARS);
-				$display = DocumentDisplay::mark(['text' => $content['text']] + $content['_meta']);
-				return [
-					'contents' => [
-						[
-							'uri' => $uri,
-							'mimeType' => $this->textExtractor->textMime($name, $mime),
-							'text' => $display['text'],
-							'_meta' => array_diff_key($display, ['text' => true]) + VisibleText::displayPath($path),
-						],
-					],
-				];
-			}
-
-			$size = (int)$node->getSize();
-			if ($size > self::MAX_BLOB_BYTES) {
-				throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge(self::MAX_BLOB_BYTES));
-			}
-			$bytes = (string)$node->getContent();
-			if (strlen($bytes) > self::MAX_BLOB_BYTES) {
-				throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge(self::MAX_BLOB_BYTES));
-			}
-			return [
-				'contents' => [
-					[
-						'uri' => $uri,
-						'mimeType' => $mime !== '' ? $mime : 'application/octet-stream',
-						'blob' => base64_encode($bytes),
-					],
-				],
-			];
+			return FileResourceContent::read($node, $this->textExtractor, $uri, $path);
 		});
 	}
 

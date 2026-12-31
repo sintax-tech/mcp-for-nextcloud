@@ -9,6 +9,8 @@ namespace OCA\Mcp\Modules\Files\Checkout;
 
 use OCA\Mcp\Modules\Files\Checkout\CheckoutToken;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutTokenStore;
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Writing\ExpectedFile;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\UploadSizeLimit;
@@ -73,6 +75,7 @@ final class CheckoutService {
 		$this->assertAvailable($userId);
 		$now = $this->time->getTime();
 		[$downloadToken, $uploadToken] = [$this->mint(CheckoutToken::KIND_DOWNLOAD), $this->mint(CheckoutToken::KIND_UPLOAD)];
+		$uploadToken .= $this->originals()->seal($uploadToken, $file);
 		$row = [
 			'file_id' => (int)$file->getId(),
 			'path' => $path,
@@ -103,6 +106,16 @@ final class CheckoutService {
 			'upload_url' => $this->url(CheckoutToken::KIND_UPLOAD, $uploadToken),
 			'expires_at' => gmdate('Y-m-d\TH:i:s\Z', $now + self::UPLOAD_TTL),
 		];
+	}
+
+	/**
+	 * @param string $token the presented upload link
+	 * @param File $file the file it would replace
+	 * @return ExpectedFile what the write must still find under the lock
+	 * @throws ToolFailure a conflict when the file is not the one the link was issued for
+	 */
+	public function original(string $token, File $file): ExpectedFile {
+		return $this->originals()->match($token, $file);
 	}
 
 	/**
@@ -186,6 +199,11 @@ final class CheckoutService {
 	/** @return int request body ceiling of php.ini (post_max_size) in bytes, 0 when unlimited or unreadable */
 	public function phpMaxBytes(): int {
 		return UploadSizeLimit::postBytes();
+	}
+
+	/** @return CheckoutOriginal the seal of the upload links */
+	private function originals(): CheckoutOriginal {
+		return new CheckoutOriginal($this->hasher, new FileReadLimit($this->config));
 	}
 
 	/** @return string 32 random bytes as base64url, prefixed to be recognisable in a leaked URL */

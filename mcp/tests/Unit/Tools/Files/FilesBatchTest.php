@@ -7,6 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
+use OCA\Mcp\Mcp\Activity\WriteOutcome;
+use OCA\Mcp\Mcp\Activity\WriteOutcomeReader;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
@@ -527,6 +530,8 @@ final class FilesBatchTest extends FilesToolsTestCase {
 		$this->assertSame('/Documentos/ata.md', $out['failed']['from']);
 		$this->assertSame('/Arquivado/ata.md', $out['failed']['to']);
 		$this->assertSame(CommonMessages::forbidden(), $out['failed']['reason']);
+		$this->assertSame(['refused', false], [$out['outcome'], $out['failed']['uncertain']]);
+		$this->assertSame(WriteOutcome::Nothing, (new WriteOutcomeReader())->result(ToolResult::json($out)));
 		$this->assertSame(['/Documentos/plano.md', '/Documentos/orcamento.md'],
 			array_column($out['not_attempted'], 'from'), 'o que não foi tentado é dito, não escondido');
 		$this->assertSame([], $this->batches->find(1, 'alice')->moves);
@@ -567,5 +572,26 @@ final class FilesBatchTest extends FilesToolsTestCase {
 
 		$this->assertArrayHasKey('/alice/files/Arquivado/0/plano.md', $this->tree->nodes);
 		$this->assertArrayNotHasKey('/alice/files/Arquivado/plano.md', $this->tree->nodes);
+	}
+
+	/** @return void a refusal after something was done, or a failure in the move itself, never reads as nothing done */
+	public function testAFailureThatMayHaveChangedSomethingIsNotARefusedBatch(): void {
+		$moves = [['from' => '/Documentos/ata.md', 'to' => '/Arquivado/ata.md'], ['from' => '/Documentos/plano.md', 'to' => '/Arquivado/plano.md']];
+		$cases = [
+			'an item was moved before' => [['/alice/files/Documentos/plano.md'], [], false],
+			'a folder was created before' => [['/alice/files/Documentos/ata.md'], ['/Nova'], false],
+			'the server failed after the item moved' => [[], [], true],
+		];
+		foreach ($cases as $case => [$refused, $mkdirs, $uncertain]) {
+			$this->setUp();
+			$this->tree->failMove = $refused;
+			if ($uncertain) {
+				$this->tree->afterMove = static fn () => throw new \RuntimeException('private detail');
+			}
+			$out = $this->json('files_move_batch', ['moves' => $moves, 'mkdirs' => $mkdirs]);
+			$this->assertArrayNotHasKey('outcome', $out, $case);
+			$this->assertSame($uncertain, $out['failed']['uncertain'], $case);
+			$this->assertSame(WriteOutcome::Incomplete, (new WriteOutcomeReader())->result(ToolResult::json($out)), $case);
+		}
 	}
 }

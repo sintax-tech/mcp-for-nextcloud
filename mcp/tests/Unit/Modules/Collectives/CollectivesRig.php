@@ -18,6 +18,7 @@ use OCA\Mcp\Modules\Collectives\Integration\CollectivesGateway;
 use OCA\Mcp\Modules\Collectives\Integration\CollectivesSurface;
 use OCA\Mcp\Modules\Collectives\Integration\PageFiles;
 use OCA\Mcp\Modules\Collectives\Integration\TeamsSession;
+use OCA\Mcp\Platform\FileAccess\ContentOverwrite;
 use OCP\App\IAppManager;
 use OCP\Config\IUserConfig;
 use OCP\Files\IRootFolder;
@@ -67,7 +68,7 @@ final class CollectivesRig {
 	public bool $fourBytes = true;
 	/** Classes autowiring takes from this rig instead of a blank mock. */
 	private const WIRED = [IAppManager::class, IConfig::class, IUserManager::class, IDBConnection::class, IFactory::class,
-		IRootFolder::class, GuestIdentity::class, ContainerInterface::class, IGroupManager::class];
+		IRootFolder::class, GuestIdentity::class, ContainerInterface::class, IGroupManager::class, ContentOverwrite::class];
 	/** Accounts of this server. */
 	private const ACCOUNTS = ['alice', 'bob', 'carol', 'dave', 'erin', 'frank', 'gina', 'hank', 'ivy', 'jack', 'kim'];
 	/** @var array<class-string, object> instances already built */
@@ -141,6 +142,7 @@ final class CollectivesRig {
 			IFactory::class => $this->languages(),
 			IRootFolder::class => $this->storage(),
 			IGroupManager::class => $this->groups(),
+			ContentOverwrite::class => CollectivesScene::$tree->contentOverwrite(),
 			default => $this->autowire($class),
 		};
 		return $this->built[$class] = $instance;

@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\OAuth;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\BackgroundJob\PolicyCleanupJob;
 use OCA\Mcp\Db\AuthUsersMapper;
 use OCA\Mcp\Db\IdentityKey;
@@ -77,7 +78,8 @@ final class GenerationCutTest extends OAuthAccountTestCase {
 			}
 		};
 		$tokens = new TokenService($failing, Server::get(TokenHasher::class), Server::get(ITimeFactory::class), Server::get(TokenOwnerGate::class),
-			Server::get(PolicyWriter::class), Server::get(AuthUsersMapper::class), Server::get(PolicyEventProcessor::class), Server::get(\OCA\Mcp\Db\OAuthClientsMapper::class));
+			Server::get(PolicyWriter::class), Server::get(AuthUsersMapper::class), Server::get(PolicyEventProcessor::class), Server::get(\OCA\Mcp\Db\OAuthClientsMapper::class),
+			new TokenGrantIssuer($failing, Server::get(TokenHasher::class), Server::get(ITimeFactory::class)));
 		try {
 			$tokens->consent($this->request(), $this->uid);
 			$this->fail('Injected failure swallowed');

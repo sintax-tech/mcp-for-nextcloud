@@ -10,7 +10,11 @@ namespace OCA\Mcp\Modules\Contacts;
 use OCA\Mcp\Modules\Contacts\Tools\CreateContact;
 use OCA\Mcp\Modules\Contacts\Tools\DeleteContact;
 use OCA\Mcp\Modules\Contacts\Tools\EditContact;
+use OCA\Mcp\Modules\Contacts\Tools\ExportAddressBook;
+use OCA\Mcp\Modules\Contacts\Tools\FormatPhone;
+use OCA\Mcp\Modules\Contacts\Tools\ImportContact;
 use OCA\Mcp\Modules\Contacts\Tools\ListAddressBooks;
+use OCA\Mcp\Modules\Contacts\Tools\MoveContact;
 use OCA\Mcp\Modules\Contacts\Tools\ReadContact;
 use OCA\Mcp\Modules\Contacts\Tools\SearchContacts;
 
@@ -24,6 +28,19 @@ final class ContactsToolCatalog {
 		CreateContact::class,
 		EditContact::class,
 		DeleteContact::class,
+		MoveContact::class,
+		ImportContact::class,
+		ExportAddressBook::class,
+		FormatPhone::class,
+	];
+
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'contacts_create_contact' => false,
+		'contacts_edit_contact' => false,
+		'contacts_delete_contact' => false,
+		'contacts_move_contact' => false,
+		'contacts_import_contact' => false,
 	];
 
 	/** Constant holder only; never instantiated. */

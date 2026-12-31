@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\OAuth;
 
+use OCA\Mcp\OAuth\Tokens\TokenGrantIssuer;
 use OCA\Mcp\OAuth\Authorization\{AuthorizationRequest, AuthorizationValidator};
 use OCA\Mcp\OAuth\Clients\{ClientAdmission, ClientMetadata, ClientMetadataFetcher, ClientResolver, OAuthClientsService};
 use OCA\Mcp\OAuth\Tokens\{AccessTokenAuthenticator, TokenOwnerGate, TokenService};
@@ -76,7 +77,8 @@ final class CimdRevocationRig {
 		};
 		$this->settings = new OAuthClientsService($writer, $config, $this->table->mapper, $this->store);
 		$this->tokens = new TokenService($this->store, $hasher, $time, $gate, $writer,
-			InMemoryConfig::authUsers($config), InMemoryConfig::processor($config), $this->table->mapper);
+			InMemoryConfig::authUsers($config), InMemoryConfig::processor($config), $this->table->mapper,
+			new TokenGrantIssuer($this->store, $hasher, $time));
 		$this->bearer = new AccessTokenAuthenticator($this->store, $hasher, $time, $gate,
 			InMemoryConfig::authUsers($config), InMemoryConfig::state($config), $this->table->mapper);
 		$this->validator = new AuthorizationValidator(new ClientResolver($mock(ClientMetadataFetcher::class), $this->table->mapper));

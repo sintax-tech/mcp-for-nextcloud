@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -63,6 +64,7 @@ final class FilesAttachmentSource implements AttachmentFiles {
 		try {
 			$node = NodeAccess::get($root, $path, $this->guard);
 			if (!$node instanceof File) { throw new NotFoundException(); }
+			DownloadPermission::assertAllowed($node);
 			return $node;
 		} catch (NotFoundException|NotPermittedException|ToolFailure) {
 			throw new ToolFailure(CommonMessages::notFound());

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Mail\MailAttachmentCopies;
 use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
 use OCA\Mcp\Modules\Mail\Sending\MailSendOutcome;
@@ -34,9 +35,13 @@ final class MailDraftDelivery {
 	 * @param bool $html Native body format.
 	 * @param string|null $plainAlternative The original plain-text alternative of an HTML draft.
 	 * @param list<array{name:string,mime:string,bytes:string}> $attachments Approved native draft attachments.
+	 * @param string|null $parent Parent Message-ID to preserve through the native Outbox.
 	 * @return array<string,mixed> Outcome from the native send chain and Outbox.
 	 */
-	public function deliver(string $userId, int $draftId, object $account, MailSendRequest $message, bool $html, ?string $plainAlternative, array $attachments): array {
+	public function deliver(string $userId, int $draftId, object $account, MailSendRequest $message, bool $html, ?string $plainAlternative, array $attachments, ?string $parent = null): array {
+		if ($parent !== null && !$this->services->versionProfile()->supported()) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages::threadUnsupported());
+		}
 		$native = $this->services->outboxService($userId);
 		$statuses = $this->services->localMessageStatuses($userId, MailSendOutcome::STATUSES);
 		$files = [];
@@ -59,7 +64,7 @@ final class MailDraftDelivery {
 			throw new ToolFailure(MailSendDraftMessages::attachmentFailed(), 0, $failure);
 		}
 
-		$saved = $this->outbox->stage($userId, $account, $message, html: $html, attachments: $files, plainAlternative: $plainAlternative);
+		$saved = $this->outbox->stage($userId, $account, $message, $parent, html: $html, attachments: $files, plainAlternative: $plainAlternative);
 		$outboxId = (int)$saved->getId();
 		try {
 			$stored = $native->getMessage($outboxId, $userId);
@@ -67,13 +72,14 @@ final class MailDraftDelivery {
 			sort($ids);
 			$expected = array_column($files, 'id');
 			sort($expected);
-			if ((int)$stored->getAccountId() !== (int)$account->getId() || $stored->getSendAt() !== null || $ids !== $expected) {
+			if ((int)$stored->getAccountId() !== (int)$account->getId() || $stored->getSendAt() !== null || $ids !== $expected
+				|| ($parent !== null && $stored->getInReplyToMessageId() !== $parent)) {
 				throw new ToolFailure(MailSendDraftMessages::outboxUnverified());
 			}
 			$native->handleDraft($account, $draftId);
 		} catch (\Throwable $failure) {
 			// The unscheduled record may exist. No send request was made.
-			throw new ToolFailure(MailSendDraftMessages::outboxUnverified(), 0, $failure);
+			throw new UncertainWriteFailure(MailSendDraftMessages::outboxUnverified(), 0, $failure);
 		}
 
 		$result = $this->outbox->sendSaved($userId, $account, $stored);

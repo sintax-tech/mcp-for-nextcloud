@@ -31,10 +31,7 @@ final class ContactsPlanRenderer {
 	 *
 	 * @var list<string>
 	 */
-	private const FIELDS = ['name', 'organization', 'title', 'emails', 'phones', 'url', 'note'];
-
-	/** Fields whose value holds several values, joined for the reader instead of printed as JSON. */
-	private const LISTS = ['emails', 'phones'];
+	private const FIELDS = ['name', 'organization', 'title', 'structured_name', 'emails', 'phones', 'addresses', 'birthday', 'url', 'note'];
 
 	/**
 	 * @param string $tool write tool of this module
@@ -50,6 +47,8 @@ final class ContactsPlanRenderer {
 			'contacts_create_contact' => $this->create($book, $plan),
 			'contacts_edit_contact' => $this->edit($book, $plan),
 			'contacts_delete_contact' => $this->delete($book, $plan),
+			'contacts_move_contact' => MovePlanText::body($plan),
+			'contacts_import_contact' => $this->import($book, $plan),
 			default => null,
 		};
 		if ($body === null) {
@@ -76,7 +75,7 @@ final class ContactsPlanRenderer {
 			if ($field === 'name') {
 				continue;
 			}
-			$value = $this->value($after[$field] ?? null, in_array($field, self::LISTS, true));
+			$value = $this->value($field, $after);
 			if ($value !== null) {
 				$lines[] = '- ' . $this->label($field) . ': ' . $value;
 			}
@@ -107,16 +106,28 @@ final class ContactsPlanRenderer {
 			[$this->strong($name), $this->emphasis($book)]
 		)];
 		foreach (self::FIELDS as $field) {
-			$from = $this->value($before[$field] ?? null, in_array($field, self::LISTS, true));
-			$to = $this->value($after[$field] ?? null, in_array($field, self::LISTS, true));
-			if ($from === $to) {
+			if (ContactEntryText::stored($field, $before) === ContactEntryText::stored($field, $after)) {
 				continue;
 			}
+			$from = $this->value($field, $before);
+			$to = $this->value($field, $after);
 			$lines[] = '- ' . $this->label($field) . ': ' . ($from ?? Translator::t('empty'))
 				. ' → ' . ($to ?? Translator::t('empty'));
 		}
+		$lines = [...$lines, ...SharedLabelText::lines($plan['shared_labels'] ?? null)];
 
 		return implode("\n", $lines);
+	}
+
+	/**
+	 * @param string $book display name of the address book
+	 * @param array<string, mixed> $plan the plan of an import
+	 * @return string|null the body of the create or the edit it is, and what is replaced, or null when it names no contact
+	 */
+	private function import(string $book, array $plan): ?string {
+		$body = ($plan['before'] ?? null) === null ? $this->create($book, $plan) : $this->edit($book, $plan);
+
+		return $body === null ? null : implode("\n", [$body, ...ImportPlanText::lines($plan)]);
 	}
 
 	/**
@@ -173,6 +184,7 @@ final class ContactsPlanRenderer {
 	 * @return string the body with the notice of a shared address book, if the plan carries one
 	 */
 	private function shared(string $body, array $plan, string $book): string {
+		$told = [];
 		foreach ((array) ($plan['shared'] ?? []) as $notice) {
 			if (!is_array($notice)) {
 				continue;
@@ -182,13 +194,13 @@ final class ContactsPlanRenderer {
 				continue;
 			}
 			$resource = $this->text($notice['resource'] ?? '') ?: $book;
-			return $body . "\n" . Translator::t(
+			$told[] = Translator::t(
 				'The address book %s belongs to %s and is shared with you, so the change affects other people.',
 				[$this->emphasis($resource), $this->strong($owner)]
 			);
 		}
 
-		return $body;
+		return implode("\n", [$body, ...$told]);
 	}
 
 	/**
@@ -213,23 +225,15 @@ final class ContactsPlanRenderer {
 	}
 
 	/**
-	 * @param mixed $value raw plan value of one field
-	 * @param bool $list whether the field holds several values
+	 * @param string $field key of a contact field
+	 * @param array<string, mixed> $card card of the plan
 	 * @return string|null the value a person reads, or null when it is empty
 	 */
-	private function value(mixed $value, bool $list): ?string {
-		if ($list) {
-			if (!is_array($value)) {
-				return null;
-			}
-			$values = array_values(array_filter(
-				array_map(fn (mixed $item): string => $this->text($item), $value),
-				static fn (string $item): bool => $item !== ''
-			));
-
-			return $values === [] ? null : PlanText::inline(implode(', ', $values), 300);
+	private function value(string $field, array $card): ?string {
+		if (ContactEntryText::handles($field)) {
+			return ContactEntryText::text($field, $card);
 		}
-		$text = $this->text($value);
+		$text = $this->text($card[$field] ?? null);
 
 		return $text === '' ? null : PlanText::inline($text, self::EXCERPT);
 	}
@@ -246,6 +250,9 @@ final class ContactsPlanRenderer {
 			'title' => Translator::t('Job title'),
 			'emails' => Translator::t('E-mails'),
 			'phones' => Translator::t('Phones'),
+			'addresses' => Translator::t('Addresses'),
+			'birthday' => Translator::t('Birthday'),
+			'structured_name' => Translator::t('Name parts'),
 			'url' => Translator::t('Website'),
 			'note' => Translator::t('Note'),
 			default => Translator::t('Name'),

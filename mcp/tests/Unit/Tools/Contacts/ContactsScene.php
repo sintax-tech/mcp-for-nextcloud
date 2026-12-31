@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Contacts;
 
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Contacts\Planning\AddressBookShareNotice;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
@@ -15,12 +16,14 @@ use OCA\Mcp\Modules\Contacts\ContactsModule;
 use OCA\Mcp\Modules\Contacts\Locating\ContactAccess;
 use OCA\Mcp\Tests\Unit\Contract\EffectContracts\MemoryContacts;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Platform\FileAccess\InlineTransferLimit;
 use OCP\Contacts\IManager;
 use OCP\IAddressBook;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -76,6 +79,13 @@ final class ContactsScene {
 	/** Whether the module receives the plan state a creation needs. */
 	public bool $planned = true;
 
+	/** Size limit of an export, in bytes. */
+	public int $limit = InlineTransferLimit::DEFAULT_BYTES;
+	/** Grants an import checks, or null to allow it. */
+	public ?GrantPolicy $grants = null;
+	/** Locking of the server, or null for one that works. */
+	public ?ILockingProvider $locks = null;
+
 	/** @param TestCase $test test that builds the mocks */
 	public function __construct(private TestCase $test) {
 		$this->contacts = (new MemoryContacts())->addBook(1, 'personal', 'Contatos', 'principals/users/alice')
@@ -99,9 +109,10 @@ final class ContactsScene {
 		$users = $this->users();
 		$secret = new InMemoryConfig();
 		$secret->system['secret'] = 'characterization';
+		$secret->app['mcp'][InlineTransferLimit::KEY] = (string)$this->limit;
 		return ContactsTestModule::build(new ContactAccess($this->contacts), $this->contacts, $this->contacts, new ContactCard(),
 			new AddressBookShareNotice($users), $this->backup(),
-			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null);
+			ContactsTestModule::system($this->catalog(), $this->appConfig(), $this->groups(), $users), $this->planned ? new PlanState($secret->mock($this->test)) : null, $this->grants, new InlineTransferLimit($secret->mock($this->test)), $this->locks);
 	}
 
 	/**

@@ -37,6 +37,6 @@ final class InitializeFileConversationHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$path = $this->arguments->path($arguments);
-		return $this->errors->call(FileRoomAnswers::TOOL, fn (): array => ToolResult::success($this->initializer->initialize($userId, $path)));
+		return $this->errors->write(FileRoomAnswers::TOOL, fn (): array => ToolResult::success($this->initializer->initialize($userId, $path)));
 	}
 }

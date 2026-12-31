@@ -10,7 +10,7 @@ namespace OCA\Mcp\Access\Grants;
 use Closure;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\GrantUnknown;
-use OCA\Mcp\Access\Policy\PolicyOperationContext;
+use OCA\Mcp\Access\Policy\{PolicyOperationContext, PolicyReadBatch};
 use OCA\Mcp\Access\Policy\PolicyResolver;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -70,25 +70,27 @@ class GrantPolicy implements ScopeReader {
 	 * Runs one operation of $uid (a request of the MCP endpoint, a checkout step) over one policy snapshot: every
 	 * read of that user inside $work reuses it, so tools/list and a tools/call each see the policy of their own
 	 * request, consistently, and never one of an earlier request. The snapshot is assembled on the first read and
-	 * discarded when $work returns or throws. A nested call joins the operation already open.
-	 *
+	 * discarded after $work or retained by the read batch. A nested call joins the operation already open.
 	 * @template T
 	 * @param string $uid the user of the operation
 	 * @param Closure(): T $work
+	 * @param PolicyReadBatch|null $batch Read-only, request-local owner for independent callbacks of this same actor.
 	 * @return T what $work returned
 	 */
-	public function within(string $uid, Closure $work): mixed {
+	public function within(string $uid, Closure $work, ?PolicyReadBatch $batch = null): mixed {
+		if ($batch !== null && $batch->actor !== $uid) throw new PolicyUnavailable('Policy batch reader does not match');
 		$key = 'u' . $uid;
 		if (array_key_exists($key, $this->operations)) {
 			return $work();
 		}
-		$this->operations[$key] = null;
+		$this->operations[$key] = $batch?->snapshot;
 		try {
 			return $work();
 		} finally {
 			$context = $this->operations[$key];
 			unset($this->operations[$key]);
-			$context?->close();
+			if ($batch === null) $context?->close();
+			else $batch->snapshot = $context;
 		}
 	}
 
@@ -132,6 +134,9 @@ class GrantPolicy implements ScopeReader {
 	public function operationRevision(string $uid): string {
 		return $this->read($uid, static fn (PolicyOperationContext $context): string => $context->revision);
 	}
+
+	/** @param string $uid user whose open operation reads the stored policy again from here on, see {@see RenewedAdmission} */
+	public function renew(string $uid): void { $this->write($uid, static fn () => null); }
 
 	/**
 	 * @return bool whether the administrator enabled the MCP service (off by default)
@@ -447,10 +452,7 @@ class GrantPolicy implements ScopeReader {
 		}
 	}
 
-	/**
-	 * @param ?string $uid user whose snapshot the write invalidates, or null to invalidate all open snapshots
-	 * @param Closure(): void $change policy write whose outcome invalidates the current snapshot
-	 */
+	/** @param ?string $uid user whose open snapshot is dropped, null for all @param Closure(): void $change policy write that outdates it */
 	private function write(?string $uid, Closure $change): void {
 		try {
 			$change();

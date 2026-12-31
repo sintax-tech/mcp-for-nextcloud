@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables;
 
 use OCA\Mcp\Tests\Unit\Tools\Tables\Support\TablesTestModule;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Modules\Tables\TablesModule;
 use OCA\Mcp\Modules\Tables\Writing\CellValueDomain;
 use OCA\Mcp\Modules\Tables\Writing\TextCellValue;
@@ -21,7 +22,7 @@ final class TablesCharacterizationTest extends TestCase {
 		$report = [];
 		$base = TablesHandlers::module($this, TablesScene::app());
 		$report['definitions'] = array_map(static fn (array $d): array => array_replace(array_fill_keys(['name', 'description', 'module', 'operation', 'app', 'inputSchema'], null), $d), $base->definitions());
-		$report['notes'] = $base->guideNotes();
+		$report['notes'] = ToolGuideNote::visible($base->guideNotes(), $base->definitions());
 		foreach (DiscoveryScenario::all() as $scenario) {
 			$harness = new DiscoveryHarness($this, $scenario);
 			$protocol = (fn () => $this->protocol)->call($harness);

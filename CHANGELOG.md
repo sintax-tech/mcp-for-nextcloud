@@ -7,6 +7,37 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.8.0 — 2026-12-31
+
+MCP for Cloud 1.8.0 restores Mail compatibility, makes Files search transparent, and expands Forms, Tables and Deck workflows.
+
+### Added
+
+- Edit supported Forms settings and duplicate forms. Permanent deletion is limited to empty forms you own.
+- Manage Tables applications and create relation columns on supported Tables versions.
+- Mail reports cache freshness and can refresh it on demand. Sending a draft also accepts `message_id` as an alias for `draft_id`.
+
+- On Mail 6.0.1, you can review and send a threaded reply as a draft. Both headers use the original message’s Message-ID ([#89](https://github.com/sintax-tech/mcp-for-nextcloud/issues/89)).
+
+- `tables_import_file` adds the rows of a CSV or XLSX file from Files to a table, with the native import of Tables. The plan shows which columns are used and ignored, how many rows enter, sample values and what Tables would store differently or leave out. A file with formulas in any sheet is refused, and so is one the PHP memory limit is too low for. If other people get access to the table while the rows are being added, the receipt says so and calls no line applied. It only adds rows: at most 200 rows, 20 columns and 2 MB per file. Requires Tables 2.4.0 or 2.5.0, Files read and the new opt-in `tables.import_file` permission, which the upgrade keeps denied for existing Full access policies (#49).
+
+- List visible direct shares on Tables tables and views, and update selected permissions of an existing local user or group share without replacing it. Requires Tables 2.5.0 (#49).
+
+- Compare labels across Deck boards and align up to 30 exact names and colors after confirmation. Similar names stay for review and existing card assignments are preserved.
+- Duplicate a Deck board with its lists, labels and access. Optionally include active and archived cards and their labels, assignments and due dates. The plan shows inherited access and expected notices before confirmation. Requires both Deck create and share permissions.
+- Users with Deck board management rights and the new opt-in `deck.boards` permission can edit board titles and colors, archive or reactivate boards, and rename or reorder lists after confirmation. The upgrade keeps the new permission denied for existing Full access policies.
+- Deck lists archived cards and trashed items with their restoration deadline. Restore cards, lists and your own boards with their original IDs after confirmation. Deletion plans and receipts use the retention configured in Deck.
+
+### Changed
+
+- Every `files_search` answer now reports what was searched: `searched_on` (`name`, `title`, `content` or `none`), `full_text_active`, `searched_scope`, `inspected`, `returned`, `truncated`, `more_results`, `pagination` and `next_cursor`, also when a folder or a cursor is refused or the files cannot be read. The new `mode: content` searches only the content, also when the query itself says `in:filename`, needs a word to find besides options such as `meta:`, and returns an error (`full_text_search_unavailable` or `full_text_search_failed`), never results by name; `auto` still falls back to names and says so. New optional `path` searches inside a folder, `match` (`substring`, `prefix` or `exact`) chooses how a name matches, and `cursor` continues with the next page. A call with only `query` searches as before; results by name now come in file ID order. A content search covers its 500 best matches: its pages never repeat a file and, with no more matches than that, leave none out, whatever order the index answers in. Files hidden from MCP are never counted and never bring `truncated` or a cursor by themselves, so an answer without a next page says `more_results: not_known` instead of claiming to be complete (#91).
+- With an exclusion tag configured, `files_move`, `files_move_batch` and `files_undo_batch` can now move a folder to another directory when it is empty, or when everything inside it was checked and nothing is excluded, up to 2,000 items per call. The check runs for the plan, again while Nextcloud blocks new items in the folder, and once more after the move; the plan and the receipt say what was found. Confirming such a move needs the new optional `plan_state` of its plan. A folder that cannot be checked is refused without naming the cause, and a tag that appears during the move makes the receipt uncertain without undoing anything. An item that may already have gone back when `files_undo_batch` failed is listed under `uncertain` and never tried again. Folder sharing and copying stay refused ([#94](https://github.com/sintax-tech/mcp-for-nextcloud/issues/94)).
+- The tool guide and session instructions prefer available batch tools for compatible requests, including moving several Files items or sending several Talk messages with one approval.
+
+### Fixed
+
+- Restored Mail 6.0.1 support for message reads, moves, flags, tags, body search and drafts ([#104](https://github.com/sintax-tech/mcp-for-nextcloud/issues/104)).
+
 ## 1.7.2 — 2026-12-19
 
 MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, restores support for recent Collectives releases, protects calendar subscription URLs, and clarifies when the connector blocks folder operations.

@@ -30,11 +30,17 @@ final class SetTagsHandler {
 		} catch (MailTagWriteFailure) { $failed = true; }
 		try { $after = $this->tags->read($userId, $selection['found']['message']); } catch (\Throwable) { $after = null; $failed = true; }
 		$verified = !$failed && $after === $selection['after'];
+		$note = match (true) {
+			!$verified => MailTagMessages::uncertain(),
+			$imapKeywords === 'unsupported' => MailTagMessages::localOnly(),
+			$imapKeywords === 'verified' => MailTagMessages::keywordsVerified(),
+			default => MailTagMessages::local(),
+		};
 		return ToolResult::json([
 			'messageId' => (int)$selection['found']['message']->getId(), 'outcome' => $verified ? 'verified' : 'uncertain', 'imapKeywords' => $imapKeywords,
-			'before' => $selection['before'], 'tags' => $after,
+			'before' => $selection['before'], 'tags' => $after, ...($verified && $selection['before'] === $after ? ['changed' => false] : []),
 			'untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE,
-			'notes' => [...($verified ? [$imapKeywords === 'unsupported' ? MailTagMessages::localOnly() : MailTagMessages::local()] : [MailTagMessages::uncertain()]), MailTagMessages::copies()],
+			'notes' => [$note, MailTagMessages::copies()],
 		]);
 	}
 }

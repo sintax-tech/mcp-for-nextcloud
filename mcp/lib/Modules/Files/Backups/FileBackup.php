@@ -60,6 +60,14 @@ class FileBackup {
 	}
 
 	/**
+	 * @param string $userId authenticated user
+	 * @return bool whether {@see self::prepare()} makes a copy for this user, or the administrator suspended them
+	 */
+	public function copies(string $userId): bool {
+		return $this->backupCopies === null || $this->backupCopies->required($userId);
+	}
+
+	/**
 	 * Runs every precondition in order; any failure leaves the original untouched.
 	 *
 	 * @param Folder $root the user's folder
@@ -68,26 +76,28 @@ class FileBackup {
 	 * @param string $userId authenticated user
 	 * @param string|null $etag ETag the caller read before, null to skip the check
 	 * @param bool $asUser whether the write runs as $userId; false on the checkout route without user session
-	 * @return string user-relative verified copy path, or empty string for an authorized suspension
+	 * @param bool $compare whether the copy is compared here; false when the write compares it under the lock of the file
+	 * @return string user-relative copy path, or empty string for an authorized suspension
 	 * @throws ToolFailure when versioning is off, the file is not writable, the etag differs, a lock refuses the
 	 *         write ({@see \OCA\Mcp\Platform\FileAccess\LockWriteFailure}) or the copy fails
 	 */
-	public function prepare(Folder $root, File $file, string $path, string $userId, ?string $etag, bool $asUser = true): string {
-		return (new FileBackupPreparation($this->appManager, $this->userManager, $this->locks, $this->backupCopies, $this->backupLocation))->prepare($file, $path, $userId, $etag, $asUser, fn () => $this->copy($root, $file, $path, $userId, $asUser));
+	public function prepare(Folder $root, File $file, string $path, string $userId, ?string $etag, bool $asUser = true, bool $compare = true): string {
+		return (new FileBackupPreparation($this->appManager, $this->userManager, $this->locks, $this->backupCopies, $this->backupLocation))->prepare($file, $path, $userId, $etag, $asUser, fn () => $this->copy($root, $file, $path, $userId, $asUser, $compare));
 	}
 
 	/**
-	 * Copies the original next to its mirrored path in the backup folder and checks the copy's size.
+	 * Copies the original next to its mirrored path in the backup folder and checks the copy byte by byte through its SHA-256.
 	 *
 	 * @param Folder $root the user's folder
 	 * @param File $file file about to be overwritten
 	 * @param string $path normalized user-relative path of $file
 	 * @param string $userId authenticated user, whose timezone stamps the copy
 	 * @param bool $asUser whether the write runs as $userId; false on the checkout route without user session
-	 * @throws ToolFailure when the copy cannot be created or its size differs, a {@see LockWriteFailure} when it is locked
+	 * @param bool $compare whether the bytes are compared here
+	 * @throws ToolFailure when the copy cannot be created or its bytes differ, a {@see LockWriteFailure} when it is locked
 	 */
-	private function copy(Folder $root, File $file, string $path, string $userId, bool $asUser = true): string {
-		return (new FileBackupCopy($this->visibilityGuard, $this->locks, $this->backupLocation))->copy($root, $file, $path, $this->stamp($userId), $asUser, $userId);
+	private function copy(Folder $root, File $file, string $path, string $userId, bool $asUser, bool $compare): string {
+		return (new FileBackupCopy($this->visibilityGuard, $this->locks, $this->backupLocation))->copy($root, $file, $path, $this->stamp($userId), $asUser, $userId, $compare);
 	}
 
 	/**

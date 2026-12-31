@@ -58,6 +58,8 @@ final class AbsenceNativeRig {
 	public int $now = 1800000000;
 	/** Instance-wide absence feature switch. */
 	public bool $enabled = true;
+	/** Whether the native write fails right after its row was stored. */
+	public bool $failAfterStore = false;
 	/** @var array<string,string> user time zones; others fall back to the server default */
 	public array $zones = ['alice' => 'America/Sao_Paulo', 'bob' => 'Europe/Berlin'];
 	/** @var array<string,string> existing accounts and their display names */
@@ -191,7 +193,10 @@ final class AbsenceNativeRig {
 				}
 				$this->effects[] = 'mapper.' . $name;
 				if ($name === 'insert') { $args[0]->setId(count($this->rows) + 101); }
-				if ($name === 'insert' || $name === 'update') { $this->rows[$args[0]->getId()] = clone $args[0]; return $args[0]; }
+				if ($name === 'insert' || $name === 'update') {
+					$this->rows[$args[0]->getId()] = clone $args[0];
+					return $this->failAfterStore ? throw new \RuntimeException('listener failed') : $args[0];
+				}
 				return null;
 			});
 		}

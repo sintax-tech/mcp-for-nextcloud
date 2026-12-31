@@ -8,12 +8,23 @@ namespace OCA\Mcp\Tests\Unit\Access\Inspection;
 
 use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Access\Inspection\AccessInspector as I;
+use OCA\Mcp\Access\Grants\ActivityAvailability;
+use OCA\Mcp\Access\Grants\TablesAvailability;
+use OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities;
+use OCA\Mcp\Access\Grants\FormsAvailability;
+use OCA\Mcp\Access\Grants\DeckMembershipAvailability;
+use OCA\Mcp\Access\Grants\MailToolsAvailability;
 use OCA\Mcp\Access\Grants\GrantCatalog;
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Access\Inspection\CalendarAccessExplainer;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarAccess;
+use OCA\Mcp\Modules\Activity\Integration\ActivityCapabilities;
+use OCA\Mcp\Modules\Activity\Integration\ActivitySurface;
+use OCA\Mcp\Modules\Forms\Integration\StructureCapabilities;
+use OCP\App\IAppManager;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,10 +50,15 @@ final class AccessInspectorTest extends TestCase {
 		$this->fx->config->user['alice']['mcp']['connected'] = '1';
 		$this->fx->tree->addFile('/alice/files/Secret/plan.md', 'x');
 		$this->writer = $this->fx->writer();
+		$this->inspector = $this->inspector();
+	}
+
+	/** Builds the inspector with the requested installation capabilities. */
+	private function inspector(?ActivityAvailability $activity = null, ?NewsAvailability $news = null, ?TablesAvailability $tables = null, ?FormsAvailability $forms = null, ?DeckMembershipAvailability $deck = null, ?MailToolsAvailability $mail = null): I {
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->fx->tree->rootFolder() : throw new NotFoundException());
-		$resolver = $this->fx->resolver($this->writer);
-		$this->inspector = new I($resolver, $root, $this->fx->guard,
+		$resolver = $this->fx->resolver($this->writer, $activity, $news, $tables, $forms, $deck, $mail);
+		return new I($resolver, $root, $this->fx->guard,
 			new CalendarAccessExplainer($resolver, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->fx->calendars)), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()),
 			new \OCA\Mcp\Access\ResourceScope\FilesScope($this->fx->policy($this->writer), $this->fx->guard, $this->fx->tree->filesystemRoot()));
 	}
@@ -54,6 +70,152 @@ final class AccessInspectorTest extends TestCase {
 			$out[$row['module'] . '.' . $row['operation']] = $row;
 		}
 		return $out;
+	}
+
+	/** @return array<string,array{string,bool,array{code:string,version?:string,minimum?:string,exclusiveMaximum?:string}}> */
+	public static function activityFailures(): array {
+		return [
+			'missing' => ['', false, ['code' => 'activity_unavailable']],
+			'disabled' => ['8.0.0', false, ['code' => 'activity_unavailable']],
+			'too old' => ['6.9.0', true, ['code' => 'activity_version', 'version' => '6.9.0', 'minimum' => '7.0.0', 'exclusiveMaximum' => '9.0.0']],
+			'too new' => ['9.1.0', true, ['code' => 'activity_version', 'version' => '9.1.0', 'minimum' => '7.0.0', 'exclusiveMaximum' => '9.0.0']],
+			'wrong API' => ['8.0.0', true, ['code' => 'activity_api']],
+		];
+	}
+
+	/** Confirms discovery and the inspector record agree, with News diagnosed independently. */
+	#[DataProvider('activityFailures')]
+	public function testReportsInstallationCapabilityFailures(string $version, bool $enabled, array $expected): void {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->expects(self::once())->method('getAppVersion')->willReturn($version);
+		$apps->method('isEnabledForAnyone')->willReturn($enabled);
+		$activity = new ActivityCapabilities($apps, new ActivitySurface(data: \stdClass::class));
+		$news = $this->createStub(NewsAvailability::class);
+		$news->method('incompatibility')->willReturn(NewsAvailability::VERSION);
+		$news->method('unsupportedVersion')->willReturn('30.0.0');
+		$this->fx->config->user['alice']['mcp']['grant_activity_read'] = '1';
+
+		$this->inspector = $this->inspector($activity, $news);
+		$data = $this->inspector->effective('alice');
+		self::assertFalse($activity->supports('activity.native'));
+		self::assertSame([
+			'news' => ['code' => NewsAvailability::VERSION, 'version' => '30.0.0'],
+			'activity' => $expected,
+		], $data['capabilityReasons']);
+		$rows = $this->effective();
+		self::assertSame([false, $expected['code'], $expected['code'], 'individual_allow'], self::summary($rows['activity.read']));
+		self::assertSame([], $rows['activity.read']['activationRequired']);
+		self::assertSame(NewsAvailability::VERSION, $rows['news.read']['blockingGate']);
+	}
+
+	/** An unknown Tables version blocks schema, sharing and deletion in the inspector while rows remain available. */
+	public function testTablesVersionHasAnOperationScopedReason(): void {
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('getAppVersion')->willReturn('2.5.1');
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$probe = new TablesWriteCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
+		$this->inspector = $this->inspector(tables: $probe);
+		foreach (['read', 'create', 'edit', 'schema', 'share', 'delete', 'apps', 'import_file'] as $operation) {
+			$this->fx->config->user['alice']['mcp']['grant_tables_' . $operation] = '1';
+		}
+		$data = $this->inspector->effective('alice');
+		self::assertSame([
+			'code' => 'tables_version',
+			'version' => '2.5.1',
+			'supportedVersions' => ['2.2.2', '2.3.1', '2.3.2', '2.4.0', '2.5.0'],
+			'operations' => ['schema', 'share', 'delete', 'import_file'],
+			'also' => [['code' => 'tables_application_version', 'operations' => ['apps'], 'tools' => \OCA\Mcp\Modules\Tables\Integration\ApplicationApi::TOOLS]],
+		], $data['capabilityReasons']['tables']);
+		$rows = $this->effective();
+		foreach (['schema', 'share', 'delete', 'apps', 'import_file'] as $operation) {
+			self::assertFalse($rows['tables.' . $operation]['allowed']);
+			self::assertSame($operation === 'apps' ? 'tables_application_version' : 'tables_version', $rows['tables.' . $operation]['blockingGate']);
+		}
+		foreach (['read', 'create', 'edit'] as $operation) {
+			self::assertTrue($rows['tables.' . $operation]['allowed']);
+		}
+	}
+
+	/** A missing Deck membership API blocks its tools while other Deck reads stay available. */
+	public function testDeckMembershipReasonIncludesReadAndWriteToolNames(): void {
+		$deck = $this->createStub(DeckMembershipAvailability::class);
+		$reason = ['code' => 'deck_members_api', 'operations' => ['share'],
+			'tools' => ['deck_list_members', 'deck_add_member', 'deck_set_member_permissions', 'deck_remove_member']];
+		$deck->method('capabilityReason')->willReturn($reason);
+		$this->inspector = $this->inspector(deck: $deck);
+		self::assertSame($reason, $this->inspector->effective('alice')['capabilityReasons']['deck']);
+		$rows = $this->effective();
+		self::assertTrue($rows['deck.read']['allowed']);
+		self::assertSame('deck_members_api', $rows['deck.share']['blockingGate']);
+	}
+
+	/** Without what a list of messages needs, only that tool is named; the flags operation keeps its single tool. */
+	public function testAMailAppWithoutTheListOfMessagesBlocksOnlyThatTool(): void {
+		$mail = $this->createStub(MailToolsAvailability::class);
+		$reason = ['code' => 'mail_flags_batch_api', 'operations' => [], 'tools' => ['mail_set_flags_batch']];
+		$mail->method('capabilityReason')->willReturn($reason);
+		$this->inspector = $this->inspector(mail: $mail);
+		$this->fx->config->user['alice']['mcp']['grant_mail_flags'] = '1';
+		self::assertSame($reason, $this->inspector->effective('alice')['capabilityReasons']['mail']);
+		self::assertTrue($this->effective()['mail.flags']['allowed']);
+	}
+
+	/** Reports unproven Forms writes independently of authorized reads and results. */
+	public function testFormsVersionHasAnOperationScopedReason(): void {
+		$apps = $this->createStub(IAppManager::class);
+		$version = '5.5.3';
+		$apps->method('getAppVersion')->willReturnCallback(static function () use (&$version): string { return $version; });
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$hasStructureApi = true;
+		$probe = new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static function (string $class, string $member) use (&$hasStructureApi): bool {
+			return $hasStructureApi || $member !== 'reorderQuestions';
+		});
+		$this->inspector = $this->inspector(forms: $probe);
+		foreach (['read', 'results', 'create', 'edit', 'settings', 'share', 'link', 'delete'] as $operation) {
+			$this->fx->config->user['alice']['mcp']['grant_forms_' . $operation] = '1';
+		}
+
+		$data = $this->inspector->effective('alice');
+		self::assertSame([
+			'code' => 'forms_version',
+			'version' => '5.5.3',
+			'supportedVersions' => ['5.3.0', '5.3.7', '5.4.0', '5.4.1', '5.4.2', '5.4.3', '5.4.4', '5.4.5', '5.4.6', '5.5.0', '5.5.1', '5.5.2'],
+			'operations' => ['create', 'edit', 'settings', 'share', 'link', 'delete'],
+		], $data['capabilityReasons']['forms']);
+		self::assertFalse($probe->supports(StructureCapabilities::KEY));
+		$rows = $this->effective();
+		foreach (['create', 'edit', 'settings', 'share', 'link', 'delete'] as $operation) {
+			self::assertFalse($rows['forms.' . $operation]['allowed']);
+			self::assertSame('forms_version', $rows['forms.' . $operation]['blockingGate']);
+		}
+		foreach (['read', 'results'] as $operation) {
+			self::assertTrue($rows['forms.' . $operation]['allowed']);
+		}
+
+		$version = '5.5.1';
+		self::assertSame(['code' => 'forms_version', 'version' => '5.5.1', 'supportedVersions' => ['5.5.2'], 'operations' => ['share', 'link', 'delete'],
+			'tools' => ['forms_summarize_submissions', 'forms_export_submissions'], 'toolReason' => 'forms_analysis_version',
+			'also' => ['tools' => ['forms_clone_form', 'forms_clone_question'], 'code' => 'forms_clone_version']],
+			$this->inspector->effective('alice')['capabilityReasons']['forms']);
+		$rows = $this->effective();
+		self::assertSame('forms_version', $rows['forms.share']['blockingGate']);
+		self::assertSame('forms_version', $rows['forms.link']['blockingGate']);
+		foreach (['read', 'results', 'create', 'edit', 'settings'] as $operation) {
+			self::assertTrue($rows['forms.' . $operation]['allowed']);
+		}
+
+		$version = '5.5.2';
+		self::assertArrayNotHasKey('forms', $this->inspector->effective('alice')['capabilityReasons'] ?? []);
+		self::assertTrue($probe->supports(StructureCapabilities::KEY));
+
+		$hasStructureApi = false;
+		$data = $this->inspector->effective('alice');
+		self::assertSame(['code' => 'forms_capability_unknown', 'operations' => ['edit']], $data['capabilityReasons']['forms']);
+		$rows = $this->effective();
+		self::assertSame('forms_capability_unknown', $rows['forms.edit']['blockingGate']);
+		foreach (['read', 'results', 'create', 'settings', 'share', 'link'] as $operation) {
+			self::assertTrue($rows['forms.' . $operation]['allowed']);
+		}
 	}
 
 	public function testT9EveryCatalogOperationHasItsFirstGateAndItsResolvedGrant(): void {

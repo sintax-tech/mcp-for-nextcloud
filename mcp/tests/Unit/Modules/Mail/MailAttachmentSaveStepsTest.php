@@ -173,4 +173,18 @@ final class MailAttachmentSaveStepsTest extends MailAttachmentSaveStepsTestCase 
 		}
 		self::assertArrayNotHasKey(self::TARGET, $this->tree->nodes);
 	}
+
+	/** The workflow treats a created attachment as applied even when it cannot check the digest. */
+	public function testRestrictedDestinationStillAppliesTheSaveStep(): void {
+		$this->tree->afterWrite = function (string $path): void {
+			$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		};
+		$step = $this->steps->save('alice', 7, '2', '/Documentos/saved.pdf', false);
+		self::assertSame(WorkflowStep::APPLIED, $step->status);
+		self::assertSame('created', $step->result['outcome']);
+		self::assertFalse($step->result['verified']);
+		self::assertArrayNotHasKey('sha256', $step->result);
+		self::assertSame(self::BYTES, $this->tree->nodes[self::TARGET]['content']);
+	}
+
 }

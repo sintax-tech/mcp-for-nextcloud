@@ -124,7 +124,9 @@ final class EditCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			// Applied first: the card is formatted from the assignments that really stand afterwards.
 			$report = $this->applyAssignees($userId, $updated, $resolved, $warnings);
 
-			return $this->formatter->card($updated, $boardId) + $report;
+			// Every requested person was already as asked, and no field was written.
+			$untouched = $given === [] && $resolved['add'] === [] && $resolved['remove'] === [];
+			return $this->formatter->card($updated, $boardId) + $report + ($untouched ? ['changed' => false] : []);
 		});
 	}
 

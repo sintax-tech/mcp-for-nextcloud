@@ -54,21 +54,36 @@ final class ModuleBuilder {
 		if ($class === \OCA\Mcp\Modules\Availability\Integration\AbsenceCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\Availability\AvailabilityDiscoveryProbe();
 		if ($class === \OCA\Mcp\Modules\Status\Integration\StatusCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\Status\StatusDiscoveryProbe();
 		if ($class === \OCA\Mcp\Modules\News\Integration\NewsCapabilities::class) return new \OCA\Mcp\Tests\Unit\Modules\News\NewsDiscoveryProbe();
+		if ($class === \OCA\Mcp\Modules\Mail\Integration\MailProfileAvailability::class) {
+			$apps = $this->mock(IAppManager::class);
+			$apps->method('getAppVersion')->willReturn('5.12.5');
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			return new \OCA\Mcp\Modules\Mail\Integration\MailProfileAvailability(
+				new \OCA\Mcp\Modules\Mail\Integration\MailVersionProfile($apps),
+				$this->build(\OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport::class), $apps,
+			);
+		}
+		if ($class === \OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport::class) {
+			$apps = $this->mock(IAppManager::class);
+			$apps->method('getAppVersion')->willReturn('5.12.5');
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			return new \OCA\Mcp\Modules\Mail\Integration\MailFlagBatchSupport($apps, static fn (): bool => true);
+		}
 		if ($class === DeckCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('1.19.0');
+			$apps->method('getAppVersion')->willReturn('1.19.4');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$native = $this->deckDependencies;
 			return new DeckCapabilities($apps, 35, static fn (string $class, string $member): bool =>
-				$native || in_array($member, ['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment'], true));
+				$native || in_array($member, ['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment', 'get', 'update', 'delete'], true));
 		}
 		if ($class === StructureCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);
-			$apps->method('getAppVersion')->willReturn('5.4.1');
+			$apps->method('getAppVersion')->willReturn(StructureCapabilities::SHARE_VERSION);
 			$apps->method('isEnabledForAnyone')->willReturn(true);
-			return new StructureCapabilities($apps, 35, static fn (): bool => true);
+			return new StructureCapabilities($apps, new \Psr\Log\NullLogger(), 35, static fn (): bool => true);
 		}
-		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->mock(IAppManager::class));
+		if ($class === \OCA\Mcp\Modules\Tables\Integration\TablesWriteCapabilities::class) return \OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->mock(IAppManager::class), '2.5.0');
 		if ($class === \OCA\Mcp\Modules\Collectives\Integration\CollectivesCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);
 			$apps->method('getAppVersion')->willReturn('4.7.1');
@@ -97,7 +112,7 @@ final class ModuleBuilder {
 		foreach ($constructor?->getParameters() ?? [] as $parameter) {
 			$type = $parameter->getType();
 			$name = $type instanceof ReflectionNamedType ? $type->getName() : null;
-			if ($name === null || $type->isBuiltin()) {
+			if ($name === null || $type->isBuiltin() || ($name === \Closure::class && $parameter->isDefaultValueAvailable())) {
 				$args[] = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : ($name === 'string' ? 'mcp' : null);
 				continue;
 			}

@@ -45,4 +45,8 @@ class TablesLinks {
 	public function view(int $viewId): string {
 		return $this->urls->linkToRouteAbsolute('tables.page.index') . '#/view/' . $viewId;
 	}
+	/** @param int $id Native context ID. @return string Tables 2.5.0 application route. */
+	public function application(int $id): string {
+		return $this->urls->linkToRouteAbsolute('tables.page.index') . '#/application/' . $id;
+	}
 }

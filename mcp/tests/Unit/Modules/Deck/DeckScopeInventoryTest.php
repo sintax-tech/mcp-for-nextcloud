@@ -40,7 +40,7 @@ final class DeckScopeInventoryTest extends TestCase {
 		],
 		CardStatusGatewayInterface::class => ['card' => ['state', 'setDone', 'setArchived']],
 		DeckLabelCatalog::class => [
-			'board' => ['boardLabelState', 'createLabel'],
+			'board' => ['readBoardLabels', 'boardLabelState', 'createLabel'],
 			'label' => ['labelState', 'updateLabel', 'deleteLabel'],
 			'stack' => ['stackLabels'],
 			'card' => ['assignCardLabel'],

@@ -25,6 +25,11 @@ final class PollsModule extends CatalogModule {
 		return PollsToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return PollsToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return class-string<\OCA\Mcp\Mcp\Tools\ModuleRegistration> Mutation port and lazy capability probe. */
 	public static function registration(): ?string {
 		return PollsRegistration::class;

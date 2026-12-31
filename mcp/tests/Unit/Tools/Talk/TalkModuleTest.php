@@ -30,6 +30,7 @@ use OCA\Mcp\Mcp\Tools\RendersPlans;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Tests\Unit\Mcp\Activity\ReadsWriteOutcome;
 use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -39,6 +40,8 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 class TalkModuleTest extends TestCase {
+	use ReadsWriteOutcome;
+
 	private ConversationReader&MockObject $reader;
 	private ConversationResolver&MockObject $resolver;
 	private ConversationWriter&MockObject $writer;
@@ -761,14 +764,33 @@ class TalkModuleTest extends TestCase {
 				}),
 			);
 
-		$result = $this->module->call(
+		// The file may already be shared by then, so the answer is an uncertain failure and not a plain refusal.
+		$this->expectException(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class);
+		$this->expectExceptionMessage(Messages::unexpected());
+		$this->module->call(
 			TalkModule::TOOL_ATTACH,
 			['conversation_token' => 'abcd', 'path' => 'a.pdf', 'confirm' => true],
 			'alice',
 		);
+	}
 
-		$this->assertTrue($result['isError']);
-		$this->assertSame(Messages::unexpected(), $result['content'][0]['text']);
+	/** @return void a message Talk failed to confirm may be in the conversation: an uncertain failure, not a refusal */
+	public function testAMessageTalkDidNotConfirmIsUncertain(): void {
+		$conversation = $this->givenConversation();
+		$this->resolver->method('resolveForWriting')->willReturn($conversation);
+		$this->userConversations->method('conversation')->willReturn($conversation);
+		$failed = new ConversationAccessException(Messages::messageNotSent(), attempted: true);
+		$this->writer->method('reply')->willThrowException($failed);
+		$this->writer->method('quoteAttachment')->willThrowException($failed);
+		foreach ([
+			TalkModule::TOOL_REPLY => ['conversation_token' => 'abcd', 'message' => 'oi'],
+			TalkModule::TOOL_QUOTE => ['conversation_token' => 'abcd', 'attachment_id' => 77],
+			TalkModule::TOOL_MESSAGE_USER => ['user' => 'bob', 'message' => 'oi'],
+		] as $tool => $arguments) {
+			$failure = self::incompleteAnswer(fn (): array => $this->module->call($tool, $arguments + ['confirm' => true], 'alice'));
+			$this->assertInstanceOf(\OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure::class, $failure, $tool);
+			$this->assertSame(Messages::messageNotSent(), $failure->getMessage(), $tool);
+		}
 	}
 
 	public function testFileRefusalIsAnsweredWithoutReachingTheClient(): void {

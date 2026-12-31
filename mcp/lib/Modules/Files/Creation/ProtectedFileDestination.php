@@ -6,12 +6,14 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Creation;
 
-use OCA\Mcp\Platform\FileAccess\{ActorRoot, NewFileDestination, NodeAccessInfo, SharedWriteGuard, NodeAccess, CommonMessages};
+use OCA\Mcp\Platform\FileAccess\{ActorRoot, NewFileDestination, NodeAccessInfo, SharedWriteGuard, NodeAccess, CommonMessages, DownloadPermission};
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Files\Presentation\CreationMessages;
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Lock\LockedException;
@@ -138,7 +140,7 @@ final class ProtectedFileDestination implements NewFileDestination {
 	 * @param string|resource $content the bytes, inline or a rewound stream
 	 * @param int $size how many bytes they are
 	 * @param string $expected their SHA-256
-	 * @return array<string,mixed> the receipt, saved or uncertain
+	 * @return array<string,mixed> the receipt, saved, created without a digest, or uncertain
 	 */
 	private function written(string $userId, array $target, mixed $content, int $size, string $expected): array {
 		// Creation failures may leave an empty or partial node. Never delete it or retry the sink.
@@ -175,6 +177,12 @@ final class ProtectedFileDestination implements NewFileDestination {
 				throw new RuntimeException();
 			}
 			$receipt['path'] = $readPath;
+			$created = $writtenId > 0 && $writtenId === $receipt['fileId']
+				&& $receipt['size'] === $size && $receipt['etag'] !== '';
+			if (!DownloadPermission::allows($file)) {
+				return $created && (int)$file->getId() === $writtenId && (string)$file->getEtag() === $receipt['etag']
+					? self::createdWithoutDigest($receipt) : $this->uncertain($target, $writtenId);
+			}
 			$stream = $file->fopen('r');
 			if (!is_resource($stream)) {
 				throw new RuntimeException();
@@ -188,24 +196,32 @@ final class ProtectedFileDestination implements NewFileDestination {
 			}
 			$after = NodeAccess::requireFile($target['folder']->get($target['name']));
 			$this->visibility->assertVisible($after);
-			$verified = (int)$after->getId() === $receipt['fileId']
+			$stable = $created && (int)$after->getId() === $receipt['fileId']
 				&& (int)$after->getSize() === $receipt['size']
 				&& (string)$after->getEtag() === $receipt['etag']
-				&& $writtenId === $receipt['fileId']
-				&& $receipt['size'] === $size
-				&& $receipt['etag'] !== ''
-				&& hash_equals($expected, $actual)
 				&& (string)$file->getEtag() === $receipt['etag'];
+			if (!DownloadPermission::allows($after)) {
+				return $stable ? self::createdWithoutDigest($receipt) : $this->uncertain($target, $writtenId);
+			}
+			$verified = $stable && hash_equals($expected, $actual);
 			return $receipt + ['outcome' => $verified ? 'saved' : 'uncertain', 'verified' => $verified, 'sha256' => $actual];
 		} catch (Throwable) {
 			if ((new NewFileVisibility($this->visibility))->of($target['folder'], $target['name']) === NewFileVisibility::HIDDEN) {
 				// The file the actor just wrote is now hidden from MCP: the answer is the opaque one of any hidden item.
-				throw new ToolFailure(CommonMessages::notFound());
+				throw new UncertainWriteFailure(CommonMessages::notFound());
 			}
 			// The file was written: whatever else stops its read-back, an unreadable policy included, leaves it uncertain
 			// and named, never a refusal or a 503 that hides it.
 			return $this->uncertain($target, $writtenId);
 		}
+	}
+
+	/**
+	 * @param array<string,mixed> $receipt Visible metadata confirming the new file.
+	 * @return array<string,mixed> Confirmed creation without content verification.
+	 */
+	private static function createdWithoutDigest(array $receipt): array {
+		return $receipt + ['outcome' => 'created', 'verified' => false, 'message' => CreationMessages::createdWithoutDigest()];
 	}
 
 	/**

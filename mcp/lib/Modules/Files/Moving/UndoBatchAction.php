@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Moving;
 
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
@@ -42,6 +43,7 @@ final class UndoBatchAction {
 				$arguments['batch_id'],
 				$this->batches,
 				$this->time->getTime(),
+				$arguments[PlanState::ARGUMENT] ?? null,
 			)));
 	}
 }

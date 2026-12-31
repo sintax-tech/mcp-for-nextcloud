@@ -164,6 +164,15 @@ final class McpMailMessagesTest extends IntegrationTestCase {
 		}
 		$this->assertSame(['Batch older'], array_column($this->decoded($results[13])['messages'], 'subject'), 'the subject matches when the body search finds nothing');
 		$this->assertSame([], $this->decoded($results[14])['messages']);
+		$compound = MailActor::run(MailActor::ALICE, 'calls', ['calls' => [
+			['mail_search_messages', ['account_id' => $own, 'body' => 'zebracorn', 'from' => ['zed'], 'to' => ['other@'], 'cc' => ['frank'], 'limit' => 1]],
+			['mail_search_messages', ['mailbox_id' => $reading, 'body' => 'zebracorn', 'from' => ['carol']]],
+			['mail_search_messages', ['mailbox_id' => $this->mailbox($this->account(MailActor::BOB), 'INBOX'), 'body' => 'zebracorn']],
+		]]);
+		$this->assertSame(['Venue booking'], $this->sortedSubjects($this->decoded($compound[0]['result'])['messages']));
+		$this->assertSame([], $this->decoded($compound[1]['result'])['messages']);
+		$this->assertSame(MailMessages::mailboxNotFound(), $compound[2]['result']['content'][0]['text']);
+
 		self::markCell(sprintf('ml2-refused-reads started=%.3f ended=%.3f', $calls[7]['started'], $calls[12]['ended']));
 
 		$fragments = MailActor::run(MailActor::ALICE, 'calls', ['calls' => array_map(static fn (array $filter): array => ['mail_search_messages', ['mailbox_id' => $reading] + $filter], [

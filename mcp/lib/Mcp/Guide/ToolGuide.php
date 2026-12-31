@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Guide;
+use OCA\Mcp\Mcp\Confirmation\ConfirmationPolicy;
 use OCA\Mcp\Mcp\Tools\{Results\ToolFailure, Results\ToolResult, ToolModule, ToolPresentation};
 /**
  * The `mcp_guide` tool: what the model needs to know about the other tools, built from the very
@@ -261,11 +262,7 @@ final class ToolGuide {
 	}
 
 	/**
-	 * The write gates of a tool.
-	 *
-	 * Every tool that is not a read asks for `confirm: true`, and the schema says so: the registry
-	 * injects the argument into the write tools and refuses the call without it, so the guide derives the
-	 * rule from the operation instead of listing which tools happen to have the property today.
+	 * The write gates of a tool, including any applicable confirmation policy.
 	 *
 	 * @param array<string, mixed> $definition enriched definition of registry::definitions()
 	 * @return list<array{name:string, summary:string}>
@@ -273,7 +270,10 @@ final class ToolGuide {
 	private function gates(array $definition): array {
 		$gates = [];
 		if ($definition['operation'] !== 'read') {
-			$gates[] = ['name' => 'confirm', 'summary' => 'boolean, must be true'];
+			$summary = in_array($definition['name'], ConfirmationPolicy::OPERATIONS, true)
+				? 'boolean, must be true unless an administrator policy applies'
+				: 'boolean, must be true';
+			$gates[] = ['name' => 'confirm', 'summary' => $summary];
 		}
 		$properties = $definition['inputSchema']['properties'] ?? [];
 		$properties = $properties instanceof \stdClass ? (array)$properties : (array)$properties;

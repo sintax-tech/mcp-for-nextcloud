@@ -83,6 +83,7 @@ abstract class MailReplaceAttachmentTestCase extends FilesToolsTestCase {
 			$backup,
 			$locks,
 			new ReplacementReceipt($visibility, $access),
+			$this->tree->unchangedWrite(),
 			$this->replaceLogger,
 		);
 		$apps = $this->createMock(\OCP\App\IAppManager::class);

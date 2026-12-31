@@ -57,4 +57,15 @@ class TablesDiscovery {
 		ksort($found);
 		return array_values($found);
 	}
+
+	/**
+	 * @param int $tableId table
+	 * @param string $userId authenticated user UID
+	 * @return bool whether the user reads every row of the table, not only its columns or the rows of a view
+	 * @throws ToolFailure when the Tables app failed
+	 */
+	public function readsRows(int $tableId, string $userId): bool {
+		$permissions = $this->services->permissionsService($userId);
+		return TablesCalls::run(static fn (): bool => (bool)$permissions->canReadRowsByElementId($tableId, 'table', $userId));
+	}
 }

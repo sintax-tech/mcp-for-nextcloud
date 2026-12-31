@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\Backups\BackupCopies;
 use OCA\Mcp\Access\Settings\BackupSettingsWriter;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Tests\Integration\Support\Http;
+use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Modules\Contacts\Backup\ContactBackup;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -149,7 +150,7 @@ final class BackupConfigurationTest extends ExclusionTestCase {
 		$this->configure('.mcp-backups', false);
 		$this->later(fn () => $this->deleteQuietly(self::ALICE, '.mcp-backups/Contacts/' . $this->run));
 		$card = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Disposable\r\nUID:bk2\r\nEND:VCARD\r\n";
-		$path = Server::get(ContactBackup::class)->save(self::ALICE, $this->run, 'Disposable', $card);
+		$path = NativeActorContext::run(self::ALICE, fn () => Server::get(ContactBackup::class)->save(self::ALICE, $this->run, 'Disposable', $card));
 		self::assertStringStartsWith('/.mcp-backups/Contacts/', $path);
 		self::assertSame($card, $this->userFolder(self::ALICE)->get($path)->getContent());
 	}

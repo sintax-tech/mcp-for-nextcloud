@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Notes\Creation;
 
 use OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Access\FileTypes\FileTypeDenied;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
@@ -20,6 +21,7 @@ use OCA\Mcp\Modules\Notes\Writing\NoteTypeBoundary;
 use OCA\Mcp\Modules\Notes\Writing\NoteWrite;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\File;
 use OCP\Files\Folder;
 
@@ -80,12 +82,13 @@ final class CreateNoteHandler {
 			if ($this->types !== null) {
 				$this->types->snapshot()->assertWritableName($actual);
 			}
-			return $folder->newFile($actual, $content);
+			return DestinationWrite::run($folder, $actual, $this->visibilityGuard, fn (): File => $folder->newFile($actual, $content));
 		}, $this->visibilityGuard);
 		if (!$created instanceof File) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
-		return $this->notes->displayInfo($created, $root);
+		// The note exists from here on, whatever its description answers.
+		return UncertainWriteFailure::after(fn (): array => $this->notes->displayInfo($created, $root));
 	}
 
 	/**
@@ -101,6 +104,7 @@ final class CreateNoteHandler {
 	 * @throws FileWritePolicyUnavailable When the policy cannot be read.
 	 */
 	public function assertPlanned(array $arguments): void {
+		DestinationWrite::assertHookablePath((string)($arguments['category'] ?? ''));
 		(new NoteTypeBoundary($this->types))->assertProjected([
 			NoteNames::created((string)($arguments['title'] ?? '')),
 		]);

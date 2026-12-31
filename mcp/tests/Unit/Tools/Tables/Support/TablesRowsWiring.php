@@ -8,14 +8,18 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Tables\Support;
 
 use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Modules\Tables\Integration\{RowCounter, TablesWriteCapabilities};
 use OCA\Mcp\Modules\Tables\Reading\ColumnLookup;
 use OCA\Mcp\Modules\Tables\Reading\ListRowsHandler;
 use OCA\Mcp\Modules\Tables\Reading\RowReader;
+use OCA\Mcp\Modules\Tables\Reading\RowTotal;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
+use OCP\App\IAppManager;
 use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * The row reader and its handler wired over a fake app, as the container wires them, with the session user the test
@@ -77,6 +81,14 @@ final class TablesRowsWiring {
 		};
 	}
 
+	/** @param string $version installed Tables version @param \Closure|null $shape which native members match, null for all @return TablesWriteCapabilities the versions and members the counts need, on server 35 */
+	public static function capabilities(string $version, ?\Closure $shape = null): TablesWriteCapabilities {
+		$apps = \Closure::bind(static fn (): object => TestCase::createStub(IAppManager::class), null, TestCase::class)();
+		$apps->method('getAppVersion')->willReturn($version);
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		return new TablesWriteCapabilities($apps, new NullLogger(), 35, $shape ?? static fn (): bool => true);
+	}
+
 	/**
 	 * The rows handler.
 	 *
@@ -86,6 +98,8 @@ final class TablesRowsWiring {
 	 * @return ListRowsHandler the handler
 	 */
 	public static function handler(TestCase $test, FakeTablesApp $app, ?string $sessionUser): ListRowsHandler {
-		return new ListRowsHandler(self::reader($app, $sessionUser), TablesScene::links($test));
+		$reader = self::reader($app, $sessionUser);
+		$part = static fn (string $name): object => (fn () => $this->$name)->call($reader);
+		return new ListRowsHandler($reader, TablesScene::links($test), new RowTotal(new RowCounter($app, $part('session'), self::capabilities($app->version())), $part('columns'), $reader));
 	}
 }

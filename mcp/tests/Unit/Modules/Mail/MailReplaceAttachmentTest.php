@@ -88,12 +88,12 @@ final class MailReplaceAttachmentTest extends MailReplaceAttachmentTestCase {
 		$plan = $this->replacementPlan();
 		self::assertSame('', $plan['backup']);
 		self::assertFalse($plan['recoverable']);
-		self::assertStringContainsString('MCP pre-write copies are suspended', $plan['backupNote']);
+		self::assertStringContainsString('MCP pre-write copies are suspended by the administrator', $plan['backupNote']);
 		self::assertStringContainsString($plan['backupNote'], (new MailSavePlanRenderer())->render($plan));
 		$out = $this->replaceFile();
 		self::assertTrue($out['verified']);
 		self::assertSame('', $out['backup']);
-		self::assertSame(BackupMessages::originalKept(''), $out['backupNote']);
+		self::assertSame([true, false, BackupMessages::copySuspended()], [$out['backupSuspended'], $out['backupVerified'], $out['backupNote']]);
 		self::assertSame([], $this->copies());
 		self::assertSame(self::BYTES, $this->tree->nodes[self::TARGET]['content']);
 	}

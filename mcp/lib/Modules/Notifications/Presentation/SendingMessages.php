@@ -23,7 +23,8 @@ final class SendingMessages {
 			. 'There is no recipient parameter and no way to reach another account. '
 			. 'subject is one line of plain text; message is optional plain text; link is optional and must be a URL of this '
 			. 'Nextcloud instance. HTML and control characters are refused. The notification is shown as coming from MCP for Cloud. '
-			. 'Nothing is sent until the same call returns with confirm set to true; the receipt is read back from the '
+			. 'Sending normally requires confirm:true after approval. An administrator policy may allow immediate sending. '
+			. 'Pass confirm:false to preview without sending. The receipt is read back from the '
 			. 'Notifications app, and an uncertain result is reported and never retried. Requires the opt-in notifications.send '
 			. 'grant and an enabled Notifications app with a compatible native API.';
 	}

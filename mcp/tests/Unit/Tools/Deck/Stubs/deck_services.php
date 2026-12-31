@@ -73,6 +73,17 @@ namespace OCA\Deck\Service {
 
 	/** Board service double; signatures mirror Deck `v1.17.5` `lib/Service/BoardService.php`. */
 	class BoardService {
+		/** Native Deck 1.19.4 board duplication. */
+		public function clone(int $id, string $userId, bool $withCards = false, bool $withAssignments = false,
+			bool $withLabels = false, bool $withDueDate = false, bool $moveCardsToLeftStack = false, bool $restoreArchivedCards = false): Board {
+			throw new \LogicException('Stub: expected a PHPUnit mock.');
+		}
+
+		public function update(int $id, string $title, string $color, bool $archived): Board { throw new \LogicException('Stub'); }
+		public function addAcl(int $boardId, int $type, $participant, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
+		public function updateAcl(int $id, bool $edit, bool $share, bool $manage): \OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
+		public function deleteAcl(int $id): ?\OCA\Deck\Db\Acl { throw new \LogicException('Stub'); }
+
 		/**
 		 * @param string $userId User the service answers for.
 		 */
@@ -137,7 +148,15 @@ namespace OCA\Deck\Service {
 	}
 
 	/** Stack service double; signatures mirror Deck `v1.17.5` `lib/Service/StackService.php`. */
+	class ConfigService {
+		public function getTrashRetention(): int { throw new \LogicException('Stub'); }
+	}
+
 	class StackService {
+		public function reorder(int $id, int $order): array { throw new \LogicException('Stub'); }
+		public function fetchDeleted(int $boardId): array { return []; }
+		public function findAllArchived(int $boardId): array { return []; }
+
 		/**
 		 * @param int $stackId Stack to read.
 		 * @return Stack The stack, with its cards.
@@ -190,6 +209,8 @@ namespace OCA\Deck\Service {
 
 	/** Card service double; signatures mirror Deck `v1.17.5` `lib/Service/CardService.php`. */
 	class CardService {
+		public function fetchDeleted($boardId): array { return []; }
+
 		public function assignDependentCard(int $cardId, int $dependentCardId): Card { throw new \LogicException('Stub'); }
 		public function removeDependentCard(int $cardId, int $dependentCardId): Card { throw new \LogicException('Stub'); }
 
@@ -280,6 +301,11 @@ namespace OCA\Deck\Service {
 
 	/** Permission service double; signature mirrors Deck `v1.17.5` `lib/Service/PermissionService.php:112`. */
 	class PermissionService {
+		/** @return bool Whether Deck board creation is allowed for the caller. */
+		public function canCreate(): bool { return false; }
+		public function findUsers($boardId, $refresh = false): array { return []; }
+		public function userCan(array $acls, $permission, $userId = null): bool { return false; }
+
 		/**
 		 * @param IPermissionMapper|null $mapper Mapper of the entity, null when the id is already a board id.
 		 * @param int|string $id Entity id.

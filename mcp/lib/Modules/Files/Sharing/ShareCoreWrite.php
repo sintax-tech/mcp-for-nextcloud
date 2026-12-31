@@ -9,6 +9,8 @@ namespace OCA\Mcp\Modules\Files\Sharing;
 
 use OCA\Mcp\Modules\Files\Presentation\SharingMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
+use OCP\HintException;
 use OCP\Share\Exceptions\AlreadySharedException;
 use OCP\Share\IManager as IShareManager;
 use OCP\Share\IShare;
@@ -78,7 +80,13 @@ final class ShareCoreWrite {
 			return $this->shareManager->createShare($share);
 		} catch (\Throwable $e) {
 			ShareFailureLog::record($this->logger, 'MCP share refused by Nextcloud', $e);
-			throw new ToolFailure($e instanceof AlreadySharedException ? SharingMessages::shareAlreadyHasAccess() : SharingMessages::shareRefused());
+			if ($e instanceof AlreadySharedException) {
+				throw new ToolFailure(SharingMessages::shareAlreadyHasAccess());
+			}
+			// The core refuses with these two before it writes; anything else may come from a listener, after the share exists.
+			throw $e instanceof HintException || $e instanceof \InvalidArgumentException
+				? new ToolFailure(SharingMessages::shareRefused())
+				: new UncertainWriteFailure(SharingMessages::shareRefused());
 		}
 	}
 }

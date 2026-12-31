@@ -12,7 +12,6 @@ use OCA\Mcp\OAuth\Authorization\OAuthException;
 use Closure;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -36,8 +35,10 @@ final class ClientMetadataDownloader {
 	/** Shown for every other download failure. */
 	public const UNAVAILABLE_MESSAGE = 'Client metadata document unavailable';
 
+	private const INVALID_RESPONSE = 'invalid-response';
+
 	/**
-	 * @param IClientService $clientService Nextcloud HTTP client (refuses local and private addresses)
+	 * @param IClientService $clientService Nextcloud HTTP client, with the instance’s remote-address policy
 	 * @param ICache $cache the metadata document cache; failures use their own keys in it
 	 * @param int $seconds total budget of one download
 	 * @param Closure(): float|null $clock monotonic clock in seconds; null uses hrtime()
@@ -53,22 +54,39 @@ final class ClientMetadataDownloader {
 	/**
 	 * @param string $clientId validated, allowlisted HTTPS metadata document URL
 	 * @return string metadata document body within the size limit
-	 * @throws OAuthException invalid_client (never redirectable) when the document cannot be fetched in time or in size,
-	 *     or when this client_id failed within the last FAILURE_TTL seconds
+	 * @throws ClientMetadataUnavailable On transient transport failure or a cached failure.
+	 * @throws OAuthException When the response or destination is invalid.
 	 */
 	public function download(string $clientId): string {
 		$failureKey = 'failed-' . hash('sha256', $clientId);
-		$failure = $this->cache->get($failureKey);
-		if ($failure === self::TIMEOUT_MESSAGE || $failure === self::UNAVAILABLE_MESSAGE) {
-			throw new OAuthException('invalid_client', $failure);
-		}
+		$this->checkRecentFailure($clientId);
 		$deadline = new ClientMetadataDeadline($this->seconds, $this->clock);
 		try {
 			return $this->fetch($clientId, $deadline);
+		} catch (OAuthException $e) {
+			$failure = $e instanceof ClientMetadataUnavailable ? $e->getMessage() : self::INVALID_RESPONSE;
+			$this->cache->set($failureKey, $failure, self::FAILURE_TTL);
+			throw $e;
 		} catch (Throwable) {
 			$message = $deadline->expired() ? self::TIMEOUT_MESSAGE : self::UNAVAILABLE_MESSAGE;
 			$this->cache->set($failureKey, $message, self::FAILURE_TTL);
-			throw new OAuthException('invalid_client', $message);
+			throw new ClientMetadataUnavailable($message);
+		}
+	}
+
+	/**
+	 * @param string $clientId Validated remote URL.
+	 * @return void
+	 * @throws ClientMetadataUnavailable After a temporary download failure.
+	 * @throws OAuthException After an invalid HTTP response or oversized body.
+	 */
+	public function checkRecentFailure(string $clientId): void {
+		$failure = $this->cache->get('failed-' . hash('sha256', $clientId));
+		if ($failure === self::TIMEOUT_MESSAGE || $failure === self::UNAVAILABLE_MESSAGE) {
+			throw new ClientMetadataUnavailable($failure);
+		}
+		if ($failure === self::INVALID_RESPONSE) {
+			throw new OAuthException('invalid_client', self::UNAVAILABLE_MESSAGE);
 		}
 	}
 
@@ -83,19 +101,24 @@ final class ClientMetadataDownloader {
 		try {
 			$response = $this->clientService->newClient()->get($clientId, $deadline->requestOptions() + [
 				'allow_redirects' => false,
+				'http_errors' => false,
 				// OCP IResponse returns a resource with stream enabled, avoiding eager buffering.
 				'stream' => true,
 				'headers' => ['Accept' => 'application/json'],
 			]);
 			$stream = $response->getBody();
+			$status = $response->getStatusCode();
+			if (in_array($status, [403, 408, 429], true) || $status >= 500) {
+				throw new ClientMetadataUnavailable(self::UNAVAILABLE_MESSAGE);
+			}
 			$length = $response->getHeader('Content-Length');
-			if ($response->getStatusCode() !== 200 || !is_resource($stream)
+			if ($status !== 200 || !is_resource($stream)
 				|| ($length !== '' && (!ctype_digit($length) || (float)$length > self::MAX_BYTES))) {
-				throw new RuntimeException('Invalid metadata response');
+				throw new OAuthException('invalid_client', self::UNAVAILABLE_MESSAGE);
 			}
 			$body = $deadline->read($stream, self::MAX_BYTES);
 			if (strlen($body) > self::MAX_BYTES) {
-				throw new RuntimeException('Metadata exceeds size limit');
+				throw new OAuthException('invalid_client', self::UNAVAILABLE_MESSAGE);
 			}
 			return $body;
 		} finally {

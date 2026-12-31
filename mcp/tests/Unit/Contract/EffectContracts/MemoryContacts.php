@@ -26,6 +26,18 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	public array $cards = [];
 	/** @var list<string> write requests as "<operation> <book>/<card>", in order */
 	public array $log = [];
+	/** @var list<int> books whose UID index was asked, in order */
+	public array $searched = [];
+	/** @var (\Closure(string): string)|null what the server does to a new card before storing it */
+	public ?\Closure $onStore = null;
+	/** @var (\Closure(): void)|null what happens right after a new card is stored; it may throw */
+	public ?\Closure $afterStore = null;
+	/** @var (\Closure(): void)|null what happens when a replacement reaches the server; it may throw */
+	public ?\Closure $onUpdate = null;
+	/** @var (\Closure(): void)|null what happens when a removal reaches the server; it may throw */
+	public ?\Closure $onDelete = null;
+	/** @var (\Closure(int): mixed)|null what happens when a contact of a book is read; it may throw */
+	public ?\Closure $onRead = null;
 
 	/**
 	 * @param int $id book id
@@ -62,7 +74,23 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	}
 
 	/** {@inheritDoc} */
+	public function uris(int $bookId): array {
+		return array_map(strval(...), array_keys($this->cards[$bookId] ?? []));
+	}
+
+	/** {@inheritDoc} */
+	public function withUid(int $bookId, string $uid): array {
+		$this->searched[] = $bookId;
+		$indexed = array_filter($this->cards[$bookId] ?? [], static fn (array $row): bool => preg_match('/^UID:(.*?)\r?$/m', $row['data'], $found) === 1
+			&& mb_strcut($found[1], 0, 254) === mb_strcut($uid, 0, 254));
+		return array_column($indexed, 'data');
+	}
+
+	/** {@inheritDoc} */
 	public function card(int $bookId, string $uri): ?array {
+		if ($this->onRead !== null) {
+			($this->onRead)($bookId);
+		}
 		return $this->cards[$bookId][$uri] ?? null;
 	}
 
@@ -73,12 +101,19 @@ final class MemoryContacts implements ContactStore, ContactDav {
 		if (isset($this->cards[$id][$uri])) {
 			throw new ToolFailure(CommonMessages::conflict(), 412);
 		}
-		return new DavResult(201, $this->plant($id, $uri, $vcard));
+		$etag = $this->plant($id, $uri, $this->onStore === null ? $vcard : ($this->onStore)($vcard));
+		if ($this->afterStore !== null) {
+			($this->afterStore)();
+		}
+		return new DavResult(201, $etag);
 	}
 
 	/** {@inheritDoc} */
 	public function update(string $userId, string $bookUri, string $uri, string $etag, string $vcard): DavResult {
 		$this->log[] = 'update ' . $bookUri . '/' . $uri;
+		if ($this->onUpdate !== null) {
+			($this->onUpdate)();
+		}
 		$id = $this->bookId($bookUri);
 		if (($this->cards[$id][$uri]['etag'] ?? null) !== $etag) {
 			throw new ToolFailure(CommonMessages::conflict(), 412);
@@ -89,6 +124,9 @@ final class MemoryContacts implements ContactStore, ContactDav {
 	/** {@inheritDoc} */
 	public function delete(string $userId, string $bookUri, string $uri, string $etag): DavResult {
 		$this->log[] = 'delete ' . $bookUri . '/' . $uri;
+		if ($this->onDelete !== null) {
+			($this->onDelete)();
+		}
 		$id = $this->bookId($bookUri);
 		if (($this->cards[$id][$uri]['etag'] ?? null) !== $etag) {
 			throw new ToolFailure(CommonMessages::conflict(), 412);

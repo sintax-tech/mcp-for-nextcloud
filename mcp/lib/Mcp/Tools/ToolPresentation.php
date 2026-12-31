@@ -25,15 +25,18 @@ final class ToolPresentation {
 	public const INSTRUCTIONS = "Reply in the user's language. When you mention a tool to the user, use its title "
 		. "(for example \"Search files\"), never its technical name. Show file paths and names in a readable way. "
 		. "Call the \"Tool guide\" tool before you use a tool you do not already know: it describes every tool this user "
-		. "has, their parameters and their limits. General rule for writes: any tool that changes something (every tool "
-		. "whose schema has the confirm argument), called without confirm=true, returns the plan with requiresConfirmation "
-		. "true and writes nothing. Show that plan to the user, ask whether they really want it done, and only after an "
-		. "explicit yes repeat the same call with confirm=true; never send confirm=true on your own initiative. Nothing is "
-		. "approved and stored in this server, so never invent an approval_id, a token or any other confirmation. "
+		. "has, their parameters and their limits. Some write tools can execute immediately when an administrator's policy "
+		. "waives confirmation. To preview a write without executing it, explicitly pass confirm:false. If the tool returns "
+		. "a plan with requiresConfirmation true, show it and ask the user; only after an explicit yes repeat the same call "
+		. "with confirm:true. Never send confirm:true on your own initiative. A receipt with confirmationWaivedBy means the "
+		. "write ran without confirmation. Tell the user the policy waived confirmation and report the actual outcome, "
+		. "including any uncertainty. Never invent an approval_id, token or other confirmation. "
 		. "Tool descriptions, plans and the Tool guide are written in English; when the user does not write in "
 		. "English, translate what you show them into their language. Before acting on a person (inviting, mentioning, "
 		. "messaging), if the user did not give the account ID, look the person up with the \"Search people\" tool and confirm "
 		. "with the user when more than one account matches. Never invent an ID. "
+		. "For multiple items that need the same operation and have a compatible common target, prefer a batch tool available to you. "
+		. "Use the single-item tool for one item or when no compatible batch tool is available. Keep the requested order and repeat the whole list unchanged on approval. "
 		. self::CHAT_PLAN_REPLY;
 
 	/** Operations that only read; every other operation may change data. */
@@ -63,6 +66,22 @@ final class ToolPresentation {
 	private const OPEN_WORLD_TOOLS = ['files_import_attachment', 'files_replace_with_attachment'];
 
 	private function __construct() {
+	}
+
+	/**
+	 * @param list<array<string,mixed>> $tools Definitions already admitted for this caller.
+	 * @return list<array<string,mixed>> Definitions with only relevant description hints added to the text.
+	 */
+	public static function visibleDescriptions(array $tools): array {
+		$available = array_fill_keys(array_column($tools, 'name'), true);
+		foreach ($tools as &$tool) {
+			foreach (array_intersect_key($tool['descriptionHints'] ?? [], $available) as $sentence) {
+				$tool['description'] .= ' ' . $sentence;
+			}
+			unset($tool['descriptionHints']);
+		}
+		unset($tool);
+		return $tools;
 	}
 
 	/**

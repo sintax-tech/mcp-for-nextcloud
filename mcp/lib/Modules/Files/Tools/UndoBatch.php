@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -28,6 +29,7 @@ final class UndoBatch implements WriteTool {
 				'description' => ReorganizationMessages::undoTool(),
 				'inputSchema' => FilesSchema::schema([
 					'batch_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The batch_id returned by files_move_batch.'],
+					PlanState::ARGUMENT => PlanState::property(),
 				], ['batch_id'])]);
 	}
 

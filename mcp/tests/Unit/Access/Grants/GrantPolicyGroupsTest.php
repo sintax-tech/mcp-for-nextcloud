@@ -213,6 +213,37 @@ final class GrantPolicyGroupsTest extends TestCase {
 		$this->assertFalse($this->policy->granted('alice', 'notes', 'edit'));
 	}
 
+	/** Inside one operation each lost condition is seen at once, and the later reads of that operation see it too. */
+	public function testALongOperationSeesWhatWasTakenAwayMeanwhile(): void {
+		$all = ['eligible' => '1', 'connected' => '1', 'grant_tables_create' => '1'];
+		$admission = new \OCA\Mcp\Access\Grants\RenewedAdmission($this->policy);
+		$db = InMemoryConfig::groupDatabase($this->config)->connection();
+		$scope = static function (?array $tables) use ($db): void {
+			$db->beginTransaction();
+			(new \OCA\Mcp\Db\ResourceScopeMapper($db))->replace('alice', 'tables', $tables, '0');
+			$db->commit();
+		};
+		foreach ([
+			fn () => $this->alice(['grant_tables_create' => '0'] + $all, '1'),
+			fn () => $this->alice(['connected' => '0'] + $all, '1'),
+			fn () => $this->alice(['eligible' => '0'] + $all, '1'),
+			fn () => $this->alice($all, '0'),
+			static fn () => $scope(['8']),
+		] as $case => $takeAway) {
+			$this->alice($all, '1');
+			$scope(null);
+			$this->policy->within('alice', function () use ($admission, $takeAway, $case): void {
+				$this->assertTrue($admission->admits('alice', 'tables', 'create', ['7']), "case $case");
+				$takeAway();
+				$this->assertTrue($this->policy->granted('alice', 'tables', 'create'), 'the snapshot does not notice');
+				$this->assertNull($this->policy->scopeItems('alice', 'tables'));
+				$this->assertFalse($admission->admits('alice', 'tables', 'create', ['7']), "case $case");
+				$this->assertSame($case !== 0, $this->policy->granted('alice', 'tables', 'create'));
+				$this->assertSame($case === 4 ? ['8'] : null, $this->policy->scopeItems('alice', 'tables'));
+			});
+		}
+	}
+
 	public function testAnAbandonedWriterContextFailsEveryReadClosed(): void {
 		$this->alice(['eligible' => '1', 'connected' => '1'], '1');
 		$writer = InMemoryConfig::writer($this->config);

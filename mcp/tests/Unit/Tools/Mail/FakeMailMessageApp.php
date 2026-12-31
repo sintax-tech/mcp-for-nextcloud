@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 use OCA\Mail\Exception\ClientException;
+use OCA\Mcp\Modules\Mail\Integration\MailVersionProfile;
 use OCP\AppFramework\Db\DoesNotExistException;
 
 require_once __DIR__ . '/../../../stubs/OCA/Mail/Exception/ClientException.php';
@@ -20,7 +21,7 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * mapper filters like the Mail mapper (grouping by thread unless told not to, as SearchQuery does since Mail 5.5) and
  * orders by the stored date only, returning messages of the same date in an order
  * opposite to the tools' own and limited to the page, as the real query may: a pager that ended a page inside a date
- * would lose messages here. The IMAP side records every command (`imap:status`, `imap:fetch:<items>`, `imap:body`,
+ * would lose messages here. The IMAP side records every command (`imap:status`, `imap:fetch:<items>`, `imap:uidsearch`, `imap:body`,
  * `imap:attachment:<part>`, `imap:select`, `imap:store:<+|-><flag>`, `imap:move:<destination>`, `imap:logout`); only a
  * STORE of the IMAP message mapper changes the server flags it keeps per message (`serverFlags`), only a MOVE takes a
  * message off the server's source folder (`onServer`, recorded in `moved` with its new UID), and a STORE or MOVE on a
@@ -28,6 +29,19 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * last one handed out is recorded as `imap:attachment:<part>(other client)`.
  */
 final class FakeMailMessageApp extends FakeMailApp {
+	public ?MailVersionProfile $profile = null;
+	public bool $loseSelectionAfterBody = false;
+	public bool $cacheWriteFails = false;
+	public bool $permanentKeywords = true;
+	public bool $dropSelectionAfterStore = false;
+	public bool $omitMoveUid = false;
+	public bool $loseMoveReply = false;
+
+	/** {@inheritDoc} */
+	public function versionProfile(): MailVersionProfile {
+		return $this->profile ?? parent::versionProfile();
+	}
+
 	/** Native tag fixture, initialized lazily. */
 	private ?FakeMailTags $tagStore = null;
 	/** @return FakeMailTags Native tag associations and attempts. */
@@ -50,6 +64,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 */
 	public array $uidValidityOnOpen = [];
 
+	/** @var array<string, string> Changed selection generation reported after a metadata FETCH, by folder name. */
+	public array $uidValidityAfterFetch = [];
+
 	/** Whether the next getImapMessage() throws a server error. */
 	public bool $serverFails = false;
 
@@ -62,8 +79,32 @@ final class FakeMailMessageApp extends FakeMailApp {
 	/** Whether the next STORE throws a server error. */
 	public bool $storeFails = false;
 
+	/** @var \Closure(int, string): bool|null what the server does with a STORE of this UID and signed flag: false ignores it, a throw loses the connection */
+	public ?\Closure $onStore = null;
+
+	/**
+	 * @var \Closure(int, int): mixed|null runs before the server answers a FETCH, for each UID asked, with how many were asked at once;
+	 *     a throw is a failure Horde lets through, false a connection lost the way Horde hides it: an empty answer, and no selection left;
+	 *     'refused' the NO or BAD it hides as well: no entry for that UID, and the selection stays
+	 */
+	public ?\Closure $onFetch = null;
+
+	/** @var \Closure(): mixed|null runs before the server answers a UID SEARCH; a throw is a refusal, false a connection lost, which Horde reports */
+	public ?\Closure $onSearch = null;
+
 	/** Whether a read-write SELECT throws a server error. */
 	public bool $selectFails = false;
+	/** The first server STATUS fails while authenticating. */
+	public bool $loginFails = false;
+
+	/** Mode Horde reports of the selection: OPEN_READWRITE, or OPEN_READONLY (1) when the server answered READ-ONLY. */
+	public int $openMode = 2;
+
+	/** @var list<bool> whether each IMAP client was asked with the Horde cache of the Mail app */
+	public array $cachedClients = [];
+
+	/** @var list<int> FETCH items the server leaves out of its answer */
+	public array $omittedItems = [];
 
 	/** Whether the next MOVE throws a server error. */
 	public bool $moveFails = false;
@@ -196,10 +237,35 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function messageMapper(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MessageMapper', [
+			'update' => function (FakeMailCachedMessage $message): void {
+				if ($this->cacheWriteFails) {
+					throw new \RuntimeException('Cache write failed');
+				}
+				$this->persistCacheFields($message);
+			},
+			'updateBulk' => function (object $account, bool $permflagsEnabled, FakeMailCachedMessage ...$messages): array {
+				foreach ($messages as $message) {
+					if ($this->cacheWriteFails) {
+						throw new \RuntimeException('Cache write failed');
+					}
+					if ($permflagsEnabled) {
+						$id = $account->getUserId() . ':' . $message->getMessageId();
+						$this->tags()->links[$id] = array_map(static fn (object $tag): int => $tag->getId(), $message->tags);
+					} else {
+						$this->persistCacheFields($message);
+					}
+				}
+				return $messages;
+			},
 			'findIdsByQuery' => fn (object $mailbox, FakeSearchQuery $query, string $sort, ?int $limit, ?array $uids = null): array => $this->ids($mailbox->getId(), $query, $sort, $limit, $uids),
 			'findByIds' => fn (string $uid, array $ids, string $sort): array => array_values(array_map($this->message(...),
 				array_filter($this->messages, static fn (array $m): bool => in_array($m['id'], $ids, true)))),
 		], $this->journal);
+	}
+
+	/** @param FakeMailCachedMessage $message Native message to persist. @return void */
+	private function persistCacheFields(FakeMailCachedMessage $message): void {
+		$this->messages[$message->id()] = $message->cacheFields() + $this->messages[$message->id()];
 	}
 
 	/**
@@ -212,6 +278,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 		$this->assertOn();
 		return new RecordingDouble('MailManager', [
 			'isPermflagsEnabled' => static fn (): bool => true,
+			'findMessages' => $this->bodySearch(...),
 			'tagMessage' => $this->tags()->apply(...),
 			'tagMessagesWithClient' => function (object $client, object $account, object $mailbox, array $messages, object $tag, bool $add): void { foreach ($messages as $message) { $this->tags()->apply($account, $mailbox->getName(), $message, $tag, $add); } },
 			'getMessage' => function (string $uid, int $id): object {
@@ -253,17 +320,20 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function searchProvider(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('Provider', [
-			'findMatches' => function (object $account, object $mailbox, FakeSearchQuery $query): array {
-				$this->journal[] = 'imap:search';
-				$uids = [];
-				foreach ($this->messages as $row) {
-					if ($row['mailboxId'] === $mailbox->getId() && array_filter($query->bodies, static fn (string $b): bool => stripos($row['body'], $b) !== false) !== []) {
-						$uids[] = $row['uid'];
-					}
-				}
-				return $uids;
-			},
+			'findMatches' => $this->bodySearch(...),
 		], $this->journal);
+	}
+
+	/** @param object $account Owned account. @param object $mailbox Selected folder. @param FakeSearchQuery $query Body filters. @return list<int> Native matches. */
+	private function bodySearch(object $account, object $mailbox, FakeSearchQuery $query): array {
+		$this->journal[] = 'imap:search';
+		$uids = [];
+		foreach ($this->messages as $row) {
+			if ($row['mailboxId'] === $mailbox->getId() && array_filter($query->bodies, static fn (string $b): bool => stripos($row['body'], $b) !== false) !== []) {
+				$uids[] = $row['uid'];
+			}
+		}
+		return $uids;
 	}
 
 	/**
@@ -275,7 +345,10 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function clientFactory(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('IMAPClientFactory', [
-			'getClient' => fn (object $account): object => $this->lastClient = $this->client(),
+			'getClient' => function (object $account, bool $useCache = true): object {
+				$this->cachedClients[] = $useCache;
+				return $this->lastClient = $this->client();
+			},
 		], $this->journal);
 	}
 
@@ -301,7 +374,31 @@ final class FakeMailMessageApp extends FakeMailApp {
 				}
 				throw new DoesNotExistException('Unable to load the attachment.');
 			},
-			'move' => fn (object $client, string $source, int $uid, string $destination): ?int => $this->moveOnServer($client, $source, $uid, $destination),
+			'move' => function (object $client, string $source, array|int $uid, string $destination): array|int {
+				if ($this->profile !== null && !is_array($uid)) {
+					throw new \TypeError('Mail 6 expects a list of UIDs');
+				}
+				if (is_int($uid)) {
+					return $this->moveOnServer($client, $source, $uid, $destination);
+				}
+				$newUid = $this->moveOnServer($client, $source, $uid[0], $destination);
+				return $this->omitMoveUid ? [] : [$uid[0] => $newUid];
+			},
+			'find' => function (object $client, string $mailbox, int $uid, string $owner, bool $loadBody): object {
+				if ($client !== $this->lastClient || $client->currentMailbox()['mailbox'] !== $mailbox) {
+					throw new \RuntimeException('Unexpected IMAP session');
+				}
+				$this->journal[] = $loadBody ? 'imap:body' : 'imap:envelope';
+				if ($this->loseSelectionAfterBody) {
+					$client->dropSelection();
+				}
+				foreach ($this->messages as $row) {
+					if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid) {
+						return $this->imapMessage($row);
+					}
+				}
+				throw new \RuntimeException('gone');
+			},
 			'addFlag' => fn (object $client, object $mailbox, array $uids, string $flag) => $this->store($client, $mailbox, $uids, '+', $flag),
 			'removeFlag' => fn (object $client, object $mailbox, array $uids, string $flag) => $this->store($client, $mailbox, $uids, '-', $flag),
 		], $this->journal);
@@ -460,6 +557,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->messages[$id]['onServer'] = false;
 				$newUid = 1000 + count($this->moved);
 				$this->moved[] = ['id' => $id, 'mailbox' => $destination, 'uid' => $newUid];
+				if ($this->loseMoveReply) {
+					throw new \RuntimeException('IMAP connection lost after MOVE');
+				}
 				return $newUid;
 			}
 		}
@@ -492,11 +592,17 @@ final class FakeMailMessageApp extends FakeMailApp {
 		if ($this->storeFails) {
 			throw new \RuntimeException('IMAP said: secret mailbox detail');
 		}
+		if ($this->onStore !== null && !($this->onStore)($uids[0], $sign . $flag)) {
+			return;
+		}
 		foreach ($this->messages as $id => $row) {
 			if ($row['mailboxId'] === $mailbox->getId() && in_array($row['uid'], $uids, true)) {
 				$flags = array_values(array_diff($row['serverFlags'], [$flag]));
 				$this->messages[$id]['serverFlags'] = $sign === '+' ? [...$flags, $flag] : $flags;
 			}
+		}
+		if ($this->dropSelectionAfterStore) {
+			$client->dropSelection();
 		}
 	}
 
@@ -662,15 +768,10 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 */
 	private function message(array $row): object {
 		$list = fn (array $addresses): object => $this->addressList($addresses);
-		return new RecordingDouble('Message', [
+		$readers = new RecordingDouble('Message', [
 			'getId' => static fn (): int => $row['id'],
-			'getUid' => static fn (): int => $row['uid'],
-			'getMailboxId' => static fn (): int => $row['mailboxId'],
 			'getSubject' => static fn (): string => $row['subject'],
 			'getSentAt' => static fn (): int => $row['sentAt'],
-			'getFlagSeen' => static fn (): bool => $row['seen'],
-			'getFlagFlagged' => static fn (): bool => $row['flagged'],
-			'getFlagAnswered' => static fn (): bool => $row['answered'],
 			'getFlagAttachments' => static fn (): bool => $row['attachments'],
 			'getPreviewText' => static fn (): ?string => $row['preview'],
 			'getMessageId' => static fn (): ?string => $row['messageId'],
@@ -681,6 +782,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getCc' => static fn (): object => $list($row['cc']),
 			'getBcc' => static fn (): object => $list($row['bcc']),
 		], $this->journal);
+		return new FakeMailCachedMessage($row['id'], array_intersect_key($row, array_flip(['uid', 'mailboxId', 'seen', 'flagged', 'answered'])), $readers, $this->journal);
 	}
 
 	/**
@@ -745,9 +847,16 @@ final class FakeMailMessageApp extends FakeMailApp {
 		// Like the Horde client: a FETCH opens the folder (EXAMINE), whose UIDVALIDITY is then the one of the selection,
 		// and a later STATUS of the selected folder answers from that state without a command to the server.
 		$selected = [];
+		$examined = false;
+		$dropped = false;
 		$double = null;
 		return $double = new RecordingDouble('Client', [
 			'status' => function (string $mailbox, int $item) use (&$selected): array {
+				if ($this->loginFails) { throw new \RuntimeException('private authentication error'); }
+				if ($item === \Horde_Imap_Client::STATUS_PERMFLAGS) {
+					$this->journal[] = 'imap:permflags';
+					return ['permflags' => isset($selected[$mailbox]) && $this->permanentKeywords ? ['\\*'] : []];
+				}
 				if (isset($selected[$mailbox])) {
 					$this->journal[] = 'imap:status(selected)';
 					return ['uidvalidity' => (int)$selected[$mailbox]];
@@ -755,20 +864,51 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->journal[] = 'imap:status';
 				return ['uidvalidity' => (int)($this->uidValidity[$mailbox] ?? '7')];
 			},
-			'fetch' => function (string $mailbox, \Horde_Imap_Client_Fetch_Query $query, array $options) use (&$selected): object {
+			'fetch' => function (string $mailbox, \Horde_Imap_Client_Fetch_Query $query, array $options) use (&$selected, &$dropped): object {
+				if ($dropped) {
+					$this->journal[] = 'imap:reconnect';
+				}
 				$selected[$mailbox] ??= $this->uidValidityOnOpen[$mailbox] ?? $this->uidValidity[$mailbox] ?? '7';
 				$this->journal[] = 'imap:fetch:' . implode(',', $query->items);
-				$uid = $options['ids']->ids[0];
-				$found = null;
-				foreach ($this->messages as $row) {
-					if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid && ($row['onServer'] ?? true)) {
-						$found = $row;
+				$uids = $options['ids']->ids;
+				$entries = [];
+				foreach ($uids as $uid) {
+					$answer = $this->onFetch === null ? null : ($this->onFetch)($uid, count($uids));
+					if ($answer === 'refused') {
+						continue;
+					}
+					if ($answer === false) {
+						$selected = [];
+						$dropped = true;
+						return new RecordingDouble('FetchResults', ['first' => static fn (): ?object => null, 'offsetGet' => static fn (int $asked): ?object => null], $this->journal);
+					}
+					foreach ($this->messages as $row) {
+						if ($this->folders[$row['mailboxId']]['name'] === $mailbox && $row['uid'] === $uid && ($row['onServer'] ?? true)) {
+							$entries[$uid] = $row;
+						}
 					}
 				}
-				return new RecordingDouble('FetchResults', ['first' => fn (): ?object => $found === null ? null : $this->fetchData($found)], $this->journal);
+				$selected[$mailbox] = $this->uidValidityAfterFetch[$mailbox] ?? $selected[$mailbox];
+				$entry = fn (?int $uid): ?object => $uid !== null && isset($entries[$uid]) ? $this->fetchData($entries[$uid]) : null;
+				return new RecordingDouble('FetchResults', ['first' => fn (): ?object => $entry(array_key_first($entries)), 'offsetGet' => $entry], $this->journal);
 			},
-			'openMailbox' => function (string $mailbox, int $mode) use (&$selected, &$double): void {
-				$this->journal[] = 'imap:select';
+			'search' => function (string $mailbox, \Horde_Imap_Client_Search_Query $query) use (&$selected, &$dropped): array {
+				$this->journal[] = $dropped ? 'imap:reconnect' : 'imap:uidsearch';
+				if ($this->onSearch !== null && ($this->onSearch)() === false) {
+					$selected = [];
+					$dropped = true;
+					throw new \RuntimeException('IMAP said: secret mailbox detail');
+				}
+				$there = array_column(array_filter($this->messages, fn (array $row): bool => $this->folders[$row['mailboxId']]['name'] === $mailbox && ($row['onServer'] ?? true)), 'uid');
+				return ['match' => new \Horde_Imap_Client_Ids(array_values(array_intersect($query->uids, $there)))];
+			},
+			'dropSelection' => static function () use (&$selected): void { $selected = []; },
+			'currentMailbox' => function () use (&$selected, &$examined): ?array {
+				return $selected === [] ? null : ['mailbox' => array_key_last($selected), 'mode' => $examined ? \Horde_Imap_Client::OPEN_READONLY : $this->openMode];
+			},
+			'openMailbox' => function (string $mailbox, int $mode) use (&$selected, &$examined, &$double): void {
+				$examined = $mode === \Horde_Imap_Client::OPEN_READONLY;
+				$this->journal[] = $examined ? 'imap:examine' : 'imap:select';
 				if ($this->selectFails) {
 					throw new \RuntimeException('IMAP said: secret mailbox detail');
 				}
@@ -802,7 +942,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getSize' => static fn (): mixed => $row['size'],
 			'getEnvelope' => static fn (): object => (object)['message_id' => $row['serverMessageId'] ?? (string)$row['messageId']],
 			'getStructure' => static fn (): ?object => $row['structure'],
-			'getFlags' => static fn (): array => $row['serverFlags'],
+			'getFlags' => fn (): array => in_array(\Horde_Imap_Client::FETCH_FLAGS, $this->omittedItems, true) ? [] : $row['serverFlags'],
+			'exists' => fn (int $item): bool => !in_array($item, $this->omittedItems, true),
 		], $this->journal);
 	}
 }

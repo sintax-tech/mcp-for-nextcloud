@@ -33,9 +33,9 @@
                                 "Encerrados"
                             ],
                             "shared": [],
-                            "recoverable": true,
                             "consequence": "The board, with its empty lists, goes to the Deck trash and can be recovered there, in the Deck web interface.",
                             "message": "Nothing was changed. After your approval the empty board below is deleted.",
+                            "recoverable": true,
                             "timezone": "UTC"
                         }
                     }
@@ -346,9 +346,9 @@
                                 "Encerrados"
                             ],
                             "shared": [],
-                            "recoverable": true,
                             "consequence": "The board, with its empty lists, goes to the Deck trash and can be recovered there, in the Deck web interface.",
                             "message": "Nothing was changed. After your approval the empty board below is deleted.",
+                            "recoverable": true,
                             "timezone": "UTC"
                         }
                     }
@@ -515,9 +515,9 @@
                                 "Encerrados"
                             ],
                             "shared": [],
-                            "recoverable": true,
                             "consequence": "The board, with its empty lists, goes to the Deck trash and can be recovered there, in the Deck web interface.",
                             "message": "Nothing was changed. After your approval the empty board below is deleted.",
+                            "recoverable": true,
                             "timezone": "UTC"
                         }
                     }

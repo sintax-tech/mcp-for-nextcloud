@@ -20,7 +20,10 @@ use OCA\Mcp\Modules\Tables\Tools\UpdateColumn;
 use OCA\Mcp\Modules\Tables\Tools\CreateView;
 use OCA\Mcp\Modules\Tables\Tools\UpdateView;
 use OCA\Mcp\Modules\Tables\Tools\ShareNode;
+use OCA\Mcp\Modules\Tables\Tools\{ListShares, UpdateShare};
 use OCA\Mcp\Modules\Tables\Tools\UnshareNode;
+use OCA\Mcp\Modules\Tables\Tools\CreateRows;
+use OCA\Mcp\Modules\Tables\Tools\{CreateApplication, DeleteRow, DeleteView, ImportFile, ListApplications, ListRelationTargets, ReadApplication, SetApplicationItems, UpdateApplication};
 
 /** The Tables tools in their published order. */
 final class TablesToolCatalog {
@@ -40,6 +43,40 @@ final class TablesToolCatalog {
 		UpdateView::class,
 		ShareNode::class,
 		UnshareNode::class,
+		CreateRows::class,
+		DeleteRow::class,
+		DeleteView::class,
+		ListShares::class,
+		UpdateShare::class,
+		ListApplications::class,
+		ReadApplication::class,
+		CreateApplication::class,
+		UpdateApplication::class,
+		SetApplicationItems::class,
+		ListRelationTargets::class,
+		ImportFile::class,
+	];
+
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'tables_create_row' => [['kind' => 'view', 'id' => 'target.viewId'], ['kind' => 'table', 'id' => 'target.tableId']],
+		'tables_update_row' => [['kind' => 'view', 'id' => 'target.viewId'], ['kind' => 'table', 'id' => 'target.tableId']],
+		'tables_create_table' => [['kind' => 'table', 'id' => 'observed.id']],
+		'tables_update_table' => [['kind' => 'table', 'id' => 'observed.id']],
+		'tables_create_column' => [['kind' => 'table', 'id' => 'observed.tableId']],
+		'tables_update_column' => [['kind' => 'table', 'id' => 'observed.tableId']],
+		'tables_create_view' => [['kind' => 'view', 'id' => 'observed.id']],
+		'tables_update_view' => [['kind' => 'view', 'id' => 'observed.id']],
+		'tables_share_node' => false,
+		'tables_unshare_node' => false,
+		'tables_create_rows' => [['kind' => 'view', 'id' => 'target.viewId'], ['kind' => 'table', 'id' => 'target.tableId']],
+		'tables_delete_row' => false,
+		'tables_delete_view' => false,
+		'tables_update_share' => false,
+		'tables_create_application' => [['kind' => 'application', 'id' => 'application.id']],
+		'tables_update_application' => [['kind' => 'application', 'id' => 'application.id']],
+		'tables_set_application_items' => [['kind' => 'application', 'id' => 'application.id']],
+		'tables_import_file' => [['kind' => 'table', 'id' => 'target.tableId']],
 	];
 
 	/** Prevents construction of this ordered catalog. */

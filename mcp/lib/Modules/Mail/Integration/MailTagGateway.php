@@ -36,15 +36,19 @@ final class MailTagGateway {
 		return $this->rows($byMessage[(string)$message->getMessageId()] ?? []);
 	}
 
-	/** @param string $userId Actor. @param array{account:object,mailbox:object,message:object} $found Admitted objects. @param list<int> $add Existing ids to add. @param list<int> $remove Existing ids to remove. @return string Native keyword support, never a claim of keyword write verification. One attempt per changed tag, on the same checked selection, no rollback. */
+	/** @param string $userId Actor. @param array{account:object,mailbox:object,message:object} $found Admitted objects. @param list<int> $add Existing ids to add. @param list<int> $remove Existing ids to remove. @return string Keyword outcome. One attempt per altered keyword on the checked selection. Mail 6 verifies the keywords before updating the cache. */
 	public function apply(string $userId, array $found, array $add, array $remove): string {
 		if ($add === [] && $remove === []) { return 'not_checked'; }
 		$mapper = $this->mapper($userId);
-		$manager = $this->services->mailManager($userId);
 		$tags = [];
 		try {
 			foreach ([...$add, ...$remove] as $id) { $tags[$id] = $mapper->getTagForUser($id, $userId); }
 		} catch (DoesNotExistException) { throw new ToolFailure(MailTagMessages::notFound()); }
+		if ($this->services->versionProfile()->forImap($found['account'])) {
+			(new MailTagKeywordWriter($this->services))->apply($userId, $found, $mapper, $tags, $add, $remove);
+			return 'verified';
+		}
+		$manager = $this->services->mailManager($userId);
 		$keywordsSupported = false;
 		$this->session->run($userId, $found, static function (object $client) use ($manager, $found, $tags, $add, $remove, &$keywordsSupported): void {
 			$keywordsSupported = $manager->isPermflagsEnabled($client, $found['account'], (string)$found['mailbox']->getName());

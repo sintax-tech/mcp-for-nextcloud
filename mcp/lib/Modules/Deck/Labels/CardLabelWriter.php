@@ -34,8 +34,8 @@ final class CardLabelWriter {
 	 * @param int $stackId List of the card, whose board receives new labels.
 	 * @param int $cardId Card created in this call.
 	 * @param array{boardId: int, assign: list<array>, create: list<array{title: string, color: string}>} $plan Resolved labels.
-	 * @return array{labels: list<array>, created: list<array>, warnings: list<string>} Labels confirmed on the card,
-	 *     labels confirmed on the board, and warnings.
+	 * @return array{labels: list<array>, created: list<array>, warnings: list<string>, complete: bool} Labels confirmed
+	 *     on the card, labels confirmed on the board, warnings, and whether every label of the plan is on the card.
 	 */
 	public function apply(string $userId, int $stackId, int $cardId, array $plan): array {
 		$labels = $plan['assign'];
@@ -51,7 +51,7 @@ final class CardLabelWriter {
 			if ($label === null) {
 				$failed = array_merge(array_column(array_slice($plan['create'], $index), 'title'), array_column($labels, 'title'));
 				$warnings[] = DeckLabelMessages::cardLabelsFailed($failed);
-				return ['labels' => [], 'created' => $created, 'warnings' => $warnings];
+				return ['labels' => [], 'created' => $created, 'warnings' => $warnings, 'complete' => false];
 			}
 			$created[] = $label;
 			$labels[] = $label;
@@ -75,7 +75,7 @@ final class CardLabelWriter {
 		if ($failed !== []) {
 			$warnings[] = DeckLabelMessages::cardLabelsFailed(array_values(array_unique($failed)));
 		}
-		return ['labels' => $assigned, 'created' => $created, 'warnings' => $warnings];
+		return ['labels' => $assigned, 'created' => $created, 'warnings' => $warnings, 'complete' => $failed === []];
 	}
 
 	/**

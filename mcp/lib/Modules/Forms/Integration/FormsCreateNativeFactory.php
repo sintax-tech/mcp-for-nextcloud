@@ -43,7 +43,7 @@ class FormsCreateNativeFactory {
 			$native = CreateNativeArguments::submission($version, $get, $this->session, $read['service']);
 			$submission = new \OCA\Forms\Service\SubmissionService(...$native);
 			$args = CreateNativeArguments::controller($version, $get, $this->session, $read, $config, $submission, $native);
-			$context = new CreateFormContext($version, new \OCA\Forms\Controller\ApiController(...$args), $config, $read['service'], $read['mapper'], $native['questionMapper'], $native['optionMapper'], $get(\OCA\Forms\Helper\FilePathHelper::class), $submission);
+			$context = new CreateFormContext($version, new \OCA\Forms\Controller\ApiController(...$args), $config, $read['service'], $read['mapper'], $native['questionMapper'], $native['optionMapper'], $get(\OCA\Forms\Helper\FilePathHelper::class), $submission, $args['l10n']);
 			$this->assertAllowed($uid, $context);
 			return $context;
 		} catch (ToolFailure $error) {

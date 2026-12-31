@@ -21,7 +21,8 @@ interface NewFileDestination {
 	 * @param string $content Unmodified bytes.
 	 * @param bool $shared Shared-write confirmation.
 	 * @param int $folderId Previously resolved folder.
-	 * @return array<string,mixed> Read-back receipt or shared confirmation.
+	 * @return array<string,mixed> Read-back receipt or shared confirmation. Outcome "created" means the file is
+	 *         confirmed by metadata and download restrictions prevented content verification.
 	 * @throws FileNameTaken When the name was taken since the inspection; nothing is overwritten.
 	 */
 	public function create(string $userId, string $path, string $content, bool $shared, int $folderId): array;

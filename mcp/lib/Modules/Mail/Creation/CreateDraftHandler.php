@@ -26,7 +26,7 @@ use OCP\App\IAppManager;
 /**
  * Backs `mail_create_draft`: one new draft in the Drafts folder of one of the user's own accounts, never sent.
  *
- * A call without `confirm` gets the plan ({@see MailDraftPlan}) without contacting the mail server. A confirmed call
+ * A call without `confirm` gets the plan ({@see MailDraftPlan}). Reply drafts read the original envelope through IMAP. A confirmed call
  * resolves the account (only the user's own: another user's account, or one delegated to the user, reads like a missing
  * one) and its Drafts folder again ({@see MailDraftFolder}), requires the `plan_state` of the plan and answers with the
  * new plan when the account, the folder or the arguments are not the approved ones ({@see PlanChanged}). A draft with
@@ -60,6 +60,7 @@ final class CreateDraftHandler {
 		private IAppManager $apps,
 		private MailDraftHtml $html,
 		private \OCA\Mcp\Modules\Mail\Integration\MailAttachedDraftStore $attached,
+		private MailDraftReply $replies,
 	) {
 	}
 
@@ -79,7 +80,7 @@ final class CreateDraftHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		PlanState::require($arguments);
-		$draft = MailDraftRequest::from($arguments);
+		$draft = $this->replies->prepare($arguments, $userId);
 		// Checked again: Mail may have been replaced by an older release since the plan.
 		MailDraftBcc::assertKept($draft, $this->apps);
 		[$account, $drafts] = $this->accounts->resolve($userId, (int)$arguments['account_id']);
@@ -88,7 +89,7 @@ final class CreateDraftHandler {
 			throw new PlanChanged($this->plans->plan($userId, $account, $drafts, $draft, true));
 		}
 		$receipt = $draft->attachmentFiles === []
-			? ['uid' => $this->store->create($userId, $account, $draft)]
+			? ['uid' => $this->store->create($userId, $account, $draft, $drafts)]
 			: $this->attached->create($userId, $account, $drafts, $draft);
 		return ToolResult::json([
 			'created' => true,

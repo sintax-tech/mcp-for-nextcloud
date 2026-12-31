@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
-use OCA\Mcp\Modules\Tables\Integration\{SchemaServices, TablesServices};
+use OCA\Mcp\Modules\Tables\Integration\{FreshTablesServices, SchemaServices, TablesServices};
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -23,6 +23,24 @@ final class FreshReadConstructionTest extends TestCase {
 		$this->assertNotSame($first, $second);
 		$this->assertSame('alice', $first->userId);
 		$this->assertFalse($first->isCLI);
+	}
+
+	/** @return void a list of rows reads permissions, tables, views and columns anew each time, and everything else as before */
+	public function testAListOfRowsUsesNewReaders(): void {
+		$readers = $this->createMock(SchemaServices::class);
+		$asked = [];
+		$readers->method('get')->willReturnCallback(static function (string $name, string $uid) use (&$asked): object {
+			$asked[] = $name . ':' . $uid;
+			return new \stdClass();
+		});
+		$services = new FreshTablesServices($this->createMock(\OCP\App\IAppManager::class), $this->createMock(ContainerInterface::class),
+			$this->createMock(\OCP\IUserManager::class), $readers);
+		foreach (['permissionsService', 'columnMapper', 'viewMapper', 'tableMapper'] as $reader) {
+			$this->assertNotSame($services->$reader('alice'), $services->$reader('alice'), $reader);
+		}
+		$this->assertSame(['permissions:alice', 'columnMapper:alice', 'viewMapper:alice', 'tableMapper:alice'], array_values(array_unique($asked)));
+		$this->expectException(\OCA\Mcp\Modules\Tables\TablesUnavailableException::class);
+		$services->rowService('alice');
 	}
 }
 

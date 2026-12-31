@@ -7,7 +7,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Replying, Integration, Extraction, Tagging, Tools, MailModule, MailLinks};
-use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\{GrantPolicy, RenewedAdmission};
+use OCA\Mcp\Mcp\Batch\BatchClock;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
@@ -28,7 +29,7 @@ final class MailTestModule {
 		$reads = new Reading\MailMessageReading($services, $accounts, $messages, $timezones, $links);
 		$flags = new Editing\FlagMessageContext($services, $accounts, $messages, $timezones, $links, $states, $grants, $events);
 		$moves = new Moving\MoveMessageContext($services, $accounts, $messages, $timezones, $links, $states, $grants, $events);
-		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages));
+		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages), $services->versionProfile());
 		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
 		$source = $fileSource ?? new class implements \OCA\Mcp\Platform\FileAccess\AttachmentFiles {
 			public function inspect(string $userId, array $paths): array { throw new \LogicException('Configure the Files fixture before attaching files'); }
@@ -41,6 +42,7 @@ final class MailTestModule {
 		$sendAccount = new Sending\MailSendAccount($accounts, $messages);
 		$sendPlan = new Sending\MailSendPlan($states, $grants, $apps);
 		$replySource = new Replying\MailReplySource($grants, $locator, $sendAccount, new Integration\MailBodyReader($services));
+		$draftReply = new Creation\MailDraftReply($services->versionProfile(), $replySource);
 		$replyPlan = new Replying\MailReplyPlan($states, $grants, $apps);
 		$save = new \OCA\Mcp\Modules\Mail\Writing\MailSaveContext($grants, $services, $apps, $locator,
 			new Integration\MailSaveReader($services, new \OCA\Mcp\Modules\Mail\Writing\MailSavePreflight()),
@@ -66,9 +68,10 @@ final class MailTestModule {
 			Tools\ReadAttachment::class => new Tools\ReadAttachment(new Reading\ReadAttachmentHandler($locator, new Integration\MailAttachmentReader($services), new Extraction\MailAttachmentText(new Extraction\MailAttachmentDocument($temp)))),
 			Tools\SetFlags::class => new Tools\SetFlags(new Editing\SetFlagsHandler($flags), new Editing\SetFlagsPreview($flags)),
 			Tools\MoveMessage::class => new Tools\MoveMessage(new Moving\MoveMessageHandler($moves), new Moving\MoveMessagePreview($moves)),
-			Tools\CreateDraft::class => new Tools\CreateDraft(new Creation\CreateDraftHandler($draftAccount, $draftPlan, new Integration\MailDraftStore($services), $links, $apps, $draftHtml, new Integration\MailAttachedDraftStore($services, $draftFiles, new Integration\MailDraftAttachmentReceipt($services))), new Creation\CreateDraftPreview($draftAccount, $draftPlan, $apps, $draftHtml)),
+			Tools\CreateDraft::class => new Tools\CreateDraft(new Creation\CreateDraftHandler($draftAccount, $draftPlan, new Integration\MailDraftStore($services), $links, $apps, $draftHtml, new Integration\MailAttachedDraftStore($services, $draftFiles, new Integration\MailDraftAttachmentReceipt($services)), $draftReply), new Creation\CreateDraftPreview($draftAccount, $draftPlan, $apps, $draftHtml, $draftReply)),
 			Tools\SendMessage::class => new Tools\SendMessage(new Sending\SendMessageHandler($sendAccount, $sendPlan, new Integration\MailSendOutbox($services), $services), new Sending\SendMessagePreview($sendAccount, $sendPlan)),
 			Tools\ReplyMessage::class => new Tools\ReplyMessage(new Replying\ReplyMessageHandler($replySource, $replyPlan, new Integration\MailSendOutbox($services), $services), new Replying\ReplyMessagePreview($replySource, $replyPlan)),
+			Tools\SetFlagsBatch::class => new Tools\SetFlagsBatch(new Editing\SetFlagsBatchHandler($flags, new RenewedAdmission($grants), new BatchClock(), new NullLogger()), new Editing\SetFlagsBatchPreview($flags)),
 		];
 		if ($draftSnapshot !== null) {
 			$plans = new Sending\SendDraftPlan($grants, $locator, $sendAccount, $draftSnapshot, $states, $apps);
@@ -85,6 +88,6 @@ final class MailTestModule {
 	}
 
 	public static function capabilities(IAppManager $apps): CapabilityRegistry {
-		return new CapabilityRegistry([new Integration\MailAttachmentProbe($apps), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe()], new NullLogger());
+		return new CapabilityRegistry([new Integration\MailAttachmentProbe($apps), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe(), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailFlagBatchDiscoveryProbe()], new NullLogger());
 	}
 }

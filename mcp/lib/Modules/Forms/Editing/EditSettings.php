@@ -7,6 +7,9 @@
 declare (strict_types=1);
 namespace OCA\Mcp\Modules\Forms\Editing;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Forms\Presentation\EditMessages;
+
 /** Owns the fixed MCP settings domain, explicit removals and native false normalization. */
 final class EditSettings
 {
@@ -40,6 +43,9 @@ final class EditSettings
 		$keys = self::keys($type);
 		$set = $changes['settings'] ?? [];
 		$unset = $changes['unset_settings'] ?? [];
+		if ($type === 'linearscale' && in_array($old['questionType'] ?? null, ['rating', 'promoter'], true)) {
+			throw new ToolFailure(EditMessages::scaleSubtypeSettings());
+		}
 		EditValues::object($old, $keys, 'changes.settings');
 		EditValues::object($set, $keys, 'changes.settings');
 		foreach ($unset as $key) {

@@ -189,6 +189,7 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('granted')->willReturnCallback(static fn (string $uid, string $module, string $operation): bool => $edit && [$module, $operation] === ['files', 'edit']);
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createStub(\OCP\Files\Storage\IStorage::class));
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimetype')->willReturn(match (pathinfo($name, PATHINFO_EXTENSION)) {
 			'xlsx' => OfficeDocumentText::XLSX,

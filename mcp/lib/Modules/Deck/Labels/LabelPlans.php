@@ -35,8 +35,10 @@ final class LabelPlans {
 		if ($title === null && $color === null) {
 			throw new ArgumentValidationException('Invalid argument: title', 'title', DeckLabelMessages::errorNothingToChange());
 		}
-		$title ??= $state['label']['title'];
-		if (LabelInput::matches($state['labels'], $title, $state['label']['id']) !== []) {
+		$current = $state['label']['title'];
+		$title ??= $current;
+		$matches = LabelInput::matches($state['labels'], $title, $state['label']['id']);
+		if ($matches !== [] && ($title !== $current || $matches[0]['title'] === $title)) {
 			throw new DeckRefusalException(DeckLabelMessages::titleTaken($title));
 		}
 		return ['title' => $title, 'color' => $color ?? $state['label']['color']];

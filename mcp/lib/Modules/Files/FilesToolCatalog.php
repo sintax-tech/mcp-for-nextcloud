@@ -49,7 +49,38 @@ final class FilesToolCatalog {
 		Tools\SetXlsxCells::class,
 		Tools\ImportAttachment::class,
 		Tools\ReplaceWithAttachment::class,
+		Tools\UploadBase64::class,
+		Tools\ReplaceBase64::class,
+		Tools\DownloadFile::class,
 	];
+	/** @var array<string,list<array{kind:string,id:string,calendar?:string}>|false> Optional Activity target, or explicit omission. */
+	public const ACTIVITY_TARGETS = [
+		'files_mkdir' => false,
+		'files_copy' => [['kind' => 'file', 'id' => 'idAfter']],
+		'files_move' => [['kind' => 'file', 'id' => 'idAfter']],
+		'files_move_batch' => false,
+		'files_undo_batch' => false,
+		'files_edit' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_replace' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_checkout' => false,
+		'files_version_restore' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_share' => false,
+		'files_unshare' => false,
+		'files_upload' => false,
+		'files_create' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_delete' => false,
+		'files_set_tag' => false,
+		'files_add_comment' => false,
+		'files_set_favorite' => false,
+		'files_office_docx_replace' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_office_pptx_replace' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_office_xlsx_set_cells' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_import_attachment' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_replace_with_attachment' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_upload_base64' => [['kind' => 'file', 'id' => 'fileId']],
+		'files_replace_base64' => [['kind' => 'file', 'id' => 'fileId']],
+	];
+
 	/** Static catalog only. */
 	private function __construct() {
 	}

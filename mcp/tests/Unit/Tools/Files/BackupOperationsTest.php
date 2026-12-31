@@ -240,7 +240,7 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 			$container = $this->createMock(\Psr\Container\ContainerInterface::class);
 			$container->method('get')->willReturn($manager);
 			$access = new \OCA\Mcp\Platform\FileAccess\NodeAccessInfo($this->users, $this->tree->shareManager());
-			$restore = new \OCA\Mcp\Modules\Files\Integration\VersionRestore($this->apps, $this->users, new \OCA\Mcp\Modules\Files\Writing\ContentTypeGate(\OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)), $access, $container);
+			$restore = new \OCA\Mcp\Modules\Files\Integration\VersionRestore($this->apps, $this->users, new \OCA\Mcp\Modules\Files\Writing\ContentTypeGate(\OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)), $access, $container, $this->tree->unchangedWrite());
 			$file = $this->tree->node('/alice/files/Documentos/ata.md');
 			$before = $file->getContent();
 			try { $restore->restore($this->tree->rootFolder(), $file, '/Documentos/ata.md', '1', 'alice', $backup); self::fail('Late reservation written'); }
@@ -281,10 +281,10 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 		$policy = new \OCA\Mcp\Modules\Files\Checkout\CheckoutPolicy($refusals, $tokens, $this->sharePolicy, $session, $this->time);
 		$resolver = new \OCA\Mcp\Modules\Files\Checkout\CheckoutResolver($policy, $language, $refusals, $root);
 		$handler = new \OCA\Mcp\Modules\Files\Checkout\CheckoutWriter($resolver, $policy, $language, $refusals, $root, $backup,
-			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($access), $access, $logger,
+			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($access), $access, $logger, $this->tree->unchangedWrite(),
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this));
 		$row = new \OCA\Mcp\Modules\Files\Checkout\CheckoutToken(1, 'upload', 'alice', $file->getId(), '/Documentos/ata.md', $file->getEtag(), 'personal', true, PHP_INT_MAX, true);
-		$response = $handler->write($row, $file, '/body-must-not-be-read');
+		$response = $this->uploaded($handler, $row, $file, '/body-must-not-be-read');
 		self::assertSame(400, $response->getStatus());
 		self::assertSame(\OCA\Mcp\Modules\Files\Presentation\EditingMessages::backupPath() . ' ' . \OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalKept($copy), $response->getData());
 		self::assertSame($before, $file->getContent());
@@ -317,13 +317,27 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 		$resolver = new \OCA\Mcp\Modules\Files\Checkout\CheckoutResolver($policy, $language, $refusals, $root);
 		$backup ??= new FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this));
 		$writer = new \OCA\Mcp\Modules\Files\Checkout\CheckoutWriter($resolver, $policy, $language, $refusals, $root, $backup,
-			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($real), $access ?? $real, $logger, null, $guard,
+			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($real), $access ?? $real, $logger, $this->tree->unchangedWrite(), null, $guard,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this));
 		$file = $this->tree->node('/alice/files/Documentos/ata.md');
 		$row = new \OCA\Mcp\Modules\Files\Checkout\CheckoutToken(1, 'upload', 'alice', $file->getId(), '/Documentos/ata.md', $file->getEtag(), 'personal', true, PHP_INT_MAX, true);
 		$body = (string)tempnam(sys_get_temp_dir(), 'mcp');
 		file_put_contents($body, 'novo');
 		return [$writer, $row, $file, $body];
+	}
+
+	/**
+	 * The step of an upload that follows the spent link, which is the part these tests look at.
+	 *
+	 * @param \OCA\Mcp\Modules\Files\Checkout\CheckoutWriter $writer upload boundary
+	 * @param \OCA\Mcp\Modules\Files\Checkout\CheckoutToken $row spent upload token
+	 * @param \OCP\Files\File $file checked-out file
+	 * @param string $body temporary file with the uploaded bytes
+	 * @return \OCP\AppFramework\Http\Response receipt or refusal
+	 */
+	private function uploaded(\OCA\Mcp\Modules\Files\Checkout\CheckoutWriter $writer, \OCA\Mcp\Modules\Files\Checkout\CheckoutToken $row, \OCP\Files\File $file, string $body): \OCP\AppFramework\Http\Response {
+		$original = \OCA\Mcp\Modules\Files\Writing\ExpectedFile::current(...);
+		return (new \ReflectionMethod($writer, 'write'))->invoke($writer, $row, $file, $body, $original);
 	}
 
 	/** The file left the scope while it was written and the storage then failed: 404 with the plain refusal, no path of the copy. */
@@ -342,7 +356,7 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 				$hidden = true;
 			}
 		};
-		$response = $writer->write($row, $file, $body);
+		$response = $this->uploaded($writer, $row, $file, $body);
 		self::assertSame(404, $response->getStatus());
 		self::assertSame(\OCA\Mcp\Platform\FileAccess\CommonMessages::notFound(), $response->getData());
 	}
@@ -355,7 +369,7 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 				$this->tree->nodes[$path]['readable'] = false;
 			}
 		};
-		$response = $writer->write($row, $file, $body);
+		$response = $this->uploaded($writer, $row, $file, $body);
 		self::assertSame(400, $response->getStatus());
 		self::assertMatchesRegularExpression('#^' . preg_quote(\OCA\Mcp\Platform\FileAccess\CommonMessages::forbidden(), '#') . ' The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', $response->getData());
 		self::assertSame('novo', $this->tree->nodes['/alice/files/Documentos/ata.md']['content']);
@@ -372,7 +386,7 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 			return ['scope' => 'personal', 'owner' => 'alice', 'ownerDisplayName' => 'Alice', 'permissions' => ['update' => true]];
 		});
 		[$writer, $row, $file, $body] = $this->checkoutUpload(null, $access);
-		$response = $writer->write($row, $file, $body);
+		$response = $this->uploaded($writer, $row, $file, $body);
 		self::assertSame(404, $response->getStatus());
 		self::assertMatchesRegularExpression('#^' . preg_quote(\OCA\Mcp\Platform\FileAccess\CommonMessages::notFound(), '#') . ' The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', $response->getData());
 	}
@@ -386,7 +400,7 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 		[, , $backup] = $this->settings('MCP backups', $copies);
 		[$writer, $row, $file, $body] = $this->checkoutUpload(null, null, $backup);
 		$this->tree->writeFailure = new \OCP\Lock\LockedException('/alice/files/Documentos/ata.md');
-		$response = $writer->write($row, $file, $body);
+		$response = $this->uploaded($writer, $row, $file, $body);
 		self::assertSame(423, $response->getStatus());
 		$note = $copies
 			? 'The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.'
@@ -410,7 +424,7 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 			$this->tree->writeFailure = new \OCA\Mcp\Access\Policy\PolicyUnavailable();
 		}
 		[$writer, $row, $file, $body] = $this->checkoutUpload($guard);
-		$response = $writer->write($row, $file, $body);
+		$response = $this->uploaded($writer, $row, $file, $body);
 		self::assertSame(503, $response->getStatus());
 		self::assertSame(\OCA\Mcp\Modules\Files\Presentation\CheckoutMessages::uploadUnavailableAfterSpend(), $response->getData());
 		self::assertStringNotContainsString('ata.md', $response->getData());
@@ -421,4 +435,20 @@ final class BackupOperationsTest extends FilesToolsTestCase {
 		yield 'during the write' => [false];
 		yield 'while checking visibility again' => [true];
 	}
+
+	/** The backup path refuses restricted content before creating a folder or opening a stream. */
+	public function testBackupCopyRefusesRestrictedSourceBeforeSideEffects(): void {
+		$path = '/alice/files/Documentos/ata.md';
+		$this->tree->nodes[$path] = ['scope' => 'shared', 'download' => false] + $this->tree->nodes[$path];
+		$copy = new \OCA\Mcp\Modules\Files\Backups\FileBackupCopy(null, null, null);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Downloading the contents of this item is not allowed.');
+		try {
+			$copy->copy($this->tree->rootFolder(), $this->tree->node($path), '/Documentos/ata.md', 'stamp', false, 'alice');
+		} finally {
+			self::assertSame([], $this->tree->opened);
+			self::assertSame([], $this->tree->ops);
+		}
+	}
+
 }

@@ -33,6 +33,6 @@ final class EditFileAction {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
-		return $this->context->run($userId, fn (Folder $root): array => ($this->editFile ?? throw new \LogicException('EditFileHandler is not wired'))->execute($root, $userId, $arguments['path'], $arguments['content'], $arguments['etag'] ?? null, $confirmed, $this->backup));
+		return $this->context->run($userId, fn (Folder $root): array => ($this->editFile ?? throw new \LogicException('EditFileHandler is not wired'))->execute($root, $userId, $arguments['path'], $arguments['content'], $arguments['etag'] ?? null, $confirmed, $this->backup, $arguments[\OCA\Mcp\Mcp\Confirmation\PlanState::ARGUMENT] ?? null));
 	}
 }

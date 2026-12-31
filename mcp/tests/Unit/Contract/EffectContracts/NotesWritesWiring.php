@@ -65,7 +65,7 @@ final class NotesWritesWiring {
 		$access = new NodeAccessInfo(FakeUsers::manager($test, FakeUsers::DEFAULTS), $tree->shareManager());
 		return NotesTestModule::build(new NotesRepository($root, $gate->config(), $guard), $apps, $users,
 			new SharedWriteGuard($access), $access, $guard, ($locks ?? new FakeLockManager())->service($test),
-			new PlanState($gate->config()), FileTypePolicyFixture::off($test));
+			new PlanState($gate->config()), FileTypePolicyFixture::off($test), writes: $tree->contentOverwrite());
 	}
 
 	/**

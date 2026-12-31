@@ -14,7 +14,7 @@ use OCA\Mcp\L10n\Translator;
 /**
  * The creation warning that follows the installed Forms version.
  *
- * Forms 5.4.1 and 5.4.2 can rename or merge upload folders when the title is set. Every other supported release does not,
+ * Forms 5.4.1–5.5.2 among supported releases can rename or merge upload folders when the title is set. Every other supported release does not,
  * so the warning must not attribute those effects to a pin that does not have them.
  */
 final class CreateFormVersionNotice {

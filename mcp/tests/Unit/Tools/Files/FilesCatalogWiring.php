@@ -47,6 +47,7 @@ final class FilesCatalogWiring implements ContainerInterface {
 		'backupPlan' => \OCA\Mcp\Modules\Files\Backups\BackupPlan::class,
 		'deleteFile' => \OCA\Mcp\Modules\Files\Deletion\DeleteFileHandler::class,
 		'actorRoot' => \OCA\Mcp\Platform\FileAccess\ActorRoot::class,
+		'writes' => \OCA\Mcp\Modules\Files\Writing\UnchangedWrite::class,
 	];
 	/**
 	 * Resolve the focused reorganization graph with the historical test's exact doubles.
@@ -121,7 +122,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 		?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
 		?\OCA\Mcp\Modules\Files\Backups\BackupPlan $backupPlan = null,
 		?\OCA\Mcp\Modules\Files\Deletion\DeleteFileHandler $deleteFile = null,
-		?\OCA\Mcp\Platform\FileAccess\ActorRoot $actorRoot = null
+		?\OCA\Mcp\Platform\FileAccess\ActorRoot $actorRoot = null,
+		?\OCA\Mcp\Modules\Files\Writing\UnchangedWrite $writes = null
 	): FilesModule {
 		$values = get_defined_vars();
 		$services = [];
@@ -144,6 +146,12 @@ final class FilesCatalogWiring implements ContainerInterface {
 		if (isset($this->cache[$id])) { return $this->cache[$id]; }
 		// The actor's native favorites: none unless a test gives its own FakeFavorites.
 		if ($id === \OCP\ITagManager::class) { return $this->cache[$id] = new FakeFavorites(); }
+		// Seals the page cursors, as the instance's native encryption does.
+		if ($id === \OCP\Security\ICrypto::class) { return $this->cache[$id] = new \OCA\Mcp\Tests\Unit\Modules\Files\SealingCrypto(); }
+		// Request services of the folder moves, as the server container of FakeTree answers them.
+		if (in_array($id, [\OCP\EventDispatcher\IEventDispatcher::class, \OCP\Files\Mount\IMountManager::class, \OCP\Lock\ILockingProvider::class, \OCP\IConfig::class], true)) { return \OC::$server->get($id); }
+		if ($id === \OCA\Mcp\Access\Visibility\HiddenTagAssignments::class) { return $this->cache[$id] = new \OCA\Mcp\Access\Visibility\HiddenTagAssignments(\OC::$server->get(\OCP\SystemTag\ISystemTagObjectMapper::class)); }
+		if ($id === \OCA\Mcp\Mcp\Confirmation\PlanState::class) { return $this->cache[$id] = new \OCA\Mcp\Mcp\Confirmation\PlanState($this->get(\OCP\IConfig::class)); }
 		if (!$this->has($id)) { throw new \LogicException('Unexpected Files test service ' . $id); }
 		$r = new \ReflectionClass($id);
 		$args = [];

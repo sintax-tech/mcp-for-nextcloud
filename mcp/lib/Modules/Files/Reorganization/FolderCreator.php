@@ -13,8 +13,11 @@ use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
+use OCA\Mcp\Platform\FileAccess\DestinationWrite;
 use OCP\Files\Folder;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
+use OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages;
 
 /** Preserves the existing FolderCreator operations and refusal order. */
 final class FolderCreator {
@@ -86,8 +89,16 @@ final class FolderCreator {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
 		$created = $this->folderLevels->missingLevels($root, $path);
-		$folder = NodeAccess::ensureFolder($root, $path, $this->visibilityGuard);
-		$this->visibilityGuard?->assertVisible($folder);
+		// Only a folder this call made counts: one that exists now may be somebody else's.
+		$made = false;
+		try {
+			$folder = NodeAccess::ensureFolder($root, $path, $this->visibilityGuard, static function () use (&$made): void {
+				$made = true;
+			});
+			$this->visibilityGuard?->assertVisible($folder);
+		} catch (\Throwable $e) {
+			return $made ? UncertainWriteFailure::after(static fn (): array => throw $e) : throw $e;
+		}
 		return ['path' => $path, 'created' => true, 'created_paths' => $created];
 	}
 
@@ -132,27 +143,43 @@ final class FolderCreator {
 			$this->folderBoundary->checkFolder($root, $path);
 		}
 		$created = [];
-		foreach ($paths as $path) {
-			$relative = ltrim(PathGuard::normalize($path), '/');
-			if ($relative === '') {
-				continue;
-			}
-			$walk = [];
-			foreach (PathGuard::segments($relative) as $segment) {
-				$walk[] = $segment;
-				$below = implode('/', $walk);
-				if ($root->nodeExists($below)) {
-					$existing = $root->get($below);
-					if (!$existing instanceof Folder) {
-						$this->folderBoundary->assertReachable($existing);
-						throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::destinationExists());
-					}
+		try {
+			foreach ($paths as $path) {
+				$relative = ltrim(PathGuard::normalize($path), '/');
+				if ($relative === '') {
 					continue;
 				}
-				$folder = NodeAccess::run(fn () => NodeAccess::mutate(fn () => $root->newFolder($below), $this->visibilityGuard));
-				$this->visibilityGuard?->assertVisible($folder);
-				$created[] = '/' . $below;
+				$walk = [];
+				foreach (PathGuard::segments($relative) as $segment) {
+					$walk[] = $segment;
+					$below = implode('/', $walk);
+					if ($root->nodeExists($below)) {
+						$existing = $root->get($below);
+						if (!$existing instanceof Folder) {
+							$this->folderBoundary->assertReachable($existing);
+							throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::destinationExists());
+						}
+						continue;
+					}
+					$parentPath = dirname($below);
+					$parent = $parentPath === '.' ? $root : NodeAccess::run(fn () => $root->get($parentPath));
+					if (!$parent instanceof Folder) {
+						throw new ToolFailure(CommonMessages::notFound());
+					}
+					$folder = NodeAccess::run(fn () => NodeAccess::mutate(
+						fn () => DestinationWrite::run($parent, $segment, $this->visibilityGuard, fn (): Folder => $parent->newFolder($segment)),
+						$this->visibilityGuard,
+					));
+					UncertainWriteFailure::after(fn () => $this->visibilityGuard?->assertVisible($folder));
+					$created[] = '/' . $below;
+				}
 			}
+		} catch (\Throwable $e) {
+			if ($created === []) {
+				throw $e;
+			}
+			$reason = $e instanceof ToolFailure ? $e->getMessage() : ReorganizationMessages::moveFailed();
+			throw new UncertainWriteFailure($reason . ' ' . ReorganizationMessages::foldersCreatedBeforeFailure($created), 0, $e);
 		}
 		return $created;
 	}

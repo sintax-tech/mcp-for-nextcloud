@@ -20,7 +20,7 @@
 		 * @return {string}
 		 */
 		function moduleName(module) {
-			return { ...window.OCA.Mcp.Admin.routineGrants?.moduleLabels(), files: t('mcp', 'Files'), notes: t('mcp', 'Notes'), deck: t('mcp', 'Deck'), calendar: t('mcp', 'Calendar'), contacts: t('mcp', 'Contacts'), tasks: t('mcp', 'Tasks'), talk: t('mcp', 'Talk'), people: t('mcp', 'People'), logs: t('mcp', 'Server log'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), polls: t('mcp', 'Polls'), collectives: t('mcp', 'Collectives') }[module] || module
+			return { ...window.OCA.Mcp.Admin.routineGrants?.moduleLabels(), files: t('mcp', 'Files'), notes: t('mcp', 'Notes'), deck: t('mcp', 'Deck'), calendar: t('mcp', 'Calendar'), contacts: t('mcp', 'Contacts'), tasks: t('mcp', 'Tasks'), talk: t('mcp', 'Talk'), people: t('mcp', 'People'), logs: t('mcp', 'Server log'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), activity: t('mcp', 'Activity'), polls: t('mcp', 'Polls'), collectives: t('mcp', 'Collectives') }[module] || module
 		}
 
 		/** Resolve the translated operation label, falling back to its catalog ID.
@@ -28,15 +28,43 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), settings: t('mcp', 'manage form settings'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), import_file: t('mcp', 'add rows from files'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).
 		 * @param {string} gate effective access blocking gate code
+		 * @param {string} [module] module whose capability blocked access
 		 * @return {string}
 		 */
-		function gateText(gate) {
-			const version = context.shown?.newsUnsupportedVersion
+		function gateText(gate, module) {
+			const capability = context.shown?.capabilityReasons?.[module]
+			const version = capability?.code === gate ? capability.version : undefined
+			if (gate === 'activity_version' && version) {
+				return t('mcp', 'Activity {version} is outside the supported range: {minimum} or later, below {exclusiveMaximum}.', {
+					version, minimum: capability.minimum, exclusiveMaximum: capability.exclusiveMaximum,
+				})
+			}
+			if (gate === 'tables_version' && version) {
+				const versions = capability.supportedVersions
+				return versions?.length
+					? t('mcp', 'Tables {version} does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Tables {version} does not support schema, sharing, deletion and file importing tools in MCP for Cloud on this server. No Tables versions are supported for these tools on this server.', { version })
+			}
+			if (gate === 'tables_import_version' && version && capability.supportedVersions?.length) {
+				return t('mcp', 'Tables {version} does not support importing files in MCP for Cloud. Supported versions: {versions}.', { version, versions: capability.supportedVersions.join(', ') })
+			}
+			if (gate === 'forms_version' && version) {
+				const versions = capability.supportedVersions
+				if (capability.operations?.includes('delete') && capability.operations.every((operation) => ['share', 'link', 'delete'].includes(operation)) && versions?.length) {
+					return t('mcp', 'Forms {version} does not support sharing or deletion tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+				}
+				if (capability.operations?.length && capability.operations.every((operation) => operation === 'share' || operation === 'link') && versions?.length) {
+					return t('mcp', 'Forms {version} does not support sharing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+				}
+				return versions?.length
+					? t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. Supported versions: {versions}.', { version, versions: versions.join(', ') })
+					: t('mcp', 'Forms {version} does not support creation and editing tools in MCP for Cloud on this server. No Forms versions are supported for these tools on this server.', { version })
+			}
 			return {
 				account: t('mcp', 'The account does not exist or is disabled.'),
 				service: t('mcp', 'The MCP service is switched off.'),
@@ -47,6 +75,31 @@
 				news_version: version ? t('mcp', 'MCP for Cloud does not support News {version}.', { version })
 					: t('mcp', 'MCP for Cloud does not support the installed News version.'),
 				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
+				activity_unavailable: t('mcp', 'The Activity app is not installed or is disabled.'),
+				activity_api: t('mcp', 'The installed Activity app does not provide the required API.'),
+				activity_capability_unknown: t('mcp', 'The Activity app compatibility could not be checked.'),
+				deck_label_alignment_api: t('mcp', 'The installed Deck app does not provide the required cross-board label API.'),
+				deck_board_clone_api: t('mcp', 'The installed Deck app does not provide the required board duplication API.'),
+				deck_board_edit_api: t('mcp', 'The installed Deck app does not provide the required board editing API.'),
+				deck_trash_api: t('mcp', 'The installed Deck app does not provide the required archive or trash API.'),
+				deck_tools_api: t('mcp', 'The installed Deck app does not provide the native API required by these tools.'),
+				deck_members_api: t('mcp', 'The installed Deck app does not provide the required board membership API.'),
+				mail_profile_deferred: t('mcp', 'These tools are not yet available with Mail 6.0.1.'),
+				mail_profile_unsupported: t('mcp', 'The installed Mail version or native API does not match a supported profile.'),
+				mail_flags_batch_api: t('mcp', 'The installed Mail app does not provide what marking several messages at once needs.'),
+				tables_capability_unknown: t('mcp', 'The Tables app compatibility could not be confirmed.'),
+				tables_application_version: t('mcp', 'Tables applications are available with Tables 2.5.0 on supported Nextcloud servers.'),
+				tables_application_api: t('mcp', 'The installed Tables app does not provide the required application API.'),
+				tables_row_batch_api: t('mcp', 'The installed Tables app does not provide what creating a list of rows needs.'),
+				tables_share_access_api: t('mcp', 'The installed Tables app does not match the native API for inspecting or updating shares.'),
+				tables_share_access_version: t('mcp', 'Tables 2.5.0 is needed to list or update shares.'),
+				tables_relation_api: t('mcp', 'The installed Tables app does not match the native API for relation columns.'),
+				tables_relation_version: t('mcp', 'Relation columns need Tables 2.4.0 or 2.5.0, which check the access to the related table.'),
+				tables_import_version: t('mcp', 'The installed Tables version does not support importing files in MCP for Cloud.'),
+				tables_version: t('mcp', 'The installed Tables version does not support schema, sharing, deletion and file importing tools in MCP for Cloud.'),
+				forms_clone_version: t('mcp', 'Forms duplication is available on Forms 5.5.2.'),
+				forms_analysis_version: t('mcp', 'Summaries and exports are available on Forms 5.4.6 and 5.5.2.'),
+				forms_capability_unknown: t('mcp', 'The Forms app compatibility could not be checked.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
 				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),

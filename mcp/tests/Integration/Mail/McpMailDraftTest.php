@@ -98,13 +98,24 @@ final class McpMailDraftTest extends IntegrationTestCase {
 		$this->assertSame(['accountId' => $own, 'draftsMailboxId' => $drafts, 'account' => 'alice@example.com', 'draftsPath' => 'Drafts'], $plan['structuredContent']['target']);
 		$this->assertSame($before, $imap->state(), 'a plan saves nothing');
 
-		$done = $this->decoded($this->confirm($plan, $arguments));
+		$proxy = new ImapProxy($own, omitAppendUid: getenv('MCP_IT_MAIL_VERSION') === '6.0.1');
+		try {
+			$done = $this->decoded($this->confirm($plan, $arguments));
+			$this->assertSame(1, $proxy->count('append'));
+			if (getenv('MCP_IT_MAIL_VERSION') === '6.0.1') {
+				$this->assertSame(1, $proxy->count('appenduid_omitted'));
+			}
+		} finally {
+			$proxy->close();
+		}
 		$this->assertSame([true, false, $drafts], [$done['created'], $done['sent'], $done['draftsMailboxId']]);
-		$this->assertIsInt($done['uid'], 'the server tells the new UID (APPENDUID)');
 		$after = $imap->state();
 		$this->assertSame($before['Drafts']['exists'] + 1, $after['Drafts']['exists'], 'exactly one more message in Drafts');
-		$this->assertContains('\\Draft', $after['Drafts']['flags'][$done['uid']]);
-		$raw = $imap->raw('Drafts', $done['uid']);
+		$new = array_values(array_diff(array_keys($after['Drafts']['flags']), array_keys($before['Drafts']['flags'])));
+		$this->assertCount(1, $new);
+		$this->assertSame(getenv('MCP_IT_MAIL_VERSION') === '6.0.1' ? null : $new[0], $done['uid']);
+		$this->assertContains('\\Draft', $after['Drafts']['flags'][$new[0]]);
+		$raw = $imap->raw('Drafts', $new[0]);
 		foreach (['/^From: .*alice@example\.com/mi', '/^To: bob@example\.com/mi', '/^Cc: carol@example\.com/mi', '/^Bcc: dave@example\.com/mi', '/^Subject: Draft from MCP/mi', '/^Message-ID: </mi', '/Hello Bob,/'] as $pattern) {
 			$this->assertMatchesRegularExpression($pattern, $raw);
 		}

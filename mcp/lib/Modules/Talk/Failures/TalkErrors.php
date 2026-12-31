@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Talk\Failures;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\UncertainWriteFailure;
 use OCA\Mcp\Modules\Talk\Presentation\Messages;
 use OCA\Mcp\Modules\Talk\Presentation\ToolResult;
 use Psr\Log\LoggerInterface;
@@ -26,7 +27,7 @@ final class TalkErrors {
 
 	/**
 	 * @param string $name public tool name used only in its existing log
-	 * @param callable(): array $work unchanged call body including its result envelope
+	 * @param callable(): array $work unchanged call body of a read, including its result envelope
 	 * @return array unchanged MCP response
 	 * @throws InvalidArgumentException for a client mistake
 	 * @throws PolicyUnavailable when the policy snapshot cannot be read
@@ -34,19 +35,36 @@ final class TalkErrors {
 	public function call(string $name, callable $work): array {
 		try {
 			return $work();
-		} catch (InvalidArgumentException $e) {
-			throw $e;
-		} catch (PolicyUnavailable $e) {
+		} catch (InvalidArgumentException|PolicyUnavailable $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Talk tool failed: {tool}: {exception_detail}', [
-				'app' => 'mcp',
-				'tool' => $name,
-				'exception' => $e::class,
-				'exception_detail' => self::loggable($e),
-			]);
-
+			$this->log($name, $e);
 			return ToolResult::error($this->messageFor($e));
+		}
+	}
+
+	/**
+	 * The same boundary for an approved write, which also tells a refusal from a failure that may have followed
+	 * the write.
+	 *
+	 * @param string $name public tool name used only in its existing log
+	 * @param callable(): array $work unchanged call body of a write, including its result envelope
+	 * @return array unchanged MCP response
+	 * @throws UncertainWriteFailure when the failure does not prove that nothing was written; same public message
+	 * @throws InvalidArgumentException for a client mistake
+	 * @throws PolicyUnavailable when the policy snapshot cannot be read
+	 */
+	public function write(string $name, callable $work): array {
+		try {
+			return $work();
+		} catch (InvalidArgumentException|PolicyUnavailable $e) {
+			throw $e;
+		} catch (Throwable $e) {
+			$this->log($name, $e);
+			if (self::refused($e)) {
+				return ToolResult::error($this->messageFor($e));
+			}
+			throw new UncertainWriteFailure($this->messageFor($e), 0, $e);
 		}
 	}
 
@@ -66,15 +84,31 @@ final class TalkErrors {
 		} catch (PolicyUnavailable $e) {
 			throw $e;
 		} catch (Throwable $e) {
-			$this->logger->error('Talk tool failed: {tool}: {exception_detail}', [
-				'app' => 'mcp',
-				'tool' => $name,
-				'exception' => $e::class,
-				'exception_detail' => self::loggable($e),
-			]);
-
+			$this->log($name, $e);
 			throw new ToolFailure($this->messageFor($e));
 		}
+	}
+
+	/**
+	 * @param string $name public tool name
+	 * @param Throwable $e failure raised while running the tool
+	 */
+	private function log(string $name, Throwable $e): void {
+		$this->logger->error('Talk tool failed: {tool}: {exception_detail}', [
+			'app' => 'mcp',
+			'tool' => $name,
+			'exception' => $e::class,
+			'exception_detail' => self::loggable($e),
+		]);
+	}
+
+	/**
+	 * @param Throwable $e failure raised while running the tool
+	 * @return bool whether it was raised before Talk was asked to write anything
+	 */
+	private static function refused(Throwable $e): bool {
+		return $e instanceof TalkUnavailableException
+			|| (($e instanceof ConversationAccessException || $e instanceof FileAccessException) && !$e->attempted);
 	}
 
 	/**

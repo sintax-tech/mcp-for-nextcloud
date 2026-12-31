@@ -88,7 +88,7 @@ final class TreeBatchFilePolicyTest extends IntegrationTestCase {
 			$destination,
 			new MoveReceipt($guard, $access, $report, $users),
 		);
-		return new CopyMoveContext($rules, $access, $report, null, null, $fileTypes, crossStoragePlan: null);
+		return new CopyMoveContext($rules, $access, $report, null, null, $fileTypes, crossStoragePlan: null, folderMoves: \OCP\Server::get(\OCA\Mcp\Modules\Files\Reorganization\FolderMoves::class));
 	}
 
 	/** Restore only app configuration; the official harness destroys fixture containers and volumes.

@@ -32,6 +32,24 @@ final class Translator {
 		self::$l10n = $l10n;
 	}
 
+	/**
+	 * Runs some work in another language, for a text read by somebody other than the account of the request.
+	 *
+	 * @template T
+	 * @param IL10N $l10n translator of the reader
+	 * @param callable(): T $work work that translates
+	 * @return T what it returned
+	 */
+	public static function with(IL10N $l10n, callable $work): mixed {
+		$current = self::$l10n;
+		self::$l10n = $l10n;
+		try {
+			return $work();
+		} finally {
+			self::$l10n = $current;
+		}
+	}
+
 	/** Forgets the translator, so the next call returns the English source text again. */
 	public static function reset(): void {
 		self::$l10n = null;

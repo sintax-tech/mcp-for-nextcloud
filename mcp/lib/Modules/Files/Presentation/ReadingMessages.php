@@ -26,11 +26,6 @@ final class ReadingMessages {
 		return 'Visible entries to skip when limit is set. Use nextOffset from the JSON result while hasMore is true.';
 	}
 
-	/** @return string description of files_search */
-	public static function searchTool(): string {
-		return 'Search files by name or content in the user folder on Nextcloud.';
-	}
-
 	/** @return string description of files_read */
 	public static function readTool(): string {
 		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets '
@@ -38,8 +33,10 @@ final class ReadingMessages {
 			. 'notes; macros are never run nor read). '
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
-			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
-			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.';
+			. 'Text is byte-for-byte identical to the corresponding file text only when lossless=true. '
+			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes. '
+			. 'For valid UTF-8 plain text, set limit to read a page and continue with next_offset as offset plus the returned etag as expected_etag. '
+			. 'Stop when has_more=false. A partial page is never a full file; never use it for whole-file replacement. Offsets refer to source Unicode characters, before any hidden-character markers are applied. The existing byte limit still applies.';
 	}
 
 	/** @return string description of files_tree */
@@ -63,31 +60,6 @@ final class ReadingMessages {
 	/** @return string description of the comment offset parameter */
 	public static function commentsOffset(): string {
 		return 'Comments to skip from the newest; use next_offset of the previous page.';
-	}
-
-	/** @return string description of the search query parameter */
-	public static function searchQuery(): string {
-		return 'Search query to find in file names or content.';
-	}
-
-	/** @return string description of the search limit parameter */
-	public static function searchLimit(): string {
-		return 'Maximum number of results to return (1-100, default 25).';
-	}
-
-	/** @return string description of the search mode parameter */
-	public static function searchMode(): string {
-		return 'Search mode: "auto" uses full-text content search when available, falling back to name search; "name" searches only file names.';
-	}
-
-	/** @return string notice when full-text search is not available */
-	public static function searchNameOnlyNotice(): string {
-		return Translator::t('Full-text search is not available. Search was performed by file name only.');
-	}
-
-	/** @return string notice when full-text search threw an error and fell back */
-	public static function searchFallbackNotice(): string {
-		return Translator::t('Full-text search encountered an error; search was performed by file name only.');
 	}
 
 	/** @return string the file could not be opened */
@@ -144,5 +116,35 @@ final class ReadingMessages {
 	/** @return string appends to text cut by files_read */
 	public static function textTruncated(): string {
 		return Translator::t('[content truncated]');
+	}
+
+	/** @return string refusal of an unbound continuation */
+	public static function pageNeedsEtag(): string {
+		return Translator::t('A continuation requires expected_etag from the preceding page.');
+	}
+
+	/** @return string retry guidance when the revision has changed */
+	public static function pageRevisionChanged(): string {
+		return Translator::t('The file changed. Start again from the first page (offset 0).');
+	}
+
+	/** @return string fallback guidance when the stored size differs from the readable bytes */
+	public static function pageSizeMismatch(): string {
+		return Translator::t('The file size could not be verified. Try files_read without pagination or use files_checkout.');
+	}
+
+	/** @return string refusal when storage does not provide a usable revision */
+	public static function pageNeedsRevision(): string {
+		return Translator::t('The file has no usable ETag; pagination is unavailable.');
+	}
+
+	/** @return string refusal for document extraction or invalid UTF-8 */
+	public static function pageNeedsText(): string {
+		return Translator::t('Pagination is supported only for valid UTF-8 plain text files.');
+	}
+
+	/** @return string refusal of an invalid Unicode page range */
+	public static function invalidPageRange(): string {
+		return Translator::t('Invalid text page range.');
 	}
 }

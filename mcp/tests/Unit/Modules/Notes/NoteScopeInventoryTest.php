@@ -41,7 +41,7 @@ final class NoteScopeInventoryTest extends TestCase {
 		$expected = ['ListNotes::execute', 'SearchNotes::execute', 'ReadNote::execute',
 			'CreateNote::execute', 'CreateNote::preview', 'EditNote::execute', 'EditNote::preview',
 			'MoveNote::execute', 'MoveNote::preview', 'DeleteNote::execute', 'DeleteNote::preview',
-			'NoteResourceReader::read'];
+			'NoteResourceReader::read', 'NoteResourceReader::assertReadable'];
 		$found = [];
 		foreach (NotesToolCatalog::TOOLS as $class) {
 			$reflection = new ReflectionClass($class);

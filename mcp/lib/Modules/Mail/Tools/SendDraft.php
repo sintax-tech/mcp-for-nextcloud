@@ -21,8 +21,9 @@ final class SendDraft implements WriteTool {
 	public static function definition(): ToolDefinition {
 		return MailSchema::definition(SendDraftPlan::TOOL, 'send', MailSendDraftMessages::TOOL, [
 			'draft_id' => MailSchema::id('Message ID of a synchronized draft in the account’s Drafts folder.'),
+			'message_id' => MailSchema::id('Alias for draft_id. Supply either identifier, or both with the same value.'),
 			'plan_state' => MailSchema::planState(),
-		], ['draft_id'], argumentGrants: ['draft_id' => 'read']);
+		], argumentGrants: ['draft_id' => 'read', 'message_id' => 'read']);
 	}
 
 	/** {@inheritDoc} */

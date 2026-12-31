@@ -1,0 +1,642 @@
+{
+    "tool": "deck_remove_member",
+    "grant": "deck.share",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Remove Deck board member**\n\nDeck board *Road�map* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_remove_member",
+                            "title": "Remove Deck board member",
+                            "action": "deck_remove_member",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                },
+                                "display_name": "Bob"
+                            },
+                            "requested": null,
+                            "expected": null,
+                            "audience_count": 0,
+                            "assignments_removed": [
+                                {
+                                    "id": 70,
+                                    "title": "Card� title"
+                                }
+                            ],
+                            "remaining_access": [
+                                {
+                                    "type": "group",
+                                    "id": "staff"
+                                }
+                            ],
+                            "sends_notification": false,
+                            "loses_board_access": false,
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Remove Deck board member**\n\nDeck board *Road�map* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_remove_member",
+                            "title": "Remove Deck board member",
+                            "action": "deck_remove_member",
+                            "board": {
+                                "id": 7,
+                                "title": "Road�map",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                },
+                                "display_name": "Bob"
+                            },
+                            "requested": null,
+                            "expected": null,
+                            "audience_count": 0,
+                            "assignments_removed": [
+                                {
+                                    "id": 70,
+                                    "title": "Card� title"
+                                }
+                            ],
+                            "remaining_access": [
+                                {
+                                    "type": "group",
+                                    "id": "staff"
+                                }
+                            ],
+                            "sends_notification": false,
+                            "loses_board_access": false,
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Remove Deck board member**\n\nDeck board *Changed board* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_remove_member",
+                            "title": "Remove Deck board member",
+                            "action": "deck_remove_member",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                },
+                                "display_name": "Bob"
+                            },
+                            "requested": null,
+                            "expected": null,
+                            "audience_count": 0,
+                            "assignments_removed": [
+                                {
+                                    "id": 70,
+                                    "title": "Card� title"
+                                }
+                            ],
+                            "remaining_access": [
+                                {
+                                    "type": "group",
+                                    "id": "staff"
+                                }
+                            ],
+                            "sends_notification": false,
+                            "loses_board_access": false,
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Remove Deck board member**\n\nDeck board *Changed board* (#7).\n\nAccess for Bob (user, bob).\n\nRemove this access entry.\n\nDeck removes this person from these cards: Card� title (#70)\n\nThis person keeps access through a group or team.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_remove_member",
+                            "title": "Remove Deck board member",
+                            "action": "deck_remove_member",
+                            "board": {
+                                "id": 7,
+                                "title": "Changed board",
+                                "owner": "alice",
+                                "owner_name": "Alice",
+                                "shared": false
+                            },
+                            "member": {
+                                "acl_id": 11,
+                                "type": "user",
+                                "participant_id": "bob",
+                                "permissions": {
+                                    "edit": false,
+                                    "share": false,
+                                    "manage": false
+                                },
+                                "display_name": "Bob"
+                            },
+                            "requested": null,
+                            "expected": null,
+                            "audience_count": 0,
+                            "assignments_removed": [
+                                {
+                                    "id": 70,
+                                    "title": "Card� title"
+                                }
+                            ],
+                            "remaining_access": [
+                                {
+                                    "type": "group",
+                                    "id": "staff"
+                                }
+                            ],
+                            "sends_notification": false,
+                            "loses_board_access": false,
+                            "requiresSharedConfirmation": false,
+                            "untrusted_content": true,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "11": {
+                        "id": 11,
+                        "type": 0,
+                        "participant": "bob"
+                    },
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": {
+                    "bob": [
+                        70
+                    ]
+                },
+                "notifications": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 11,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"board_id\": 7,\n    \"removed_acl_id\": 11,\n    \"assignments_removed\": [\n        {\n            \"id\": 70,\n            \"title\": \"Card� title\"\n        }\n    ],\n    \"remaining_access\": [\n        {\n            \"type\": \"group\",\n            \"id\": \"staff\"\n        }\n    ]\n}"
+                            }
+                        ],
+                        "structuredContent": {
+                            "confirmed": true,
+                            "board_id": 7,
+                            "removed_acl_id": 11,
+                            "assignments_removed": [
+                                {
+                                    "id": 70,
+                                    "title": "Card� title"
+                                }
+                            ],
+                            "remaining_access": [
+                                {
+                                    "type": "group",
+                                    "id": "staff"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": [],
+                "notifications": []
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 12,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": [],
+                "notifications": []
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 12
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": [],
+                "notifications": []
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 12,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": [],
+                "notifications": []
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "board_id": 7,
+                "acl_id": 12,
+                "confirm": true,
+                "confirm_shared": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "acl": {
+                    "12": {
+                        "id": 12,
+                        "type": 0,
+                        "participant": "carol"
+                    },
+                    "13": {
+                        "id": 13,
+                        "type": 1,
+                        "participant": "staff"
+                    }
+                },
+                "assignments": [],
+                "notifications": []
+            }
+        }
+    ]
+}

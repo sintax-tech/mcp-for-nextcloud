@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Pptx;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
@@ -104,6 +105,7 @@ final class PptxReplaceToolTest extends TestCase {
 			$backup,
 			$locks,
 			new ReplacementReceipt($visibility, $access),
+			$this->tree->unchangedWrite(),
 			$this->createMock(LoggerInterface::class),
 		);
 		$readLimit = new FileReadLimit($config);
@@ -342,6 +344,30 @@ final class PptxReplaceToolTest extends TestCase {
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessage('PowerPoint');
 		$this->tool->preview(['path' => '/Decks/notes.md', 'find' => 'Draft Roadmap', 'replace' => 'Final'], new ToolContext('alice'));
+	}
+
+	/** Whichever read after the write finds the scope unreadable, the 503 is marked as coming after it. */
+	#[TestWith([0], 'copy made, nothing written yet')]
+	#[TestWith([1], 'receipt of the write')]
+	#[TestWith([3], 'read-back of the presentation')]
+	public function testAnUnreadableScopeAfterTheWriteIsMarked(int $nth): void {
+		$plan = $this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap'], new ToolContext('alice'));
+		$original = $this->tree->nodes[self::NODE]['content'];
+		$reads = 0;
+		$this->tree->beforeGet = function (string $asked) use ($nth, $original, &$reads): void {
+			$copied = array_filter(array_keys($this->tree->nodes), static fn (string $path): bool => str_ends_with($path, '.bak')) !== [];
+			if ($asked === self::NODE && ($nth === 0 ? $copied : $this->tree->nodes[self::NODE]['content'] !== $original && ++$reads === $nth)) {
+				throw new PolicyUnavailable('Policy');
+			}
+		};
+		try {
+			$this->tool->execute(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap', 'confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]], new ToolContext('alice'));
+			self::fail("read $nth never happened");
+		} catch (PolicyUnavailable $failure) {
+			self::assertSame(['Policy', true], [$failure->getMessage(), $failure->uncertain]);
+			self::assertSame($nth === 0, $this->tree->nodes[self::NODE]['content'] === $original);
+			self::assertStringContainsString(['UnchangedWrite', 'ReplacementReceipt', 2 => '', 3 => 'PptxReplaceReceipt'][$nth], $failure->getPrevious()?->getTraceAsString() ?? '');
+		}
 	}
 
 	/** Unconfirmed read-back reports uncertain honestly without retrying or rolling back. */

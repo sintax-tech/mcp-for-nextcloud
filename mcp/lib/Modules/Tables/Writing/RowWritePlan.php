@@ -68,7 +68,11 @@ class RowWritePlan {
 			$line = ['columnId' => $cell['columnId'], 'column' => TablesText::display($column['title'] ?? '')];
 			if ($prepared->current !== null) {
 				$before = $prepared->current['values'][$cell['columnId']] ?? null;
-				$line['before'] = $text->cell($cell['columnId'], $before)['value'];
+				$read = $text->cell($cell['columnId'], $before);
+				$line['before'] = $read['value'];
+				if (isset($read['truncated'])) {
+					$line['beforeCut'] = ['truncated' => true, 'totalChars' => $read['totalChars']];
+				}
 			}
 			$cells[] = $line + ['after' => $cell['effect']];
 		}

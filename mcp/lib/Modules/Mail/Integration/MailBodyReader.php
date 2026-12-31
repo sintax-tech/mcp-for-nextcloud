@@ -28,7 +28,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  *    STATUS of step 1 and that EXAMINE opens a new generation, and its message at the cached UID is another one even
  *    with the same Message-ID or none. The client answers this from the state of the selected folder, which the
  *    EXAMINE response set, without another command;
- * 4. `MailManager::getImapMessage()` with the body, on that same selection: the Mail fetcher reads with BODY.PEEK, so
+ * 4. Mail 5 uses `MailManager::getImapMessage()`. Mail 6 uses the IMAP mapper's `find()` on its verified,
+ *    read-only selection and validates the selection again after the fetch. Both use BODY.PEEK, so
  *    no \Seen flag is set;
  * 5. the Message-ID of the message read must still be the cached one.
  * Within one selection of a folder a UID keeps its message (RFC 3501 §2.3.1.1). A reconnection of the client between
@@ -94,7 +95,8 @@ class MailBodyReader {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	private function fetch(string $userId, object $account, object $mailbox, object $message, bool $body): object {
-		$manager = $this->services->mailManager($userId);
+		$profiled = $this->services->versionProfile()->forImap($account);
+		$reader = $profiled ? $this->services->imapMessageMapper($userId) : $this->services->mailManager($userId);
 		$factory = $this->services->clientFactory($userId);
 		$cached = MailCacheGeneration::of($mailbox);
 		if ($cached === null) {
@@ -102,20 +104,34 @@ class MailBodyReader {
 		}
 		$client = null;
 		try {
-			$client = $factory->getClient($account);
+			$client = $profiled ? $factory->getClient($account, false) : $factory->getClient($account);
 			$name = (string)$mailbox->getName();
 			$uid = (int)$message->getUid();
 			$cachedId = $message->getMessageId() === null ? null : (string)$message->getMessageId();
 			if ($this->preflight->uidValidity($client, $name) !== $cached) {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
-			if ($body) {
-				$this->preflight->check($client, $name, $uid, $cachedId);
+			if ($profiled) {
+				$client->openMailbox($name, constant('Horde_Imap_Client::OPEN_READONLY'));
 				if ($this->preflight->uidValidity($client, $name) !== $cached) {
 					throw new ToolFailure(MailMessages::messageChanged());
 				}
 			}
-			$imap = $manager->getImapMessage($client, $account, $mailbox, $uid, $body);
+			if ($body) {
+				$this->preflight->check($client, $name, $uid, $cachedId, $profiled);
+				if ($this->preflight->uidValidity($client, $name) !== $cached) {
+					throw new ToolFailure(MailMessages::messageChanged());
+				}
+			}
+			if ($profiled && $client->currentMailbox() === null) {
+				throw new ToolFailure(MailMessages::bodyUnavailable());
+			}
+			$imap = $profiled
+				? $reader->find($client, $name, $uid, (string)$account->getUserId(), $body)
+				: $reader->getImapMessage($client, $account, $mailbox, $uid, $body);
+			if ($profiled && ($client->currentMailbox() === null || $this->preflight->uidValidity($client, $name) !== $cached)) {
+				throw new ToolFailure(MailMessages::messageChanged());
+			}
 			if ((!$body && $this->preflight->uidValidity($client, $name) !== $cached)
 				|| !MailBodyPreflight::sameMessage($cachedId, (string)$imap->getMessageId())) {
 				throw new ToolFailure(MailMessages::messageChanged());

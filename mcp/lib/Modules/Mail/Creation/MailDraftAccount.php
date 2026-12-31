@@ -14,7 +14,7 @@ use OCA\Mcp\Modules\Mail\Creation\MailDraftPlan;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftRequest;
 use OCA\Mcp\Modules\Mail\Integration\MailDraftStore;
 use OCA\Mcp\Modules\Mail\MailLinks;
-use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailVersionProfile};
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
@@ -28,8 +28,9 @@ final class MailDraftAccount {
 	/**
 	 * @param MailGateway $accounts actor ownership boundary
 	 * @param MailDraftFolder $folders Drafts folder resolution
+	 * @param MailVersionProfile $profile Native IMAP profile check.
 	 */
-	public function __construct(private MailGateway $accounts, private MailDraftFolder $folders) {}
+	public function __construct(private MailGateway $accounts, private MailDraftFolder $folders, private MailVersionProfile $profile) {}
 
 	/**
 	 * The user's own account and its Drafts folder.
@@ -42,6 +43,7 @@ final class MailDraftAccount {
 	 */
 	public function resolve(string $userId, int $accountId): array {
 		$account = $this->accounts->ownedAccount($userId, $accountId) ?? throw new ToolFailure(MailMessages::accountNotFound());
+		$this->profile->forImap($account);
 		return [$account, $this->folders->of($userId, $account)];
 	}
 }

@@ -7,14 +7,21 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms;
 
+use OCA\Mcp\Access\Grants\FormsAvailability;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Forms\Integration\StructureCapabilities;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use Psr\Container\ContainerInterface;
 
 /** Registers the installation-wide probe of the native Forms structure API; tools and work classes are autowired. */
 final class FormsRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\Mcp\Mcp\Activity\FormsActivityLink::class,
+			static fn (ContainerInterface $c): \OCA\Mcp\Mcp\Activity\FormsActivityLink => $c->get(\OCA\Mcp\Modules\Forms\Integration\NativeActivityLink::class));
+		$context->registerService(FormsModule::class, static fn (ContainerInterface $c): FormsModule => new FormsModule($c, $c->get(IAppManager::class)));
+		$context->registerService(FormsAvailability::class, static fn (ContainerInterface $c): FormsAvailability => $c->get(StructureCapabilities::class));
 	}
 
 	/** {@inheritDoc} */

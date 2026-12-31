@@ -16,7 +16,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Edit file**\n\nOverwrite the content of **/Docs/old.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «old»\n- After: «new»\n- Size: 3 B → 3 B\n- A copy of the current file is saved first in **/MCP backups**.\n\n### Warnings\n\n- The file “/Docs/old.md” is locked by Paulo Exemplo. Locked since 2025-10-08 11:05 (UTC). The lock has no end time. While the lock lasts the change is refused, even after confirmation. Ask that person to unlock it, or wait until the lock ends, and then try again.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`.*"
+                                "text": "**Edit file**\n\nOverwrite the content of **/Docs/old.md** with the new text.\n\n- Lines removed: 1; lines added: 1.\n- Before: «old»\n- After: «new»\n- Size: 3 B → 3 B\n- A copy of the current file is saved first in **/MCP backups**.\n\n### Warnings\n\n- The file “/Docs/old.md” is locked by Paulo Exemplo. Locked since 2025-10-08 11:05 (UTC). The lock has no end time. While the lock lasts the change is refused, even after confirmation. Ask that person to unlock it, or wait until the lock ends, and then try again.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.*\n\n*To confirm, repeat the call with etag `e102`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -30,6 +30,7 @@
                             },
                             "diff": "--- antes\n+++ depois\n@@ -1,1 +1,1 @@\n-old\n\\ No newline at end of file\n+new\n\\ No newline at end of file\n",
                             "message": "Nothing was changed. After your approval the file is replaced by the content below and a copy of the current content is kept in the backup folder.",
+                            "plan_state": "<plan_state#1>",
                             "path": "/Docs/old.md",
                             "etag": "<etag#1>",
                             "backup": "/MCP backups",
@@ -83,7 +84,8 @@
                 "path": "/Docs/old.md",
                 "etag": "<etag#1>",
                 "content": "new",
-                "confirm": true
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
             },
             "response": {
                 "status": 200,

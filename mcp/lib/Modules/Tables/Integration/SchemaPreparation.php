@@ -7,6 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Integration;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Tables\Presentation\{RelationMessages, SchemaMessages};
+use OCA\Mcp\Modules\Tables\Reading\ViewFilterAudience;
 use OCA\Mcp\Modules\Tables\Writing\SchemaViewChanges;
 use OCA\Mcp\Modules\Tables\Writing\SchemaViewPreservation;
 use OCA\Mcp\Modules\Tables\Sharing\ShareChanges;
@@ -20,9 +23,11 @@ class SchemaPreparation {
 	 * @param SchemaColumnInput $columns Fused DTO.
 	 * @param SchemaSharePolicy $policy Sharing restrictions.
 	 * @param ShareChanges $shares Pure share intent.
+	 * @param ColumnReferences $references Technical name and relation target of a column.
+	 * @param ViewRelationUse $relationUse Relations that point to a view.
 	 */
 	public function __construct(private SchemaServices $services, private SchemaTargetReader $reader, private SchemaColumnInput $columns,
-		private SchemaSharePolicy $policy, private ShareChanges $shares) {}
+		private SchemaSharePolicy $policy, private ShareChanges $shares, private ColumnReferences $references, private ViewRelationUse $relationUse) {}
 	/**
 	 * @param string $kind Native entity kind.
 	 * @param int|null $id Existing native target.
@@ -52,7 +57,7 @@ class SchemaPreparation {
 				: $this->reader->target('table', $tableId, $uid);
 			$shared = (string)$table->getOwnership() !== $uid;
 		}
-		$changes = $a['patch'] ?? array_intersect_key($a, array_flip(['title', 'description', 'emoji', 'mandatory', 'type', 'subtype', 'options']));
+		$changes = $a['patch'] ?? array_intersect_key($a, array_flip(['title', 'description', 'emoji', 'mandatory', 'type', 'subtype', 'options', 'technical_name', 'relation']));
 		$p = ['arguments' => $a, 'kind' => $kind, 'id' => $id, 'table' => $table, 'before' => SchemaSnapshot::of($before, $kind),
 			'preserved' => $before, 'changes' => $changes, 'shared' => $shared, 'version' => $this->services->version(), 'profile' => $profile, 'noop' => false];
 		$p['after'] = array_replace($p['before'], $p['changes']);
@@ -67,6 +72,7 @@ class SchemaPreparation {
 	public function column(array $p, bool $create, string $uid): array {
 		$a = $p['arguments'];
 		$before = $p['preserved'] ?? [];
+		$p = $this->references->resolve($p, $create, $uid);
 		$changes = $p['changes'];
 		$profile = $p['profile'];
 		$p['views'] = [];
@@ -77,7 +83,9 @@ class SchemaPreparation {
 		$column = $this->columns->of($changes, $create ? null : $before, $uid, $profile);
 		$p['rewrittenFields'] = $column['rewrittenFields'];
 		$p['dto'] = $column['dto'];
-		$p['changes'] = SchemaSnapshot::of($column['data'], 'column');
+		$p['changes'] = SchemaSnapshot::of($column['data'], 'column', isset($changes['technicalName']));
+		$p['expectedRelation'] = SchemaSnapshot::relation($p['changes']);
+		if ($p['relationHidden'] ?? false) $p['changes'] = SchemaSnapshot::withoutRelation($p['changes']);
 		// Technical settings are part of confirmation too, even though they never enter the visible plan.
 		$p['preserved'] = $before;
 		$p['after'] = array_replace($p['before'], $p['changes']);
@@ -98,6 +106,28 @@ class SchemaPreparation {
 		SchemaViewInput::of($p['changes'], $profile);
 		$p['after'] = array_replace($p['before'], $p['changes']);
 		if (array_key_exists('columnSettings', $p['changes'])) $p['after']['columns'] = array_column($p['changes']['columnSettings'], 'columnId');
+		return $this->personalFilter($p, $uid);
+	}
+	/**
+	 * Tables resolves the filter of a related view as the reader, so a view that a relation uses keeps a fixed filter.
+	 * A filter equal to the saved one is checked too, because it is sent again. The plan and its confirmation prepare the view
+	 * once each, so each reads the relations once and the confirmation does it right before the native call.
+	 *
+	 * @param array<string,mixed> $p Validated view intent.
+	 * @param string $uid Caller.
+	 * @return array<string,mixed> The intent, with a separate confirmation when the relations could not be checked.
+	 * @throws ToolFailure When a relation points to the view.
+	 */
+	private function personalFilter(array $p, string $uid): array {
+		$filter = $p['changes']['filter'] ?? null;
+		if ($filter === null || !ViewFilterAudience::dependsOnReader(json_encode($filter, JSON_THROW_ON_ERROR))) return $p;
+		$p['relationUse'] = $this->relationUse->of($p['id'], $uid);
+		if ($p['relationUse'] === ViewRelationUse::USED) throw new ToolFailure(RelationMessages::viewInUse());
+		if ($p['relationUse'] === ViewRelationUse::UNKNOWN) {
+			$p['notes'][] = RelationMessages::viewUseUnknown();
+			$p['sharedMessage'] = ($p['shared'] ? SchemaMessages::shared() . ' ' : '') . RelationMessages::viewUseUnknown() . ' ' . RelationMessages::confirmDisclosure();
+			$p['shared'] = true;
+		}
 		return $p;
 	}
 	/**

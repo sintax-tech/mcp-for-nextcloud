@@ -37,6 +37,6 @@ final class JoinFileConversationHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$path = $this->arguments->path($arguments);
-		return $this->errors->call(FileJoinAnswers::TOOL, fn (): array => ToolResult::success($this->joiner->join($userId, $path)));
+		return $this->errors->write(FileJoinAnswers::TOOL, fn (): array => ToolResult::success($this->joiner->join($userId, $path)));
 	}
 }

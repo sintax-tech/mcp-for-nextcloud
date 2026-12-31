@@ -74,6 +74,21 @@ final class NoteScopeEntriesTest extends TestCase {
 		$resource->read('alice', (int)$f->id('other/b.md'));
 	}
 
+	/** @return void The link admission checks metadata without ever opening a note's contents. */
+	public function testActivityNoteLinkReusesScopeWithoutReadingTheBody(): void {
+		$f = new NoteScopeFixture($this);
+		$f->items = [$f->id('selected')];
+		$resource = new NoteResourceReader($f->notes, $f->visibility);
+		$resource->assertReadable('alice', (int)$f->id('selected/a.md'));
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage(CommonMessages::notFound());
+		try {
+			$resource->assertReadable('alice', (int)$f->id('other/b.md'));
+		} finally {
+			self::assertSame([], $f->tree->contentReads);
+		}
+	}
+
 	/** @return void An allowed source cannot authorize mkdir or a move into an excluded destination. */
 	public function testMoveDestinationRefusesInPlanAndEffect(): void {
 		$f = new NoteScopeFixture($this);

@@ -13,10 +13,10 @@ use PHPUnit\Framework\TestCase;
 
 /** Policy and parent boundaries used by the scope tests; never a native app service. */
 final class TableScopeScene {
-	/** @param TestCase $test Running test. @param list<string>|null|\Throwable $items Policy answer. */
-	public static function scope(TestCase $test, array|null|\Throwable $items): TableScope {
+	/** @param TestCase $test Running test. @param list<string>|null|\Throwable $items Policy answer. @param string $uid The account asked about. */
+	public static function scope(TestCase $test, array|null|\Throwable $items, string $uid = 'alice'): TableScope {
 		$policy = (\Closure::bind(fn () => $this->createMock(GrantPolicy::class), $test, TestCase::class))();
-		$answer = $policy->method('scopeItems')->with('alice', 'tables');
+		$answer = $policy->method('scopeItems')->with($uid, 'tables');
 		$items instanceof \Throwable ? $answer->willThrowException($items) : $answer->willReturn($items);
 		return new TableScope($policy);
 	}

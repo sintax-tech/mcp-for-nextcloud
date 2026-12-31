@@ -16,21 +16,23 @@ final class MailDraftMime {
 	/**
 	 * @param string $raw Bounded native message source, fetched with PEEK.
 	 * @param string $messageId Expected Message-ID from the envelope and cache.
-	 * @return array{body:string, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>}
+	 * @param bool $profiled Whether the native Outbox supports the draft thread.
+	 * @return array{body:string, html:bool, plainAlternative:?string, attachments:list<array{name:string,mime:string,bytes:string}>, inReplyTo:?string}
 	 * @throws ToolFailure When a source has headers or body parts that would be changed or omitted.
 	 */
-	public function decode(string $raw, string $messageId): array {
+	public function decode(string $raw, string $messageId, bool $profiled = false): array {
 		[$header] = preg_split('/\r?\n\r?\n/', $raw, 2);
 		$headers = \Horde_Mime_Headers::parseHeaders($header);
 		$id = $headers->getHeader('Message-ID');
 		if ($id === null || !MailBodyPreflight::sameMessage($messageId, (string)$id->value)) {
 			throw new ToolFailure(MailSendDraftMessages::unavailable());
 		}
-		foreach (['In-Reply-To', 'References', 'Reply-To', 'Disposition-Notification-To'] as $name) {
+		foreach (['Reply-To', 'Disposition-Notification-To'] as $name) {
 			if ($headers->getHeader($name) !== null) {
 				throw new ToolFailure(MailSendDraftMessages::unavailable());
 			}
 		}
+		$parent = self::parent($header, $profiled);
 		$root = \Horde_Mime_Part::parseMessage($raw);
 		$parts = $root->getType() === 'multipart/mixed' ? $root->getParts() : [$root];
 		$body = array_shift($parts);
@@ -63,8 +65,35 @@ final class MailDraftMime {
 			'html' => $body->getType() === 'text/html',
 			'plainAlternative' => $plainAlternative,
 			'attachments' => $attachments,
+			'inReplyTo' => $parent,
 		];
 	}
+	/**
+	 * @param string $header Raw header block, without body.
+	 * @param bool $profiled Whether the native Outbox preserves the thread.
+	 * @return string|null The exact parent represented by both headers. Other shapes cannot be reproduced.
+	 */
+	public static function parent(string $header, bool $profiled): ?string {
+		$unfolded = preg_replace('/\r?\n[ \t]+/', ' ', $header) ?? $header;
+		preg_match_all('/^(In-Reply-To|References)[ \t]*:([^\r\n]*)/im', $unfolded, $matches, PREG_SET_ORDER);
+		if ($matches === []) {
+			return null;
+		}
+		if (!$profiled) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages::threadUnsupported());
+		}
+		$ordered = [];
+		foreach ($matches as [, $name, $value]) {
+			$ordered[strtolower($name)] = trim($value, " \t");
+		}
+		$id = $ordered['in-reply-to'] ?? '';
+		if (count($matches) !== 2 || ($ordered['references'] ?? '') !== $id
+			|| !\OCA\Mcp\Modules\Mail\Replying\MailReplyMessageId::isOne($id)) {
+			throw new ToolFailure(MailSendDraftMessages::unavailable());
+		}
+		return $id;
+	}
+
 	/**
 	 * @param object $part The native text or HTML MIME leaf.
 	 * @return string The decoded body in the charset the native Outbox accepts.

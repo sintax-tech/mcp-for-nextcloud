@@ -182,7 +182,7 @@ class OAuthStore {
 		// Never retain the plaintext refresh token; the spent record keeps the lineage's epoch and generation.
 		$this->insert(self::SPENT, ['refresh_hash' => $oldRefreshHash, 'user_id' => $row['user_id'],
 			'client_id' => $row['client_id'], 'grant_id' => $id, 'expires_at' => (int)$row['refresh_expires'],
-			'auth_global_epoch' => (string)$row['auth_global_epoch'], 'auth_gen' => (string)$row['auth_gen']]);
+			'auth_global_epoch' => (string)$row['auth_global_epoch'], 'auth_gen' => (string)$row['auth_gen']] + (isset($row['client_auth_method']) ? ['client_auth_method' => $row['client_auth_method']] : []));
 		return true;
 	}
 
@@ -322,8 +322,7 @@ class OAuthStore {
 	}
 
 	/**
-	 * Expired codes, grants whose refresh token expired and expired spent records: housekeeping of the cleanup job,
-	 * which issuance also does on insert.
+	 * Removes expired codes, grants, spent refresh hashes and assertion IDs for the cleanup job.
 	 *
 	 * @param int $now current time
 	 */
@@ -332,6 +331,7 @@ class OAuthStore {
 			$qb = $this->db->getQueryBuilder();
 			$qb->delete($table)->where($qb->expr()->lt($column, $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)))->executeStatement();
 		}
+		(new \OCA\Mcp\Db\ClientAssertionMapper($this->db))->purgeExpired($now);
 	}
 
 	/** Deletes every grant, pending code and spent-refresh record of one client, for all users. */

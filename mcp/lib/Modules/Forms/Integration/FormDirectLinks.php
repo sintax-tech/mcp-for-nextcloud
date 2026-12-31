@@ -30,7 +30,12 @@ final class FormDirectLinks {
 		if (in_array(Constants::PERMISSION_EDIT, $permissions, true)) { $views[] = 'edit'; }
 		if ($service->canSeeResults($form)) { $views[] = 'results'; }
 		$links = [];
-		foreach ($views as $view) { $links[$view] = $this->urls->linkToRouteAbsolute('forms.page.views', ['hash' => $form->getHash(), 'view' => $view]); }
+		foreach ($views as $view) { $links[$view] = $this->forView($form, $view); }
 		return $links;
+	}
+
+	/** @param Form $form Authorized native entity. @param string $view Authorized native view. @return string Its absolute URL. */
+	public function forView(Form $form, string $view): string {
+		return $this->urls->linkToRouteAbsolute('forms.page.views', ['hash' => $form->getHash(), 'view' => $view]);
 	}
 }

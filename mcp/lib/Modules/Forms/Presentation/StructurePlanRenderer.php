@@ -35,7 +35,7 @@ final class StructurePlanRenderer {
 	 * @param mixed $value plan value
 	 * @return string quoted rendering
 	 */
-	private static function value(mixed $value): string {
+	public static function value(mixed $value): string {
 		if (!is_array($value)) {
 			return is_string($value) ? PlanText::quoted($value) : EditValues::json($value);
 		}

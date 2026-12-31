@@ -19,6 +19,11 @@ final class StatusModule extends CatalogModule {
 		return StatusToolCatalog::TOOLS;
 	}
 
+	/** {@inheritDoc} */
+	protected static function activityTargets(): array {
+		return StatusToolCatalog::ACTIVITY_TARGETS;
+	}
+
 	/** @return class-string<StatusRegistration> capability registration only */
 	public static function registration(): ?string {
 		return StatusRegistration::class;

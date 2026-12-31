@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCP\Files\Folder;
@@ -23,6 +24,7 @@ final class ReadFileHandler implements FileTextListing {
 	 * @param ToolTextContent $extractor document text extractor
 	 * @param OcrSupport $ocr image text extraction support
 	 * @param FileTextResult $texts text and metadata response formatter
+	 * @param PagedFileRead $pages revision-bound plain-text reader
 	 */
 	public function __construct(
 		private FilesCallContext $context,
@@ -31,6 +33,7 @@ final class ReadFileHandler implements FileTextListing {
 		private ToolTextContent $extractor,
 		private OcrSupport $ocr,
 		private FileTextResult $texts,
+		private PagedFileRead $pages,
 	) {
 	}
 
@@ -40,7 +43,7 @@ final class ReadFileHandler implements FileTextListing {
 	 * @return array<string,mixed> unchanged tool result
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => $this->read($root, $userId, $arguments['path']));
+		return $this->context->run($userId, fn (Folder $root): array => $this->read($root, $userId, $arguments));
 	}
 
 	/**
@@ -49,16 +52,21 @@ final class ReadFileHandler implements FileTextListing {
 	 * @return array{content:list<array{type:string, text:string}>, structuredContent:array<string,mixed>}
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
-	 * @param string $path user-relative file path
+	 * @param array<string,mixed> $arguments validated path and optional page arguments
 	 */
-	private function read(Folder $root, string $userId, string $path): array {
-		$path = PathGuard::normalize($path);
+	private function read(Folder $root, string $userId, array $arguments): array {
+		$path = PathGuard::normalize($arguments['path']);
 		$file = $this->readable->get($root, $path);
+		DownloadPermission::assertAllowed($file);
 		$meta = ['path' => $path, 'etag' => (string)$file->getEtag(), 'size' => (int)$file->getSize(),
 			'mime' => (string)$file->getMimetype(), 'access' => $this->accessInfo->describe($file, $userId)];
+		if (isset($arguments['offset']) || isset($arguments['limit']) || isset($arguments['expected_etag'])) {
+			return $this->pages->read($root, $file, $meta, $arguments);
+		}
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
 		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);
+		DownloadPermission::assertAllowed($this->readable->fresh($root, $path));
 		$text = $extracted['text'];
 		$meta += array_diff_key($extracted, ['text' => true]);
 		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {

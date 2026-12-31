@@ -29,7 +29,10 @@ final class UpdateColumnAction implements SchemaAction {
 		return $this->preparation->column($base, false, $uid);
 	}
 	/** {@inheritDoc} */
-	public function apply(array $prepared, string $uid): ?int { return $this->writer->updateColumn($prepared, $uid); }
+	public function apply(array $prepared, string $uid): ?int {
+		$this->observation->unchanged($prepared, $uid);
+		return $this->writer->updateColumn($prepared, $uid);
+	}
 	/** {@inheritDoc} */
 	public function observe(array $prepared, ?int $returned, string $uid): array { return $this->observation->node($prepared, $prepared['id'], $uid); }
 }

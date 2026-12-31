@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\Files\Folder;
+use OCP\Files\Node;
 
 /** Preserves the existing UndoConflicts operations and refusal order. */
 final class UndoConflicts {
@@ -49,15 +50,32 @@ final class UndoConflicts {
 	}
 
 	/**
+	 * Whether one move may go back as far as identity, permissions and storage say. It asks for no lock and describes
+	 * nothing, so it can run before the content of a folder is proved.
+	 *
 	 * @param Folder $root the user's folder
 	 * @param Batch $batch the batch the move came from
 	 * @param array{from:string, to:string, toId:int} $move one recorded move
-	 * @param string $userId authenticated user
+	 * @return Node|null the item, null when something refuses it
+	 */
+	public function wayBack(Folder $root, Batch $batch, array $move): ?Node {
+		try {
+			return $this->assertUndoable($root, $batch, $move, null);
+		} catch (ToolFailure) {
+			return null;
+		}
+	}
+
+	/**
+	 * @param Folder $root the user's folder
+	 * @param Batch $batch the batch the move came from
+	 * @param array{from:string, to:string, toId:int} $move one recorded move
+	 * @param string|null $userId authenticated user, null to leave the locks out
 	 * @throws ToolFailure when the item is not what the batch left there, the way back is taken, the permissions
 	 *         changed or a lock refuses the move back
-	 * @return void
+	 * @return Node the item
 	 */
-	private function assertUndoable(Folder $root, Batch $batch, array $move, string $userId): void {
+	private function assertUndoable(Folder $root, Batch $batch, array $move, ?string $userId): Node {
 		if (($move['crossStorage'] ?? false) === true) {
 			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
 		}
@@ -65,7 +83,11 @@ final class UndoConflicts {
 		if ((int)$there->getId() !== $move['toId']) {
 			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::notTheBatchNode());
 		}
-		$this->moveLocks->assertUnlocked($there, $userId);
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($there->getPath());
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($move['from']);
+		if ($userId !== null) {
+			$this->moveLocks->assertUnlocked($there, $userId);
+		}
 		if ($root->nodeExists(ltrim(PathGuard::normalize($move['from'], 'moves'), '/'))) {
 			throw new MoveConflict(\OCA\Mcp\Modules\Files\Presentation\FilesMessages::destinationExists());
 		}
@@ -80,7 +102,7 @@ final class UndoConflicts {
 			if (!$this->isRecordedAncestor($batch, $move['from']) || $this->parentExists($root, $move['from'])) {
 				throw $e;
 			}
-			return;
+			return $there;
 		}
 		if ($there->getStorage()->getId() !== $parent->getStorage()->getId()) {
 			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
@@ -88,6 +110,7 @@ final class UndoConflicts {
 		if (!$parent->isCreatable()) {
 			throw new ToolFailure(CommonMessages::forbidden());
 		}
+		return $there;
 	}
 
 	/**

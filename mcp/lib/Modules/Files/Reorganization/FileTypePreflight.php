@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Access\FileTypes\FileTypeCheck;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
@@ -76,7 +77,14 @@ final class FileTypePreflight {
 			if (++$this->work > \OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::NODES) {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\FileTreeMessages::tooManyNodes(\OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits::NODES));
 			}
+			if ($copy) {
+				DownloadPermission::assertAllowed($node);
+			}
 			$final = $to . substr($node->getPath(), strlen($source->getPath()));
+			if ($copy) {
+				\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($node->getPath());
+				\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath($final);
+			}
 			if ($node instanceof File) {
 				$this->context->policy()->assertProjected($node, $final, $snapshot);
 				$bytes += max(0, (int)$node->getSize());

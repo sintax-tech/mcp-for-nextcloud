@@ -18,7 +18,8 @@ use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
-use OCA\Mcp\Modules\Files\Presentation\CheckoutMessages;
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Presentation\{CheckoutMessages, EditingMessages};
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -35,6 +36,7 @@ use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLock;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
 use OCP\Files\Lock\ILock;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -78,6 +80,8 @@ final class CheckoutControllerTest extends TestCase {
 	private InMemoryCheckoutTokenStore $store;
 	private InMemoryConfig $config;
 	private TestableCheckoutController $controller;
+	/** The real issuer over the same store, whose links carry the seal of the file. */
+	private CheckoutService $service;
 	/** @var array<string, string> headers the fake request answers */
 	private array $headers = ['Content-Type' => 'application/octet-stream', 'Content-Length' => '12'];
 	private GrantPolicy $policy;
@@ -171,10 +175,11 @@ final class CheckoutControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturnCallback(fn (string $name): string => $this->headers[$name] ?? '');
 		$request->method('getMethod')->willReturn('PUT');
+		$this->service = new CheckoutService($urls, $config, $this->time, $this->hasher, $this->store, $this->apps, $this->users);
 		return new TestableCheckoutController('mcp', $request, CheckoutFlowFixture::build($root, $session,
 			$this->temp, $this->time, $this->policy, $this->store, $this->hasher,
-			new CheckoutService($urls, $config, $this->time, $this->hasher, $this->store, $this->apps, $this->users), $backup,
-			new SharedWriteGuard($access), $access, $this->createMock(LoggerInterface::class),
+			$this->service, $backup,
+			new SharedWriteGuard($access), $access, $this->createMock(LoggerInterface::class), $this->tree->unchangedWrite(),
 			$l10n, $this->users, locks: $this->locks->service($this), guests: $this->guests(), fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)));
 	}
 
@@ -808,7 +813,7 @@ final class CheckoutControllerTest extends TestCase {
 			: throw new \LogicException('other user'));
 		$config = $this->config->mock($this);
 		$urls = $this->createMock(IURLGenerator::class);
-		$urls->method('linkToRouteAbsolute')->willReturn('/apps/mcp/x');
+		$urls->method('linkToRouteAbsolute')->willReturnCallback(fn (string $route, array $args = []) => '/apps/mcp/' . ($args['token'] ?? ''));
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
 		$controller = $this->build($root, $this->session, $config, $urls,
 			new FileBackup($this->apps, $this->users, $this->time, $config), $access, $l10n);
@@ -893,7 +898,7 @@ final class CheckoutControllerTest extends TestCase {
 		$controller = new TestableCheckoutController('mcp', $request, CheckoutFlowFixture::build($root, $this->session,
 			$this->temp, $this->time, $this->policy, $this->store, $this->hasher,
 			new CheckoutService($this->createMock(IURLGenerator::class), $this->config->mock($this), $this->time, $this->hasher, $this->store, $this->apps, $this->users),
-			$backup, new SharedWriteGuard($access), $access, $this->createMock(LoggerInterface::class),
+			$backup, new SharedWriteGuard($access), $access, $this->createMock(LoggerInterface::class), $this->tree->unchangedWrite(),
 			null, $this->users, $guard, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)));
 		$controller->route = ['token' => self::TOKEN];
 
@@ -940,7 +945,7 @@ final class CheckoutControllerTest extends TestCase {
 			$this->temp, $this->time, $this->policy, $this->store, $this->hasher,
 			new CheckoutService($this->createMock(IURLGenerator::class), $this->config->mock($this), $this->time, $this->hasher, $this->store, $this->apps, $this->users),
 			new FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this)), new SharedWriteGuard($access), $access,
-			$this->createMock(LoggerInterface::class), null, $this->users, $guard, locks: $this->locks->service($this), fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)));
+			$this->createMock(LoggerInterface::class), $this->tree->unchangedWrite(), null, $this->users, $guard, locks: $this->locks->service($this), fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)));
 		$controller->route = ['token' => self::TOKEN];
 		$controller->staged = 'new content';
 		$this->headers['Content-Length'] = '11';
@@ -977,5 +982,260 @@ final class CheckoutControllerTest extends TestCase {
 		$items = [(string)$this->tree->nodes['/alice/files/Documentos']['id']];
 		$this->assertSame(200, $this->code($controller->$method()), 'no refusal spent the link');
 		$this->assertNull($this->policy->operationUser(), 'the operation of the link is closed afterwards');
+	}
+
+	/** An issued link still checks the share before opening a stream. */
+	public function testCheckoutDownloadChecksTheCurrentShareAttribute(): void {
+		$this->store->rows = [];
+		$this->tree->nodes[self::FILE]['scope'] = 'shared';
+		$this->tree->nodes[self::FILE]['download'] = true;
+		$this->issue(CheckoutToken::KIND_DOWNLOAD, 'shared', true);
+
+		$this->tree->nodes[self::FILE]['download'] = false;
+		self::assertSame(404, $this->code($this->controller->download()));
+		self::assertNotContains(self::FILE, $this->tree->opened);
+		self::assertNotContains('consume', $this->store->ops);
+
+		$this->tree->nodes[self::FILE]['download'] = true;
+		self::assertSame(200, $this->code($this->controller->download()));
+	}
+
+	/**
+	 * Issues the link with the real service and puts it in the route.
+	 *
+	 * @param int|null $ceiling read ceiling in bytes; null keeps the default, far above the file
+	 * @return void
+	 */
+	private function checkout(?int $ceiling = null): void {
+		if ($ceiling !== null) {
+			$this->config->app['mcp'][FileReadLimit::MAX_BYTES_KEY] = (string)$ceiling;
+		}
+		$this->store->rows = [];
+		$link = $this->service->issue('alice', $this->tree->node(self::FILE), '/Documentos/ata.md', ['scope' => 'personal'], false)['upload_url'];
+		$this->tree->opened = [];
+		$this->controller->route = ['token' => basename($link)];
+	}
+
+	/** @return array<string, array{int|null, bool}> read ceiling and whether the ETag tells the change */
+	public static function changesAfterTheCopy(): array {
+		return ['small, same ETag' => [null, false], 'small, new ETag' => [null, true], 'over the ceiling, new ETag' => [4, true]];
+	}
+
+	/**
+	 * @param int|null $ceiling read ceiling in bytes
+	 * @param bool $etag whether the other client's write changed the ETag
+	 * @return void another client writes once the copy is there: its bytes stay and the refusal names the copy
+	 */
+	#[DataProvider('changesAfterTheCopy')]
+	public function testAChangeAfterTheCopyIsAConflictAndIsKept(?int $ceiling, bool $etag): void {
+		$this->checkout($ceiling);
+		$this->tree->beforeWrite = function (string $path) use ($etag): void {
+			if ($path === self::FILE) {
+				$this->tree->nodes[self::FILE]['content'] = '# Eta';
+				$this->tree->nodes[self::FILE]['etag'] .= $etag ? '+' : '';
+			}
+		};
+		$response = $this->controller->upload();
+		self::assertSame(409, $this->code($response));
+		// Over the ceiling the bytes of the original were never read, so nothing tells that the copy holds them.
+		self::assertStringStartsWith(CheckoutMessages::uploadConflict() . ($ceiling === null ? ' The original is kept in' : ' The copy in') . ' /MCP backups/Documentos/ata.md.', (string)$response->render());
+		self::assertSame('# Eta', $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** @return void the link knows the bytes it was issued for, so a second write in the same second is a conflict before any copy */
+	public function testAChangeThatKeptTheEtagSinceTheCheckoutIsAConflictWithoutACopy(): void {
+		$this->checkout();
+		$this->tree->nodes[self::FILE]['content'] = '# Eta';
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame(['# Eta', []], [$this->tree->nodes[self::FILE]['content'], $this->tree->ops]);
+	}
+
+	/** @return array<string, array{array<string, mixed>, int}> metadata another write of the same second leaves, and the answer */
+	public static function metadataOverTheCeiling(): array {
+		return ['other size' => [['content' => '# Longer'], 409], 'other time' => [['mtime' => 1789999999], 409], 'nothing changed' => [[], 200]];
+	}
+
+	/**
+	 * @param array<string, mixed> $change what changed after the checkout, with the ETag kept
+	 * @param int $status expected answer
+	 * @return void over the ceiling size and time decide, and the file is not read while the server holds its lock
+	 */
+	#[DataProvider('metadataOverTheCeiling')]
+	public function testOverTheCeilingTheMetadataIsCompared(array $change, int $status): void {
+		$this->checkout(4);
+		$this->tree->nodes[self::FILE] = $change + $this->tree->nodes[self::FILE];
+		$opened = null;
+		$this->tree->beforeWrite = function (string $path) use (&$opened): void {
+			$opened = $path === self::FILE ? count($this->tree->opened) : $opened;
+		};
+		$this->tree->afterWrite = function (string $path) use (&$opened): void {
+			if ($path === self::FILE) {
+				self::assertCount($opened, $this->tree->opened, 'nothing was read under the lock');
+			}
+		};
+		self::assertSame($status, $this->code($this->controller->upload()));
+	}
+
+	/** @return void below the ceiling the bytes are read again under the lock */
+	public function testUpToTheCeilingTheBytesAreReadUnderTheLock(): void {
+		$this->checkout(5);
+		$this->tree->beforeWrite = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->opened = [];
+			}
+		};
+		self::assertSame(200, $this->code($this->controller->upload()));
+		self::assertContains(self::FILE, $this->tree->opened);
+	}
+
+	/** @return array<string, array{int, int}> read ceiling when the link is issued and when it is used, around the 5 bytes of the file */
+	public static function ceilingsThatChange(): array {
+		return ['lowered below the file' => [20, 4], 'raised above the file' => [4, 20]];
+	}
+
+	/**
+	 * @param int $issued read ceiling at the checkout
+	 * @param int $used read ceiling at the upload
+	 * @return void the link keeps the comparison it was issued with, so an untouched file is replaced
+	 */
+	#[DataProvider('ceilingsThatChange')]
+	public function testChangingTheCeilingAfterTheCheckoutKeepsTheLinkValid(int $issued, int $used): void {
+		$this->checkout($issued);
+		$this->config->app['mcp'][FileReadLimit::MAX_BYTES_KEY] = (string)$used;
+		$underLock = 0;
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->opened = $path === self::FILE ? [] : $this->tree->opened;
+		};
+		$this->tree->afterWrite = function (string $path) use (&$underLock): void {
+			$underLock = $path === self::FILE ? count(array_keys($this->tree->opened, self::FILE, true)) : $underLock;
+		};
+		self::assertSame(200, $this->code($this->controller->upload()));
+		self::assertSame($issued > $used ? 1 : 0, $underLock, 'the bytes are read under the lock only for a link that promised it');
+	}
+
+	/** @return void a lowered ceiling does not weaken the comparison: a change that kept ETag, size and time is still told */
+	public function testALoweredCeilingStillComparesTheBytes(): void {
+		$this->checkout(20);
+		$this->config->app['mcp'][FileReadLimit::MAX_BYTES_KEY] = '4';
+		$this->tree->nodes[self::FILE]['content'] = '# Eta';
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame(['# Eta', []], [$this->tree->nodes[self::FILE]['content'], $this->tree->ops]);
+	}
+
+	/** @return void a link altered in its seal finds no row, and one of an older version, without a seal, still works */
+	public function testTheSealIsPartOfTheLinkAndALinkWithoutItStillWorks(): void {
+		$this->checkout();
+		$token = $this->controller->route['token'];
+		$this->controller->route = ['token' => substr($token, 0, -1) . ($token[-1] === 'A' ? 'E' : 'A')];
+		self::assertSame(404, $this->code($this->controller->upload()));
+		$this->store->rows = [];
+		$this->issue();
+		$this->controller->route = ['token' => self::TOKEN];
+		self::assertSame(200, $this->code($this->controller->upload()));
+	}
+
+	/** @return void without native locking the upload is refused before the link is spent */
+	public function testWithoutNativeLockingTheUploadIsRefusedAndTheLinkKept(): void {
+		$this->checkout();
+		$this->tree->fileLocking = false;
+		$response = $this->controller->upload();
+		self::assertSame([503, EditingMessages::lockingUnavailable()], [$this->code($response), (string)$response->render()]);
+		self::assertNotContains('consume', $this->store->ops);
+		self::assertSame([], $this->tree->ops);
+		$this->tree->fileLocking = true;
+		self::assertSame(200, $this->code($this->controller->upload()));
+	}
+
+	/** @return void a server that wrote without asking the check never gives a receipt */
+	public function testAWriteWithoutTheCheckIsUnconfirmed(): void {
+		$this->checkout();
+		$this->tree->beforeWrite = function (string $path): void {
+			$this->tree->writeSignal = $path !== self::FILE;
+		};
+		$response = $this->controller->upload();
+		self::assertSame(500, $this->code($response));
+		self::assertMatchesRegularExpression('#could not be confirmed\..* The original is kept in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak\.$#', (string)$response->render());
+	}
+
+	/** @return void a write with the same size and ETag between the read and the copy: the copy holds that write, so it is not announced as the original */
+	public function testACopyOfAnotherWriteIsNotAnnouncedAsTheOriginal(): void {
+		$this->checkout();
+		$this->tree->afterOpen = function (string $path): void {
+			if ($path === self::FILE) {
+				$this->tree->afterOpen = null;
+				$this->tree->nodes[self::FILE]['content'] = '# Eta';
+			}
+		};
+		$response = $this->controller->upload();
+		self::assertSame(409, $this->code($response));
+		self::assertMatchesRegularExpression('#^' . preg_quote(CheckoutMessages::uploadConflict(), '#')
+			. ' The copy in /MCP backups/Documentos/ata\.md\.[0-9-]+\.bak may not match the original\. Check the versions of the file in Nextcloud#', (string)$response->render());
+		self::assertSame('# Eta', $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** @return void over the ceiling a copy altered without changing its size is not told apart, so it is never announced as the original */
+	public function testOverTheCeilingTheCopyIsNeverAnnouncedAsTheOriginal(): void {
+		$this->checkout(4);
+		$this->tree->writeFailure = new \RuntimeException('storage');
+		$this->tree->beforeWrite = function (string $path): void {
+			foreach (array_keys($this->tree->nodes) as $node) {
+				if ($path === self::FILE && str_ends_with($node, '.bak')) {
+					$this->tree->nodes[$node]['content'] = '# Eta';
+				}
+			}
+		};
+		$response = $this->controller->upload();
+		self::assertSame(500, $this->code($response));
+		self::assertMatchesRegularExpression('#^Failed to write file\. The copy in /MCP backups/\S+\.bak may not match the original\. Check the versions of the file in Nextcloud#', (string)$response->render());
+	}
+
+	/** @return void a file of another size than at the checkout is a conflict without reading any of it */
+	public function testAFileOfAnotherSizeIsRefusedWithoutBeingRead(): void {
+		$this->checkout();
+		$this->tree->nodes[self::FILE]['content'] = str_repeat('x', 4096);
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame([[], [], []], [$this->tree->opened, $this->tree->contentReads, $this->tree->ops]);
+	}
+
+	/** @return void a stream longer than the size at the checkout is a conflict, although the size still says the same */
+	public function testAStreamLongerThanTheCheckoutIsAConflict(): void {
+		$this->checkout();
+		$this->tree->nodes[self::FILE] = ['content' => '# Ata and more', 'size' => 5] + $this->tree->nodes[self::FILE];
+		self::assertSame(409, $this->code($this->controller->upload()));
+		self::assertSame([], $this->tree->ops);
+	}
+
+	/** @return void a copy that no longer holds the original stops the upload and is not announced as the original */
+	public function testAnInvalidCopyStopsTheUpload(): void {
+		$this->checkout();
+		$this->tree->beforeWrite = function (string $path): void {
+			foreach (array_keys($this->tree->nodes) as $node) {
+				if ($path === self::FILE && str_ends_with($node, '.bak')) {
+					$this->tree->nodes[$node]['content'] = 'cut';
+				}
+			}
+		};
+		$response = $this->controller->upload();
+		self::assertSame(400, $this->code($response));
+		self::assertStringNotContainsString('The original is kept', (string)$response->render());
+		self::assertSame('# Ata', $this->tree->nodes[self::FILE]['content']);
+	}
+
+	/** @return void the download attribute of the share rules the reads of the upload on both sides of the ceiling */
+	public function testAShareWithoutDownloadStopsTheUploadBeforeTheCopy(): void {
+		foreach ([null, 4] as $ceiling) {
+			$this->tree->nodes[self::FILE]['download'] = true;
+			$this->checkout($ceiling);
+			$this->tree->nodes[self::FILE]['scope'] = 'shared';
+			foreach ($this->store->rows as &$row) {
+				$row['shared_confirmed'] = 1;
+			}
+			unset($row);
+			$this->tree->nodes[self::FILE]['download'] = false;
+			$response = $this->controller->upload();
+			self::assertSame([400, 'Downloading the contents of this item is not allowed.'], [$this->code($response), (string)$response->render()]);
+			self::assertSame([], $this->tree->ops);
+			$this->tree->nodes[self::FILE]['scope'] = 'personal';
+		}
 	}
 }

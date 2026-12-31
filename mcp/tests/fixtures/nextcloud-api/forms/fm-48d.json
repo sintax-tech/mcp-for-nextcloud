@@ -1,0 +1,186 @@
+{
+    "5.4.6": {
+        "archiveSha256": "a1e756fc77ee4302e2c609d7f97f21fa4b6f173c76b77585fa957f3ceebd2f60",
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "9232a0563d861abc565e4f229e621b79562bf2578d7ff1b9281fa0c9a5f8053c",
+                "methods": {
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "59a198fd67d95164a08bbe6eff58bec4513423b9e61fb0f0cf5ada3d54b4ae83"
+                    ],
+                    "cloneFacts": {
+                        "resetsOpening": false,
+                        "copiesEmailRecipient": true,
+                        "createsForActor": true
+                    },
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "73df9ce7a5db16d9183c5b05dbd169662b670c54263d4efe6fa6eb48f10ea1b6"
+                    ],
+                    "shiftQuestionsForInsert": [
+                        "private function shiftQuestionsForInsert(array $questions, int $position): int",
+                        "d177611851f38e92fc7c67885654728c422ae754cbcff078f352709b38d35966"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "741845110caa9cca42bd87768c0d6369863ef2f42ddc80682e0440db394ed7fe",
+                "methods": {
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getQuestions": [
+                        "public function getQuestions(int $formId): array",
+                        "464d2da7e7fd02b98630e202056d7bcd98d8efd7570ca3554b7c04f5023446f9"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "86a25624fa889e427a2690c611ce65b2e5b46b56ac9981a702103abd2bdf8851"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "669e7f29ffbccdd14718a57620f2c1bd0a55ed5bc586a0ec91ac45975f7cc80f",
+                "methods": {
+                    "canCreateForms": [
+                        "public function canCreateForms(): bool",
+                        "267ea4838856c562a7d8d523bd28e26a0d10de9b9b56c718cfc7c11b63fdeaf2"
+                    ],
+                    "getAllowConfirmationEmail": [
+                        "public function getAllowConfirmationEmail(): bool",
+                        "3cabfaf3b1aad8e4a52085df73c1d1e09ba688fd736e5bb899d5b22d15e8823e"
+                    ]
+                }
+            },
+            "Db/Form": {
+                "sha256": "2ad718e80cc1e3f41ac67a444fdcc90badc76414ca3ba1099efc29d635383e62",
+                "methods": {
+                    "read": [
+                        "public function read()",
+                        "c4ccb061e385bd7a0fa8fd60c57d7cd904c626011bd6bd38df500b94936db884"
+                    ]
+                }
+            },
+            "Db/Question": {
+                "sha256": "2da11bf0cc7e4705c587995a6be425906497f2bb77337d5b9000b4682cf15f0f",
+                "methods": {
+                    "read": [
+                        "public function read(): array",
+                        "36e467cead8fb50558e0f82b094ea9a975e4d73b1913b09820a88cc843ed3f7c"
+                    ]
+                }
+            },
+            "Db/Option": {
+                "sha256": "40f66c85ee78400c0efdc7263bc224330daf15f407dd2d74e3016a2e34e0a620",
+                "methods": {
+                    "read": [
+                        "public function read(): array",
+                        "775a6625a1090fd42bd24e6e1b8b9d5406de1eaac69846dc21698e86bdf5bdb7"
+                    ]
+                }
+            }
+        }
+    },
+    "5.5.2": {
+        "archiveSha256": "5edbb06ecce6b8b87683c71e90d438149760bb74b02aa0ddcb66617aafcc2032",
+        "sources": {
+            "Controller/ApiController": {
+                "sha256": "7e4313c3b2f1b131ab943f059ec7cff4e9476a4507faaad4e86c450dd1e32b84",
+                "methods": {
+                    "newForm": [
+                        "public function newForm(?int $fromId = null): DataResponse",
+                        "6ec50dc047767e8781cb4e8ac7971722fca33e37db693a8906ed8c6f1a859018"
+                    ],
+                    "cloneFacts": {
+                        "resetsOpening": true,
+                        "copiesEmailRecipient": true,
+                        "createsForActor": true
+                    },
+                    "newQuestion": [
+                        "public function newQuestion(int $formId, ?string $type = null, ?string $subtype = null, string $text = '', ?int $fromId = null, ?int $position = null): DataResponse",
+                        "e044648a20d34f20d9a5b623622fcd0a36eae614d06fd449e5992b800e29c49e"
+                    ],
+                    "shiftQuestionsForInsert": [
+                        "private function shiftQuestionsForInsert(array $questions, int $position): int",
+                        "d177611851f38e92fc7c67885654728c422ae754cbcff078f352709b38d35966"
+                    ]
+                }
+            },
+            "Service/FormsService": {
+                "sha256": "712d8476caff9d38d05ff7ac0c1014ec103d9479d4a7aaabc6cf4a37b73fa55e",
+                "methods": {
+                    "getFormIfAllowed": [
+                        "public function getFormIfAllowed(int $formId, string $permissions = 'all'): Form",
+                        "521e506ec6ac86d92087297da810500e86ce97a0d9594a64cbe559570208b26f"
+                    ],
+                    "getQuestions": [
+                        "public function getQuestions(int $formId): array",
+                        "464d2da7e7fd02b98630e202056d7bcd98d8efd7570ca3554b7c04f5023446f9"
+                    ],
+                    "getForm": [
+                        "public function getForm(Form $form): array",
+                        "f6db0374b4fc46474bf6acf9c27416329f2b74cf143011e16f8f98e5aa05a66f"
+                    ],
+                    "getShares": [
+                        "public function getShares(int $formId): array",
+                        "f978c36f0a5932e6ffb7d6424b3f6b54d8469fe2d61ba369172cdf937d06dde1"
+                    ],
+                    "obtainFormLock": [
+                        "public function obtainFormLock(Form $form): void",
+                        "3e6162a1499c0f47a7ecb7741e9d6626b45ae7d44f210636114bdb83e12a7e66"
+                    ]
+                }
+            },
+            "Service/ConfigService": {
+                "sha256": "0f8a207d1f0de5c602c23d4d9bd9e4ae8489f00e50fab6443b9531ab6a72143a",
+                "methods": {
+                    "canCreateForms": [
+                        "public function canCreateForms(?IUser $user = null): bool",
+                        "acfee1807cffb92c995da4a7e5fc471d97bcbd918f3ab912eae267cec0c3e03a"
+                    ],
+                    "getAllowConfirmationEmail": [
+                        "public function getAllowConfirmationEmail(): bool",
+                        "3cabfaf3b1aad8e4a52085df73c1d1e09ba688fd736e5bb899d5b22d15e8823e"
+                    ]
+                }
+            },
+            "Db/Form": {
+                "sha256": "c2a769fdf8de5c39f3da79b715de04c578804439d52377912ca19015294aa9b4",
+                "methods": {
+                    "read": [
+                        "public function read()",
+                        "69ebb93ae6b3ba1e9e7a3ce81dcfac0af9f46a62cae8c91c4a96445c217204d7"
+                    ]
+                }
+            },
+            "Db/Question": {
+                "sha256": "2da11bf0cc7e4705c587995a6be425906497f2bb77337d5b9000b4682cf15f0f",
+                "methods": {
+                    "read": [
+                        "public function read(): array",
+                        "36e467cead8fb50558e0f82b094ea9a975e4d73b1913b09820a88cc843ed3f7c"
+                    ]
+                }
+            },
+            "Db/Option": {
+                "sha256": "40f66c85ee78400c0efdc7263bc224330daf15f407dd2d74e3016a2e34e0a620",
+                "methods": {
+                    "read": [
+                        "public function read(): array",
+                        "775a6625a1090fd42bd24e6e1b8b9d5406de1eaac69846dc21698e86bdf5bdb7"
+                    ]
+                }
+            }
+        }
+    }
+}

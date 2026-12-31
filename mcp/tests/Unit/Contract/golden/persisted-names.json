@@ -2,7 +2,8 @@
     "persisted": {
         "background-jobs (oc_jobs.class)": [
             "OCA\\Mcp\\BackgroundJob\\PolicyCleanupJob",
-            "OCA\\Mcp\\BackgroundJob\\ReconcileJob"
+            "OCA\\Mcp\\BackgroundJob\\ReconcileJob",
+            "OCA\\Mcp\\BackgroundJob\\ImportCopyJob"
         ],
         "repair-steps": [
             "OCA\\Mcp\\Migration\\PolicyStateSeedStep",
@@ -33,13 +34,19 @@
             "OCA\\Mcp\\Migration\\Version001100Date20261015020000",
             "OCA\\Mcp\\Migration\\Version001100Date20261016000000",
             "OCA\\Mcp\\Migration\\Version001205Date20261106000000",
-            "OCA\\Mcp\\Migration\\Version001500Date20261201000000"
+            "OCA\\Mcp\\Migration\\Version001500Date20261201000000",
+            "OCA\\Mcp\\Migration\\Version001800Date20261228000000"
         ]
     },
+    "preferences": [
+        "tables_import_runs_",
+        "mail_sync_state"
+    ],
     "di": {
         "registerService": [
             "OCA\\Mcp\\Platform\\FileAccess\\WriteVisibility",
             "OCA\\Mcp\\Platform\\FileAccess\\ActorRoot",
+            "OCA\\Mcp\\Mcp\\Batch\\BatchClock",
             "OCA\\Mcp\\Access\\Excluding\\CollectionExclusions",
             "OCA\\Mcp\\Access\\Excluding\\CollectionResources",
             "OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalMarks",
@@ -47,9 +54,11 @@
             "OCA\\Mcp\\Access\\Excluding\\ItemProtectionSnapshotReader",
             "OCA\\Mcp\\Access\\ResourceScope\\ScopeReader",
             "OCA\\Mcp\\Access\\ResourceScope\\FileReferenceScope",
+            "OCA\\Mcp\\Mcp\\Confirmation\\PrivateCreationBoundary",
             "OCA\\Mcp\\Platform\\FileAccess\\AttachmentFiles",
             "OCA\\Mcp\\Platform\\FileAccess\\NewFileDestination",
             "OCA\\Mcp\\Platform\\FileAccess\\FileReplacement",
+            "OCA\\Mcp\\Platform\\FileAccess\\ContentOverwrite",
             "OCA\\Mcp\\Mcp\\Resources\\FileTextResource",
             "OCA\\Mcp\\Platform\\Dav\\MetadataServer",
             "OCA\\Mcp\\Platform\\Meetings\\MeetingFileRead",
@@ -91,6 +100,8 @@
             "OCA\\Mcp\\Modules\\Contacts\\Writing\\ContactDav",
             "OCA\\Mcp\\Modules\\Tasks\\Locating\\TaskStore",
             "OCA\\Mcp\\Platform\\MyDay\\MyDayTasksRead",
+            "OCA\\Mcp\\Access\\Grants\\DeckMembershipAvailability",
+            "OCA\\Mcp\\Modules\\Deck\\Integration\\DeckServiceContext",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardProtections",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardProtectionCommands",
             "OCA\\Mcp\\Access\\Excluding\\Cards\\CardProtectionUndo",
@@ -101,6 +112,7 @@
             "OCA\\Mcp\\Modules\\Deck\\Integration\\ParentBoards",
             "OCA\\Mcp\\Access\\Excluding\\DeckCollections",
             "OCA\\Mcp\\Modules\\Deck\\Integration\\DeckGatewayInterface",
+            "OCA\\Mcp\\Modules\\Deck\\Integration\\AlignmentBoards",
             "OCA\\Mcp\\Modules\\Deck\\Integration\\CardStatusGatewayInterface",
             "OCA\\Mcp\\Access\\References\\ReadableDeckCard",
             "OCA\\Mcp\\Platform\\Meetings\\MeetingDeckRead",
@@ -126,6 +138,9 @@
             "OCA\\Mcp\\Platform\\MyDay\\MyDayTalkRead",
             "OCA\\Mcp\\Access\\Guests\\NativeGuests",
             "OCA\\Mcp\\Modules\\Mail\\MailAttachmentCopies",
+            "OCA\\Mcp\\Modules\\Mail\\Integration\\MailProfileAvailability",
+            "OCA\\Mcp\\Access\\Grants\\MailToolsAvailability",
+            "OCA\\Mcp\\Modules\\Mail\\MailModule",
             "OCA\\Mcp\\Access\\ResourceScope\\NativeMailAccounts",
             "OCA\\Mcp\\Access\\ResourceScope\\MailObjectScope",
             "OCA\\Mcp\\Modules\\Mail\\Integration\\MailGateway",
@@ -136,6 +151,8 @@
             "OCA\\Mcp\\Platform\\MailCards\\MailAttachmentSave",
             "OCA\\Mcp\\Modules\\Mail\\Sending\\MailDraftSnapshot",
             "OCA\\Mcp\\Platform\\MyDay\\MyDayMailRead",
+            "OCA\\Mcp\\Mcp\\Activity\\TablesActivityLink",
+            "OCA\\Mcp\\Access\\Grants\\TablesAvailability",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\TableMetadataServices",
             "OCA\\Mcp\\Modules\\Tables\\Checking\\TableParents",
             "OCA\\Mcp\\Modules\\Tables\\Checking\\ViewCandidates",
@@ -151,11 +168,21 @@
             "OCA\\Mcp\\Modules\\Tables\\Writing\\RowWriter",
             "OCA\\Mcp\\Modules\\Tables\\Writing\\RelationWriteGate",
             "OCA\\Mcp\\Modules\\Tables\\Writing\\ViewDefaultsGate",
+            "OCA\\Mcp\\Modules\\Tables\\Integration\\RowBatchReader",
+            "OCA\\Mcp\\Modules\\Tables\\Creation\\CreateRowsCheck",
+            "OCA\\Mcp\\Modules\\Tables\\Importing\\ImportPlan",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaGateway",
+            "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaObservation",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\SchemaTargetReader",
+            "OCA\\Mcp\\Mcp\\Activity\\FormsActivityLink",
+            "OCA\\Mcp\\Modules\\Forms\\FormsModule",
+            "OCA\\Mcp\\Access\\Grants\\FormsAvailability",
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteReader",
             "OCA\\Mcp\\Modules\\Polls\\Contracts\\PollWriteNative",
             "OCA\\Mcp\\Modules\\Collectives\\Integration\\CollectivesMarkdownPolicy",
+            "OCA\\Mcp\\Access\\Grants\\ActivityAvailability",
+            "OCA\\Mcp\\Mcp\\Activity\\WriteActivity",
+            "OCA\\Mcp\\Mcp\\Activity\\WriteActivityProvider",
             "OCA\\Mcp\\Access\\Grants\\NewsAvailability",
             "OCA\\Mcp\\Mcp\\Tools\\Discovery\\CapabilityRegistry",
             "OCA\\Mcp\\Mcp\\Tools\\ToolRegistry",
@@ -165,6 +192,8 @@
         ],
         "registerEventListener": [
             "OCP\\User\\Events\\UserChangedEvent -> OCA\\Mcp\\OAuth\\Revocation\\UserRevocationListener @0",
+            "OCP\\User\\Events\\UserDeletedEvent -> OCA\\Mcp\\Listener\\ConfirmationPolicyCleanupListener @0",
+            "OCP\\Group\\Events\\GroupDeletedEvent -> OCA\\Mcp\\Listener\\ConfirmationPolicyCleanupListener @0",
             "OCP\\User\\Events\\BeforeUserDeletedEvent -> OCA\\Mcp\\Listener\\UserCauseListener @0",
             "OCP\\User\\Events\\UserDeletedEvent -> OCA\\Mcp\\Listener\\UserCauseListener @0",
             "OCP\\Group\\Events\\BeforeUserRemovedEvent -> OCA\\Mcp\\Listener\\UserCauseListener @0",
@@ -179,7 +208,8 @@
             "OCP\\App\\Events\\AppUpdateEvent -> OCA\\Mcp\\Settings\\Integration\\AppReadAvailabilityListener @0"
         ],
         "registerMiddleware": [
-            "OCA\\Mcp\\Middleware\\DeferredFlushMiddleware"
+            "OCA\\Mcp\\Middleware\\DeferredFlushMiddleware",
+            "OCA\\Mcp\\Modules\\Activity\\Integration\\ActivityFeedCache (global)"
         ],
         "MODULES": [
             "OCA\\Mcp\\Modules\\Files\\FilesModule",

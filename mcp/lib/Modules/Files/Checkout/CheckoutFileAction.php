@@ -16,6 +16,7 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Backups\BackupPlan;
+use OCA\Mcp\Modules\Files\Writing\UnchangedWrite;
 
 /** Runs the operation that starts the local checkout workflow inside the actor view. */
 final class CheckoutFileAction {
@@ -24,6 +25,7 @@ final class CheckoutFileAction {
 	 * @param CheckoutService $checkout checkout token and content workflow
 	 * @param NodeAccessInfo $accessInfo node access metadata formatter
 	 * @param SharedWriteGuard $guard shared-write confirmation guard
+	 * @param UnchangedWrite $writes write refused without the native locking of the server
 	 * @param ?FilesAccessGuard $visibilityGuard optional resource-scope admission guard
 	 * @param ?LockAwareWrite $locks optional native file-lock guard
 	 * @param ?\OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes optional file-type policy guard
@@ -35,6 +37,7 @@ final class CheckoutFileAction {
 		private CheckoutService $checkout,
 		private NodeAccessInfo $accessInfo,
 		private SharedWriteGuard $guard,
+		private UnchangedWrite $writes,
 		private ?FilesAccessGuard $visibilityGuard = null,
 		private ?LockAwareWrite $locks = null,
 		private ?\OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes = null,
@@ -65,6 +68,6 @@ final class CheckoutFileAction {
 	 * @throws ToolFailure when the path is the backup folder or not a file, the etag is stale, or the write is refused
 	 */
 	private function checkoutOut(Folder $root, string $userId, string $path, ?string $etag, bool $confirmed): array {
-		return (new CheckoutFileHandler($this->checkout, $this->accessInfo, $this->guard, $this->visibilityGuard, $this->locks, $this->fileTypes, $this->backupLocation, $this->backupPlan))->execute($root, $userId, $path, $etag, $confirmed);
+		return (new CheckoutFileHandler($this->checkout, $this->accessInfo, $this->guard, $this->writes, $this->visibilityGuard, $this->locks, $this->fileTypes, $this->backupLocation, $this->backupPlan))->execute($root, $userId, $path, $etag, $confirmed);
 	}
 }

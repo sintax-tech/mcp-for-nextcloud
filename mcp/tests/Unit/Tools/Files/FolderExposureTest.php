@@ -12,13 +12,16 @@ use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLock;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Modules\Files\Reorganization\Batch;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
+use OCA\Mcp\Modules\Files\Presentation\FolderMoveMessages;
+use OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate;
+use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\Files\Lock\ILock;
 use OCP\IConfig;
 use OCP\Share\IShare;
 use OCP\SystemTag\ISystemTagObjectMapper;
 
-/** V7/V12: D6, then D7, then recursion and mutation; permitted paths retain their normal guards. */
+/** V7/V12: D6, then D7, then recursion and mutation; permitted paths retain their normal guards. Folder moves: {@see FolderMoveExclusionTest}. */
 final class FolderExposureTest extends FilesToolsTestCase {
 	private string $hiddenConfig = '["999"]';
 	private array $tagged = [];
@@ -58,14 +61,20 @@ final class FolderExposureTest extends FilesToolsTestCase {
 	private function operations(): array {
 		return [
 			['files_copy', ['from' => '/Documentos', 'to' => '/Destination/Documentos']],
+			['files_share', ['path' => '/Documentos', 'with' => 'user:bruno']],
+			['files_share', ['path' => '/Documentos', 'with' => 'group:finance']],
+			['files_share', ['path' => '/Documentos', 'with' => 'link']],
+		];
+	}
+
+	/** @return list<array{string, array<string, mixed>}> moves of the same folder to another directory */
+	private function folderMoves(): array {
+		return [
 			['files_move', ['from' => '/Documentos', 'to' => '/Destination/Documentos']],
 			['files_move_batch', ['moves' => [
 				['from' => '/Documentos/ata.md', 'to' => '/Destination/ata.md'],
 				['from' => '/Documentos', 'to' => '/Destination/Documentos'],
 			], 'mkdirs' => ['/NeverCreated/deep']]],
-			['files_share', ['path' => '/Documentos', 'with' => 'user:bruno']],
-			['files_share', ['path' => '/Documentos', 'with' => 'group:finance']],
-			['files_share', ['path' => '/Documentos', 'with' => 'link']],
 		];
 	}
 
@@ -84,7 +93,7 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		}
 		$this->config($raw);
 		$this->tree->beforeListing = static fn () => throw new \LogicException('No recursive helper may run');
-		foreach ($this->operations() as [$name, $args]) {
+		foreach ([...$this->operations(), ...($raw === '["999"]' ? [] : $this->folderMoves())] as [$name, $args]) {
 			foreach ([false, true] as $confirm) {
 				$message = $this->refused($name, $args, $confirm);
 				$expected = $raw === '["999"]' ? FilesMessages::folderExposureRefused() : CommonMessages::notFound();
@@ -102,9 +111,21 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		$this->assertSame([], $this->batches->rows);
 	}
 
+	public function testAFolderMoveWithAnExcludedDescendantIsRefusedBeforeLocksAndEffects(): void {
+		$this->tagged[] = $this->tree->nodes['/alice/files/Documentos/ata.md']['id'];
+		foreach ($this->folderMoves() as [$name, $args]) {
+			foreach ([false, true] as $confirm) {
+				$this->assertSame(FolderMoveMessages::refused(), $this->refused($name, $args, $confirm), $name);
+			}
+		}
+		$this->assertSame([], $this->locks->asked);
+		$this->assertSame([], $this->tree->ops);
+		$this->assertSame([], $this->batches->rows);
+	}
+
 	public function testDirectlyExcludedFoldersRemainIndistinguishableFromMissing(): void {
 		$this->tagged[] = $this->tree->nodes['/alice/files/Documentos']['id'];
-		foreach ($this->operations() as [$name, $args]) {
+		foreach ([...$this->operations(), ...$this->folderMoves()] as [$name, $args]) {
 			if ($name === 'files_move_batch') {
 				continue;
 			}
@@ -127,11 +148,11 @@ final class FolderExposureTest extends FilesToolsTestCase {
 			['from' => '/Destination/Documentos', 'to' => '/Documentos', 'toId' => $this->tree->nodes['/alice/files/Documentos']['id']],
 		], ['/RecordedEmpty'], null));
 		$this->tree->addFolder('/alice/files/RecordedEmpty');
-		$this->tree->beforeListing = static fn () => throw new \LogicException('emptyDirs must not run');
+		$this->tagged[] = $this->tree->addFile('/alice/files/Documentos/secret.md', 'x');
 		foreach ([false, true] as $confirm) {
-			$this->assertSame(FilesMessages::folderExposureRefused(), $this->refused('files_undo_batch', ['batch_id' => $id], $confirm));
+			$this->assertSame(FolderMoveMessages::refused(), $this->refused('files_undo_batch', ['batch_id' => $id], $confirm));
 		}
-		$this->assertSame([], $this->tree->listings);
+		$this->assertNotContains('/alice/files/RecordedEmpty', $this->tree->listings, 'emptyDirs must not run');
 		$this->assertSame([], $this->locks->asked);
 		$this->assertSame([], $this->tree->ops);
 		$this->assertNull($this->batches->rows[$id]['undone_at']);
@@ -155,6 +176,23 @@ final class FolderExposureTest extends FilesToolsTestCase {
 			$this->tree->beforeListing = null;
 		}
 		$this->assertSame([], $this->tree->ops);
+	}
+
+	public function testAnExclusionActivatedAfterThePlanOfAFolderMoveAsksForANewPlan(): void {
+		foreach ($this->folderMoves() as [$name, $args]) {
+			$this->config('[]');
+			$this->assertArrayNotHasKey('plan_state', $this->plan($name, $args));
+			$this->config('["999"]');
+			try {
+				$this->tool($name, $args + ['plan_state' => 'approved-without-exclusions']);
+				$this->fail('The approved plan did not include the exclusion: ' . $name);
+			} catch (PlanChanged $changed) {
+				$this->assertSame(FolderMoveMessages::planChanged(), $changed->plan['warnings'][0]['message']);
+				$this->assertSame($this->stateOf($name, $args), $changed->plan['plan_state']);
+			}
+		}
+		$this->assertSame([], $this->tree->ops);
+		$this->assertSame([], $this->batches->rows);
 	}
 
 	public function testFolderLinksAreListedWithoutCapabilitiesAndCanStillBeRemoved(): void {
@@ -231,16 +269,23 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		$this->tree->addFolder('/alice/files/RecordedEmpty');
 		$this->config('[]');
 		$this->assertTrue($this->plan('files_undo_batch', ['batch_id' => $id])['ok']);
-		foreach (['["999"]', '{', 'unreadable'] as $raw) {
+		foreach (['{', 'unreadable'] as $raw) {
 			$this->config($raw);
 			$this->tree->listings = $this->locks->asked = [];
 			$this->tree->beforeListing = static fn () => throw new \LogicException('No emptyDirs/lock walk');
 			foreach ([false, true] as $confirm) {
-				$this->assertSame($raw === '["999"]' ? FilesMessages::folderExposureRefused() : CommonMessages::notFound(),
-					$this->refused('files_undo_batch', ['batch_id' => $id], $confirm));
+				$this->assertSame(CommonMessages::notFound(), $this->refused('files_undo_batch', ['batch_id' => $id], $confirm));
 			}
 			$this->assertSame([], $this->tree->listings);
 			$this->assertSame([], $this->locks->asked);
+		}
+		$this->tree->beforeListing = null;
+		$this->config('["999"]');
+		try {
+			$this->tool('files_undo_batch', ['batch_id' => $id, 'plan_state' => 'approved-without-exclusions']);
+			$this->fail('The approved undo did not include the exclusion');
+		} catch (PlanChanged $changed) {
+			$this->assertSame($this->stateOf('files_undo_batch', ['batch_id' => $id]), $changed->plan['plan_state']);
 		}
 		$this->assertSame([], $this->tree->ops);
 	}
@@ -273,10 +318,8 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		$root = $this->createMock(\OCP\Files\Folder::class);
 		$root->method('get')->willReturnCallback(static fn (string $path) => $path === 'alias'
 			? $aliasParent : throw new \OCP\Files\NotFoundException());
-		\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::assertMove($root, $source, '/alias/renamed', $this->visibilityGuard);
-		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage(FilesMessages::folderExposureRefused());
-		\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::assertMove($root, $source, '/missing/renamed', $this->visibilityGuard);
+		$this->assertFalse(FolderExposureGate::changesParent($root, $source, '/alias/renamed', $this->visibilityGuard));
+		$this->assertTrue(FolderExposureGate::changesParent($root, $source, '/missing/renamed', $this->visibilityGuard));
 	}
 
 	public function testUndoRechecksD7PerItemAndPreservesRemainingMovesForRetry(): void {
@@ -295,7 +338,7 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		};
 		$out = $this->json('files_undo_batch', ['batch_id' => $id]);
 		$this->assertSame(1, $out['undone']);
-		$this->assertSame(FilesMessages::folderExposureRefused(), $out['conflicts'][0]['reason']);
+		$this->assertSame(FolderMoveMessages::refused(), $out['conflicts'][0]['reason']);
 		$this->assertArrayHasKey('/alice/files/Destination/Documentos', $this->tree->nodes);
 		$this->assertArrayNotHasKey('/alice/files/Documentos', $this->tree->nodes);
 		$this->assertCount(1, $this->batches->find($id, 'alice')->moves);
@@ -347,15 +390,13 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		$parent->method('getId')->willReturn(0);
 		$source = $this->createMock(\OCP\Files\Folder::class);
 		$source->method('getParent')->willReturn($parent);
-		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage(FilesMessages::folderExposureRefused());
-		\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::assertMove($parent, $source, '/renamed', $this->visibilityGuard);
+		$this->assertTrue(FolderExposureGate::changesParent($parent, $source, '/renamed', $this->visibilityGuard));
 	}
 
 	/** D7 names its real, configuration-wide trigger (#95) and never suggests that a protected file was found. */
 	public function testD7MessageNamesTheConfiguredExclusionTag(): void {
 		$english = FilesMessages::folderExposureRefused();
-		$this->assertStringContainsString('shared, copied, moved to another directory or deleted through this connector while at least one system tag is configured as “Excluded from MCP access”', $english);
+		$this->assertStringContainsString('shared, copied or deleted through this connector while at least one system tag is configured as “Excluded from MCP access”', $english);
 		$this->assertStringNotContainsString('while files are excluded', $english);
 		$this->assertStringNotContainsString('%', $english);
 		$this->assertStringNotContainsString('"', $english);

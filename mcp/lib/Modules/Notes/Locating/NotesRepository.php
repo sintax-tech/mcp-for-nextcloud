@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Locating;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Platform\Text\VisibleText;
 use InvalidArgumentException;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
@@ -82,6 +83,7 @@ class NotesRepository {
 		} catch (InvalidArgumentException) {
 			throw new InvalidArgumentException('Invalid argument: category');
 		}
+		\OCA\Mcp\Platform\FileAccess\DestinationWrite::assertHookablePath(rtrim($notes, '/') . '/' . ltrim($below, '/'));
 		foreach (PathGuard::segments($notes . '/' . $below) as $segment) {
 			if (!$folder->nodeExists($segment)) {
 				break;
@@ -158,7 +160,10 @@ class NotesRepository {
 		if ($note->getSize() > self::MAX_BYTES) {
 			throw new ToolFailure(NotesMessages::noteTooLargeForReading(self::MAX_BYTES));
 		}
-		return (string)$note->getContent();
+		DownloadPermission::assertAllowed($note);
+		$content = (string)$note->getContent();
+		DownloadPermission::assertAllowed($note);
+		return $content;
 	}
 
 	/**

@@ -85,7 +85,9 @@ final class MailAttachmentSaveSteps implements MailAttachmentSave {
 		}
 		$fileId = is_int($receipt['fileId'] ?? null) ? $receipt['fileId'] : null;
 		$ids = (is_string($receipt['path'] ?? null) ? ['path' => $receipt['path']] : []) + ($fileId === null ? [] : ['fileId' => $fileId]);
-		if (($receipt['outcome'] ?? null) !== 'saved' || ($receipt['verified'] ?? false) !== true || $fileId === null) {
+		$outcome = $receipt['outcome'] ?? null;
+		$saved = $outcome === 'saved' && ($receipt['verified'] ?? false) === true;
+		if ($fileId === null || (!$saved && $outcome !== 'created')) {
 			return WorkflowStep::uncertain((string)($receipt['message'] ?? MailSaveMessages::uncertain()), $ids, $receipt);
 		}
 		return WorkflowStep::applied($ids, $receipt + ['url' => $this->fileUrl($fileId)]);

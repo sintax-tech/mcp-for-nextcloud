@@ -97,6 +97,90 @@
       "apps/theming/lib/ImageManager.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/theming/lib/ImageManager.php",
         "sha256": "32be4d7b974b5a1c0d756eb720f4c440d9738268179ac62d09e5ba7acd601b64"
+      },
+      "lib/public/IMemcache.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/IMemcache.php",
+        "sha256": "39cf508e2d3fa5e3fc03baedb0b26f17b7c4dce96d76266d8518bed296b23ee3"
+      },
+      "lib/private/Files/Filesystem.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/private/Files/Filesystem.php",
+        "sha256": "47c3cd4cf56eddd3e2bf88116db7d17e585aaddb4361843e8c59a53d21b483e4"
+      },
+      "lib/public/IPhoneNumberUtil.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/IPhoneNumberUtil.php",
+        "sha256": "fd3137bd2556f2711bdb08f74d3a9632a0470416e8e17841e349d051d14e793e"
+      },
+      "lib/public/AppFramework/OCS/OCSBadRequestException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSBadRequestException.php",
+        "sha256": "557400f7048202c8acafb073648d067c03c80d61be87807ec9e9bf12d024d6c4"
+      },
+      "lib/public/AppFramework/OCS/OCSForbiddenException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSForbiddenException.php",
+        "sha256": "abf3cc8ccb7c990bbf5da3ad04137bff3aaca8150d2e04c511b531f4125b1f46"
+      },
+      "lib/public/AppFramework/OCS/OCSNotFoundException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/AppFramework/OCS/OCSNotFoundException.php",
+        "sha256": "0718d978102736cc2c38923107e594bed1692dd5013d14126262109e30636921"
+      },
+      "lib/public/Activity/IManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IManager.php",
+        "sha256": "757e4e66492136ac2097b0734ed10758d8789e7223ad8d7336ab3abe53f612f9"
+      },
+      "lib/public/Activity/IEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IEvent.php",
+        "sha256": "ee58445a532d8ccfa5a855b6135b484620bb2573c7540c921d8a41040627cb6b"
+      },
+      "lib/public/Activity/IProvider.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IProvider.php",
+        "sha256": "86b0b60c762781d29ea3666a27676819b7aecdd7ec26a76a2b3410a56eabada1"
+      },
+      "lib/public/Activity/IFilter.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/IFilter.php",
+        "sha256": "fef8f7ee3c86a392441a3c48f214aeec00b2da61d3019b8987d3e544e1e294de"
+      },
+      "lib/public/Activity/ISetting.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/ISetting.php",
+        "sha256": "f80240ed5498506239f86f20e2398a8aa7d03b528dc5b9d0ad65f7bde64bec1a"
+      },
+      "lib/public/Activity/ActivitySettings.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/ActivitySettings.php",
+        "sha256": "2866760ed218a3fd650cfa4a5f1cc14adab8ca5756420dc42e9ffeecd2472923"
+      },
+      "lib/public/Activity/Exceptions/UnknownActivityException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Activity/Exceptions/UnknownActivityException.php",
+        "sha256": "0f1e4f8915b2bb3b5c664f3252cc71d983c5f21f2a62242e5cd35f735066e68a"
+      },
+      "lib/public/Files/AppData/IAppDataFactory.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/AppData/IAppDataFactory.php",
+        "sha256": "6f8941fb4c568c14fbf13397f39d1d63e10564c46a959a207eabac60980a5d61"
+      },
+      "lib/public/Files/SimpleFS/ISimpleFolder.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/SimpleFS/ISimpleFolder.php",
+        "sha256": "a2649142f40a1bf186bdee7521fb66affbe801906e27d675231afd16c485e5c2"
+      },
+      "lib/public/Files/Mount/IMountManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Mount/IMountManager.php",
+        "sha256": "71ac3889b4ba21c3ddd5b00f5826b24aa6ed93f8855a8d0fbcce30553994e3c4"
+      },
+      "lib/public/Files/Mount/IMountPoint.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Mount/IMountPoint.php",
+        "sha256": "80eb79119ad7f1dacdd02bd3ad85c9b18ff9f240749a302638663d39ab7dc597"
+      },
+      "lib/private/Files/Storage/Wrapper/Wrapper.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/private/Files/Storage/Wrapper/Wrapper.php",
+        "sha256": "e41dbcbc20eba159926f75e4b5f2b4c5b84280c8345c747d3cc2dc49da63a094"
+      },
+      "lib/public/FullTextSearch/Model/IIndexDocument.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/FullTextSearch/Model/IIndexDocument.php",
+        "sha256": "8429d1013dd4c630eeebf972e168d6eb1e1a669c1595204341a6029dfe2aca48"
+      },
+      "lib/public/FullTextSearch/Model/ISearchRequest.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/FullTextSearch/Model/ISearchRequest.php",
+        "sha256": "79b9a340fbd38af19882aa14ab2f1e215bf1ba6a1c42c00c94c02c0734f2a66e"
+      },
+      "lib/public/Files/StorageNotAvailableException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/StorageNotAvailableException.php",
+        "sha256": "2d10d5f294f28c43fa45e74d6216c2cee915ffef82f0d5b074bc163e74b6a787"
       }
     }
   },
@@ -198,6 +282,90 @@
       "apps/theming/lib/ImageManager.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/theming/lib/ImageManager.php",
         "sha256": "74df68b6dbdb12d03e16b2df4c5aefeb92a3b33290e119e0b9daf41ca5368360"
+      },
+      "lib/public/IMemcache.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/IMemcache.php",
+        "sha256": "39cf508e2d3fa5e3fc03baedb0b26f17b7c4dce96d76266d8518bed296b23ee3"
+      },
+      "lib/private/Files/Filesystem.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/private/Files/Filesystem.php",
+        "sha256": "6d0ac1886352c2e60af7f7055cf46a9388a11d1b3d2977acd81ae92dfe4fa8e9"
+      },
+      "lib/public/IPhoneNumberUtil.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/IPhoneNumberUtil.php",
+        "sha256": "4366992f7663a86b3e8c040c846fe8ea9e672dd5690f15811c050f991bb3c266"
+      },
+      "lib/public/AppFramework/OCS/OCSBadRequestException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSBadRequestException.php",
+        "sha256": "4c84e59e35f2c8288858e518f6122c94b1bdf91fb7efec239029dc84b3a63a83"
+      },
+      "lib/public/AppFramework/OCS/OCSForbiddenException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSForbiddenException.php",
+        "sha256": "86c47a7fc991955ba794983198b9e2a36925f0b5b1080814625c753b8ec17c6f"
+      },
+      "lib/public/AppFramework/OCS/OCSNotFoundException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/AppFramework/OCS/OCSNotFoundException.php",
+        "sha256": "3e5024049e91675f21b286f62eda9788b78dfd4982f502b2615e7ac936e320ec"
+      },
+      "lib/public/Activity/IManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IManager.php",
+        "sha256": "ab99ad39a7b62ea21febb518101709ecff063e2bfd8cd1dffac501036461d8eb"
+      },
+      "lib/public/Activity/IEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IEvent.php",
+        "sha256": "ee58445a532d8ccfa5a855b6135b484620bb2573c7540c921d8a41040627cb6b"
+      },
+      "lib/public/Activity/IProvider.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IProvider.php",
+        "sha256": "47efa8991035a80460a762efe8cf1d0355dd6b6f9a057ace095738c9ec5c6761"
+      },
+      "lib/public/Activity/IFilter.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/IFilter.php",
+        "sha256": "f85f1dccce283b02c909b03f55bb1e86f93a7bf7cfabe314022b9976ff466013"
+      },
+      "lib/public/Activity/ISetting.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/ISetting.php",
+        "sha256": "ecce73b544689f662563c77c87519dc15a75be692c5ef32d034cafff896b5557"
+      },
+      "lib/public/Activity/ActivitySettings.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/ActivitySettings.php",
+        "sha256": "b2d10984ad39038069f76e6dde0d99d9e64323d5bfc5edf20646327904c3aa38"
+      },
+      "lib/public/Activity/Exceptions/UnknownActivityException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Activity/Exceptions/UnknownActivityException.php",
+        "sha256": "0f1e4f8915b2bb3b5c664f3252cc71d983c5f21f2a62242e5cd35f735066e68a"
+      },
+      "lib/public/Files/AppData/IAppDataFactory.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/AppData/IAppDataFactory.php",
+        "sha256": "7192637f1f053c5b73f7c0a564c30eb9865ab667694f9fec49c38a09b804896c"
+      },
+      "lib/public/Files/SimpleFS/ISimpleFolder.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/SimpleFS/ISimpleFolder.php",
+        "sha256": "b20f4b07755effb91aea7b0cfb34cd49f2e2de998e4955c8a417a339409f8b1e"
+      },
+      "lib/public/Files/Mount/IMountManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Mount/IMountManager.php",
+        "sha256": "abcbd6b36906f14d9cdbb8618b9a392a6aaa31f7d33084955ed38666f441a67c"
+      },
+      "lib/public/Files/Mount/IMountPoint.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Mount/IMountPoint.php",
+        "sha256": "5f726dc659937da0789ccbe8be8ef5323a9e14950bb90e65ee64c16e97df8246"
+      },
+      "lib/private/Files/Storage/Wrapper/Wrapper.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/private/Files/Storage/Wrapper/Wrapper.php",
+        "sha256": "5df69575791a5965fcb5349be379e35c0212f084530184f0cf4459ce77b8fc1b"
+      },
+      "lib/public/FullTextSearch/Model/IIndexDocument.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/FullTextSearch/Model/IIndexDocument.php",
+        "sha256": "6b4202d970b3923df58654f676c84c9aa8d6181fa7a470e61648a30634157e97"
+      },
+      "lib/public/FullTextSearch/Model/ISearchRequest.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/FullTextSearch/Model/ISearchRequest.php",
+        "sha256": "aad4fabe2f7bd5745dc9574c0ceb6d371aaa92d7cc75e8d0ece4e25753244f10"
+      },
+      "lib/public/Files/StorageNotAvailableException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/StorageNotAvailableException.php",
+        "sha256": "2d10d5f294f28c43fa45e74d6216c2cee915ffef82f0d5b074bc163e74b6a787"
       }
     }
   }

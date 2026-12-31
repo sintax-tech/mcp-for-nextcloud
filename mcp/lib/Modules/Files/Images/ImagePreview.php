@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Images;
 
+use OCA\Mcp\Platform\FileAccess\DownloadPermission;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use OCP\Files\File;
@@ -40,6 +41,7 @@ final class ImagePreview {
 	 * @throws ToolFailure when no preview can be produced and the original cannot be returned
 	 */
 	public function renderPreview(File $file, int $maxSize, int $byteLimit): array {
+		DownloadPermission::assertAllowed($file);
 		$current = $maxSize;
 		for ($attempt = 0; $attempt < 4; $attempt++) {
 			try {
@@ -49,6 +51,7 @@ final class ImagePreview {
 				break;
 			}
 			$bytes = $simple->getContent();
+			DownloadPermission::assertAllowed($file);
 			if (strlen($bytes) <= $byteLimit) {
 				return [$bytes, $simple->getMimeType(), $current];
 			}
@@ -63,7 +66,9 @@ final class ImagePreview {
 		if (in_array($mime, self::RETURNABLE_ORIGINAL_MIMES, true)) {
 			$size = (int)$file->getSize();
 			if ($size > 0 && $size <= $byteLimit) {
-				return [(string)$file->getContent(), $mime, $maxSize];
+				$bytes = (string)$file->getContent();
+				DownloadPermission::assertAllowed($file);
+				return [$bytes, $mime, $maxSize];
 			}
 			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ImageMessages::imagePreviewTooLarge());
 		}

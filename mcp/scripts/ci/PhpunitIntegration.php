@@ -12,6 +12,8 @@ require_once __DIR__ . '/PhpunitPartitions.php';
 /** Integration cells, directory groups and conditional skips exercised by the GitHub workflow. */
 final class PhpunitIntegration {
 	private const PREFIX = 'OCA\\Mcp\\Tests\\Integration\\';
+	/** Cell the workflow gives Tables 2.5.0; every other one has the older pin of its Nextcloud. */
+	public const TABLES_250 = 'nc35-mariadb-fresh';
 	private const AUTH = ['Compat', 'OAuth', 'Policy', 'Last'];
 
 	/**
@@ -103,7 +105,28 @@ final class PhpunitIntegration {
 			'Compat\\UpgradeSnapshotTest::testTheBranchAndTheBaselineCodeGiveTheBaselineAnswersOverTheSameBytes',
 			'Compat\\UpgradeSnapshotTest::testEveryBaselineTokenAuthenticatesAndRefreshesExactlyWhenTheBaselineAllowedIt',
 			'Files\\DeleteNativeOutcomeTest::testNativeVoidVetoIsPreservedError',
-			'Files\\DeleteNativeOutcomeTest::testNativeExceptionAfterRemovalIsUncertain');
+			'Files\\DeleteNativeOutcomeTest::testNativeExceptionAfterRemovalIsUncertain',
+			'Mail\\McpMailReplyTest::testReplyWhenSentCopyIsDisabled');
+		// GitHub cells have no isolated SMTP sink. The opt-in local Forms proof supplies it.
+		$skips[] = 'Forms\\Editing\\McpFormsSettingsTest::testConfirmationEmailOnlySendsOnTheNextSubmission';
+		// NC34 pins Forms 5.4.2 and NC35 SQLite pins 5.4.1; these proofs require newer pins.
+		if ($nc === 'nc34' || $db === 'sqlite') {
+			array_push($skips,
+				'Forms\\McpFormsAnalysisTest::testNativeSummarySearchAndExport',
+				'Forms\\McpFormsCloneTest::testClonesPreserveStructureWithoutResponsesOrShareAccess',
+				'Forms\\McpFormsDeleteTest::testClosedEmptyFormDisappearsAndUnsafeFormsSurvive',
+				'Forms\\McpFormsDeleteTest::testFilesAtRiskAreNamedOnlyWithReadAccessAndSurvive',
+				'Forms\\Sharing\\McpFormSharesTest::testNativeSharingLifecycle',
+				'Forms\\Sharing\\McpFormSharesTest::testInstanceAccessRespectsFormsConfiguration',
+				'Forms\\Sharing\\McpPublicFormLinkTest::testNativeLinkLifecycleAndApplicationLog');
+		}
+		// The one cell with Tables 2.5.0, the release these tools open with; MCP_IT_TABLES_RELEASE in the workflow.
+		if ($cell !== self::TABLES_250) {
+			array_push($skips,
+				'Tables\\Write\\McpTablesApplicationsTest::testAnApplicationGivesAndRemovesAccessWithoutChangingOrderOnRename',
+				'Tables\\Write\\McpTablesDeleteTest::testTb49cUpdatesOnlyOnePermissionOnAFilteredView',
+				'Tables\\Write\\McpTablesDeleteTest::testTb49cDelegatedManagerConfirmsADecrease');
+		}
 		if ($nc === 'nc34') {
 			$skips[] = 'Collectives\\CollectiveFoundingSessionTest::testTheSessionTheHelperLeavesOpenIsClosedInTheSameRequest';
 		}

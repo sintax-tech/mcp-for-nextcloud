@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Mail;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\Integration\MailDraftMime;
+use OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
 use OCP\App\IAppManager;
 use OCP\Server;
@@ -31,11 +32,11 @@ final class McpMailDraftMimeTest extends TestCase {
 		self::assertTrue(class_exists(\Horde_Mime_Part::class), 'The installed Mail app must supply Horde');
 	}
 
-	/** @return iterable<string,array{string}> A single unsupported feature in each otherwise ordinary message. */
+	/** @return iterable<string,array{string, bool?}> A single unsupported feature in each otherwise ordinary message. */
 	public static function refusedDrafts(): iterable {
 		foreach (['In-Reply-To' => '<parent@example.com>', 'References' => '<parent@example.com>',
 			'Reply-To' => 'reply@example.com', 'Disposition-Notification-To' => 'receipt@example.com'] as $name => $value) {
-			yield $name => [self::message("$name: $value\r\n" . self::PLAIN)];
+			yield $name => [self::message("$name: $value\r\n" . self::PLAIN), $name === 'In-Reply-To' || $name === 'References'];
 		}
 		$attachment = self::attachment();
 		yield 'inline disposition' => [self::mixed(str_replace('attachment;', 'inline;', $attachment))];
@@ -48,11 +49,11 @@ final class McpMailDraftMimeTest extends TestCase {
 		yield 'twenty-one attachments' => [self::mixed(...array_fill(0, 21, $attachment))];
 	}
 
-	/** @param string $raw Full message as Mail fetched it. @return void Refuses a draft without exposing its content. */
+	/** @param string $raw Full message as Mail fetched it. @param bool $threaded Whether the draft has a thread header. @return void Refuses a draft without exposing its content. */
 	#[DataProvider('refusedDrafts')]
-	public function testUnsupportedDraftIsRefused(string $raw): void {
+	public function testUnsupportedDraftIsRefused(string $raw, bool $threaded = false): void {
 		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage(MailSendDraftMessages::unavailable());
+		$this->expectExceptionMessage($threaded ? MailDraftMessages::threadUnsupported() : MailSendDraftMessages::unavailable());
 		(new MailDraftMime())->decode($raw, self::ID);
 	}
 

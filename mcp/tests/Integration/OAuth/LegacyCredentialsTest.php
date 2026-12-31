@@ -76,6 +76,10 @@ final class LegacyCredentialsTest extends IntegrationTestCase {
 				// Preserve every legacy column/hash; only columns absent from that release receive migration defaults.
 				$this->assertSame($row, array_intersect_key($now, $row), $table);
 				$defaults = ['auth_global_epoch' => '0', 'auth_gen' => '1'] + ($table === 'mcp_oauth_spent' ? [] : ['client_gen' => '1']);
+				if ($table !== 'mcp_oauth_codes') {
+					// The row reader normalizes SQL null to the empty string.
+					$defaults['client_auth_method'] = '';
+				}
 				$this->assertSame(array_diff_key($defaults, $row), array_diff_key($now, $row), $table);
 			}
 		}

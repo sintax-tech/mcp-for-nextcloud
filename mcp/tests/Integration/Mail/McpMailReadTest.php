@@ -78,7 +78,7 @@ final class McpMailReadTest extends IntegrationTestCase {
 		$this->assertSame($cacheBefore, $this->cache($own), 'the Mail tables changed');
 
 		$this->assertSame(
-			['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message', 'mail_read_thread', 'mail_list_tags'],
+			['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message', 'mail_read_thread', 'mail_list_tags', 'mail_sync'],
 			array_values(array_filter($out['tools'], static fn (string $tool): bool => str_starts_with($tool, 'mail_'))),
 		);
 		$accounts = $this->decoded($out['accounts']);

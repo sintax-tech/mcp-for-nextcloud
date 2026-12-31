@@ -45,7 +45,7 @@ final class NativeDeckTest extends IntegrationTestCase {
 		$this->assertStringContainsString('Deck manifest does not match', $out['manifest']['stderr']);
 		// This subprocess exercises the pin_releases guard inside NC, not the host provisioning flow.
 		$this->assertSame(1, $out['major']['status']);
-		$this->assertStringContainsString('No pinned releases for Nextcloud 99', $out['major']['stderr']);
+		$this->assertStringContainsString('No Tables release pinned for Nextcloud 99', $out['major']['stderr']);
 	}
 
 	public function testFixturesHaveIndependentOwnerReaderEditorGroupAndCircleAccess(): void {

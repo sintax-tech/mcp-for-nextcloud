@@ -32,7 +32,8 @@ jobs:
   integration:
     name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || matrix.cell.mail_profile && format(' · Mail {0}', matrix.cell.mail_profile) || format(' · {0}/{1}', matrix.shard, matrix.cell.shards[matrix.mode] || 2) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The last upgrade shard exceeded 30 minutes on two release runs.
+    timeout-minutes: ${{ matrix.cell.nc == '34' && matrix.cell.db == 'mariadb' && matrix.mode == 'upgrade' && matrix.shard == 2 && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:

@@ -87,6 +87,7 @@ final class McpFormsDeleteTest extends IntegrationTestCase {
 		$api = new FormsApiScene();
 		$root = Server::get(IRootFolder::class)->getUserFolder(FormsScene::OWNER);
 		$mapper = Server::get(UploadedFileMapper::class);
+		$filesRead = $policy->granted(FormsScene::OWNER, 'files', 'read');
 		$id = null;
 		$folder = $outside = null;
 		try {
@@ -138,7 +139,7 @@ final class McpFormsDeleteTest extends IntegrationTestCase {
 				$api->api(FormsScene::OWNER, 'DELETE', "forms/$id");
 			}
 			$policy->setGrant(FormsScene::OWNER, 'forms', 'delete', false);
-			$policy->setGrant(FormsScene::OWNER, 'files', 'read', false);
+			$policy->setGrant(FormsScene::OWNER, 'files', 'read', $filesRead);
 			$switch->restore();
 		}
 	}

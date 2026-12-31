@@ -30,6 +30,7 @@ final class McpFormsAnalysisTest extends IntegrationTestCase {
 		$visibility = Server::get(VisibilityGuard::class);
 		$manager = Server::get(ISystemTagManager::class);
 		$oldTags = $visibility->getHiddenTagIds();
+		$readerResults = $policy->granted(FormsScene::READER, 'forms', 'results');
 		$id = $tag = $folder = null;
 		try {
 			$id = $api->form('FM-48g fixture', ['submitMultiple' => true]);
@@ -148,7 +149,7 @@ final class McpFormsAnalysisTest extends IntegrationTestCase {
 				$api->api(FormsScene::OWNER, 'DELETE', "forms/$id");
 			}
 			$policy->setGrant(FormsScene::OWNER, 'files', 'create', false);
-			$policy->setGrant(FormsScene::READER, 'forms', 'results', false);
+			$policy->setGrant(FormsScene::READER, 'forms', 'results', $readerResults);
 			$policy->setGrant(FormsScene::READER, 'files', 'create', false);
 			$service->restore();
 		}

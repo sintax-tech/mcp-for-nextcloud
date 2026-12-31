@@ -71,8 +71,15 @@ final class EditNativeProbe {
 		$expected=match($case){'partial'=>'partial','deleted-race'=>'uncertain',default=>'applied'};
 		if($receipt['status']!==$expected){throw new \RuntimeException('Unexpected receipt '.json_encode($receipt,JSON_THROW_ON_ERROR));}
 		if($case==='deleted-race'){
-			$nativeRow=Server::get(\OCA\Forms\Db\QuestionMapper::class)->findById($question);
-			if($nativeRow->getOrder()!==0||isset($receipt['observed'])){throw new \RuntimeException('Deleted active-readback must not expose old row');}
+			try {
+				$deleted = Server::get(\OCA\Forms\Db\QuestionMapper::class)->findById($question)->getOrder() === 0;
+			} catch (\OCP\AppFramework\Db\DoesNotExistException) {
+				// Current Forms versions omit inactive questions from findById.
+				$deleted = true;
+			}
+			if (!$deleted || isset($receipt['observed'])) {
+				throw new \RuntimeException('Deleted active-readback must not expose old row');
+			}
 		}
 		if($case==='partial'&&$receipt['lock']['actorLockObserved']){throw new \RuntimeException('Final fault must leave lock unconfirmed');}
 		return ['scenario'=>$case,'accepted'=>true,'status'=>$receipt['status'],'actorLockObserved'=>$receipt['lock']['actorLockObserved']??false,'initialLazy'=>$initialLazy,'nativeConfigFresh'=>$c->config!==$config,'nativeControllerFresh'=>$c->controller!==$cached,'fixtureInjected'=>$case==='partial','secondProcessBarrier'=>$case==='deleted-race'];

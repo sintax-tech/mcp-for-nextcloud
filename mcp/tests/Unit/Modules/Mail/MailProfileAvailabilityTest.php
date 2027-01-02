@@ -44,11 +44,17 @@ final class MailProfileAvailabilityTest extends TestCase {
 		}
 	}
 
-	/** @return void Matching native signatures never admit a different Mail 6 release. */
-	public function testUnpinnedVersionWithMatchingSignaturesIsClosed(): void {
-		[$module, $availability] = $this->module('6.0.2', true);
+	/** @return void Every Mail 6 release with matching native signatures publishes the verified paths. */
+	public function testMail6RangeWithMatchingSignaturesIsOpen(): void {
+		foreach (['6.0.0', '6.0.2', '6.1.0'] as $version) {
+			[$module, $availability] = $this->module($version, true);
+			$definitions = array_column($module->definitions(), null, 'name');
+			self::assertArrayHasKey('mail_list_tags', $definitions, $version);
+			self::assertArrayHasKey('mail_create_draft', $definitions, $version);
+			self::assertSame('mail_profile_deferred', $availability->capabilityReason()['code'], $version);
+		}
+		[$module] = $this->module('7.0.0', true);
 		self::assertSame([], $module->definitions());
-		self::assertContains('mail_set_tags', $availability->capabilityReason()['tools']);
 	}
 
 	/** @return void Missing native sync signatures disable sync while cached reads stay available. */

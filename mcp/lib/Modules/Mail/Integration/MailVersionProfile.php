@@ -17,8 +17,6 @@ use Throwable;
 
 /** Installed Mail version and the native signatures needed by the Mail 6 IMAP adapters. */
 final class MailVersionProfile {
-	public const VERSION = '6.0.1';
-
 	/** Native signatures in the pinned archive, excluding PHPDoc-only entity accessors. */
 	public const SIGNATURES = [
 		'OCA\Mail\IMAP\IMAPClientFactory' => [
@@ -72,12 +70,17 @@ final class MailVersionProfile {
 	/** @param IAppManager $apps Native app versions. @param (Closure(): bool)|null $nativeCheck Signature check in tests. */
 	public function __construct(private readonly IAppManager $apps, private readonly ?Closure $nativeCheck = null) {}
 
+	/** @return bool Whether the version belongs to the supported Mail 6 line. */
+	public static function isMail6(string $version): bool {
+		return preg_match('/^6\.\d+\.\d+$/D', $version) === 1;
+	}
+
 	/** @return bool Whether the installation needs a profile distinct from the established 5.x path. */
 	public function needsProfile(): bool {
 		return (int)$this->apps->getAppVersion('mail') >= 6;
 	}
 
-	/** @return bool Whether the exact Mail 6.0.1 profile and its signatures are installed. */
+	/** @return bool Whether the installed Mail 6 profile and its signatures are supported. */
 	public function supported(): bool {
 		return $this->matches ??= $this->check();
 	}
@@ -98,7 +101,7 @@ final class MailVersionProfile {
 
 	/** @return bool Whether every required signature in the profile matches. */
 	private function check(): bool {
-		if ($this->apps->getAppVersion('mail') !== self::VERSION) {
+		if (!self::isMail6($this->apps->getAppVersion('mail'))) {
 			return false;
 		}
 		try {

@@ -35,9 +35,25 @@ final class MailDraftReplyPlanTest extends TestCase {
 
 	/** @return iterable<string,array{string}> Versions whose native draft path cannot be used. */
 	public static function unsupportedVersions(): iterable {
-		foreach (['5.12.5', '6.0.0', '6.0.2', '6.1.0'] as $version) {
+		foreach (['5.12.5'] as $version) {
 			yield $version => [$version];
 		}
+	}
+
+	/** @return iterable<string,array{string}> Mail 6 releases whose native signatures match the profile. */
+	public static function mail6Versions(): iterable {
+		foreach (['6.0.0', '6.0.2', '6.1.0'] as $version) {
+			yield $version => [$version];
+		}
+	}
+
+	/** @param string $version Installed Mail version. @return void */
+	#[DataProvider('mail6Versions')]
+	public function testMail6RangeAdmitsThreadedDrafts(string $version): void {
+		[$app, , $preview] = $this->fixture(version: $version);
+		$plan = $preview->plan(self::ARGS, 'alice');
+		self::assertSame(50, $plan['answers']['messageId']);
+		self::assertContains('imap:envelope', $app->journal->getArrayCopy());
 	}
 
 	/** @param string $version Installed Mail version. @return void */

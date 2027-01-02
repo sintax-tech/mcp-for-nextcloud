@@ -24,7 +24,7 @@ final class McpMailProfileTest extends IntegrationTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') {
 			self::markTestSkipped('Mail integration cell required.');
 		}
-		$modern = getenv('MCP_IT_MAIL_VERSION') === '6.0.1';
+		$modern = preg_match('/^6\.\d+\.\d+$/D', (string)getenv('MCP_IT_MAIL_VERSION')) === 1;
 		$apps = Server::get(IAppManager::class);
 		$apps->loadApp('mail');
 		self::assertSame($modern, Server::get(MailVersionProfile::class)->supported());

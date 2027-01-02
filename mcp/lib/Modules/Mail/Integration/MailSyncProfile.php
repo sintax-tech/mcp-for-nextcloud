@@ -19,13 +19,14 @@ use ReflectionMethod;
 final class MailSyncProfile {
 	public const MAX_INITIAL_BATCH = 5000;
 
-	/** @param IAppManager $apps Native version. @param MailVersionProfile $mail6 Pinned Mail 6 profile. */
+	/** @param IAppManager $apps Native version. @param MailVersionProfile $mail6 Mail 6 profile. */
 	public function __construct(private IAppManager $apps, private MailVersionProfile $mail6) {}
 
 	/** @return string|null The compatible native path of this installation. */
 	public function mode(): ?string {
 		$version = $this->apps->getAppVersion('mail');
-		if (!preg_match('/^5\.\d+\.\d+$/D', $version) && $version !== MailVersionProfile::VERSION) {
+		$mail6 = MailVersionProfile::isMail6($version);
+		if (!preg_match('/^5\.\d+\.\d+$/D', $version) && !$mail6) {
 			return null;
 		}
 		try {
@@ -34,7 +35,7 @@ final class MailSyncProfile {
 				|| !self::accepts(MailboxSync::class, 'sync', [Account::class, LoggerInterface::class, 'bool'], 'void')) {
 				return null;
 			}
-			if ($version === MailVersionProfile::VERSION) {
+			if ($mail6) {
 				return $this->mail6->supported() && self::accepts(SyncService::class, 'syncMailbox',
 					[Account::class, Mailbox::class, 'int', 'bool', '?int'], \OCA\Mail\IMAP\Sync\Response::class) ? 'mail6' : null;
 			}

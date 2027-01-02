@@ -7,6 +7,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+Mail support is opened from the pinned Mail 6.0.1 profile to the whole stable Mail 6 line.
+
+### Fixed
+
+- Mail tools work on every stable Mail 6 release again: the version profile no longer requires exactly 6.0.1 but accepts the whole 6.x line, while the native signature check still refuses any release whose signatures differ. Releases with RC or prerelease suffixes and other majors stay closed ([#106](https://github.com/sintax-tech/mcp-for-nextcloud/issues/106)).
+
 ## 1.8.0 — 2026-12-31
 
 MCP for Cloud 1.8.0 restores Mail compatibility, makes Files search transparent, and expands Forms, Tables and Deck workflows.
